@@ -60,7 +60,10 @@ public class TreeNodeCollection : IList
                     return;
                 }
 
-                replacedNode._parent = null;
+                if (!ReferenceEquals(value._parent, _owner))
+                {
+                    replacedNode._parent = null;
+                }
 
                 value._parent = _owner;
                 value._index = index;
