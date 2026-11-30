@@ -1,7 +1,6 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Drawing;
 
@@ -15,8 +14,8 @@ namespace System.Windows.Forms;
 public class ToolStripContentPanel : Panel
 {
     private ToolStripRendererSwitcher? _rendererSwitcher;
-    private BitVector32 _state;
-    private static readonly int s_stateLastDoubleBuffer = BitVector32.CreateMask();
+    private bool _usingProfessionalRenderer;
+    private bool _savedDoubleBuffered;
 
     private static readonly object s_rendererChangedEvent = new();
     private static readonly object s_loadEvent = new();
@@ -327,17 +326,20 @@ public class ToolStripContentPanel : Panel
 
     protected virtual void OnRendererChanged(EventArgs e)
     {
-        // we don't want to be greedy.... if we're using TSProfessionalRenderer go DBuf, else don't.
         if (Renderer is ToolStripProfessionalRenderer)
         {
-            _state[s_stateLastDoubleBuffer] = DoubleBuffered;
-            // this.DoubleBuffered = true;
+            if (!_usingProfessionalRenderer)
+            {
+                _savedDoubleBuffered = DoubleBuffered;
+                _usingProfessionalRenderer = true;
+            }
+
             SetStyle(ControlStyles.OptimizedDoubleBuffer, true);
         }
         else
         {
-            // restore DBuf
-            DoubleBuffered = _state[s_stateLastDoubleBuffer];
+            _usingProfessionalRenderer = false;
+            DoubleBuffered = _savedDoubleBuffered;
         }
 
         Renderer.InitializeContentPanel(this);
