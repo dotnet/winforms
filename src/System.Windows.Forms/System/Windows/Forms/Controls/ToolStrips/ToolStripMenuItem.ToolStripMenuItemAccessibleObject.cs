@@ -132,6 +132,7 @@ public partial class ToolStripMenuItem
                 return;
             }
 
+            // Preserve the previous synchronous behavior when the owner is absent or has no handle.
             DoDefaultAction();
         }
 

@@ -93,6 +93,36 @@ public class ToolStripMenuItem_ToolStripMenuItemAccessibleObjectTests
     }
 
     [WinFormsFact]
+    public void ToolStripMenuItemAccessibleObject_InvokePattern_Invoke_IsSynchronous_WhenOwnerHasNoHandle()
+    {
+        using MenuStrip menuStrip = new();
+        using ToolStripMenuItem item = new();
+        menuStrip.Items.Add(item);
+
+        bool invokeReturned = false;
+        bool dialogShownBeforeInvokeReturned = false;
+        bool handlerCompleted = false;
+        item.Click += (_, _) =>
+        {
+            using Form dialog = new();
+            dialog.Shown += (_, _) =>
+            {
+                dialogShownBeforeInvokeReturned = !invokeReturned;
+                dialog.BeginInvoke(dialog.Close);
+            };
+            dialog.ShowDialog();
+            handlerCompleted = true;
+        };
+
+        menuStrip.IsHandleCreated.Should().BeFalse();
+        item.AccessibilityObject.Invoke();
+        invokeReturned = true;
+
+        dialogShownBeforeInvokeReturned.Should().BeTrue();
+        handlerCompleted.Should().BeTrue();
+    }
+
+    [WinFormsFact]
     public void ToolStripMenuItemAccessibleObject_ControlType_IsMenuItem_IfAccessibleRoleIsDefault()
     {
         using ToolStripMenuItem toolStripMenuItem = new();
