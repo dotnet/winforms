@@ -191,7 +191,9 @@ public partial class Binding
     internal bool ComponentCreated => IsComponentCreated(BindableComponent);
 
     internal bool SupportsBindingBeforeComponentCreated(IBindableComponent? component)
-        => component is Control && string.Equals(PropertyName, nameof(Control.Visible), StringComparison.OrdinalIgnoreCase);
+        => component is Control
+            && !ControlAtDesignTime()
+            && string.Equals(PropertyName, nameof(Control.Visible), StringComparison.OrdinalIgnoreCase);
 
     private bool ShouldPreserveBindableComponentVisibleValue()
         => SupportsBindingBeforeComponentCreated(BindableComponent)

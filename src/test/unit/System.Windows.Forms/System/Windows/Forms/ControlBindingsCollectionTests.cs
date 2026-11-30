@@ -132,6 +132,130 @@ public class ControlBindingsCollectionTests
     }
 
     [WinFormsFact]
+    public void Add_VisibleBindingOnUncreatedDesignTimeControl_DoesNotActivateOrUpdateDataSource()
+    {
+        Mock<ISite> site = new();
+        site.SetupGet(s => s.DesignMode).Returns(true);
+
+        using Panel panel = new()
+        {
+            Visible = false,
+            BindingContext = new BindingContext(),
+            Site = site.Object
+        };
+        VisibleBindingViewModel viewModel = new() { IsVisible = false };
+        Binding binding = new(
+            nameof(Control.Visible),
+            viewModel,
+            nameof(VisibleBindingViewModel.IsVisible),
+            formattingEnabled: true,
+            DataSourceUpdateMode.OnPropertyChanged);
+        List<BindingCompleteEventArgs> completed = [];
+        binding.BindingComplete += (sender, e) => completed.Add(e);
+
+        panel.DataBindings.Add(binding);
+        bool bindingActiveBeforeChange = binding.IsBinding;
+        bool createdBeforeChange = panel.Created;
+        panel.Visible = true;
+
+        Assert.False(createdBeforeChange);
+        Assert.False(bindingActiveBeforeChange);
+        Assert.False(panel.Created);
+        Assert.False(binding.IsBinding);
+        Assert.True(panel.Visible);
+        Assert.False(viewModel.IsVisible);
+        Assert.Empty(completed);
+    }
+
+    [WinFormsFact]
+    public void Add_VisibleBindingOnUncreatedRuntimeControl_UpdatesDataSource()
+    {
+        using Panel panel = new()
+        {
+            Visible = false,
+            BindingContext = new BindingContext()
+        };
+        VisibleBindingViewModel viewModel = new() { IsVisible = false };
+        Binding binding = new(
+            nameof(Control.Visible),
+            viewModel,
+            nameof(VisibleBindingViewModel.IsVisible),
+            formattingEnabled: true,
+            DataSourceUpdateMode.OnPropertyChanged);
+        List<BindingCompleteEventArgs> completed = [];
+        binding.BindingComplete += (sender, e) => completed.Add(e);
+
+        panel.DataBindings.Add(binding);
+        Assert.False(panel.Created);
+        Assert.True(binding.IsBinding);
+        completed.Clear();
+
+        panel.Visible = true;
+
+        Assert.False(panel.Created);
+        Assert.True(viewModel.IsVisible);
+        BindingCompleteEventArgs result = Assert.Single(completed);
+        Assert.Equal(BindingCompleteContext.DataSourceUpdate, result.BindingCompleteContext);
+        Assert.Equal(BindingCompleteState.Success, result.BindingCompleteState);
+        Assert.Null(result.Exception);
+    }
+
+    [WinFormsTheory]
+    [InlineData(DataSourceUpdateMode.OnPropertyChanged, true, true)]
+    [InlineData(DataSourceUpdateMode.OnValidation, false, true)]
+    [InlineData(DataSourceUpdateMode.Never, false, false)]
+    public void Add_VisibleBindingWithControlUpdateModeNever_RespectsDataSourceUpdateMode(
+        DataSourceUpdateMode updateMode,
+        bool expectedAfterControlChange,
+        bool expectedAfterValidation)
+    {
+        using SubPanel panel = new()
+        {
+            Visible = false,
+            BindingContext = new BindingContext()
+        };
+        VisibleBindingViewModel viewModel = new() { IsVisible = true };
+        Binding binding = new(
+            nameof(Control.Visible),
+            viewModel,
+            nameof(VisibleBindingViewModel.IsVisible),
+            formattingEnabled: true,
+            updateMode)
+        {
+            ControlUpdateMode = ControlUpdateMode.Never
+        };
+
+        Assert.False(panel.Created);
+        Assert.False(panel.Visible);
+        Assert.True(viewModel.IsVisible);
+
+        panel.DataBindings.Add(binding);
+
+        Assert.True(binding.IsBinding);
+        Assert.False(panel.Created);
+        Assert.False(panel.Visible);
+        Assert.True(viewModel.IsVisible);
+
+        viewModel.IsVisible = false;
+        Assert.False(panel.Visible);
+        viewModel.IsVisible = true;
+        Assert.False(panel.Visible);
+        viewModel.IsVisible = false;
+        Assert.False(panel.Visible);
+
+        panel.Visible = true;
+        Assert.True(panel.Visible);
+        Assert.False(panel.Created);
+        Assert.Equal(expectedAfterControlChange, viewModel.IsVisible);
+
+        CancelEventArgs validationArgs = new();
+        panel.OnValidating(validationArgs);
+        Assert.False(validationArgs.Cancel);
+        Assert.True(panel.Visible);
+        Assert.Equal(expectedAfterValidation, viewModel.IsVisible);
+    }
+
+    [WinFormsFact]
     public void Add_VisibleBindingOnInitiallyHiddenControl_ResumeBinding_PushesCurrentDataSourceValue()
     {
         using Panel parent = new()
@@ -534,6 +658,14 @@ public class ControlBindingsCollectionTests
     private class SubControl : Control
     {
         public string text { get; set; }
+    }
+
+    /// <summary>
+    ///  Exposes validation for binding tests.
+    /// </summary>
+    private sealed class SubPanel : Panel
+    {
+        public new void OnValidating(CancelEventArgs e) => base.OnValidating(e);
     }
 
     private sealed class VisibleBindingViewModel : INotifyPropertyChanged
