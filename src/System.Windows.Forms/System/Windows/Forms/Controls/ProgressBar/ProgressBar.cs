@@ -72,6 +72,9 @@ public partial class ProgressBar : Control
         }
     }
 
+    /// <inheritdoc/>
+    protected override void OnCreateControl() => base.OnCreateControl();
+
     [Browsable(false)]
     [EditorBrowsable(EditorBrowsableState.Never)]
     public override bool AllowDrop
@@ -109,8 +112,6 @@ public partial class ProgressBar : Control
                 if (IsHandleCreated)
                 {
                     RecreateHandle();
-                    // Re-apply theming after handle recreation
-                    ApplyTheming();
                 }
 
                 if (_style == ProgressBarStyle.Marquee)
@@ -607,6 +608,12 @@ public partial class ProgressBar : Control
         base.OnHandleDestroyed(e);
     }
 
+    internal override void RecreateHandleCore()
+    {
+        base.RecreateHandleCore();
+        ApplyTheming();
+    }
+
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     protected virtual void OnRightToLeftLayoutChanged(EventArgs e)
     {
@@ -689,7 +696,10 @@ public partial class ProgressBar : Control
         }
 
         // Only react to changes that can affect colors or theme changes.
-        if (e.Category is not UserPreferenceCategory.Color and not UserPreferenceCategory.General)
+        if (e.Category is not UserPreferenceCategory.Color
+            and not UserPreferenceCategory.General
+            and not UserPreferenceCategory.Accessibility
+            and not UserPreferenceCategory.VisualStyle)
         {
             return;
         }
@@ -731,8 +741,8 @@ public partial class ProgressBar : Control
         }
         else
         {
-            // Restore default theming when dark mode and custom colors are no longer active.
-            PInvoke.SetWindowTheme(HWND, (PCWSTR)null, (PCWSTR)null);
+            // Restore default theming when dark mode is no longer active.
+            PInvoke.SetWindowTheme(HWND, (string?)null, null);
         }
     }
 
