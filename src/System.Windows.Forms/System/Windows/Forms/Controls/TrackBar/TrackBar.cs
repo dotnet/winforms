@@ -793,9 +793,9 @@ public partial class TrackBar : Control, ISupportInitialize
         }
 
         PInvokeCore.SendMessage(this, PInvoke.TBM_CLEARTICS, (WPARAM)1, (LPARAM)0);
-        for (int i = _minimum + drawnTickFrequency; i <= _maximum - drawnTickFrequency; i += drawnTickFrequency)
+        for (long i = (long)_minimum + drawnTickFrequency; i < _maximum; i += drawnTickFrequency)
         {
-            LRESULT lresult = PInvokeCore.SendMessage(this, PInvoke.TBM_SETTIC, lParam: (IntPtr)i);
+            LRESULT lresult = PInvokeCore.SendMessage(this, PInvoke.TBM_SETTIC, lParam: (IntPtr)(int)i);
             Debug.Assert((bool)(BOOL)lresult);
         }
     }
@@ -1003,7 +1003,7 @@ public partial class TrackBar : Control, ISupportInitialize
     {
         base.OnSizeChanged(e);
 
-        if (!IsHandleCreated)
+        if (!IsHandleCreated || (Orientation == Orientation.Horizontal ? Width : Height) < 2)
         {
             return;
         }
