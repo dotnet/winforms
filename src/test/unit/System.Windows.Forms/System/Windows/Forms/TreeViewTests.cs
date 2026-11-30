@@ -5989,6 +5989,67 @@ public class TreeViewTests
         Assert.Throws<NullReferenceException>(() => control.OnKeyUp(null));
     }
 
+    // Scenario: Recreating a tree discards old item mappings while preserving current node lookup and selection.
+    [WinFormsFact]
+    public void TreeView_RecreateHandle_ClearsStaleNodeMappings()
+    {
+        using SubTreeView control = new();
+        TreeNode parent = control.Nodes.Add("parent");
+        TreeNode child = parent.Nodes.Add("child");
+        parent.Expand();
+        control.SelectedNode = child;
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        // A sentinel models an old native item handle even if Windows reuses all real handle values.
+        nint staleHandle = -1;
+        control._nodesByHandle.Add(staleHandle, parent);
+        control.RecreateHandle();
+
+        Assert.Null(control.NodeFromHandle(staleHandle));
+        Assert.Same(parent, control.NodeFromHandle(parent.Handle));
+        Assert.Same(child, control.NodeFromHandle(child.Handle));
+        Assert.Same(child, control.SelectedNode);
+        control.Nodes.Clear();
+        Assert.Empty(control._nodesByHandle);
+    }
+
+    // Scenario: Clearing old mappings does not remove a handle created during the HandleCreated callback.
+    [WinFormsFact]
+    public void TreeView_HandleCreated_AddNode_PreservesNativeLookup()
+    {
+        using SubTreeView control = new();
+        TreeNode node = null;
+        nint callbackHandle = 0;
+        control.HandleCreated += (_, _) =>
+        {
+            node = control.Nodes.Add("created in event");
+            callbackHandle = node.Handle;
+        };
+
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        Assert.NotEqual(IntPtr.Zero, callbackHandle);
+        Assert.Same(node, control.NodeFromHandle(callbackHandle));
+        Assert.Same(node, control.NodeFromHandle(node.Handle));
+    }
+
+    // Scenario: Raising HandleCreated on an existing window preserves lookups for its native items.
+    [WinFormsFact]
+    public void TreeView_OnHandleCreated_WithLiveHandle_PreservesNativeLookup()
+    {
+        using SubTreeView control = new();
+        TreeNode node = control.Nodes.Add("existing");
+        control.SelectedNode = node;
+        nint itemHandle = node.Handle;
+        control.HandleCreated += (_, _) =>
+        {
+            Assert.Same(node, control.NodeFromHandle(itemHandle));
+            Assert.Same(node, control.SelectedNode);
+        };
+
+        control.OnHandleCreated(EventArgs.Empty);
+        Assert.Same(node, control.NodeFromHandle(itemHandle));
+    }
+
     /*
     [WinFormsTheory]
     [NewAndDefaultData<EventArgs>]
@@ -7763,6 +7824,8 @@ public class TreeViewTests
         public new void OnHandleCreated(EventArgs e) => base.OnHandleCreated(e);
 
         public new void OnHandleDestroyed(EventArgs e) => base.OnHandleDestroyed(e);
+
+        public new void RecreateHandle() => base.RecreateHandle();
 
         public new void OnMouseHover(EventArgs e) => base.OnMouseHover(e);
 
