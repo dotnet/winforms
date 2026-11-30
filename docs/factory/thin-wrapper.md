@@ -11,15 +11,18 @@ issue, one run, one human-reviewed draft PR.
 
 ## What it does, step by step
 
-1. Resolves the issue number (manual input, or the issue a maintainer just labeled `copilot-fix`).
+1. Resolves the issue number and source repo (manual inputs — `issue_repo` lets you test from a fork against a real upstream issue — or the issue a maintainer just labeled `copilot-fix`).
 2. Checks out the repo on `windows-latest`, installs Node.js and `@github/copilot` (`npm install -g @github/copilot`).
 3. Reads the issue's title/body with `gh issue view`.
 4. Creates a branch `copilot/<issue>-<slug>`.
-5. Builds a prompt that tells the agent to follow the vendored `fix-issue` + `factory-coordination` skills (loaded via `--plugin-dir scripts/agent-factory/agent_factory/plugin`), this repository's `issue_tracking`/`pr_template` policy files, and to stop (writing `docs/factory/BLOCKED.md`, never committed) instead of guessing on ambiguous scope or sensitive paths.
+5. Builds a prompt that tells the agent to follow the vendored `fix-issue` + `factory-coordination` skills (loaded via `--plugin-dir scripts/agent-factory/agent_factory/plugin`), this repository's `issue_tracking`/`pr_template` policy files, and to stop (writing `docs/factory/BLOCKED.md`, never committed) instead of guessing on ambiguous scope or sensitive paths. It also tells the agent to build with `build.cmd` and run the relevant tests (per this repo's own `building-code`/`running-tests` skills) before committing, and to stop rather than commit a broken change.
 6. Runs `copilot --prompt ... --mode autopilot --allow-all-tools` with explicit `--deny-tool` entries blocking `git push`, `gh pr merge`, `gh pr review` and `gh api`, and budget flags (`--max-ai-credits`, `--max-autopilot-continues`) mirroring `.agent-factory/profile.toml`'s `[budgets]`.
-7. If the agent wrote `docs/factory/BLOCKED.md`: posts its reason as an issue comment and stops — no branch is pushed.
-8. Otherwise: pushes the branch and opens a **draft** PR using the agent's `docs/factory/PR_BODY.md` as the body (falling back to a generic body if it didn't write one).
-9. Uploads the CLI's `usage.json` as a workflow artifact either way.
+7. **Independent build verification:** runs `build.cmd` itself (doesn't trust the agent's own report) if commits exist; on failure, writes `docs/factory/BLOCKED.md` instead of proceeding.
+8. **Self code review and remediation:** a second, separate `copilot` invocation reviews the diff using this repository's own read-only `code-review` skill (`.github/skills/code-review`, auto-discovered — not the vendored one, to avoid a name collision) and then fixes any concrete findings it reports, rebuilding/retesting as part of that fix.
+9. **Independent build verification (post-review):** re-runs `build.cmd` once more, since the remediation step can itself introduce a regression; failure also routes to `docs/factory/BLOCKED.md`.
+10. If `docs/factory/BLOCKED.md` exists (agent gave up, or either build gate failed): posts its reason as an issue comment and stops — no branch is pushed.
+11. Otherwise: pushes the branch and opens a **draft** PR using the agent's `docs/factory/PR_BODY.md` as the body (falling back to a generic body if it didn't write one).
+12. Uploads all three CLI invocations' `usage-*.json` files as a workflow artifact either way.
 
 ## Prerequisites
 

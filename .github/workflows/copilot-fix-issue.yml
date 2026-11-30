@@ -5,6 +5,13 @@ name: Copilot fix issue (agent-factory, thin wrapper)
 # opens a DRAFT pull request. It never merges, approves or pushes to a
 # protected branch; a human reviews and merges like any other PR.
 #
+# Before a PR is opened: the fix is built and tested with build.cmd (an
+# independent gate, not just the agent's own say-so), then the repository's
+# own read-only code-review skill (.github/skills/code-review) reviews the
+# diff and the agent fixes any concrete findings, then build.cmd runs again
+# to catch regressions from that remediation. If any gate fails, the run
+# posts an issue comment explaining why instead of opening a pull request.
+#
 # See docs/factory/architecture.md and docs/factory/adoption.md for context:
 # this is the "thin wrapper" step beyond Tier 1, not the full agent-factory
 # engine. Budgets below mirror .agent-factory/profile.toml's [budgets]
@@ -53,7 +60,7 @@ jobs:
       (github.event.label.name == 'copilot-fix' &&
        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.sender.author_association))
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 180
     steps:
       - name: Resolve issue number
         id: issue
@@ -143,10 +150,21 @@ jobs:
           (anything under src/dotnet/*/Authorization, anything matching *Auth*, *Token*,
           *Identity* or *Credential* under src/dotnet, or anything under infra).
 
-          Otherwise: make the change and commit it. As your last step, write an UNTRACKED file
-          (never run "git add" on it, never commit it) at docs/factory/PR_BODY.md whose first
-          line is the pull request title and whose remaining lines are the body, following the
-          PR template. These two files are read by a CI step that runs after you and must never
+          Otherwise: make the change. Before committing, build the repository following the
+          repository's own building-code skill (.github/skills/building-code) — build.cmd is the
+          only valid build entry point, never a plain dotnet build — and run the relevant tests
+          per the repository's own running-tests skill (.github/skills/running-tests), scoped to
+          the project(s) you touched. If the build or those tests fail, keep fixing your change
+          and retrying within this same session; do not commit a change that does not build or
+          whose directly relevant tests do not pass. If you cannot reach a green build/tests
+          within this session, stop and write docs/factory/BLOCKED.md (same UNTRACKED rule as
+          above) explaining what still fails, instead of committing a broken change.
+
+          Once the build and relevant tests pass, commit the change. As your last step, write an
+          UNTRACKED file (never run "git add" on it, never commit it) at docs/factory/PR_BODY.md
+          whose first line is the pull request title and whose remaining lines are the body,
+          following the PR template, and note in the body which build/test commands you ran.
+          These two files are read by a CI step that runs after you and must never
           appear in "git status --porcelain" output or in any commit; do not reference, move or
           delete them yourself beyond creating one of them. Never push, merge, approve, enable
           auto-merge, change branch protection or touch secrets; those stay with the human who
@@ -157,7 +175,7 @@ jobs:
           Write-Output "----- prompt -----"
           Get-Content prompt.txt
 
-      - name: Run Copilot CLI
+      - name: Run Copilot CLI (implement fix)
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -174,15 +192,86 @@ jobs:
             --deny-tool 'shell(gh api:*)' `
             --max-ai-credits $env:MAX_AI_CREDITS `
             --max-autopilot-continues $env:MAX_AUTOPILOT_CONTINUES `
-            --usage-output-file usage.json `
+            --usage-output-file usage-fix.json `
             --no-auto-update
+
+      - name: Independent build verification
+        id: build1
+        if: hashFiles('docs/factory/BLOCKED.md') == ''
+        shell: pwsh
+        run: |
+          # Authoritative gate: do not trust the agent's own claim that the build/tests
+          # passed. Mirrors .agent-factory/profile.toml's checks.custom "build" entry.
+          $commits = git log "origin/main..HEAD" --oneline
+          if (-not $commits) {
+            Write-Output "No commits were made yet; nothing to build."
+            exit 0
+          }
+          cmd /c build.cmd
+          if ($LASTEXITCODE -ne 0) {
+            "reason=build.cmd failed after the agent's change (exit $LASTEXITCODE); see the 'Independent build verification' step log." | Set-Content docs/factory/BLOCKED.md
+            Write-Output "::warning::build.cmd failed; marking this run as blocked instead of opening a pull request."
+          }
+          exit 0
+
+      - name: Self code review and remediation
+        id: review
+        if: hashFiles('docs/factory/BLOCKED.md') == ''
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $commits = git log "origin/main..HEAD" --oneline
+          if (-not $commits) {
+            Write-Output "No commits were made yet; nothing to review."
+            exit 0
+          }
+          $reviewPrompt = @'
+          Review the diff between origin/main and HEAD in this repository using this
+          repository's own code-review skill (.github/skills/code-review). That skill is
+          read-only and only reports findings; after it reports, you personally must act on
+          its output: for every concrete problem it identifies (not style-only nits or
+          speculative concerns), fix it in the code, then re-build with build.cmd and re-run
+          the relevant tests (per .github/skills/running-tests) to confirm the fix is correct
+          and does not regress anything, then amend or add a commit with the fix. If the
+          skill reports no concrete findings, make no changes. Never push, merge, approve,
+          enable auto-merge, change branch protection or touch secrets.
+          '@
+          $reviewPrompt | Set-Content -Path review-prompt.txt -Encoding utf8
+          copilot `
+            --prompt (Get-Content review-prompt.txt -Raw) `
+            --silent `
+            --mode autopilot `
+            --allow-all-tools `
+            --deny-tool 'shell(git push:*)' `
+            --deny-tool 'shell(gh pr merge:*)' `
+            --deny-tool 'shell(gh pr review:*)' `
+            --deny-tool 'shell(gh api:*)' `
+            --max-ai-credits $env:MAX_AI_CREDITS `
+            --max-autopilot-continues $env:MAX_AUTOPILOT_CONTINUES `
+            --usage-output-file usage-review.json `
+            --no-auto-update
+
+      - name: Independent build verification (post-review)
+        id: build2
+        if: hashFiles('docs/factory/BLOCKED.md') == ''
+        shell: pwsh
+        run: |
+          # Re-verify after the self-review/remediation step, since that step can also
+          # change code and must not be trusted to have re-checked itself correctly.
+          cmd /c build.cmd
+          if ($LASTEXITCODE -ne 0) {
+            "reason=build.cmd failed after the self-review remediation step (exit $LASTEXITCODE); see the 'Independent build verification (post-review)' step log." | Set-Content docs/factory/BLOCKED.md
+            Write-Output "::warning::build.cmd failed after remediation; marking this run as blocked instead of opening a pull request."
+          }
+          exit 0
 
       - name: Upload usage report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: copilot-usage-issue-${{ steps.issue.outputs.number }}
-          path: usage.json
+          path: usage-*.json
           if-no-files-found: ignore
 
       - name: Report a blocked run
