@@ -490,6 +490,10 @@ public partial class DataGridViewTests
 
         try
         {
+            // Creating the handle already made the first cell current; clear it so the assignment below is a real move.
+            grid.CurrentCell = null;
+            Assert.False(grid[0, 0].Selected);
+
             grid.CurrentCell = grid[0, 0];
 
             Assert.Same(grid[0, 0], grid.CurrentCell);
