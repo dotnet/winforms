@@ -581,18 +581,7 @@ public partial class ProgressBar : Control
             throw new InvalidOperationException(SR.ProgressBarIncrementMarqueeException);
         }
 
-        _value += value;
-
-        // Enforce that value is within the range (minimum, maximum)
-        if (_value < _minimum)
-        {
-            _value = _minimum;
-        }
-
-        if (_value > _maximum)
-        {
-            _value = _maximum;
-        }
+        _value = (int)Math.Clamp((long)_value + value, _minimum, _maximum);
 
         UpdatePos();
     }

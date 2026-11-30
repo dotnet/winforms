@@ -1839,6 +1839,7 @@ public class ProgressBarTests
             yield return new object[] { style, 0, 1, 1 };
             yield return new object[] { style, 0, 100, 100 };
             yield return new object[] { style, 0, 101, 100 };
+            yield return new object[] { style, 1, int.MaxValue, 100 };
             yield return new object[] { style, 0, 0, 0 };
             yield return new object[] { style, 0, -1, 0 };
             yield return new object[] { style, 100, -1, 99 };
@@ -2492,6 +2493,7 @@ public class ProgressBarTests
             yield return new object[] { style, 0, 1, 1 };
             yield return new object[] { style, 0, 100, 100 };
             yield return new object[] { style, 0, 101, 100 };
+            yield return new object[] { style, 1, int.MaxValue, 100 };
             yield return new object[] { style, 0, 0, 0 };
             yield return new object[] { style, 0, -1, 0 };
             yield return new object[] { style, 100, -1, 99 };
