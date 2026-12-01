@@ -1109,6 +1109,8 @@ public sealed partial class Application
     [UnconditionalSuppressMessage("SingleFile", "IL3002", Justification = "Single-file case is handled")]
     public static void EnableVisualStyles()
     {
+        AssertDialogInstaller.EnsureInstalled();
+
         // Pull manifest from our resources
         Module module = typeof(Application).Module;
         var moduleHandle = PInvoke.GetModuleHandle(module.Name);
@@ -1524,6 +1526,8 @@ public sealed partial class Application
     /// </exception>
     public static void SetCompatibleTextRenderingDefault(bool defaultValue)
     {
+        AssertDialogInstaller.EnsureInstalled();
+
         if (NativeWindow.AnyHandleCreated)
         {
             throw new InvalidOperationException(string.Format(SR.Win32WindowAlreadyCreated, nameof(SetCompatibleTextRenderingDefault)));
@@ -1612,6 +1616,8 @@ public sealed partial class Application
     /// <returns><see langword="true" /> if the high DPI mode was set; otherwise, <see langword="false" />.</returns>
     public static bool SetHighDpiMode(HighDpiMode highDpiMode)
     {
+        AssertDialogInstaller.EnsureInstalled();
+
         SourceGenerated.EnumValidator.Validate(highDpiMode, nameof(highDpiMode));
         return !s_parkingWindowCreated && ScaleHelper.SetProcessHighDpiMode(highDpiMode);
     }

@@ -153,6 +153,105 @@ switches:
 `System.Windows.Forms.ToolStripModernRendering` controls both `ToolStrip` and `MenuStrip`.
 Both switches default to `false`.
 
+#### Assertion dialog for failed `Debug.Assert` and `Trace.Assert` calls
+
+In .NET Framework, a failed `Debug.Assert` or `Trace.Assert` showed a dialog. In .NET Core and later,
+the runtime breaks into an attached debugger or, without a debugger, terminates the process with
+`Environment.FailFast` and no visible message (see [dotnet/winforms#3739](https://github.com/dotnet/winforms/issues/3739)).
+
+Starting with .NET 12, interactive Windows Forms applications show an "Assertion Failed" dialog
+instead of terminating silently. The dialog displays the assertion message, the instructions and the stack trace,
+and offers two choices:
+
+- **Retry** starts the just-in-time debugger. If a debugger attaches, the application breaks at the
+  assertion; otherwise the application terminates.
+- **Cancel** (the default button) terminates the application with `Environment.FailFast`, as before.
+
+There is no "Ignore" choice: `Debug.Assert`, `Debug.Fail`, `Trace.Assert` and `Trace.Fail` are annotated as
+not returning on failure, so continuing could break code (including nullable analysis) that relies on that.
+When a debugger is already attached, the application breaks immediately without a dialog, as before.
+`Debug.Assert` is compiled only into Debug builds of the calling code, but `Trace.Assert` also fails in Release
+builds, so Release builds can show the dialog too, as in .NET Framework.
+
+##### When the dialog is enabled
+
+Windows Forms replaces the stock `DefaultTraceListener` in `Trace.Listeners` with an equivalent listener that
+shows the dialog when all of the following are true:
+
+- the `System.Windows.Forms.ShowAssertDialog` switch is on. It defaults to `true` when the application's entry
+  assembly targets .NET 12 or later, and to `false` otherwise;
+- the process is interactive (`Environment.UserInteractive` is `true`; it is `false`, for example, in a service);
+- the application calls `Application.EnableVisualStyles`, `Application.SetCompatibleTextRenderingDefault` or
+  `Application.SetHighDpiMode`. `ApplicationConfiguration.Initialize` and the Visual Basic Application Framework
+  call these. Creating forms or controls alone does not enable the dialog, so designers, scripting hosts and other
+  processes that only host controls keep the runtime behavior. Test hosts do not override the assertion UI, so a
+  test project whose code calls one of these methods can get the dialog and should opt out (see below); and
+- at that moment, `Trace.Listeners` still contains the stock `DefaultTraceListener` (exactly that type, not a
+  derived one) with `AssertUiEnabled` set to `true`.
+
+The check happens once per process, on the first of those calls. If the stock listener was removed or replaced (by
+the application, by configuration or by another framework), Windows Forms leaves `Trace.Listeners` unchanged.
+Custom listeners stay in place and keep their order.
+
+Assertions that fail before that call (for example, in `Main` before `ApplicationConfiguration.Initialize`, or in
+static constructors that run earlier) keep the runtime behavior.
+
+##### Opting out
+
+Applications can opt out of the dialog:
+
+```json
+{
+  "configProperties": {
+    "System.Windows.Forms.ShowAssertDialog": false
+  }
+}
+```
+
+or, in the project file:
+
+```xml
+<ItemGroup>
+  <RuntimeHostConfigurationOption Include="System.Windows.Forms.ShowAssertDialog" Value="false" />
+</ItemGroup>
+```
+
+Unattended automation, such as CI jobs, test projects that call the startup methods above, or UI tests that start an
+interactive Windows Forms application and wait for it to exit, would wait on the dialog instead of observing a crash. Opt such applications out (for example, by
+building them with the `RuntimeHostConfigurationOption` above or by editing their `runtimeconfig.json`).
+The switch has no environment variable equivalent.
+
+Alternatively, an application can opt out in code before the first startup call, with
+`AppContext.SetSwitch("System.Windows.Forms.ShowAssertDialog", false)`, or restore the runtime behavior after it by
+removing the "Default" listener from `Trace.Listeners` and adding a new `DefaultTraceListener`.
+
+##### Behavior details
+
+- The replacement listener keeps the name "Default", its position, `LogFileName`, `Filter` and
+  `TraceOutputOptions`, and writes the same output. It is a different instance, and of a type derived from
+  `DefaultTraceListener`: references to the original "Default" listener saved before the startup call no longer
+  refer to a listener in `Trace.Listeners`, and code that checks for the exact `DefaultTraceListener` type no longer
+  finds it.
+- Accessing `Trace.Listeners` (which Windows Forms does when the dialog is enabled) makes the runtime route
+  `Debug.Write`, `Debug.WriteLine` and `Debug.Assert` through `Trace.Listeners`, as any other use of `Trace` does.
+- Calling `Trace.Refresh()` later, or applying app.config `<system.diagnostics>` listener configuration later (for
+  example, with `System.Diagnostics.TraceConfiguration.Register()`), re-creates the listeners and restores the
+  runtime behavior.
+- While the dialog is open, the failing thread is blocked without processing messages, and other threads that
+  write trace output or fail assertions wait until the dialog is closed. This is also the case when
+  `Trace.UseGlobalLock` is `false`, because the runtime still locks each listener that is not thread safe, which
+  includes the replacement listener. A second dialog is never shown while one is open: a nested assertion on the
+  failing thread (for example, from code that runs while the stack trace is formatted) breaks into an attached
+  debugger or terminates the process.
+- In applications that use both Windows Forms and WPF, the dialog is enabled only when the application calls one of
+  the Windows Forms startup methods above; WPF itself does not show an assertion dialog (see
+  [dotnet/wpf#3346](https://github.com/dotnet/wpf/issues/3346)). Windows Forms installs its listener at most once per
+  process and only while the stock listener is present, so it does not replace a listener installed by another
+  framework or by the application.
+- The dialog is a standard Windows message box with no owner window. Behavior on non-interactive window stations or
+  invisible desktops that still report `Environment.UserInteractive` as `true` (for example, some containers or
+  scheduled tasks) has not been verified; opt out in such environments.
+
 The target framework information added to `[appname].runtimeconfig.json` file always match with the application target framework irrespective of runtime/SDK installed on the machine or runtime used ([roll-forward scenarios](https://docs.microsoft.com/dotnet/core/versions/selection#framework-dependent-apps-roll-forward)) by the Windows Forms application.
 
 #### .NET runtime support in reading `runtimeconfig.json`
