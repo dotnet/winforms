@@ -342,6 +342,55 @@ public class AssertDialogTraceListenerTests
     }
 
     [Fact]
+    public void Application_Run_StockTraceConfiguration_InstallsListener()
+    {
+        // Applications that call none of the configuration methods still get the dialog once the message loop starts.
+        using RemoteInvokeHandle handle = RemoteExecutor.Invoke(static () =>
+        {
+            AppContext.SetSwitch(WinFormsAppContextSwitchNames.ShowAssertDialog, true);
+            DefaultTraceListener stock = RestoreStockTraceConfiguration();
+
+            using ApplicationContext context = new();
+            Application.Idle += (sender, e) => context.ExitThread();
+            Application.Run(context);
+
+            if (Environment.UserInteractive)
+            {
+                Trace.Listeners.Contains(stock).Should().BeFalse();
+                Trace.Listeners.OfType<AssertDialogTraceListener>().Should().ContainSingle();
+            }
+            else
+            {
+                Trace.Listeners.Cast<TraceListener>().Should().Equal(stock);
+            }
+        });
+    }
+
+    [Fact]
+    public void Form_ShowDialog_StockTraceConfiguration_InstallsListener()
+    {
+        using RemoteInvokeHandle handle = RemoteExecutor.Invoke(static () =>
+        {
+            AppContext.SetSwitch(WinFormsAppContextSwitchNames.ShowAssertDialog, true);
+            DefaultTraceListener stock = RestoreStockTraceConfiguration();
+
+            using Form form = new() { ShowInTaskbar = false, Opacity = 0 };
+            form.Shown += (sender, e) => form.Close();
+            form.ShowDialog();
+
+            if (Environment.UserInteractive)
+            {
+                Trace.Listeners.Contains(stock).Should().BeFalse();
+                Trace.Listeners.OfType<AssertDialogTraceListener>().Should().ContainSingle();
+            }
+            else
+            {
+                Trace.Listeners.Cast<TraceListener>().Should().Equal(stock);
+            }
+        });
+    }
+
+    [Fact]
     public void Control_Ctor_DoesNotInstallListener()
     {
         // Only the Application startup methods install the listener, so that processes that merely create controls

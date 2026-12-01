@@ -181,9 +181,10 @@ shows the dialog when all of the following are true:
 - the `System.Windows.Forms.ShowAssertDialog` switch is on. It defaults to `true` when the application's entry
   assembly targets .NET 12 or later, and to `false` otherwise;
 - the process is interactive (`Environment.UserInteractive` is `true`; it is `false`, for example, in a service);
-- the application calls `Application.EnableVisualStyles`, `Application.SetCompatibleTextRenderingDefault` or
-  `Application.SetHighDpiMode`. `ApplicationConfiguration.Initialize` and the Visual Basic Application Framework
-  call these. Creating forms or controls alone does not enable the dialog, so designers, scripting hosts and other
+- the application calls `Application.EnableVisualStyles`, `Application.SetCompatibleTextRenderingDefault`,
+  `Application.SetHighDpiMode`, `Application.Run` or `Form.ShowDialog`. `ApplicationConfiguration.Initialize` and
+  the Visual Basic Application Framework call the first three, so the dialog also covers the main form's constructor
+  in those applications; applications that only start a message loop get the dialog once it starts. Creating forms or controls alone does not enable the dialog, so designers, scripting hosts and other
   processes that only host controls keep the runtime behavior. Test hosts do not override the assertion UI, so a
   test project whose code calls one of these methods can get the dialog and should opt out (see below); and
 - at that moment, `Trace.Listeners` still contains the stock `DefaultTraceListener` (exactly that type, not a
@@ -193,8 +194,10 @@ The check happens once per process, on the first of those calls. If the stock li
 the application, by configuration or by another framework), Windows Forms leaves `Trace.Listeners` unchanged.
 Custom listeners stay in place and keep their order.
 
-Assertions that fail before that call (for example, in `Main` before `ApplicationConfiguration.Initialize`, or in
-static constructors that run earlier) keep the runtime behavior.
+Assertions that fail before that call (for example, in `Main` before `ApplicationConfiguration.Initialize`, in
+static constructors that run earlier, or in the main form's constructor of an application that calls only
+`Application.Run`) keep the runtime behavior. `MessageBox.Show` and common dialogs (such as `OpenFileDialog`) do not
+enable the dialog on their own.
 
 ##### Opting out
 
