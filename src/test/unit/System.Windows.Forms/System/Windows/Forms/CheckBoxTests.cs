@@ -1835,7 +1835,7 @@ public class CheckBoxTests : AbstractButtonBaseTests
         bool fullClient = !autoCheck
             || appearance == Appearance.Button
             || flatStyle == FlatStyle.System
-            || (appearance == Appearance.ToggleSwitch && mode == VisualStylesMode.Net11);
+            || (appearance == Appearance.ToggleSwitch && checkBox.EffectiveVisualStylesModeInternal >= VisualStylesMode.Net11);
         Rectangle expected = fullClient
             ? checkBox.ClientRectangle
             : checkBox.Adapter.CommonLayout().Layout().CheckBounds;
