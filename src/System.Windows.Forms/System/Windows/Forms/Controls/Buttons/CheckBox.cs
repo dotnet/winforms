@@ -418,7 +418,8 @@ public partial class CheckBox : ButtonBase
     {
         get
         {
-            if (IsToggleSwitchAppearance
+            if (!AutoCheck
+                || IsToggleSwitchAppearance
                 || Appearance == Appearance.Button
                 || !OwnerDraw)
             {

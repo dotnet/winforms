@@ -1696,6 +1696,14 @@ public class CheckBoxTests : AbstractButtonBaseTests
         internal new void OnMouseClick(MouseEventArgs e) => base.OnMouseClick(e);
 
         internal new void OnMouseDown(MouseEventArgs e) => base.OnMouseDown(e);
+
+        internal new void OnMouseMove(MouseEventArgs e) => base.OnMouseMove(e);
+
+        internal new void OnKeyDown(KeyEventArgs e) => base.OnKeyDown(e);
+
+        internal new void OnKeyUp(KeyEventArgs e) => base.OnKeyUp(e);
+
+        internal new void ResetFlagsandPaint() => base.ResetFlagsandPaint();
     }
 
     private class TestCheckBox : CheckBox
@@ -1809,6 +1817,85 @@ public class CheckBoxTests : AbstractButtonBaseTests
         {
             downChangeRectangle.Should().Be(checkBox.Adapter.CommonLayout().Layout().CheckBounds);
         }
+    }
+
+    [WinFormsTheory]
+    [MemberData(nameof(DownChangeRectangle_TestData))]
+    public void CheckBox_DownChangeRectangle_AutoCheckAndAppearance_ReturnsExpectedRectangle(
+        bool autoCheck, VisualStylesMode mode, Appearance appearance, FlatStyle flatStyle)
+    {
+        using CheckBox checkBox = new()
+        {
+            AutoCheck = autoCheck,
+            VisualStylesMode = mode,
+            Appearance = appearance,
+            FlatStyle = flatStyle
+        };
+
+        bool fullClient = !autoCheck
+            || appearance == Appearance.Button
+            || flatStyle == FlatStyle.System
+            || (appearance == Appearance.ToggleSwitch && mode == VisualStylesMode.Net11);
+        Rectangle expected = fullClient
+            ? checkBox.ClientRectangle
+            : checkBox.Adapter.CommonLayout().Layout().CheckBounds;
+        Assert.Equal(expected, checkBox.DownChangeRectangle);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CheckBox_ThreeStateToggleSwitch_DownChangeRectangle(bool autoCheck)
+    {
+        using CheckBox control = new()
+        {
+            AutoCheck = autoCheck,
+            Appearance = Appearance.ToggleSwitch,
+            VisualStylesMode = VisualStylesMode.Net11,
+            ThreeState = true
+        };
+        Rectangle expected = autoCheck
+            ? control.Adapter.CommonLayout().Layout().CheckBounds
+            : control.ClientRectangle;
+        Assert.Equal(expected, control.DownChangeRectangle);
+    }
+
+    [WinFormsTheory]
+    [InlineData(VisualStylesMode.Classic, false)]
+    [InlineData(VisualStylesMode.Classic, true)]
+    [InlineData(VisualStylesMode.Net11, false)]
+    [InlineData(VisualStylesMode.Net11, true)]
+    public void CheckBox_AutoCheckFalse_InputInvalidatesClient(VisualStylesMode mode, bool isChecked)
+    {
+        using SubCheckBox control = new()
+        {
+            AutoCheck = false,
+            Checked = isChecked,
+            VisualStylesMode = mode
+        };
+        VerifyAutoCheckFalseInvalidation(
+            control, control.OnMouseDown, control.OnMouseMove, control.ResetFlagsandPaint,
+            control.OnKeyDown, control.OnKeyUp, () => control.Checked, isChecked);
+    }
+
+    [WinFormsTheory]
+    [InlineData(VisualStylesMode.Classic)]
+    [InlineData(VisualStylesMode.Net11)]
+    public void CheckBox_AutoCheckChangedWhilePressed_UsesCurrentValue(VisualStylesMode mode)
+    {
+        using SubCheckBox control = new() { AutoCheck = false, VisualStylesMode = mode };
+        control.CreateControl();
+        List<Rectangle> invalidated = [];
+        control.Invalidated += (sender, e) => invalidated.Add(e.InvalidRect);
+        control.OnMouseDown(new MouseEventArgs(MouseButtons.Left, 1, 1, 1, 0));
+        Assert.Contains(control.ClientRectangle, invalidated);
+
+        control.AutoCheck = true;
+        invalidated.Clear();
+        Rectangle localBounds = control.Adapter.CommonLayout().Layout().CheckBounds;
+        Assert.NotEqual(control.ClientRectangle, localBounds);
+        control.ResetFlagsandPaint();
+        Assert.Contains(localBounds, invalidated);
     }
 
     [WinFormsTheory]

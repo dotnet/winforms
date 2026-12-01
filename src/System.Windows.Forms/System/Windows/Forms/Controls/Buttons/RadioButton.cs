@@ -353,7 +353,7 @@ public partial class RadioButton : ButtonBase
     }
 
     internal override Rectangle DownChangeRectangle =>
-        Appearance == Appearance.Button || FlatStyle == FlatStyle.System
+        !AutoCheck || Appearance == Appearance.Button || FlatStyle == FlatStyle.System
                 ? base.DownChangeRectangle
                 : Adapter.CommonLayout().Layout().CheckBounds;
 
