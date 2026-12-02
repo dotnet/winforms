@@ -2778,7 +2778,6 @@ public partial class ComboBox : ListControl
             || ParentInternal is not { IsHandleCreated: true } parent
             || PInvoke.GetParent(this) != parent.HWNDInternal
             || DrawMode != DrawMode.Normal
-            || DropDownStyle == ComboBoxStyle.Simple
             || DeviceDpi != parent.DeviceDpi
             || (int)PInvoke.GetDpiForWindow(this) != parent.DeviceDpi)
         {
