@@ -3208,7 +3208,17 @@ public partial class ComboBox : ListControl
 
     private void ResetItemHeight()
     {
+        bool hadItemHeight = Properties.ContainsKey(s_propItemHeight);
         Properties.RemoveValue(s_propItemHeight);
+
+        if (hadItemHeight
+            && UsesModernComboAdapter
+            && DropDownStyle != ComboBoxStyle.Simple
+            && DrawMode != DrawMode.Normal)
+        {
+            ResetHeightCache();
+            ApplyModernComboLayout();
+        }
     }
 
     public override void ResetText()
@@ -3506,14 +3516,21 @@ public partial class ComboBox : ListControl
             CreateControl();
         }
 
-        if (DrawMode == DrawMode.OwnerDrawFixed)
+        // Modern default selection-field metrics are applied by ApplyModernComboLayout below.
+        if (DrawMode != DrawMode.Normal
+            && (!UsesModernComboAdapter
+                || DropDownStyle == ComboBoxStyle.Simple
+                || ItemHeight != FontHeight + 2))
         {
             PInvokeCore.SendMessage(this, PInvoke.CB_SETITEMHEIGHT, (WPARAM)(-1), (LPARAM)ItemHeight);
+        }
+
+        if (DrawMode == DrawMode.OwnerDrawFixed)
+        {
             PInvokeCore.SendMessage(this, PInvoke.CB_SETITEMHEIGHT, 0, ItemHeight);
         }
         else if (DrawMode == DrawMode.OwnerDrawVariable)
         {
-            PInvokeCore.SendMessage(this, PInvoke.CB_SETITEMHEIGHT, (WPARAM)(-1), (LPARAM)ItemHeight);
             using Graphics graphics = CreateGraphicsInternal();
             for (int i = 0; i < Items.Count; i++)
             {
