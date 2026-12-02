@@ -5,6 +5,7 @@
 
 using System.ComponentModel;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Windows.Forms.TestUtilities;
 using Moq;
 using Point = System.Drawing.Point;
@@ -2478,6 +2479,95 @@ public class PictureBoxTests
         control.Paint -= handler;
         control.OnPaint(eventArgs);
         Assert.Equal(1, callCount);
+    }
+
+    // Scenario: Each size mode places and clips the image in the expected part of the client area.
+    [WinFormsTheory]
+    [InlineData(PictureBoxSizeMode.Normal, 20, 10, 2, 3, 4, 5, 2, 3, 20, 10)]
+    [InlineData(PictureBoxSizeMode.StretchImage, 20, 10, 2, 3, 4, 5, 2, 3, 74, 52)]
+    [InlineData(PictureBoxSizeMode.AutoSize, 20, 10, 2, 3, 4, 5, 2, 3, 20, 10)]
+    [InlineData(PictureBoxSizeMode.CenterImage, 20, 10, 2, 3, 4, 5, 29, 24, 20, 10)]
+    [InlineData(PictureBoxSizeMode.CenterImage, 100, 80, 0, 0, 0, 0, -10, -10, 100, 80)]
+    [InlineData(PictureBoxSizeMode.Zoom, 20, 10, 0, 0, 0, 0, 0, 10, 80, 40)]
+    [InlineData(PictureBoxSizeMode.Zoom, 10, 20, 0, 0, 0, 0, 25, 0, 30, 60)]
+    public void PictureBox_OnPaint_ImageIsPlacedInClientArea(
+        PictureBoxSizeMode mode,
+        int imageWidth,
+        int imageHeight,
+        int paddingLeft,
+        int paddingTop,
+        int paddingRight,
+        int paddingBottom,
+        int expectedX,
+        int expectedY,
+        int expectedWidth,
+        int expectedHeight)
+    {
+        using Bitmap image = new(imageWidth, imageHeight);
+        using (Graphics imageGraphics = Graphics.FromImage(image))
+        {
+            imageGraphics.Clear(Color.Red);
+        }
+
+        using SubPictureBox pictureBox = new()
+        {
+            Size = new Size(80, 60),
+            Padding = new Padding(paddingLeft, paddingTop, paddingRight, paddingBottom),
+            Image = image,
+            SizeMode = mode
+        };
+        using Bitmap output = new(80, 60);
+        using Graphics graphics = Graphics.FromImage(output);
+        graphics.Clear(Color.White);
+        graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
+        graphics.PixelOffsetMode = PixelOffsetMode.Half;
+        using PaintEventArgs paintEventArgs = new(graphics, new Rectangle(0, 0, 80, 60));
+        pictureBox.OnPaint(paintEventArgs);
+
+        Rectangle expected = new(expectedX, expectedY, expectedWidth, expectedHeight);
+        for (int y = 0; y < output.Height; y++)
+        {
+            for (int x = 0; x < output.Width; x++)
+            {
+                Color expectedColor = expected.Contains(x, y) ? Color.Red : Color.White;
+                Assert.Equal(expectedColor.ToArgb(), output.GetPixel(x, y).ToArgb());
+            }
+        }
+    }
+
+    // Scenario: Image and size-mode changes update layout without disposing images supplied by the caller.
+    [WinFormsFact]
+    public void PictureBox_ImageReplacement_AutoSizesAndKeepsCallerImagesAlive()
+    {
+        using Bitmap first = new(20, 10);
+        using Bitmap second = new(30, 15);
+        using PictureBox pictureBox = new()
+        {
+            Padding = new Padding(2, 3, 4, 5),
+            Image = first,
+            SizeMode = PictureBoxSizeMode.AutoSize
+        };
+        int sizeModeChanged = 0;
+        pictureBox.SizeModeChanged += (sender, e) => sizeModeChanged++;
+
+        Assert.Equal(new Size(26, 18), pictureBox.Size);
+        pictureBox.Image = second;
+        Assert.Equal(new Size(36, 23), pictureBox.Size);
+        Assert.Equal(0, sizeModeChanged);
+        Assert.Equal(new Size(20, 10), first.Size);
+
+        pictureBox.SizeMode = PictureBoxSizeMode.StretchImage;
+        pictureBox.Size = new Size(80, 60);
+        Assert.Equal(1, sizeModeChanged);
+        pictureBox.SizeMode = PictureBoxSizeMode.AutoSize;
+        Assert.Equal(new Size(36, 23), pictureBox.Size);
+        Assert.Equal(2, sizeModeChanged);
+        pictureBox.SizeMode = PictureBoxSizeMode.AutoSize;
+        Assert.Equal(2, sizeModeChanged);
+
+        pictureBox.Dispose();
+        Assert.Equal(new Size(30, 15), second.Size);
+        Assert.Equal(new Size(20, 10), first.Size);
     }
 
     public static IEnumerable<object[]> OnPaint_Image_TestData()

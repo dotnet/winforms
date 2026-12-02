@@ -1042,25 +1042,29 @@ public partial class PictureBox : Control, ISupportInitialize
         Animate();
     }
 
-    private void OnFrameChanged(object? o, EventArgs e)
+    internal virtual void OnFrameChanged(object? o, EventArgs e)
     {
         if (Disposing || IsDisposed)
         {
             return;
         }
 
-        // Handle should be created, before calling the BeginInvoke.
         if (IsHandleCreated && InvokeRequired)
         {
-            lock (_internalSyncObject)
+            // RecreateHandle holds this lock while destroying the handle. Take it before
+            // _internalSyncObject because BeginInvoke also needs it to find a marshaler.
+            lock (this)
             {
-                if (_handleValid)
+                lock (_internalSyncObject)
                 {
-                    BeginInvoke(new EventHandler(OnFrameChanged), o, e);
+                    if (_handleValid)
+                    {
+                        BeginInvoke(new EventHandler(OnFrameChanged), o, e);
+                    }
                 }
-
-                return;
             }
+
+            return;
         }
 
         Invalidate();
