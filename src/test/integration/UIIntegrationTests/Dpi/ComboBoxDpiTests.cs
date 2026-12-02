@@ -71,7 +71,7 @@ public class ComboBoxDpiTests : ControlTestBase
     }
 
     [WinFormsFact]
-    public void ComboBox_SimulatedDpiChangeFrom96To144_ReparentingPreservesScaledHeight()
+    public void ComboBox_SimulatedDpiChangeFrom_ReparentingPreservesScaledHeight()
     {
         if (!PlatformDetection.IsWindows10Version1803OrGreater)
         {
@@ -164,12 +164,7 @@ public class ComboBoxDpiTests : ControlTestBase
         }
     }
 
-    private static void TriggerDpiTransition(
-        Control control,
-        Control parent,
-        Control button,
-        Form form,
-        int newDpi)
+    private static void TriggerDpiTransition(Control control, Control parent, Control button, Form form, int newDpi)
     {
         DpiMessageHelper.TriggerDpiMessage(PInvokeCore.WM_DPICHANGED_BEFOREPARENT, control, newDpi);
         DpiMessageHelper.TriggerDpiMessage(PInvokeCore.WM_DPICHANGED_BEFOREPARENT, parent, newDpi);
@@ -178,13 +173,5 @@ public class ComboBoxDpiTests : ControlTestBase
         DpiMessageHelper.TriggerDpiMessage(PInvokeCore.WM_DPICHANGED_AFTERPARENT, parent, newDpi);
         DpiMessageHelper.TriggerDpiMessage(PInvokeCore.WM_DPICHANGED_AFTERPARENT, control, newDpi);
         DpiMessageHelper.TriggerDpiMessage(PInvokeCore.WM_DPICHANGED_AFTERPARENT, button, newDpi);
-    }
-
-    /// <summary>
-    ///  Models a hosted control that scales its own bounds during DPI message processing.
-    /// </summary>
-    private class SubForm : Form
-    {
-        public new void RescaleConstantsForDpi(int deviceDpiOld, int deviceDpiNew) => base.RescaleConstantsForDpi(deviceDpiOld, deviceDpiNew);
     }
 }
