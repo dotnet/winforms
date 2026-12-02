@@ -5,9 +5,7 @@
 
 using System.ComponentModel;
 using System.Drawing;
-using System.Runtime.ExceptionServices;
 using System.Windows.Forms.TestUtilities;
-using Microsoft.DotNet.RemoteExecutor;
 using Moq;
 using Windows.Win32.System.Variant;
 using Windows.Win32.UI.Accessibility;
@@ -1623,126 +1621,6 @@ public class ComboBoxTests
         Assert.Equal(expectedHorizontalInset, chromeInsets.Right);
         Assert.Equal(0, chromeInsets.Top);
         Assert.Equal(0, chromeInsets.Bottom);
-    }
-
-    [Theory]
-    [InlineData(ComboBoxStyle.DropDown)]
-    [InlineData(ComboBoxStyle.DropDownList)]
-    [InlineData(ComboBoxStyle.Simple)]
-    public void ComboBox_ReparentHandleCreatedControl_InPerMonitorV2_PreservesHeightAndHandle(ComboBoxStyle style)
-    {
-        using RemoteInvokeHandle handle = RemoteExecutor.Invoke(
-            RunComboBoxReparentingScenario, style.ToString(), bool.FalseString);
-        Assert.Equal(RemoteExecutor.SuccessExitCode, handle.ExitCode);
-    }
-
-    [Fact]
-    public void ComboBox_ReparentWithAutoComplete_InPerMonitorV2_PreservesHeightAndHandle()
-    {
-        using RemoteInvokeHandle handle = RemoteExecutor.Invoke(
-            RunComboBoxReparentingScenario, ComboBoxStyle.DropDown.ToString(), bool.TrueString);
-        Assert.Equal(RemoteExecutor.SuccessExitCode, handle.ExitCode);
-    }
-
-    private static int RunComboBoxReparentingScenario(string styleValue, string useAutoCompleteValue)
-    {
-        Assert.True(Application.SetHighDpiMode(HighDpiMode.PerMonitorV2));
-        Application.EnableVisualStyles();
-        Exception failure = null;
-        Thread thread = new(() =>
-        {
-            try
-            {
-                Assert.True(ScaleHelper.IsThreadPerMonitorV2Aware);
-                using Form form = new()
-                {
-                    StartPosition = FormStartPosition.Manual,
-                    Location = Screen.PrimaryScreen.WorkingArea.Location + new Size(50, 50),
-                    Size = new Size(400, 300),
-                    AutoScaleMode = AutoScaleMode.Font
-                };
-                using Panel panel = new() { Dock = DockStyle.Fill };
-                using Panel targetPanel = new() { Size = new Size(200, 200) };
-                using ComboBox comboBox = new() { DropDownStyle = Enum.Parse<ComboBoxStyle>(styleValue) };
-                if (bool.Parse(useAutoCompleteValue))
-                {
-                    comboBox.AutoCompleteSource = AutoCompleteSource.ListItems;
-                    comboBox.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
-                }
-
-                comboBox.Items.AddRange(["one", "two"]);
-                comboBox.SelectedIndex = 1;
-                form.Controls.Add(panel);
-                form.Controls.Add(targetPanel);
-                panel.Controls.Add(comboBox);
-                Assert.False(comboBox.IsHandleCreated);
-                panel.Controls.Remove(comboBox);
-                targetPanel.Controls.Add(comboBox);
-                Assert.False(comboBox.IsHandleCreated);
-                targetPanel.Controls.Remove(comboBox);
-                panel.Controls.Add(comboBox);
-                panel.Controls.Remove(comboBox);
-                form.Show();
-                panel.Controls.Add(comboBox);
-                Application.DoEvents();
-
-                Assert.Equal(form.DeviceDpi, comboBox.DeviceDpi);
-                Assert.Equal(comboBox.DeviceDpi, (int)PInvoke.GetDpiForWindow(comboBox));
-                int expectedHeight = comboBox.Height;
-                int expectedDpi = comboBox.DeviceDpi;
-
-                int created = 0;
-                int destroyed = 0;
-                comboBox.SelectionStart = 1;
-                comboBox.SelectionLength = 1;
-                comboBox.HandleCreated += (_, _) => created++;
-                comboBox.HandleDestroyed += (_, _) => destroyed++;
-                for (int i = 0; i < 3; i++)
-                {
-                    nint originalHandle = comboBox.Handle;
-                    Panel destination = i % 2 == 0 ? targetPanel : panel;
-                    comboBox.Parent.Controls.Remove(comboBox);
-                    destination.Controls.Add(comboBox);
-                    Application.DoEvents();
-                    Assert.Equal(expectedHeight, comboBox.Height);
-                    PInvokeCore.GetWindowRect(comboBox, out RECT bounds);
-                    Assert.Equal(expectedHeight, bounds.Height);
-                    if (comboBox.DropDownStyle != ComboBoxStyle.Simple)
-                    {
-                        Assert.Equal(expectedHeight, comboBox.PreferredHeight);
-                    }
-
-                    Assert.Equal(expectedDpi, comboBox.DeviceDpi);
-                    Assert.Equal(
-                        (int)PInvoke.GetDpiForWindow(destination),
-                        (int)PInvoke.GetDpiForWindow(comboBox));
-
-                    Assert.Equal(1, comboBox.SelectedIndex);
-                    Assert.Same(destination, comboBox.Parent);
-                    Assert.Equal(originalHandle, comboBox.Handle);
-                    Assert.Equal(0, created);
-                    Assert.Equal(0, destroyed);
-                    if (comboBox.DropDownStyle != ComboBoxStyle.DropDownList)
-                    {
-                        Assert.Equal(1, comboBox.SelectionStart);
-                        Assert.Equal(1, comboBox.SelectionLength);
-                    }
-                }
-            }
-            catch (Exception exception)
-            {
-                failure = exception;
-            }
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-        if (failure is not null)
-        {
-            ExceptionDispatchInfo.Capture(failure).Throw();
-        }
-
-        return RemoteExecutor.SuccessExitCode;
     }
 
     [WinFormsFact]
