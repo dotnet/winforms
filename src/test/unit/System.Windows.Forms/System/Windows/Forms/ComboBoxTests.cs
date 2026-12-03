@@ -218,6 +218,343 @@ public class ComboBoxTests
     }
 
     [WinFormsTheory]
+    [InlineData(96, ComboBoxStyle.DropDown)]
+    [InlineData(120, ComboBoxStyle.DropDown)]
+    [InlineData(288, ComboBoxStyle.DropDown)]
+    [InlineData(96, ComboBoxStyle.DropDownList)]
+    [InlineData(120, ComboBoxStyle.DropDownList)]
+    [InlineData(288, ComboBoxStyle.DropDownList)]
+    public void ComboBox_ModernVisualStyles_DefaultOwnerDrawHeightMatchesNormal(
+        int deviceDpi,
+        ComboBoxStyle dropDownStyle)
+    {
+        using SystemVisualSettingsTestScope settingsScope = new(
+            clientAreaAnimationEnabled: false,
+            highContrastEnabled: false);
+        foreach (FlatStyle flatStyle in new[] { FlatStyle.Standard, FlatStyle.Flat, FlatStyle.Popup })
+        {
+            using VisualStylesComboBox control = new()
+            {
+                DropDownStyle = dropDownStyle,
+                FlatStyle = flatStyle,
+                VisualStylesMode = VisualStylesMode.Net11
+            };
+            control.SetTestDeviceDpi(deviceDpi);
+            int expectedHeight = control.PreferredHeight;
+            int expectedItemHeight = control.ItemHeight;
+
+            control.DrawMode = DrawMode.OwnerDrawFixed;
+            Assert.Equal(expectedHeight, control.PreferredHeight);
+            Assert.Equal(expectedItemHeight, control.ItemHeight);
+
+            control.CreateControl();
+            Assert.Equal(expectedHeight, control.Height);
+            Assert.Equal(expectedHeight, control.PreferredHeight);
+
+            control.DrawMode = DrawMode.OwnerDrawVariable;
+            Assert.Equal(expectedHeight, control.PreferredHeight);
+            Assert.Equal(expectedHeight, control.Height);
+            Assert.Equal(expectedItemHeight, control.ItemHeight);
+
+            control.DrawMode = DrawMode.Normal;
+            Assert.Equal(expectedHeight, control.PreferredHeight);
+            Assert.Equal(expectedHeight, control.Height);
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(DrawMode.OwnerDrawFixed, ComboBoxStyle.DropDown)]
+    [InlineData(DrawMode.OwnerDrawFixed, ComboBoxStyle.DropDownList)]
+    [InlineData(DrawMode.OwnerDrawVariable, ComboBoxStyle.DropDown)]
+    [InlineData(DrawMode.OwnerDrawVariable, ComboBoxStyle.DropDownList)]
+    public void ComboBox_ModernVisualStyles_ExplicitOwnerDrawItemHeightIsPreserved(
+        DrawMode drawMode,
+        ComboBoxStyle dropDownStyle)
+    {
+        using SystemVisualSettingsTestScope settingsScope = new(
+            clientAreaAnimationEnabled: false,
+            highContrastEnabled: false);
+        using ComboBox control = new()
+        {
+            DrawMode = drawMode,
+            DropDownStyle = dropDownStyle,
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        control.CreateControl();
+        control.ItemHeight = 50;
+        int expectedHeight = 50 + (2 * SystemInformation.FixedFrameBorderSize.Height);
+
+        Assert.Equal(50, control.ItemHeight);
+        Assert.Equal(expectedHeight, control.PreferredHeight);
+        Assert.Equal(expectedHeight, control.Height);
+
+        control.TestAccessor.Dynamic.RecreateHandle();
+
+        Assert.Equal(50, control.ItemHeight);
+        Assert.Equal(expectedHeight, control.PreferredHeight);
+        Assert.Equal(expectedHeight, control.Height);
+
+        TypeDescriptor.GetProperties(control)[nameof(ComboBox.ItemHeight)].ResetValue(control);
+
+        using ComboBox normal = new()
+        {
+            DropDownStyle = dropDownStyle,
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        Assert.Equal(normal.PreferredHeight, control.PreferredHeight);
+        Assert.Equal(normal.PreferredHeight, control.Height);
+        Assert.Equal(control.Font.Height + 2, control.ItemHeight);
+    }
+
+    [WinFormsTheory]
+    [InlineData(96, ComboBoxStyle.DropDown)]
+    [InlineData(120, ComboBoxStyle.DropDown)]
+    [InlineData(288, ComboBoxStyle.DropDown)]
+    [InlineData(96, ComboBoxStyle.DropDownList)]
+    [InlineData(120, ComboBoxStyle.DropDownList)]
+    [InlineData(288, ComboBoxStyle.DropDownList)]
+    public void ComboBox_ModernVisualStyles_DefaultItemHeightAssignment_PreservesHeight(
+        int deviceDpi,
+        ComboBoxStyle dropDownStyle)
+    {
+        using SystemVisualSettingsTestScope settingsScope = new(
+            clientAreaAnimationEnabled: false,
+            highContrastEnabled: false);
+        foreach (DrawMode drawMode in new[] { DrawMode.OwnerDrawFixed, DrawMode.OwnerDrawVariable })
+        {
+            using VisualStylesComboBox control = new()
+            {
+                DropDownStyle = dropDownStyle,
+                VisualStylesMode = VisualStylesMode.Net11
+            };
+            control.SetTestDeviceDpi(deviceDpi);
+            int expectedHeight = control.PreferredHeight;
+            int defaultItemHeight = control.ItemHeight;
+
+            control.ItemHeight = defaultItemHeight;
+            control.DrawMode = drawMode;
+
+            Assert.False(control.IsHandleCreated);
+            Assert.Equal(expectedHeight, control.PreferredHeight);
+
+            control.CreateControl();
+            Assert.Equal(expectedHeight, control.Height);
+            int expectedSelectionHeight = (int)PInvokeCore.SendMessage(control, PInvoke.CB_GETITEMHEIGHT, (WPARAM)(-1));
+
+            TypeDescriptor.GetProperties(control)[nameof(ComboBox.ItemHeight)].ResetValue(control);
+            int resizeCount = 0;
+            control.Resize += (sender, e) => resizeCount++;
+            control.ItemHeight = control.ItemHeight;
+            control.BackColor = Color.Red;
+
+            Assert.Equal(0, resizeCount);
+            Assert.Equal(defaultItemHeight, control.ItemHeight);
+            Assert.Equal(expectedHeight, control.PreferredHeight);
+            Assert.Equal(expectedHeight, control.Height);
+            Assert.Equal(expectedSelectionHeight, (int)PInvokeCore.SendMessage(control, PInvoke.CB_GETITEMHEIGHT, (WPARAM)(-1)));
+
+            control.TestAccessor.Dynamic.RecreateHandle();
+
+            Assert.Equal(expectedHeight, control.Height);
+            Assert.Equal(expectedHeight, control.PreferredHeight);
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(ComboBoxStyle.DropDown, false)]
+    [InlineData(ComboBoxStyle.DropDown, true)]
+    [InlineData(ComboBoxStyle.DropDownList, false)]
+    [InlineData(ComboBoxStyle.DropDownList, true)]
+    public void ComboBox_ModernVisualStyles_ResetItemHeight_DoesNotRemeasureVariableItems(
+        ComboBoxStyle dropDownStyle,
+        bool setItemHeight)
+    {
+        using SystemVisualSettingsTestScope settingsScope = new(
+            clientAreaAnimationEnabled: false,
+            highContrastEnabled: false);
+        using ComboBox control = new()
+        {
+            DrawMode = DrawMode.OwnerDrawVariable,
+            DropDownStyle = dropDownStyle,
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        int measureCount = 0;
+        control.MeasureItem += (sender, e) =>
+        {
+            measureCount++;
+            e.ItemHeight += 5;
+        };
+        control.Items.Add("Item");
+        control.CreateControl();
+        if (setItemHeight)
+        {
+            control.ItemHeight = 50;
+        }
+
+        int expectedMeasureCount = measureCount;
+        int expectedItemHeight = (int)PInvokeCore.SendMessage(control, PInvoke.CB_GETITEMHEIGHT, (WPARAM)0);
+        IntPtr handle = control.Handle;
+        PropertyDescriptor property = TypeDescriptor.GetProperties(control)[nameof(ComboBox.ItemHeight)];
+
+        property.ResetValue(control);
+        property.ResetValue(control);
+
+        using ComboBox normal = new()
+        {
+            DropDownStyle = dropDownStyle,
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        Assert.Equal(expectedMeasureCount, measureCount);
+        Assert.Equal(expectedItemHeight, (int)PInvokeCore.SendMessage(control, PInvoke.CB_GETITEMHEIGHT, (WPARAM)0));
+        Assert.Equal(handle, control.Handle);
+        Assert.False(property.ShouldSerializeValue(control));
+        Assert.Equal(normal.PreferredHeight, control.PreferredHeight);
+        Assert.Equal(normal.PreferredHeight, control.Height);
+    }
+
+    [WinFormsTheory]
+    [InlineData(DrawMode.OwnerDrawFixed, ComboBoxStyle.DropDown)]
+    [InlineData(DrawMode.OwnerDrawFixed, ComboBoxStyle.DropDownList)]
+    [InlineData(DrawMode.OwnerDrawVariable, ComboBoxStyle.DropDown)]
+    [InlineData(DrawMode.OwnerDrawVariable, ComboBoxStyle.DropDownList)]
+    public void ComboBox_ModernVisualStyles_ResetItemHeightWithoutHandle_DoesNotCreateHandle(
+        DrawMode drawMode,
+        ComboBoxStyle dropDownStyle)
+    {
+        using SystemVisualSettingsTestScope settingsScope = new(
+            clientAreaAnimationEnabled: false,
+            highContrastEnabled: false);
+        using ComboBox control = new()
+        {
+            ItemHeight = 50,
+            DrawMode = drawMode,
+            DropDownStyle = dropDownStyle,
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        Assert.False(control.IsHandleCreated);
+        PropertyDescriptor property = TypeDescriptor.GetProperties(control)[nameof(ComboBox.ItemHeight)];
+
+        property.ResetValue(control);
+        property.ResetValue(control);
+
+        Assert.False(control.IsHandleCreated);
+        Assert.False(property.ShouldSerializeValue(control));
+        Assert.Equal(control.Font.Height + 2, control.ItemHeight);
+        Assert.Equal(control.PreferredHeight, control.Height);
+    }
+
+    [WinFormsTheory]
+    [InlineData(DrawMode.OwnerDrawFixed, ComboBoxStyle.DropDown)]
+    [InlineData(DrawMode.OwnerDrawFixed, ComboBoxStyle.DropDownList)]
+    [InlineData(DrawMode.OwnerDrawVariable, ComboBoxStyle.DropDown)]
+    [InlineData(DrawMode.OwnerDrawVariable, ComboBoxStyle.DropDownList)]
+    public void ComboBox_ModernVisualStyles_ExplicitDefaultItemHeight_FontAndStyleChangesRemainConsistent(
+        DrawMode drawMode,
+        ComboBoxStyle dropDownStyle)
+    {
+        using SystemVisualSettingsTestScope settingsScope = new(
+            clientAreaAnimationEnabled: false,
+            highContrastEnabled: false);
+        using ComboBox control = new()
+        {
+            DrawMode = drawMode,
+            DropDownStyle = dropDownStyle,
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        control.CreateControl();
+        Font originalFont = control.Font;
+        int expectedModernHeight = control.Height;
+        int itemHeight = control.ItemHeight;
+        int expectedClassicHeight = itemHeight + (2 * SystemInformation.FixedFrameBorderSize.Height);
+        control.ItemHeight = itemHeight;
+        using Font largerFont = new(originalFont.FontFamily, originalFont.Size + 8);
+
+        control.Font = largerFont;
+
+        Assert.Equal(itemHeight, control.ItemHeight);
+        Assert.Equal(expectedClassicHeight, control.PreferredHeight);
+        Assert.Equal(expectedClassicHeight, control.Height);
+
+        control.Font = originalFont;
+
+        Assert.Equal(expectedModernHeight, control.PreferredHeight);
+        Assert.Equal(expectedModernHeight, control.Height);
+
+        control.FlatStyle = FlatStyle.System;
+        Assert.Equal(itemHeight, (int)PInvokeCore.SendMessage(control, PInvoke.CB_GETITEMHEIGHT, (WPARAM)(-1)));
+        control.FlatStyle = FlatStyle.Standard;
+        Assert.Equal(expectedModernHeight, control.PreferredHeight);
+        Assert.Equal(expectedModernHeight, control.Height);
+
+        int resizeCount = 0;
+        control.Resize += (sender, e) => resizeCount++;
+        control.PerformLayout();
+        control.PerformLayout();
+        Assert.Equal(0, resizeCount);
+    }
+
+    [WinFormsTheory]
+    [InlineData(VisualStylesMode.Classic, FlatStyle.Standard, ComboBoxStyle.DropDown)]
+    [InlineData(VisualStylesMode.Classic, FlatStyle.Standard, ComboBoxStyle.DropDownList)]
+    [InlineData(VisualStylesMode.Net11, FlatStyle.System, ComboBoxStyle.DropDown)]
+    [InlineData(VisualStylesMode.Net11, FlatStyle.System, ComboBoxStyle.DropDownList)]
+    [InlineData(VisualStylesMode.Net11, FlatStyle.Standard, ComboBoxStyle.Simple)]
+    public void ComboBox_OwnerDrawItemHeight_NativeMetricsRemainUnchangedOutsideModernDropDown(
+        VisualStylesMode visualStylesMode,
+        FlatStyle flatStyle,
+        ComboBoxStyle dropDownStyle)
+    {
+        using SystemVisualSettingsTestScope settingsScope = new(
+            clientAreaAnimationEnabled: false,
+            highContrastEnabled: false);
+        foreach (DrawMode drawMode in new[] { DrawMode.OwnerDrawFixed, DrawMode.OwnerDrawVariable })
+        {
+            using ComboBox control = new()
+            {
+                DrawMode = drawMode,
+                DropDownStyle = dropDownStyle,
+                FlatStyle = flatStyle,
+                VisualStylesMode = visualStylesMode
+            };
+            control.CreateControl();
+            control.ItemHeight = control.ItemHeight;
+            control.BackColor = Color.Red;
+
+            Assert.Equal(control.ItemHeight, (int)PInvokeCore.SendMessage(control, PInvoke.CB_GETITEMHEIGHT, (WPARAM)(-1)));
+
+            control.ItemHeight = 50;
+
+            Assert.Equal(50, (int)PInvokeCore.SendMessage(control, PInvoke.CB_GETITEMHEIGHT, (WPARAM)(-1)));
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(DrawMode.OwnerDrawFixed)]
+    [InlineData(DrawMode.OwnerDrawVariable)]
+    public void ComboBox_ModernVisualStyles_OwnerDrawListItemHeightIsUnchanged(DrawMode drawMode)
+    {
+        using SystemVisualSettingsTestScope settingsScope = new(
+            clientAreaAnimationEnabled: false,
+            highContrastEnabled: false);
+        using ComboBox control = new()
+        {
+            DrawMode = drawMode,
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        if (drawMode == DrawMode.OwnerDrawVariable)
+        {
+            control.MeasureItem += (sender, e) => e.ItemHeight = 37;
+        }
+
+        control.Items.Add("Item");
+        control.CreateControl();
+
+        int expectedItemHeight = drawMode == DrawMode.OwnerDrawVariable ? 37 : control.ItemHeight;
+        int nativeItemHeight = (int)PInvokeCore.SendMessage(control, PInvoke.CB_GETITEMHEIGHT, (WPARAM)0);
+        Assert.Equal(expectedItemHeight, nativeItemHeight);
+    }
+
+    [WinFormsTheory]
     [InlineData(ComboBoxStyle.DropDown, FlatStyle.Standard)]
     [InlineData(ComboBoxStyle.DropDown, FlatStyle.Flat)]
     [InlineData(ComboBoxStyle.DropDown, FlatStyle.Popup)]
