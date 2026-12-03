@@ -1809,7 +1809,7 @@ public class CheckBoxTests : AbstractButtonBaseTests
 
         Rectangle downChangeRectangle = checkBox.DownChangeRectangle;
 
-        if (appearance == Appearance.Button || flatStyle == FlatStyle.System)
+        if (appearance == Appearance.Button || flatStyle is FlatStyle.Standard or FlatStyle.System)
         {
             downChangeRectangle.Should().Be(checkBox.ClientRectangle);
         }
@@ -1834,7 +1834,7 @@ public class CheckBoxTests : AbstractButtonBaseTests
 
         bool fullClient = !autoCheck
             || appearance == Appearance.Button
-            || flatStyle == FlatStyle.System
+            || flatStyle is FlatStyle.Standard or FlatStyle.System
             || (appearance == Appearance.ToggleSwitch && checkBox.EffectiveVisualStylesModeInternal >= VisualStylesMode.Net11);
         Rectangle expected = fullClient
             ? checkBox.ClientRectangle
@@ -1843,21 +1843,47 @@ public class CheckBoxTests : AbstractButtonBaseTests
     }
 
     [WinFormsTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void CheckBox_ThreeStateToggleSwitch_DownChangeRectangle(bool autoCheck)
+    [InlineData(false, FlatStyle.Standard, true)]
+    [InlineData(true, FlatStyle.Standard, true)]
+    [InlineData(false, FlatStyle.System, true)]
+    [InlineData(true, FlatStyle.System, true)]
+    [InlineData(false, FlatStyle.Flat, true)]
+    [InlineData(true, FlatStyle.Flat, false)]
+    [InlineData(false, FlatStyle.Popup, true)]
+    [InlineData(true, FlatStyle.Popup, false)]
+    public void CheckBox_ThreeStateToggleSwitch_DownChangeRectangle(bool autoCheck, FlatStyle flatStyle, bool fullClient)
     {
         using CheckBox control = new()
         {
             AutoCheck = autoCheck,
+            FlatStyle = flatStyle,
             Appearance = Appearance.ToggleSwitch,
             VisualStylesMode = VisualStylesMode.Net11,
             ThreeState = true
         };
-        Rectangle expected = autoCheck
-            ? control.Adapter.CommonLayout().Layout().CheckBounds
-            : control.ClientRectangle;
+        Rectangle expected = fullClient
+            ? control.ClientRectangle
+            : control.Adapter.CommonLayout().Layout().CheckBounds;
         Assert.Equal(expected, control.DownChangeRectangle);
+    }
+
+    [WinFormsTheory]
+    [InlineData(VisualStylesMode.Classic)]
+    [InlineData(VisualStylesMode.Net11)]
+    public void CheckBox_AutoCheckTrue_Standard_InputInvalidatesClient(VisualStylesMode mode)
+    {
+        using SubCheckBox control = new() { AutoCheck = true, VisualStylesMode = mode };
+        control.CreateControl();
+        List<Rectangle> invalidated = [];
+        control.Invalidated += (sender, e) => invalidated.Add(e.InvalidRect);
+
+        control.OnKeyDown(new KeyEventArgs(Keys.Space));
+        Assert.Contains(control.ClientRectangle, invalidated);
+        invalidated.Clear();
+        control.OnKeyUp(new KeyEventArgs(Keys.Space));
+
+        Assert.Contains(control.ClientRectangle, invalidated);
+        Assert.True(control.Checked);
     }
 
     [WinFormsTheory]
@@ -1881,7 +1907,7 @@ public class CheckBoxTests : AbstractButtonBaseTests
     [WinFormsTheory]
     [InlineData(VisualStylesMode.Classic)]
     [InlineData(VisualStylesMode.Net11)]
-    public void CheckBox_AutoCheckChangedWhilePressed_UsesCurrentValue(VisualStylesMode mode)
+    public void CheckBox_AutoCheckChangedWhilePressed_UsesFullClientInvalidation(VisualStylesMode mode)
     {
         using SubCheckBox control = new() { AutoCheck = false, VisualStylesMode = mode };
         control.CreateControl();
@@ -1892,10 +1918,8 @@ public class CheckBoxTests : AbstractButtonBaseTests
 
         control.AutoCheck = true;
         invalidated.Clear();
-        Rectangle localBounds = control.Adapter.CommonLayout().Layout().CheckBounds;
-        Assert.NotEqual(control.ClientRectangle, localBounds);
         control.ResetFlagsandPaint();
-        Assert.Contains(localBounds, invalidated);
+        Assert.Contains(control.ClientRectangle, invalidated);
     }
 
     [WinFormsTheory]

@@ -2191,7 +2191,9 @@ public class RadioButtonTests : AbstractButtonBaseTests
             FlatStyle = flatStyle
         };
 
-        bool fullClient = !autoCheck || appearance == Appearance.Button || flatStyle == FlatStyle.System;
+        bool fullClient = !autoCheck
+            || appearance == Appearance.Button
+            || flatStyle is FlatStyle.Standard or FlatStyle.System;
         Rectangle expected = fullClient
             ? control.ClientRectangle
             : control.Adapter.CommonLayout().Layout().CheckBounds;
@@ -2219,7 +2221,7 @@ public class RadioButtonTests : AbstractButtonBaseTests
     [WinFormsTheory]
     [InlineData(VisualStylesMode.Classic)]
     [InlineData(VisualStylesMode.Net11)]
-    public void RadioButton_AutoCheckChangedWhilePressed_UsesCurrentValue(VisualStylesMode mode)
+    public void RadioButton_AutoCheckChangedWhilePressed_UsesFullClientInvalidation(VisualStylesMode mode)
     {
         using SubRadioButton control = new() { AutoCheck = false, VisualStylesMode = mode };
         control.CreateControl();
@@ -2230,16 +2232,14 @@ public class RadioButtonTests : AbstractButtonBaseTests
 
         control.AutoCheck = true;
         invalidated.Clear();
-        Rectangle localBounds = control.Adapter.CommonLayout().Layout().CheckBounds;
-        Assert.NotEqual(control.ClientRectangle, localBounds);
         control.ResetFlagsandPaint();
-        Assert.Contains(localBounds, invalidated);
+        Assert.Contains(control.ClientRectangle, invalidated);
     }
 
     [WinFormsTheory]
     [InlineData(VisualStylesMode.Classic)]
     [InlineData(VisualStylesMode.Net11)]
-    public void RadioButton_AlreadyChecked_AutoCheckTrue_SpaceUsesLocalBounds(VisualStylesMode mode)
+    public void RadioButton_AlreadyChecked_AutoCheckTrue_SpaceInvalidatesClient(VisualStylesMode mode)
     {
         using SubRadioButton control = new() { AutoCheck = true, Checked = true, VisualStylesMode = mode };
         control.CreateControl();
@@ -2247,15 +2247,13 @@ public class RadioButtonTests : AbstractButtonBaseTests
         control.CheckedChanged += (sender, e) => checkedChanges++;
         List<Rectangle> invalidated = [];
         control.Invalidated += (sender, e) => invalidated.Add(e.InvalidRect);
-        Rectangle localBounds = control.Adapter.CommonLayout().Layout().CheckBounds;
-        Assert.NotEqual(control.ClientRectangle, localBounds);
 
         control.OnKeyDown(new KeyEventArgs(Keys.Space));
-        Assert.Contains(localBounds, invalidated);
+        Assert.Contains(control.ClientRectangle, invalidated);
         invalidated.Clear();
         control.OnKeyUp(new KeyEventArgs(Keys.Space));
 
-        Assert.Equal(new[] { localBounds }, invalidated);
+        Assert.Contains(control.ClientRectangle, invalidated);
         Assert.True(control.Checked);
         Assert.Equal(0, checkedChanges);
     }
