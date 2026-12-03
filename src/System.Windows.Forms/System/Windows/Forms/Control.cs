@@ -5059,6 +5059,9 @@ public unsafe partial class Control :
                     ChildControls = null;
                 }
 
+                DisposeFontHandle();
+                _scaledFontWrapper?.Dispose();
+                _scaledFontWrapper = null;
                 ClearDpiFonts();
                 base.Dispose(disposing);
             }
