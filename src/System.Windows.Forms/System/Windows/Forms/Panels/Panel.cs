@@ -238,6 +238,17 @@ public partial class Panel : ScrollableControl
         return $"{base.ToString()}, BorderStyle: {typeof(BorderStyle)}.{_borderStyle}";
     }
 
+    /// <inheritdoc/>
+    protected override void OnBackgroundImageChanged(EventArgs e)
+    {
+        if (BackgroundImage is not null && DesignMode)
+        {
+            DoubleBuffered = true;
+        }
+
+        base.OnBackgroundImageChanged(e);
+    }
+
     /// <summary>
     ///  Creates a new AccessibleObject for this <see cref="Panel"/> instance.
     ///  The AccessibleObject instance returned by this method supports ControlType UIA property.
