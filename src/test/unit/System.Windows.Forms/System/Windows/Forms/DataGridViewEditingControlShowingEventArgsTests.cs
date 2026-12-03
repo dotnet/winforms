@@ -8,10 +8,10 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class DataGridViewEditingControlShowingEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Control_DataGridViewCellStyle_TestData()
+    public static IEnumerable<TheoryDataRow<Control, DataGridViewCellStyle>> Ctor_Control_DataGridViewCellStyle_TestData()
     {
-        yield return new object[] { null, new DataGridViewCellStyle() };
-        yield return new object[] { new Button(), null };
+        yield return new(null, new DataGridViewCellStyle());
+        yield return new(new Button(), null);
     }
 
     [WinFormsTheory]
