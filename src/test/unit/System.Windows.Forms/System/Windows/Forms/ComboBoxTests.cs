@@ -1986,10 +1986,10 @@ public class ComboBoxTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.AutoCompleteMode = value);
     }
 
-    public static IEnumerable<object[]> BackColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> BackColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.Window };
-        yield return new object[] { Color.Red, Color.Red };
+        yield return new(Color.Empty, SystemColors.Window);
+        yield return new(Color.Red, Color.Red);
     }
 
     [WinFormsTheory]
@@ -2009,10 +2009,10 @@ public class ComboBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BackColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> BackColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.Window, 0 };
-        yield return new object[] { Color.Red, Color.Red, 1 };
+        yield return new(Color.Empty, SystemColors.Window, 0);
+        yield return new(Color.Red, Color.Red, 1);
     }
 
     [WinFormsTheory]
@@ -2439,17 +2439,17 @@ public class ComboBoxTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.BackgroundImageLayout = value);
     }
 
-    public static IEnumerable<object[]> DataSource_Set_TestData()
+    public static IEnumerable<TheoryDataRow<object>> DataSource_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new List<int>() };
-        yield return new object[] { Array.Empty<int>() };
+        yield return new(null);
+        yield return new(new List<int>());
+        yield return new(Array.Empty<int>());
 
         Mock<IListSource> mockSource = new(MockBehavior.Strict);
         mockSource
             .Setup(s => s.GetList())
             .Returns(new int[] { 1 });
-        yield return new object[] { mockSource.Object };
+        yield return new(mockSource.Object);
     }
 
     [WinFormsTheory]
@@ -2660,15 +2660,15 @@ public class ComboBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> DropDownStyle_Set_TestData()
+    public static IEnumerable<TheoryDataRow<AutoCompleteSource, AutoCompleteMode, ComboBoxStyle, AutoCompleteMode>> DropDownStyle_Set_TestData()
     {
         foreach (AutoCompleteSource source in Enum.GetValues(typeof(AutoCompleteSource)))
         {
             foreach (AutoCompleteMode mode in Enum.GetValues(typeof(AutoCompleteMode)))
             {
-                yield return new object[] { source, mode, ComboBoxStyle.Simple, mode };
-                yield return new object[] { source, mode, ComboBoxStyle.DropDown, mode };
-                yield return new object[] { source, mode, ComboBoxStyle.DropDownList, source != AutoCompleteSource.ListItems ? AutoCompleteMode.None : mode };
+                yield return new(source, mode, ComboBoxStyle.Simple, mode);
+                yield return new(source, mode, ComboBoxStyle.DropDown, mode);
+                yield return new(source, mode, ComboBoxStyle.DropDownList, source != AutoCompleteSource.ListItems ? AutoCompleteMode.None : mode);
             }
         }
     }
@@ -2941,7 +2941,7 @@ public class ComboBoxTests
         Assert.Equal("Second", control.Text);
     }
 
-    public static IEnumerable<object[]> DpiScaledAutoCompleteHandleCreation_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle, AutoCompleteSource, AutoCompleteMode, bool>> DpiScaledAutoCompleteHandleCreation_TestData()
     {
         (ComboBoxStyle Style, AutoCompleteSource Source)[] configurations =
         [
@@ -2956,8 +2956,8 @@ public class ComboBoxTests
         {
             foreach (AutoCompleteMode mode in new[] { AutoCompleteMode.Suggest, AutoCompleteMode.Append, AutoCompleteMode.SuggestAppend })
             {
-                yield return new object[] { style, source, mode, true };
-                yield return new object[] { style, source, mode, false };
+                yield return new(style, source, mode, true);
+                yield return new(style, source, mode, false);
             }
         }
     }
@@ -3107,13 +3107,13 @@ public class ComboBoxTests
         Assert.True(control.TestAccessor.Dynamic._stringSource is not null);
     }
 
-    public static IEnumerable<object[]> ForeColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> ForeColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.WindowText };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3) };
-        yield return new object[] { Color.White, Color.White };
-        yield return new object[] { Color.Black, Color.Black };
-        yield return new object[] { Color.Red, Color.Red };
+        yield return new(Color.Empty, SystemColors.WindowText);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3));
+        yield return new(Color.White, Color.White);
+        yield return new(Color.Black, Color.Black);
+        yield return new(Color.Red, Color.Red);
     }
 
     [WinFormsTheory]
@@ -3133,13 +3133,13 @@ public class ComboBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ForeColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> ForeColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.WindowText, 0 };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1 };
-        yield return new object[] { Color.White, Color.White, 1 };
-        yield return new object[] { Color.Black, Color.Black, 1 };
-        yield return new object[] { Color.Red, Color.Red, 1 };
+        yield return new(Color.Empty, SystemColors.WindowText, 0);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1);
+        yield return new(Color.White, Color.White, 1);
+        yield return new(Color.Black, Color.Black, 1);
+        yield return new(Color.Red, Color.Red, 1);
     }
 
     [WinFormsTheory]
@@ -3551,19 +3551,19 @@ public class ComboBoxTests
         Assert.False(control.GetTopLevel());
     }
 
-    public static IEnumerable<object[]> FindString_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBox, string, int, int>> FindString_TestData()
     {
         foreach (int startIndex in new int[] { -2, -1, 0, 1 })
         {
-            yield return new object[] { new ComboBox(), null, startIndex, -1 };
-            yield return new object[] { new ComboBox(), string.Empty, startIndex, -1 };
-            yield return new object[] { new ComboBox(), "s", startIndex, -1 };
+            yield return new(new ComboBox(), null, startIndex, -1);
+            yield return new(new ComboBox(), string.Empty, startIndex, -1);
+            yield return new(new ComboBox(), "s", startIndex, -1);
 
             using ComboBox controlWithNoItems = new();
             Assert.Empty(controlWithNoItems.Items);
-            yield return new object[] { new ComboBox(), null, startIndex, -1 };
-            yield return new object[] { new ComboBox(), string.Empty, startIndex, -1 };
-            yield return new object[] { new ComboBox(), "s", startIndex, -1 };
+            yield return new(new ComboBox(), null, startIndex, -1);
+            yield return new(new ComboBox(), string.Empty, startIndex, -1);
+            yield return new(new ComboBox(), "s", startIndex, -1);
         }
 
         using ComboBox controlWithItems = new()
@@ -3577,59 +3577,59 @@ public class ComboBoxTests
         controlWithItems.Items.Add(new DataClass { Value = "" });
         controlWithItems.Items.Add(new DataClass { Value = null });
 
-        yield return new object[] { controlWithItems, "abc", -1, 0 };
-        yield return new object[] { controlWithItems, "abc", 0, 1 };
-        yield return new object[] { controlWithItems, "abc", 1, 2 };
-        yield return new object[] { controlWithItems, "abc", 2, 0 };
-        yield return new object[] { controlWithItems, "abc", 5, 0 };
+        yield return new(controlWithItems, "abc", -1, 0);
+        yield return new(controlWithItems, "abc", 0, 1);
+        yield return new(controlWithItems, "abc", 1, 2);
+        yield return new(controlWithItems, "abc", 2, 0);
+        yield return new(controlWithItems, "abc", 5, 0);
 
-        yield return new object[] { controlWithItems, "ABC", -1, 0 };
-        yield return new object[] { controlWithItems, "ABC", 0, 1 };
-        yield return new object[] { controlWithItems, "ABC", 1, 2 };
-        yield return new object[] { controlWithItems, "ABC", 2, 0 };
-        yield return new object[] { controlWithItems, "ABC", 5, 0 };
+        yield return new(controlWithItems, "ABC", -1, 0);
+        yield return new(controlWithItems, "ABC", 0, 1);
+        yield return new(controlWithItems, "ABC", 1, 2);
+        yield return new(controlWithItems, "ABC", 2, 0);
+        yield return new(controlWithItems, "ABC", 5, 0);
 
-        yield return new object[] { controlWithItems, "a", -1, 0 };
-        yield return new object[] { controlWithItems, "a", 0, 1 };
-        yield return new object[] { controlWithItems, "a", 1, 2 };
-        yield return new object[] { controlWithItems, "a", 2, 0 };
-        yield return new object[] { controlWithItems, "a", 5, 0 };
+        yield return new(controlWithItems, "a", -1, 0);
+        yield return new(controlWithItems, "a", 0, 1);
+        yield return new(controlWithItems, "a", 1, 2);
+        yield return new(controlWithItems, "a", 2, 0);
+        yield return new(controlWithItems, "a", 5, 0);
 
-        yield return new object[] { controlWithItems, "A", -1, 0 };
-        yield return new object[] { controlWithItems, "A", 0, 1 };
-        yield return new object[] { controlWithItems, "A", 1, 2 };
-        yield return new object[] { controlWithItems, "A", 2, 0 };
-        yield return new object[] { controlWithItems, "A", 5, 0 };
+        yield return new(controlWithItems, "A", -1, 0);
+        yield return new(controlWithItems, "A", 0, 1);
+        yield return new(controlWithItems, "A", 1, 2);
+        yield return new(controlWithItems, "A", 2, 0);
+        yield return new(controlWithItems, "A", 5, 0);
 
-        yield return new object[] { controlWithItems, "abcd", -1, -1 };
-        yield return new object[] { controlWithItems, "abcd", 0, -1 };
-        yield return new object[] { controlWithItems, "abcd", 1, -1 };
-        yield return new object[] { controlWithItems, "abcd", 2, -1 };
-        yield return new object[] { controlWithItems, "abcd", 5, -1 };
+        yield return new(controlWithItems, "abcd", -1, -1);
+        yield return new(controlWithItems, "abcd", 0, -1);
+        yield return new(controlWithItems, "abcd", 1, -1);
+        yield return new(controlWithItems, "abcd", 2, -1);
+        yield return new(controlWithItems, "abcd", 5, -1);
 
-        yield return new object[] { controlWithItems, "def", -1, 3 };
-        yield return new object[] { controlWithItems, "def", 0, 3 };
-        yield return new object[] { controlWithItems, "def", 1, 3 };
-        yield return new object[] { controlWithItems, "def", 2, 3 };
-        yield return new object[] { controlWithItems, "def", 5, 3 };
+        yield return new(controlWithItems, "def", -1, 3);
+        yield return new(controlWithItems, "def", 0, 3);
+        yield return new(controlWithItems, "def", 1, 3);
+        yield return new(controlWithItems, "def", 2, 3);
+        yield return new(controlWithItems, "def", 5, 3);
 
-        yield return new object[] { controlWithItems, null, -1, -1 };
-        yield return new object[] { controlWithItems, null, 0, -1 };
-        yield return new object[] { controlWithItems, null, 1, -1 };
-        yield return new object[] { controlWithItems, null, 2, -1 };
-        yield return new object[] { controlWithItems, null, 5, -1 };
+        yield return new(controlWithItems, null, -1, -1);
+        yield return new(controlWithItems, null, 0, -1);
+        yield return new(controlWithItems, null, 1, -1);
+        yield return new(controlWithItems, null, 2, -1);
+        yield return new(controlWithItems, null, 5, -1);
 
-        yield return new object[] { controlWithItems, string.Empty, -1, 0 };
-        yield return new object[] { controlWithItems, string.Empty, 0, 1 };
-        yield return new object[] { controlWithItems, string.Empty, 1, 2 };
-        yield return new object[] { controlWithItems, string.Empty, 2, 3 };
-        yield return new object[] { controlWithItems, string.Empty, 5, 0 };
+        yield return new(controlWithItems, string.Empty, -1, 0);
+        yield return new(controlWithItems, string.Empty, 0, 1);
+        yield return new(controlWithItems, string.Empty, 1, 2);
+        yield return new(controlWithItems, string.Empty, 2, 3);
+        yield return new(controlWithItems, string.Empty, 5, 0);
 
-        yield return new object[] { controlWithItems, "NoSuchItem", -1, -1 };
-        yield return new object[] { controlWithItems, "NoSuchItem", 0, -1 };
-        yield return new object[] { controlWithItems, "NoSuchItem", 1, -1 };
-        yield return new object[] { controlWithItems, "NoSuchItem", 2, -1 };
-        yield return new object[] { controlWithItems, "NoSuchItem", 5, -1 };
+        yield return new(controlWithItems, "NoSuchItem", -1, -1);
+        yield return new(controlWithItems, "NoSuchItem", 0, -1);
+        yield return new(controlWithItems, "NoSuchItem", 1, -1);
+        yield return new(controlWithItems, "NoSuchItem", 2, -1);
+        yield return new(controlWithItems, "NoSuchItem", 5, -1);
     }
 
     [WinFormsTheory]
@@ -3655,21 +3655,21 @@ public class ComboBoxTests
         Assert.Throws<ArgumentOutOfRangeException>("startIndex", () => control.FindString("s", startIndex));
     }
 
-    public static IEnumerable<object[]> FindStringExact_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBox, string, int, bool, int>> FindStringExact_TestData()
     {
         foreach (int startIndex in new int[] { -2, -1, 0, 1 })
         {
             foreach (bool ignoreCase in new bool[] { true, false })
             {
-                yield return new object[] { new ComboBox(), null, startIndex, ignoreCase, -1 };
-                yield return new object[] { new ComboBox(), string.Empty, startIndex, ignoreCase, -1 };
-                yield return new object[] { new ComboBox(), "s", startIndex, ignoreCase, -1 };
+                yield return new(new ComboBox(), null, startIndex, ignoreCase, -1);
+                yield return new(new ComboBox(), string.Empty, startIndex, ignoreCase, -1);
+                yield return new(new ComboBox(), "s", startIndex, ignoreCase, -1);
 
                 using ComboBox controlWithNoItems = new();
                 Assert.Empty(controlWithNoItems.Items);
-                yield return new object[] { new ComboBox(), null, startIndex, ignoreCase, -1 };
-                yield return new object[] { new ComboBox(), string.Empty, startIndex, ignoreCase, -1 };
-                yield return new object[] { new ComboBox(), "s", startIndex, ignoreCase, -1 };
+                yield return new(new ComboBox(), null, startIndex, ignoreCase, -1);
+                yield return new(new ComboBox(), string.Empty, startIndex, ignoreCase, -1);
+                yield return new(new ComboBox(), "s", startIndex, ignoreCase, -1);
             }
         }
 
@@ -3686,68 +3686,68 @@ public class ComboBoxTests
 
         foreach (bool ignoreCase in new bool[] { true, false })
         {
-            yield return new object[] { controlWithItems, "abc", -1, ignoreCase, 0 };
-            yield return new object[] { controlWithItems, "abc", 0, ignoreCase, 1 };
-            yield return new object[] { controlWithItems, "abc", 1, ignoreCase, ignoreCase ? 2 : 0 };
-            yield return new object[] { controlWithItems, "abc", 2, ignoreCase, 0 };
-            yield return new object[] { controlWithItems, "abc", 5, ignoreCase, 0 };
+            yield return new(controlWithItems, "abc", -1, ignoreCase, 0);
+            yield return new(controlWithItems, "abc", 0, ignoreCase, 1);
+            yield return new(controlWithItems, "abc", 1, ignoreCase, ignoreCase ? 2 : 0);
+            yield return new(controlWithItems, "abc", 2, ignoreCase, 0);
+            yield return new(controlWithItems, "abc", 5, ignoreCase, 0);
         }
 
-        yield return new object[] { controlWithItems, "ABC", -1, false, 2 };
-        yield return new object[] { controlWithItems, "ABC", 0, false, 2 };
-        yield return new object[] { controlWithItems, "ABC", 1, false, 2 };
-        yield return new object[] { controlWithItems, "ABC", 2, false, 2 };
-        yield return new object[] { controlWithItems, "ABC", 5, false, 2 };
+        yield return new(controlWithItems, "ABC", -1, false, 2);
+        yield return new(controlWithItems, "ABC", 0, false, 2);
+        yield return new(controlWithItems, "ABC", 1, false, 2);
+        yield return new(controlWithItems, "ABC", 2, false, 2);
+        yield return new(controlWithItems, "ABC", 5, false, 2);
 
-        yield return new object[] { controlWithItems, "ABC", -1, true, 0 };
-        yield return new object[] { controlWithItems, "ABC", 0, true, 1 };
-        yield return new object[] { controlWithItems, "ABC", 1, true, 2 };
-        yield return new object[] { controlWithItems, "ABC", 2, true, 0 };
-        yield return new object[] { controlWithItems, "ABC", 5, true, 0 };
+        yield return new(controlWithItems, "ABC", -1, true, 0);
+        yield return new(controlWithItems, "ABC", 0, true, 1);
+        yield return new(controlWithItems, "ABC", 1, true, 2);
+        yield return new(controlWithItems, "ABC", 2, true, 0);
+        yield return new(controlWithItems, "ABC", 5, true, 0);
 
         foreach (bool ignoreCase in new bool[] { true, false })
         {
-            yield return new object[] { controlWithItems, "a", -1, ignoreCase, -1 };
-            yield return new object[] { controlWithItems, "a", 0, ignoreCase, -1 };
-            yield return new object[] { controlWithItems, "a", 1, ignoreCase, -1 };
-            yield return new object[] { controlWithItems, "a", 2, ignoreCase, -1 };
-            yield return new object[] { controlWithItems, "a", 5, ignoreCase, -1 };
+            yield return new(controlWithItems, "a", -1, ignoreCase, -1);
+            yield return new(controlWithItems, "a", 0, ignoreCase, -1);
+            yield return new(controlWithItems, "a", 1, ignoreCase, -1);
+            yield return new(controlWithItems, "a", 2, ignoreCase, -1);
+            yield return new(controlWithItems, "a", 5, ignoreCase, -1);
 
-            yield return new object[] { controlWithItems, "A", -1, ignoreCase, -1 };
-            yield return new object[] { controlWithItems, "A", 0, ignoreCase, -1 };
-            yield return new object[] { controlWithItems, "A", 1, ignoreCase, -1 };
-            yield return new object[] { controlWithItems, "A", 2, ignoreCase, -1 };
-            yield return new object[] { controlWithItems, "A", 5, ignoreCase, -1 };
+            yield return new(controlWithItems, "A", -1, ignoreCase, -1);
+            yield return new(controlWithItems, "A", 0, ignoreCase, -1);
+            yield return new(controlWithItems, "A", 1, ignoreCase, -1);
+            yield return new(controlWithItems, "A", 2, ignoreCase, -1);
+            yield return new(controlWithItems, "A", 5, ignoreCase, -1);
 
-            yield return new object[] { controlWithItems, "abcd", -1, ignoreCase, -1 };
-            yield return new object[] { controlWithItems, "abcd", 0, ignoreCase, -1 };
-            yield return new object[] { controlWithItems, "abcd", 1, ignoreCase, -1 };
-            yield return new object[] { controlWithItems, "abcd", 2, ignoreCase, -1 };
-            yield return new object[] { controlWithItems, "abcd", 5, ignoreCase, -1 };
+            yield return new(controlWithItems, "abcd", -1, ignoreCase, -1);
+            yield return new(controlWithItems, "abcd", 0, ignoreCase, -1);
+            yield return new(controlWithItems, "abcd", 1, ignoreCase, -1);
+            yield return new(controlWithItems, "abcd", 2, ignoreCase, -1);
+            yield return new(controlWithItems, "abcd", 5, ignoreCase, -1);
 
-            yield return new object[] { controlWithItems, "def", -1, ignoreCase, 3 };
-            yield return new object[] { controlWithItems, "def", 0, ignoreCase, 3 };
-            yield return new object[] { controlWithItems, "def", 1, ignoreCase, 3 };
-            yield return new object[] { controlWithItems, "def", 2, ignoreCase, 3 };
-            yield return new object[] { controlWithItems, "def", 5, ignoreCase, 3 };
+            yield return new(controlWithItems, "def", -1, ignoreCase, 3);
+            yield return new(controlWithItems, "def", 0, ignoreCase, 3);
+            yield return new(controlWithItems, "def", 1, ignoreCase, 3);
+            yield return new(controlWithItems, "def", 2, ignoreCase, 3);
+            yield return new(controlWithItems, "def", 5, ignoreCase, 3);
 
-            yield return new object[] { controlWithItems, null, -1, ignoreCase, -1 };
-            yield return new object[] { controlWithItems, null, 0, ignoreCase, -1 };
-            yield return new object[] { controlWithItems, null, 1, ignoreCase, -1 };
-            yield return new object[] { controlWithItems, null, 2, ignoreCase, -1 };
-            yield return new object[] { controlWithItems, null, 5, ignoreCase, -1 };
+            yield return new(controlWithItems, null, -1, ignoreCase, -1);
+            yield return new(controlWithItems, null, 0, ignoreCase, -1);
+            yield return new(controlWithItems, null, 1, ignoreCase, -1);
+            yield return new(controlWithItems, null, 2, ignoreCase, -1);
+            yield return new(controlWithItems, null, 5, ignoreCase, -1);
 
-            yield return new object[] { controlWithItems, string.Empty, -1, ignoreCase, 4 };
-            yield return new object[] { controlWithItems, string.Empty, 0, ignoreCase, 4 };
-            yield return new object[] { controlWithItems, string.Empty, 1, ignoreCase, 4 };
-            yield return new object[] { controlWithItems, string.Empty, 2, ignoreCase, 4 };
-            yield return new object[] { controlWithItems, string.Empty, 5, ignoreCase, 4 };
+            yield return new(controlWithItems, string.Empty, -1, ignoreCase, 4);
+            yield return new(controlWithItems, string.Empty, 0, ignoreCase, 4);
+            yield return new(controlWithItems, string.Empty, 1, ignoreCase, 4);
+            yield return new(controlWithItems, string.Empty, 2, ignoreCase, 4);
+            yield return new(controlWithItems, string.Empty, 5, ignoreCase, 4);
 
-            yield return new object[] { controlWithItems, "NoSuchItem", -1, ignoreCase, -1 };
-            yield return new object[] { controlWithItems, "NoSuchItem", 0, ignoreCase, -1 };
-            yield return new object[] { controlWithItems, "NoSuchItem", 1, ignoreCase, -1 };
-            yield return new object[] { controlWithItems, "NoSuchItem", 2, ignoreCase, -1 };
-            yield return new object[] { controlWithItems, "NoSuchItem", 5, ignoreCase, -1 };
+            yield return new(controlWithItems, "NoSuchItem", -1, ignoreCase, -1);
+            yield return new(controlWithItems, "NoSuchItem", 0, ignoreCase, -1);
+            yield return new(controlWithItems, "NoSuchItem", 1, ignoreCase, -1);
+            yield return new(controlWithItems, "NoSuchItem", 2, ignoreCase, -1);
+            yield return new(controlWithItems, "NoSuchItem", 5, ignoreCase, -1);
         }
     }
 
@@ -3915,27 +3915,27 @@ public class ComboBoxTests
         Assert.Equal("12-9", control.Text);
     }
 
-    public static IEnumerable<object[]> WndProc_PaintWithoutWParam_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool, bool, bool, bool, int>> WndProc_PaintWithoutWParam_TestData()
     {
         foreach (bool allPaintingInWmPaint in new bool[] { true, false })
         {
-            yield return new object[] { FlatStyle.Flat, false, true, allPaintingInWmPaint, true, 0 };
-            yield return new object[] { FlatStyle.Popup, false, true, allPaintingInWmPaint, true, 0 };
-            yield return new object[] { FlatStyle.Standard, false, true, allPaintingInWmPaint, false, 0 };
-            yield return new object[] { FlatStyle.System, false, true, allPaintingInWmPaint, false, 0 };
-            yield return new object[] { FlatStyle.Flat, false, false, allPaintingInWmPaint, true, 0 };
-            yield return new object[] { FlatStyle.Popup, false, false, allPaintingInWmPaint, true, 0 };
-            yield return new object[] { FlatStyle.Standard, false, false, allPaintingInWmPaint, false, 0 };
-            yield return new object[] { FlatStyle.System, false, false, allPaintingInWmPaint, false, 0 };
+            yield return new(FlatStyle.Flat, false, true, allPaintingInWmPaint, true, 0);
+            yield return new(FlatStyle.Popup, false, true, allPaintingInWmPaint, true, 0);
+            yield return new(FlatStyle.Standard, false, true, allPaintingInWmPaint, false, 0);
+            yield return new(FlatStyle.System, false, true, allPaintingInWmPaint, false, 0);
+            yield return new(FlatStyle.Flat, false, false, allPaintingInWmPaint, true, 0);
+            yield return new(FlatStyle.Popup, false, false, allPaintingInWmPaint, true, 0);
+            yield return new(FlatStyle.Standard, false, false, allPaintingInWmPaint, false, 0);
+            yield return new(FlatStyle.System, false, false, allPaintingInWmPaint, false, 0);
 
-            yield return new object[] { FlatStyle.Flat, true, true, allPaintingInWmPaint, true, 0 };
-            yield return new object[] { FlatStyle.Popup, true, true, allPaintingInWmPaint, true, 0 };
-            yield return new object[] { FlatStyle.Standard, true, true, allPaintingInWmPaint, true, 0 };
-            yield return new object[] { FlatStyle.System, true, true, allPaintingInWmPaint, true, 0 };
-            yield return new object[] { FlatStyle.Flat, true, false, allPaintingInWmPaint, true, 1 };
-            yield return new object[] { FlatStyle.Popup, true, false, allPaintingInWmPaint, true, 1 };
-            yield return new object[] { FlatStyle.Standard, true, false, allPaintingInWmPaint, true, 1 };
-            yield return new object[] { FlatStyle.System, true, false, allPaintingInWmPaint, true, 1 };
+            yield return new(FlatStyle.Flat, true, true, allPaintingInWmPaint, true, 0);
+            yield return new(FlatStyle.Popup, true, true, allPaintingInWmPaint, true, 0);
+            yield return new(FlatStyle.Standard, true, true, allPaintingInWmPaint, true, 0);
+            yield return new(FlatStyle.System, true, true, allPaintingInWmPaint, true, 0);
+            yield return new(FlatStyle.Flat, true, false, allPaintingInWmPaint, true, 1);
+            yield return new(FlatStyle.Popup, true, false, allPaintingInWmPaint, true, 1);
+            yield return new(FlatStyle.Standard, true, false, allPaintingInWmPaint, true, 1);
+            yield return new(FlatStyle.System, true, false, allPaintingInWmPaint, true, 1);
         }
     }
 
@@ -3992,27 +3992,27 @@ public class ComboBoxTests
         }
     }
 
-    public static IEnumerable<object[]> WndProc_PaintWithoutWParamWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool, bool, bool, int>> WndProc_PaintWithoutWParamWithHandle_TestData()
     {
         foreach (bool allPaintingInWmPaint in new bool[] { true, false })
         {
-            yield return new object[] { FlatStyle.Flat, false, true, allPaintingInWmPaint, 0 };
-            yield return new object[] { FlatStyle.Popup, false, true, allPaintingInWmPaint, 0 };
-            yield return new object[] { FlatStyle.Standard, false, true, allPaintingInWmPaint, 0 };
-            yield return new object[] { FlatStyle.System, false, true, allPaintingInWmPaint, 0 };
-            yield return new object[] { FlatStyle.Flat, false, false, allPaintingInWmPaint, 0 };
-            yield return new object[] { FlatStyle.Popup, false, false, allPaintingInWmPaint, 0 };
-            yield return new object[] { FlatStyle.Standard, false, false, allPaintingInWmPaint, 0 };
-            yield return new object[] { FlatStyle.System, false, false, allPaintingInWmPaint, 0 };
+            yield return new(FlatStyle.Flat, false, true, allPaintingInWmPaint, 0);
+            yield return new(FlatStyle.Popup, false, true, allPaintingInWmPaint, 0);
+            yield return new(FlatStyle.Standard, false, true, allPaintingInWmPaint, 0);
+            yield return new(FlatStyle.System, false, true, allPaintingInWmPaint, 0);
+            yield return new(FlatStyle.Flat, false, false, allPaintingInWmPaint, 0);
+            yield return new(FlatStyle.Popup, false, false, allPaintingInWmPaint, 0);
+            yield return new(FlatStyle.Standard, false, false, allPaintingInWmPaint, 0);
+            yield return new(FlatStyle.System, false, false, allPaintingInWmPaint, 0);
 
-            yield return new object[] { FlatStyle.Flat, true, true, allPaintingInWmPaint, 0 };
-            yield return new object[] { FlatStyle.Popup, true, true, allPaintingInWmPaint, 0 };
-            yield return new object[] { FlatStyle.Standard, true, true, allPaintingInWmPaint, 0 };
-            yield return new object[] { FlatStyle.System, true, true, allPaintingInWmPaint, 0 };
-            yield return new object[] { FlatStyle.Flat, true, false, allPaintingInWmPaint, 1 };
-            yield return new object[] { FlatStyle.Popup, true, false, allPaintingInWmPaint, 1 };
-            yield return new object[] { FlatStyle.Standard, true, false, allPaintingInWmPaint, 1 };
-            yield return new object[] { FlatStyle.System, true, false, allPaintingInWmPaint, 1 };
+            yield return new(FlatStyle.Flat, true, true, allPaintingInWmPaint, 0);
+            yield return new(FlatStyle.Popup, true, true, allPaintingInWmPaint, 0);
+            yield return new(FlatStyle.Standard, true, true, allPaintingInWmPaint, 0);
+            yield return new(FlatStyle.System, true, true, allPaintingInWmPaint, 0);
+            yield return new(FlatStyle.Flat, true, false, allPaintingInWmPaint, 1);
+            yield return new(FlatStyle.Popup, true, false, allPaintingInWmPaint, 1);
+            yield return new(FlatStyle.Standard, true, false, allPaintingInWmPaint, 1);
+            yield return new(FlatStyle.System, true, false, allPaintingInWmPaint, 1);
         }
     }
 
@@ -4083,27 +4083,27 @@ public class ComboBoxTests
         Assert.Equal(expectedPaintCallCount, paintCallCount);
     }
 
-    public static IEnumerable<object[]> WndProc_PaintWithWParam_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool, bool, bool, bool, int>> WndProc_PaintWithWParam_TestData()
     {
         foreach (bool allPaintingInWmPaint in new bool[] { true, false })
         {
-            yield return new object[] { FlatStyle.Flat, false, true, allPaintingInWmPaint, true, 0 };
-            yield return new object[] { FlatStyle.Popup, false, true, allPaintingInWmPaint, true, 0 };
-            yield return new object[] { FlatStyle.Standard, false, true, allPaintingInWmPaint, false, 0 };
-            yield return new object[] { FlatStyle.System, false, true, allPaintingInWmPaint, false, 0 };
-            yield return new object[] { FlatStyle.Flat, false, false, allPaintingInWmPaint, true, 0 };
-            yield return new object[] { FlatStyle.Popup, false, false, allPaintingInWmPaint, true, 0 };
-            yield return new object[] { FlatStyle.Standard, false, false, allPaintingInWmPaint, false, 0 };
-            yield return new object[] { FlatStyle.System, false, false, allPaintingInWmPaint, false, 0 };
+            yield return new(FlatStyle.Flat, false, true, allPaintingInWmPaint, true, 0);
+            yield return new(FlatStyle.Popup, false, true, allPaintingInWmPaint, true, 0);
+            yield return new(FlatStyle.Standard, false, true, allPaintingInWmPaint, false, 0);
+            yield return new(FlatStyle.System, false, true, allPaintingInWmPaint, false, 0);
+            yield return new(FlatStyle.Flat, false, false, allPaintingInWmPaint, true, 0);
+            yield return new(FlatStyle.Popup, false, false, allPaintingInWmPaint, true, 0);
+            yield return new(FlatStyle.Standard, false, false, allPaintingInWmPaint, false, 0);
+            yield return new(FlatStyle.System, false, false, allPaintingInWmPaint, false, 0);
 
-            yield return new object[] { FlatStyle.Flat, true, true, allPaintingInWmPaint, false, 1 };
-            yield return new object[] { FlatStyle.Popup, true, true, allPaintingInWmPaint, false, 1 };
-            yield return new object[] { FlatStyle.Standard, true, true, allPaintingInWmPaint, false, 1 };
-            yield return new object[] { FlatStyle.System, true, true, allPaintingInWmPaint, false, 1 };
-            yield return new object[] { FlatStyle.Flat, true, false, allPaintingInWmPaint, false, 1 };
-            yield return new object[] { FlatStyle.Popup, true, false, allPaintingInWmPaint, false, 1 };
-            yield return new object[] { FlatStyle.Standard, true, false, allPaintingInWmPaint, false, 1 };
-            yield return new object[] { FlatStyle.System, true, false, allPaintingInWmPaint, false, 1 };
+            yield return new(FlatStyle.Flat, true, true, allPaintingInWmPaint, false, 1);
+            yield return new(FlatStyle.Popup, true, true, allPaintingInWmPaint, false, 1);
+            yield return new(FlatStyle.Standard, true, true, allPaintingInWmPaint, false, 1);
+            yield return new(FlatStyle.System, true, true, allPaintingInWmPaint, false, 1);
+            yield return new(FlatStyle.Flat, true, false, allPaintingInWmPaint, false, 1);
+            yield return new(FlatStyle.Popup, true, false, allPaintingInWmPaint, false, 1);
+            yield return new(FlatStyle.Standard, true, false, allPaintingInWmPaint, false, 1);
+            yield return new(FlatStyle.System, true, false, allPaintingInWmPaint, false, 1);
         }
     }
 
@@ -4182,27 +4182,27 @@ public class ComboBoxTests
         }
     }
 
-    public static IEnumerable<object[]> WndProc_PaintWithWParamWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool, bool, bool, int>> WndProc_PaintWithWParamWithHandle_TestData()
     {
         foreach (bool allPaintingInWmPaint in new bool[] { true, false })
         {
-            yield return new object[] { FlatStyle.Flat, false, true, allPaintingInWmPaint, 0 };
-            yield return new object[] { FlatStyle.Popup, false, true, allPaintingInWmPaint, 0 };
-            yield return new object[] { FlatStyle.Standard, false, true, allPaintingInWmPaint, 0 };
-            yield return new object[] { FlatStyle.System, false, true, allPaintingInWmPaint, 0 };
-            yield return new object[] { FlatStyle.Flat, false, false, allPaintingInWmPaint, 0 };
-            yield return new object[] { FlatStyle.Popup, false, false, allPaintingInWmPaint, 0 };
-            yield return new object[] { FlatStyle.Standard, false, false, allPaintingInWmPaint, 0 };
-            yield return new object[] { FlatStyle.System, false, false, allPaintingInWmPaint, 0 };
+            yield return new(FlatStyle.Flat, false, true, allPaintingInWmPaint, 0);
+            yield return new(FlatStyle.Popup, false, true, allPaintingInWmPaint, 0);
+            yield return new(FlatStyle.Standard, false, true, allPaintingInWmPaint, 0);
+            yield return new(FlatStyle.System, false, true, allPaintingInWmPaint, 0);
+            yield return new(FlatStyle.Flat, false, false, allPaintingInWmPaint, 0);
+            yield return new(FlatStyle.Popup, false, false, allPaintingInWmPaint, 0);
+            yield return new(FlatStyle.Standard, false, false, allPaintingInWmPaint, 0);
+            yield return new(FlatStyle.System, false, false, allPaintingInWmPaint, 0);
 
-            yield return new object[] { FlatStyle.Flat, true, true, allPaintingInWmPaint, 1 };
-            yield return new object[] { FlatStyle.Popup, true, true, allPaintingInWmPaint, 1 };
-            yield return new object[] { FlatStyle.Standard, true, true, allPaintingInWmPaint, 1 };
-            yield return new object[] { FlatStyle.System, true, true, allPaintingInWmPaint, 1 };
-            yield return new object[] { FlatStyle.Flat, true, false, allPaintingInWmPaint, 1 };
-            yield return new object[] { FlatStyle.Popup, true, false, allPaintingInWmPaint, 1 };
-            yield return new object[] { FlatStyle.Standard, true, false, allPaintingInWmPaint, 1 };
-            yield return new object[] { FlatStyle.System, true, false, allPaintingInWmPaint, 1 };
+            yield return new(FlatStyle.Flat, true, true, allPaintingInWmPaint, 1);
+            yield return new(FlatStyle.Popup, true, true, allPaintingInWmPaint, 1);
+            yield return new(FlatStyle.Standard, true, true, allPaintingInWmPaint, 1);
+            yield return new(FlatStyle.System, true, true, allPaintingInWmPaint, 1);
+            yield return new(FlatStyle.Flat, true, false, allPaintingInWmPaint, 1);
+            yield return new(FlatStyle.Popup, true, false, allPaintingInWmPaint, 1);
+            yield return new(FlatStyle.Standard, true, false, allPaintingInWmPaint, 1);
+            yield return new(FlatStyle.System, true, false, allPaintingInWmPaint, 1);
         }
     }
 

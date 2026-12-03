@@ -110,19 +110,19 @@ public class ColumnHeaderTests
         Assert.Equal(value, header.DisplayIndex);
     }
 
-    public static IEnumerable<object[]> DisplayIndex_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int[]>> DisplayIndex_Set_TestData()
     {
-        yield return new object[] { 0, 0, new int[] { 0, 1, 2 } };
-        yield return new object[] { 0, 1, new int[] { 1, 0, 2 } };
-        yield return new object[] { 0, 2, new int[] { 2, 0, 1 } };
+        yield return new(0, 0, new int[] { 0, 1, 2 });
+        yield return new(0, 1, new int[] { 1, 0, 2 });
+        yield return new(0, 2, new int[] { 2, 0, 1 });
 
-        yield return new object[] { 1, 0, new int[] { 1, 0, 2 } };
-        yield return new object[] { 1, 1, new int[] { 0, 1, 2 } };
-        yield return new object[] { 1, 2, new int[] { 0, 2, 1 } };
+        yield return new(1, 0, new int[] { 1, 0, 2 });
+        yield return new(1, 1, new int[] { 0, 1, 2 });
+        yield return new(1, 2, new int[] { 0, 2, 1 });
 
-        yield return new object[] { 2, 0, new int[] { 1, 2, 0 } };
-        yield return new object[] { 2, 1, new int[] { 0, 2, 1 } };
-        yield return new object[] { 2, 2, new int[] { 0, 1, 2 } };
+        yield return new(2, 0, new int[] { 1, 2, 0 });
+        yield return new(2, 1, new int[] { 0, 2, 1 });
+        yield return new(2, 2, new int[] { 0, 1, 2 });
     }
 
     [WinFormsTheory]
@@ -190,19 +190,19 @@ public class ColumnHeaderTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> DisplayIndex_SetGetColOrderArray_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int[]>> DisplayIndex_SetGetColOrderArray_TestData()
     {
-        yield return new object[] { 0, 0, new int[] { 0, 1, 2 } };
-        yield return new object[] { 0, 1, new int[] { 1, 0, 2 } };
-        yield return new object[] { 0, 2, new int[] { 1, 2, 0 } };
+        yield return new(0, 0, new int[] { 0, 1, 2 });
+        yield return new(0, 1, new int[] { 1, 0, 2 });
+        yield return new(0, 2, new int[] { 1, 2, 0 });
 
-        yield return new object[] { 1, 0, new int[] { 1, 0, 2 } };
-        yield return new object[] { 1, 1, new int[] { 0, 1, 2 } };
-        yield return new object[] { 1, 2, new int[] { 0, 2, 1 } };
+        yield return new(1, 0, new int[] { 1, 0, 2 });
+        yield return new(1, 1, new int[] { 0, 1, 2 });
+        yield return new(1, 2, new int[] { 0, 2, 1 });
 
-        yield return new object[] { 2, 0, new int[] { 2, 0, 1 } };
-        yield return new object[] { 2, 1, new int[] { 0, 2, 1 } };
-        yield return new object[] { 2, 2, new int[] { 0, 1, 2 } };
+        yield return new(2, 0, new int[] { 2, 0, 1 });
+        yield return new(2, 1, new int[] { 0, 2, 1 });
+        yield return new(2, 2, new int[] { 0, 1, 2 });
     }
 
     [WinFormsTheory]
@@ -1270,15 +1270,15 @@ public class ColumnHeaderTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Width_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int>> Width_Set_TestData()
     {
-        yield return new object[] { -3 };
-        yield return new object[] { -2 };
-        yield return new object[] { -1 };
-        yield return new object[] { 0 };
-        yield return new object[] { 1 };
-        yield return new object[] { 60 };
-        yield return new object[] { 75 };
+        yield return new(-3);
+        yield return new(-2);
+        yield return new(-1);
+        yield return new(0);
+        yield return new(1);
+        yield return new(60);
+        yield return new(75);
     }
 
     [WinFormsTheory]
