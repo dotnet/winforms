@@ -484,24 +484,27 @@ Namespace Microsoft.VisualBasic.ApplicationServices
             End AddHandler
 
             RemoveHandler(value As Devices.NetworkAvailableEventHandler)
-                If _networkAvailabilityEventHandlers IsNot Nothing AndAlso
-                    _networkAvailabilityEventHandlers.Count > 0 Then
+                SyncLock _networkAvailabilityChangeLock
+                    If _networkAvailabilityEventHandlers IsNot Nothing AndAlso
+                        _networkAvailabilityEventHandlers.Count > 0 Then
 
-                    _networkAvailabilityEventHandlers.Remove(value)
+                        _networkAvailabilityEventHandlers.Remove(value)
 
-                    ' Last one to leave - turn out the lights...
-                    If _networkAvailabilityEventHandlers.Count = 0 Then
-                        RemoveHandler _networkObject.NetworkAvailabilityChanged, AddressOf NetworkAvailableEventAdaptor
-                        If _networkObject IsNot Nothing Then
+                        ' Last one to leave - turn out the lights...
+                        If _networkAvailabilityEventHandlers.Count = 0 Then
+                            _turnOnNetworkListener = False
+                            If _networkObject IsNot Nothing Then
+                                RemoveHandler _networkObject.NetworkAvailabilityChanged, AddressOf NetworkAvailableEventAdaptor
 
-                            ' Stop listening to network change events because we are going to go away.
-                            _networkObject.DisconnectListener()
+                                ' Stop listening to network change events because we are going to go away.
+                                _networkObject.DisconnectListener()
 
-                            ' No sense holding on to this if nobody is listening.
-                            _networkObject = Nothing
+                                ' No sense holding on to this if nobody is listening.
+                                _networkObject = Nothing
+                            End If
                         End If
                     End If
-                End If
+                End SyncLock
             End RemoveHandler
 
             RaiseEvent(sender As Object, e As Devices.NetworkAvailableEventArgs)
