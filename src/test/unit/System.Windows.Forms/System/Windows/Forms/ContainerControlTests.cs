@@ -7,7 +7,6 @@ using System.ComponentModel;
 using System.Drawing;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
-using System.Threading;
 using System.Windows.Forms.TestUtilities;
 using Microsoft.DotNet.RemoteExecutor;
 using Point = System.Drawing.Point;
