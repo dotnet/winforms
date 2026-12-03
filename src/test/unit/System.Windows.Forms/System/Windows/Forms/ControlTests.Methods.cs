@@ -4276,19 +4276,540 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
+    // Scenario: a queued delegate receives its arguments and returns the same result on repeated EndInvoke calls.
+    [WinFormsFact]
+    public void Control_BeginInvoke_EndInvoke_ReturnsDelegateResult()
+    {
+        using Control control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        int ownerThread = Environment.CurrentManagedThreadId;
+        int callbackThread = 0;
+        int callbackCount = 0;
+        int firstArgument = 0;
+        int secondArgument = 0;
+        IAsyncResult operation = control.BeginInvoke(
+            (Func<int, int, int>)((left, right) =>
+            {
+                callbackCount++;
+                callbackThread = Environment.CurrentManagedThreadId;
+                firstArgument = left;
+                secondArgument = right;
+                return left - right;
+            }),
+            19,
+            23);
+
+        Assert.Null(operation.AsyncState);
+        Assert.False(operation.CompletedSynchronously);
+        Assert.False(operation.IsCompleted);
+        Assert.Equal(0, callbackCount);
+
+        Assert.Equal(-4, Assert.IsType<int>(control.EndInvoke(operation)));
+        Assert.True(operation.IsCompleted);
+        Assert.False(operation.CompletedSynchronously);
+        Assert.Equal(-4, Assert.IsType<int>(control.EndInvoke(operation)));
+        Assert.Equal(1, callbackCount);
+        Assert.Equal(ownerThread, callbackThread);
+        Assert.Equal(19, firstArgument);
+        Assert.Equal(23, secondArgument);
+    }
+
+    // Scenario: callbacks posted from a callback join the end of the same queue and execute on the owning thread.
+    [WinFormsFact]
+    public async Task Control_BeginInvoke_ReentrantCallbacks_PreserveQueueOrder()
+    {
+        using ThreadExceptionCapture exceptions = new();
+        using Control control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        int ownerThread = Environment.CurrentManagedThreadId;
+        List<string> calls = [];
+        List<int> callbackThreads = [];
+        TaskCompletionSource completed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IAsyncResult reentrant = null;
+        IAsyncResult first = control.BeginInvoke(() =>
+        {
+            calls.Add("first");
+            callbackThreads.Add(Environment.CurrentManagedThreadId);
+            reentrant = control.BeginInvoke(() =>
+            {
+                calls.Add("reentrant");
+                callbackThreads.Add(Environment.CurrentManagedThreadId);
+                completed.TrySetResult();
+            });
+            calls.Add("first returned");
+        });
+        IAsyncResult second = control.BeginInvoke(() =>
+        {
+            calls.Add("second");
+            callbackThreads.Add(Environment.CurrentManagedThreadId);
+        });
+
+        Assert.False(first.IsCompleted);
+        Assert.False(second.IsCompleted);
+        Assert.Empty(calls);
+
+        await completed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        Assert.Equal(["first", "first returned", "second", "reentrant"], calls);
+        Assert.All(callbackThreads, thread => Assert.Equal(ownerThread, thread));
+        Assert.Null(exceptions.Exception);
+        Assert.True(first.IsCompleted);
+        Assert.True(second.IsCompleted);
+        Assert.True(reentrant.IsCompleted);
+        Assert.Null(control.EndInvoke(first));
+        Assert.Null(control.EndInvoke(second));
+        Assert.Null(control.EndInvoke(reentrant));
+    }
+
+    // Scenario: a faulting reentrant callback does not lose a callback queued behind it.
+    [WinFormsFact]
+    public async Task Control_BeginInvoke_ReentrantCallbackException_PreservesFollowingCallback()
+    {
+        using ThreadExceptionCapture exceptions = new();
+        using Control control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        bool debuggable = NativeWindow.WndProcShouldBeDebuggable;
+        InvalidOperationException expected = new("Callback failed.");
+        List<string> calls = [];
+        TaskCompletionSource completed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IAsyncResult faulted = null;
+        IAsyncResult last = null;
+        IAsyncResult first = control.BeginInvoke(() =>
+        {
+            calls.Add("first");
+            faulted = control.BeginInvoke(() =>
+            {
+                calls.Add("faulted");
+                throw expected;
+            });
+            last = control.BeginInvoke(() =>
+            {
+                calls.Add("last");
+                completed.TrySetResult();
+            });
+        });
+
+        if (debuggable)
+        {
+            Assert.Same(expected, Assert.Throws<InvalidOperationException>(
+                () => control.TestAccessor.Dynamic.InvokeMarshaledCallbacks()));
+        }
+
+        await completed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        Assert.Equal(["first", "faulted", "last"], calls);
+        Assert.True(first.IsCompleted);
+        Assert.True(faulted.IsCompleted);
+        Assert.True(last.IsCompleted);
+        Assert.Null(control.EndInvoke(first));
+        Assert.Null(control.EndInvoke(last));
+
+        if (debuggable)
+        {
+            Assert.Null(exceptions.Exception);
+            Assert.Equal(0, exceptions.Count);
+        }
+        else
+        {
+            Assert.Same(expected, exceptions.Exception);
+            Assert.Equal(1, exceptions.Count);
+            Assert.Same(expected, Assert.Throws<InvalidOperationException>(() => control.EndInvoke(faulted)));
+        }
+    }
+
+    // Scenario: a completion wait handle is signaled whether it is first requested before or after the callback.
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Control_BeginInvoke_AsyncWaitHandle_SignalsOnCompletion(bool createBeforeCompletion)
+    {
+        using Control control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        IAsyncResult operation = control.BeginInvoke((Action)(() => { }));
+        WaitHandle waitHandle = null;
+
+        try
+        {
+            if (createBeforeCompletion)
+            {
+                waitHandle = operation.AsyncWaitHandle;
+                Assert.False(waitHandle.WaitOne(0));
+            }
+
+            Assert.False(operation.IsCompleted);
+            Assert.Null(control.EndInvoke(operation));
+            waitHandle ??= operation.AsyncWaitHandle;
+
+            Assert.True(operation.IsCompleted);
+            Assert.True(waitHandle.WaitOne(0));
+        }
+        finally
+        {
+            waitHandle?.Dispose();
+        }
+    }
+
+    // Scenario: disposing the exposed wait handle does not prevent a queued callback from returning its result.
     [WinFormsFact]
     public void Control_BeginInvoke_DisposedAsyncWaitHandle_CompletesCallback()
     {
         using Control control = new();
         Assert.NotEqual(IntPtr.Zero, control.Handle);
-        bool callbackInvoked = false;
-        IAsyncResult asyncResult = control.BeginInvoke(() => callbackInvoked = true);
+        int callbackCount = 0;
+        IAsyncResult asyncResult = control.BeginInvoke((Func<int>)(() =>
+        {
+            callbackCount++;
+            return 42;
+        }));
         asyncResult.AsyncWaitHandle.Dispose();
 
-        control.TestAccessor.Dynamic.InvokeMarshaledCallbacks();
+        Assert.False(asyncResult.IsCompleted);
+        Assert.Equal(42, Assert.IsType<int>(control.EndInvoke(asyncResult)));
 
-        Assert.True(callbackInvoked);
+        Assert.Equal(1, callbackCount);
         Assert.True(asyncResult.IsCompleted);
+    }
+
+    // Scenario: EndInvoke propagates a callback exception and reports it to the thread's exception handler when applicable.
+    [WinFormsFact]
+    public void Control_BeginInvoke_EndInvoke_PropagatesCallbackException()
+    {
+        using ThreadExceptionCapture exceptions = new();
+        using Control control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        bool debuggable = NativeWindow.WndProcShouldBeDebuggable;
+        InvalidOperationException expected = new("Callback failed.");
+        int callbackCount = 0;
+        IAsyncResult operation = control.BeginInvoke(() =>
+        {
+            callbackCount++;
+            throw expected;
+        });
+
+        Assert.False(operation.IsCompleted);
+        Assert.Same(expected, Assert.Throws<InvalidOperationException>(() => control.EndInvoke(operation)));
+        Assert.True(operation.IsCompleted);
+        Assert.Equal(1, callbackCount);
+
+        if (debuggable)
+        {
+            Assert.Null(exceptions.Exception);
+        }
+        else
+        {
+            Assert.Same(expected, exceptions.Exception);
+            Assert.Same(expected, Assert.Throws<InvalidOperationException>(() => control.EndInvoke(operation)));
+        }
+    }
+
+    // Scenario: incompatible delegate arguments complete with an error without executing the delegate.
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Control_BeginInvoke_InvalidDelegateArguments_EndInvokeThrows(bool incompatibleType)
+    {
+        using ThreadExceptionCapture exceptions = new();
+        using Control control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        bool debuggable = NativeWindow.WndProcShouldBeDebuggable;
+        bool callbackInvoked = false;
+        object[] arguments = incompatibleType ? ["invalid"] : [];
+        IAsyncResult operation = control.BeginInvoke(
+            (Func<int, int>)(value =>
+            {
+                callbackInvoked = true;
+                return value;
+            }),
+            arguments);
+
+        Assert.False(operation.IsCompleted);
+        Exception exception = incompatibleType
+            ? Assert.Throws<ArgumentException>(() => control.EndInvoke(operation))
+            : Assert.Throws<TargetParameterCountException>(() => control.EndInvoke(operation));
+        Assert.True(operation.IsCompleted);
+        Assert.False(callbackInvoked);
+        if (debuggable)
+        {
+            Assert.Null(exceptions.Exception);
+        }
+        else
+        {
+            Assert.Same(exception, exceptions.Exception);
+        }
+    }
+
+    // Scenario: a worker observes a result or fault, including disposal while its completion wait holds the handle.
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Control_BeginInvoke_WorkerEndInvoke_ObservesCompletion(bool throwFromCallback, bool disposeWaitHandle)
+    {
+        using ThreadExceptionCapture exceptions = new();
+        using Control control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        bool debuggable = NativeWindow.WndProcShouldBeDebuggable;
+        int ownerThread = Environment.CurrentManagedThreadId;
+        int callbackThread = 0;
+        int callbackCount = 0;
+        InvalidOperationException expected = new("Callback failed.");
+        TaskCompletionSource callbackFinished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using ManualResetEventSlim enteredWait = new();
+        using ManualResetEventSlim continueWait = new();
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        IAsyncResult operation = null;
+        Task<object> worker = Task.Run(
+            () =>
+            {
+                operation = control.BeginInvoke((Func<int>)(() =>
+                {
+                    callbackCount++;
+                    callbackThread = Environment.CurrentManagedThreadId;
+                    callbackFinished.TrySetResult();
+                    if (throwFromCallback)
+                    {
+                        throw expected;
+                    }
+
+                    return 42;
+                }));
+                using WaitHandle waitHandle = operation.AsyncWaitHandle;
+                SynchronizationContext previous = SynchronizationContext.Current;
+                SynchronizationContext.SetSynchronizationContext(
+                    new InvocationWaitObserver(waitHandle, enteredWait, continueWait, cancellationToken));
+                try
+                {
+                    return control.EndInvoke(operation);
+                }
+                finally
+                {
+                    SynchronizationContext.SetSynchronizationContext(previous);
+                }
+            },
+            TestContext.Current.CancellationToken);
+        using WaitHandle workerFinished = ((IAsyncResult)worker).AsyncWaitHandle;
+
+        try
+        {
+            int signaled = WaitHandle.WaitAny([enteredWait.WaitHandle, workerFinished], TimeSpan.FromSeconds(10));
+            Assert.True(signaled == 0, $"The worker did not enter the completion wait: {worker.Exception}");
+            Assert.False(operation.IsCompleted);
+            Assert.False(worker.IsCompleted);
+
+            if (disposeWaitHandle)
+            {
+                // The active wait holds a SafeHandle reference, so disposal cannot close the native handle yet.
+                operation.AsyncWaitHandle.Dispose();
+                await callbackFinished.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+                Assert.True(operation.IsCompleted);
+            }
+
+            continueWait.Set();
+            if (disposeWaitHandle)
+            {
+                Assert.Equal(42, Assert.IsType<int>(
+                    await worker.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)));
+                Assert.Throws<ObjectDisposedException>(() => operation.AsyncWaitHandle.WaitOne(0));
+                Assert.Equal(42, Assert.IsType<int>(control.EndInvoke(operation)));
+            }
+            else if (throwFromCallback && debuggable)
+            {
+                // Func callbacks use DynamicInvoke, which wraps the callback exception.
+                TargetInvocationException exception = Assert.Throws<TargetInvocationException>(
+                    () => control.TestAccessor.Dynamic.InvokeMarshaledCallbacks());
+                Assert.Same(expected, exception.InnerException);
+                await worker.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+                Assert.Null(exceptions.Exception);
+            }
+            else if (throwFromCallback)
+            {
+                Assert.Same(
+                    expected,
+                    await Assert.ThrowsAsync<InvalidOperationException>(
+                        () => worker.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)));
+                Assert.Same(expected, exceptions.Exception);
+            }
+            else
+            {
+                Assert.Equal(42, Assert.IsType<int>(
+                    await worker.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)));
+                Assert.Null(exceptions.Exception);
+            }
+
+            Assert.True(operation.IsCompleted);
+            Assert.False(operation.CompletedSynchronously);
+            Assert.Equal(1, callbackCount);
+            Assert.Equal(ownerThread, callbackThread);
+        }
+        finally
+        {
+            continueWait.Set();
+            control.Dispose();
+            // Cleanup must still wait for the worker after the test is canceled.
+            using CancellationTokenSource cleanupCancellation = new();
+            Task completed = await Task.WhenAny(
+                worker,
+                Task.Delay(TimeSpan.FromSeconds(10), cleanupCancellation.Token));
+            cleanupCancellation.Cancel();
+            Assert.True(completed == worker, "The invocation worker did not exit during cleanup.");
+            _ = worker.Exception;
+        }
+    }
+
+    // Scenario: an uncreated child uses its ancestor's handle, while a hierarchy without a handle cannot marshal.
+    [WinFormsFact]
+    public async Task Control_BeginInvoke_UsesAncestorHandle_AndRejectsMissingHandle()
+    {
+        using ThreadExceptionCapture exceptions = new();
+        using Control parent = new();
+        using Control child = new() { Visible = false };
+        parent.Controls.Add(child);
+
+        Assert.False(parent.IsHandleCreated);
+        Assert.False(child.IsHandleCreated);
+        Assert.Throws<InvalidOperationException>(() => child.BeginInvoke((Action)(() => { })));
+        Assert.False(parent.IsHandleCreated);
+        Assert.False(child.IsHandleCreated);
+
+        Assert.NotEqual(IntPtr.Zero, parent.Handle);
+        Assert.False(child.IsHandleCreated);
+        int ownerThread = Environment.CurrentManagedThreadId;
+        int callbackThread = 0;
+        int callbackCount = 0;
+        TaskCompletionSource callbackFinished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task<IAsyncResult> queued = Task.Run(
+            () => child.BeginInvoke((Func<int>)(() =>
+            {
+                callbackThread = Environment.CurrentManagedThreadId;
+                callbackCount++;
+                callbackFinished.TrySetResult();
+                return 42;
+            })),
+            TestContext.Current.CancellationToken);
+
+        try
+        {
+            IAsyncResult operation = await queued.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+            await callbackFinished.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+            Assert.Equal(42, Assert.IsType<int>(child.EndInvoke(operation)));
+            Assert.True(operation.IsCompleted);
+            Assert.Equal(ownerThread, callbackThread);
+            Assert.Equal(1, callbackCount);
+            Assert.Null(exceptions.Exception);
+            Assert.True(parent.IsHandleCreated);
+            Assert.False(child.IsHandleCreated);
+        }
+        finally
+        {
+            using CancellationTokenSource cleanupCancellation = new();
+            Task completed = await Task.WhenAny(
+                queued,
+                Task.Delay(TimeSpan.FromSeconds(10), cleanupCancellation.Token));
+            cleanupCancellation.Cancel();
+            Assert.True(completed == queued, "The ancestor invocation worker did not exit during cleanup.");
+            _ = queued.Exception;
+        }
+    }
+
+    // Scenario: EndInvoke rejects null or unrelated asynchronous results without creating a control handle.
+    [WinFormsFact]
+    public void Control_EndInvoke_InvalidAsyncResult_Throws()
+    {
+        using Control control = new();
+
+        Assert.Throws<ArgumentNullException>("asyncResult", () => control.EndInvoke(null));
+        Assert.Throws<ArgumentException>("asyncResult", () => control.EndInvoke(Task.CompletedTask));
+        Assert.False(control.IsHandleCreated);
+    }
+
+    /// <summary>
+    ///  Observes and gates the specific wait used by EndInvoke.
+    /// </summary>
+    private sealed class InvocationWaitObserver : SynchronizationContext
+    {
+        private const int InitialWaitMilliseconds = 50;
+
+        private readonly IntPtr _waitHandle;
+        private readonly ManualResetEventSlim _enteredWait;
+        private readonly ManualResetEventSlim _continueWait;
+        private readonly CancellationToken _cancellationToken;
+
+        public InvocationWaitObserver(
+            WaitHandle waitHandle,
+            ManualResetEventSlim enteredWait,
+            ManualResetEventSlim continueWait,
+            CancellationToken cancellationToken)
+        {
+            _waitHandle = waitHandle.SafeWaitHandle.DangerousGetHandle();
+            _enteredWait = enteredWait;
+            _continueWait = continueWait;
+            _cancellationToken = cancellationToken;
+            SetWaitNotificationRequired();
+        }
+
+        public override int Wait(IntPtr[] waitHandles, bool waitAll, int millisecondsTimeout)
+        {
+            if (Array.IndexOf(waitHandles, _waitHandle) >= 0)
+            {
+                Assert.NotEqual(0, millisecondsTimeout);
+                int initialTimeout = millisecondsTimeout == Timeout.Infinite
+                    ? InitialWaitMilliseconds
+                    : Math.Min(millisecondsTimeout, InitialWaitMilliseconds);
+                int result = WaitHelper(waitHandles, waitAll, initialTimeout);
+                if (result != WaitHandle.WaitTimeout)
+                {
+                    return result;
+                }
+
+                _enteredWait.Set();
+                if (!_continueWait.Wait(TimeSpan.FromSeconds(10), _cancellationToken))
+                {
+                    throw new TimeoutException("Timed out waiting to continue the invocation wait.");
+                }
+
+                int remainingTimeout = millisecondsTimeout == Timeout.Infinite
+                    ? Timeout.Infinite
+                    : millisecondsTimeout - initialTimeout;
+                return WaitHelper(waitHandles, waitAll, remainingTimeout);
+            }
+
+            return WaitHelper(waitHandles, waitAll, millisecondsTimeout);
+        }
+    }
+
+    /// <summary>
+    ///  Captures thread exceptions and restores the previously registered handler.
+    /// </summary>
+    private sealed class ThreadExceptionCapture : IDisposable
+    {
+        private readonly ThreadExceptionEventHandler _previous;
+        private readonly ThreadExceptionEventHandler _handler;
+
+        public ThreadExceptionCapture()
+        {
+            _previous = Application.ThreadContext.FromCurrent()._threadExceptionHandler;
+            _handler = (_, args) =>
+            {
+                Count++;
+                Exception = args.Exception;
+            };
+            Application.ThreadException += _handler;
+        }
+
+        public int Count { get; private set; }
+
+        public Exception Exception { get; private set; }
+
+        public void Dispose()
+        {
+            Application.ThreadException -= _handler;
+            if (_previous is not null)
+            {
+                Application.ThreadException += _previous;
+            }
+        }
     }
 
     [WinFormsFact]
