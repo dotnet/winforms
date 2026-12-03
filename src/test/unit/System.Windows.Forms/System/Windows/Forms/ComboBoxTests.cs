@@ -3542,6 +3542,90 @@ public class ComboBoxTests
         Assert.Throws<ArgumentOutOfRangeException>("startIndex", () => control.FindStringExact("s", startIndex, ignoreCase: false));
     }
 
+    [WinFormsTheory]
+    [InlineData(ComboBoxStyle.DropDownList)]
+    [InlineData(ComboBoxStyle.DropDown)]
+    [InlineData(ComboBoxStyle.Simple)]
+    public void ComboBox_SelectionStartAndLength_GetEditSelFails_ReturnsZero(ComboBoxStyle style)
+    {
+        // Simulates USER32 copying uninitialized output back to the caller when CB_GETEDITSEL fails,
+        // which happens when a WH_CALLWNDPROC hook is installed on the thread.
+        using GarbageEditSelComboBox control = new() { DropDownStyle = style };
+        control.Items.AddRange("Item 1", "Item 2");
+        control.SelectedIndex = 1;
+        control.FailGetEditSel = true;
+
+        Assert.Equal(0, control.SelectionStart);
+        Assert.Equal(0, control.SelectionLength);
+    }
+
+    [WinFormsFact]
+    public void ComboBox_ProcessCmdKey_CtrlA_DropDownList_DoesNotThrowOrSelect()
+    {
+        using GarbageEditSelComboBox control = new() { DropDownStyle = ComboBoxStyle.DropDownList };
+        control.Items.AddRange("Item 1", "Item 2");
+        control.SelectedIndex = 1;
+        control.FailGetEditSel = true;
+
+        Message message = default;
+        Assert.False(control.ProcessCmdKey(ref message, Keys.Control | Keys.A));
+        Assert.Equal(1, control.SelectedIndex);
+        Assert.Equal("Item 2", control.Text);
+        Assert.Equal(0, control.SetEditSelCount);
+    }
+
+    [WinFormsTheory]
+    [InlineData(ComboBoxStyle.DropDown)]
+    [InlineData(ComboBoxStyle.Simple)]
+    public void ComboBox_ProcessCmdKey_CtrlA_Editable_SelectsAllText(ComboBoxStyle style)
+    {
+        using SubComboBox control = new() { DropDownStyle = style };
+        control.Items.AddRange("Item 1", "Item 2");
+        control.SelectedIndex = 1;
+        control.Select(0, 0);
+
+        Message message = default;
+        Assert.True(control.ProcessCmdKey(ref message, Keys.Control | Keys.A));
+        Assert.Equal("Item 2", control.Text);
+        Assert.Equal(0, control.SelectionStart);
+        Assert.Equal("Item 2".Length, control.SelectionLength);
+    }
+
+    private class GarbageEditSelComboBox : ComboBox
+    {
+        public bool FailGetEditSel { get; set; }
+
+        public int SetEditSelCount { get; private set; }
+
+        public new bool ProcessCmdKey(ref Message msg, Keys keyData) => base.ProcessCmdKey(ref msg, keyData);
+
+        protected override unsafe void WndProc(ref Message m)
+        {
+            if (FailGetEditSel && m.MsgInternal == PInvoke.CB_GETEDITSEL)
+            {
+                if (m.WParamInternal != 0)
+                {
+                    *(int*)(nint)m.WParamInternal = unchecked((int)0x9D933364);
+                }
+
+                if (m.LParamInternal != 0)
+                {
+                    *(int*)(nint)m.LParamInternal = -11;
+                }
+
+                m.ResultInternal = (LRESULT)PInvoke.CB_ERR;
+                return;
+            }
+
+            if (m.MsgInternal == PInvoke.CB_SETEDITSEL)
+            {
+                SetEditSelCount++;
+            }
+
+            base.WndProc(ref m);
+        }
+    }
+
     private void SendCtrlBackspace(SubComboBox tb)
     {
         Message message = default;
