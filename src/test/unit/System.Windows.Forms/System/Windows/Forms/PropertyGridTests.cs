@@ -8,9 +8,11 @@ using System.ComponentModel.Design;
 using System.Drawing;
 using System.Drawing.Design;
 using System.Runtime.CompilerServices;
+using System.Windows.Forms.ComponentModel.Com2Interop;
 using System.Windows.Forms.Design;
 using System.Windows.Forms.PropertyGridInternal;
 using System.Windows.Forms.TestUtilities;
+using Microsoft.Win32;
 using Moq;
 using Point = System.Drawing.Point;
 using Size = System.Drawing.Size;
@@ -2417,6 +2419,177 @@ public partial class PropertyGridTests
         Assert.Single(grid.PropertyTabs);
     }
 
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PropertyGrid_ToolbarFullRebuild_RecreatesImagesAndSortButtons(bool largeButtons)
+    {
+        using PropertyGrid grid = new()
+        {
+            LargeButtons = largeButtons,
+            PropertySort = PropertySort.Alphabetical
+        };
+        ToolStrip toolStrip = Assert.Single(grid.Controls.OfType<ToolStrip>());
+        ToolStripButton initialAlphabeticalButton = Assert.IsAssignableFrom<ToolStripButton>(toolStrip.Items[1]);
+        ImageList initialImages = Assert.IsType<ImageList>(toolStrip.ImageList);
+        int initialImageCount = initialImages.Images.Count;
+        Size initialImageSize = initialImages.ImageSize;
+
+        grid.TestAccessor.Dynamic.SetupToolbar(false);
+        Assert.Same(initialImages, toolStrip.ImageList);
+        Assert.Same(initialAlphabeticalButton, toolStrip.Items[1]);
+
+        toolStrip.ImageScalingSize = new Size(initialImageSize.Width + 1, initialImageSize.Height + 1);
+        grid.TestAccessor.Dynamic.SetupToolbar(true);
+        ImageList rebuiltImages = Assert.IsType<ImageList>(toolStrip.ImageList);
+        ToolStripButton categorizedButton = Assert.IsAssignableFrom<ToolStripButton>(toolStrip.Items[0]);
+        ToolStripButton alphabeticalButton = Assert.IsAssignableFrom<ToolStripButton>(toolStrip.Items[1]);
+        ToolStripButton noSortButton = Assert.IsAssignableFrom<ToolStripButton>(toolStrip.Items[2]);
+
+        Assert.NotSame(initialImages, rebuiltImages);
+        Assert.NotSame(initialAlphabeticalButton, alphabeticalButton);
+        Assert.Equal(initialImageCount, rebuiltImages.Images.Count);
+        Assert.Equal(initialImageSize, rebuiltImages.ImageSize);
+        Assert.Equal(rebuiltImages.ImageSize, toolStrip.ImageScalingSize);
+        Assert.Equal(PropertySort.Alphabetical, grid.PropertySort);
+
+        grid.PropertySort = PropertySort.CategorizedAlphabetical;
+        Assert.True(categorizedButton.Checked);
+        Assert.False(alphabeticalButton.Checked);
+
+        grid.PropertySort = PropertySort.Alphabetical;
+        Assert.False(categorizedButton.Checked);
+        Assert.True(alphabeticalButton.Checked);
+
+        grid.PropertySort = PropertySort.NoSort;
+        Assert.Equal(PropertySort.NoSort, grid.PropertySort);
+        Assert.False(categorizedButton.Checked);
+        Assert.False(alphabeticalButton.Checked);
+        Assert.True(noSortButton.Checked);
+        Assert.False(noSortButton.Visible);
+    }
+
+    [WinFormsFact]
+    public void PropertyGrid_ToolbarRebuild_ReentrantRebuildUsesCurrentImageList()
+    {
+        using PropertyGrid grid = new() { LargeButtons = true };
+        grid.PropertyTabs.AddTabType(typeof(ReplacementPropertyTab), PropertyTabScope.Static);
+        ReplacementPropertyTab tab = Assert.IsType<ReplacementPropertyTab>(grid.PropertyTabs[1]);
+        ToolStrip toolStrip = Assert.Single(grid.Controls.OfType<ToolStrip>());
+        bool bitmapRequested = false;
+        tab.BitmapRequested = () =>
+        {
+            tab.BitmapRequested = null;
+            bitmapRequested = true;
+            grid.LargeButtons = false;
+            grid.TestAccessor.Dynamic.SetupToolbar(true);
+        };
+
+        grid.TestAccessor.Dynamic.SetupToolbar(true);
+
+        Assert.True(bitmapRequested);
+        Assert.False(grid.LargeButtons);
+        ImageList normalImages = grid.TestAccessor.Dynamic._normalButtonImages;
+        Assert.NotNull(normalImages);
+        Assert.Same(normalImages, toolStrip.ImageList);
+        Assert.Equal(normalImages.ImageSize, toolStrip.ImageScalingSize);
+
+        grid.PropertySort = PropertySort.Alphabetical;
+        Assert.Equal(PropertySort.Alphabetical, grid.PropertySort);
+    }
+
+    [WinFormsFact]
+    public void PropertyGrid_ToolbarRebuild_ImageListChangedDuringAssignment_UsesCurrentImageList()
+    {
+        using ImageList replacementImages = new() { ImageSize = new Size(13, 17) };
+        using PropertyGrid grid = new();
+        ToolStrip toolStrip = Assert.Single(grid.Controls.OfType<ToolStrip>());
+        ImageList originalImages = Assert.IsType<ImageList>(toolStrip.ImageList);
+        Assert.NotEqual(originalImages.ImageSize, replacementImages.ImageSize);
+        bool replaced = false;
+
+        toolStrip.Layout += ReplaceImageList;
+        grid.TestAccessor.Dynamic.SetupToolbar(true);
+
+        Assert.True(replaced);
+        Assert.Same(replacementImages, toolStrip.ImageList);
+        Assert.Equal(replacementImages.ImageSize, toolStrip.ImageScalingSize);
+
+        void ReplaceImageList(object sender, LayoutEventArgs e)
+        {
+            if (ReferenceEquals(toolStrip.ImageList, originalImages))
+            {
+                return;
+            }
+
+            toolStrip.Layout -= ReplaceImageList;
+            toolStrip.ImageList = replacementImages;
+            replaced = true;
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData("String one", "1", RegistryValueKind.String, true, true, true)]
+    [InlineData("String zero", "0", RegistryValueKind.String, false, false, false)]
+    [InlineData("DWORD one", 1, RegistryValueKind.DWord, true, true, true)]
+    [InlineData("DWORD zero", 0, RegistryValueKind.DWord, false, false, false)]
+    [InlineData("QWORD one", 1L, RegistryValueKind.QWord, true, true, true)]
+    [InlineData("QWORD zero", 0L, RegistryValueKind.QWord, false, false, false)]
+    [InlineData("Binary", new byte[] { 1 }, RegistryValueKind.Binary, false, false, false)]
+    [InlineData("Multi-string", new string[] { "1" }, RegistryValueKind.MultiString, false, false, false)]
+    [InlineData("Missing", null, RegistryValueKind.Unknown, false, true, false)]
+    public void PropertyGrid_LoadState_RegistryValues_SetExpectedFlags(
+        string caseName,
+        object value,
+        RegistryValueKind valueKind,
+        bool alphabetical,
+        bool helpVisible,
+        bool commandsVisible)
+    {
+        string keyPath = $@"Software\WinFormsPropertyGridTests-{caseName}-{Guid.NewGuid():N}";
+        try
+        {
+            using RegistryKey key = Registry.CurrentUser.CreateSubKey(keyPath);
+            Assert.NotNull(key);
+            if (value is not null)
+            {
+                key.SetValue("PbrsAlpha", value, valueKind);
+                key.SetValue("PbrsShowDesc", value, valueKind);
+                key.SetValue("PbrsShowCommands", value, valueKind);
+                Assert.Equal(valueKind, key.GetValueKind("PbrsAlpha"));
+            }
+
+            using PropertyGrid grid = new();
+            ((IComPropertyBrowser)grid).LoadState(key);
+
+            Assert.Equal(
+                alphabetical ? PropertySort.Alphabetical : PropertySort.CategorizedAlphabetical,
+                grid.PropertySort);
+            Assert.Equal(helpVisible, grid.HelpVisible);
+            Assert.Equal(commandsVisible, grid.CommandsVisibleIfAvailable);
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKey(keyPath, throwOnMissingSubKey: false);
+        }
+    }
+
+    [WinFormsFact]
+    public void PropertyGrid_SetupToolbar_AfterDisposeAndNoChanges_DoesNotRecreateImages()
+    {
+        using PropertyGrid grid = new() { LargeButtons = true };
+        ToolStripButton[] sortButtons = grid.TestAccessor.Dynamic._viewSortButtons;
+        grid.Dispose();
+
+        grid.TestAccessor.Dynamic.SetupToolbar(false);
+
+        Assert.Same(sortButtons, grid.TestAccessor.Dynamic._viewSortButtons);
+        ImageList normalImages = grid.TestAccessor.Dynamic._normalButtonImages;
+        ImageList largeImages = grid.TestAccessor.Dynamic._largeButtonImages;
+        Assert.Null(normalImages);
+        Assert.Null(largeImages);
+    }
+
     private class TestPropertyTab : PropertyTab
     {
         public override string TabName => "TestTabName";
@@ -2430,9 +2603,18 @@ public partial class PropertyGridTests
     {
         private Bitmap _bitmap;
 
+        public Action BitmapRequested { get; set; }
+
         public override string TabName => "ReplacementPropertyTab";
 
-        public override Bitmap Bitmap => _bitmap ??= new(10, 10);
+        public override Bitmap Bitmap
+        {
+            get
+            {
+                BitmapRequested?.Invoke();
+                return _bitmap ??= new(10, 10);
+            }
+        }
 
         public override PropertyDescriptorCollection GetProperties(object component, Attribute[] attributes)
             => TypeDescriptor.GetProperties(component, attributes);

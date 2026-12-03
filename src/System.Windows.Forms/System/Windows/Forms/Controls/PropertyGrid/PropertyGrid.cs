@@ -131,7 +131,7 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
     private readonly ComponentChangedEventHandler _onComponentChanged;
 
     // The cookies for our connection points on objects that support IPropertyNotifySink
-    private AxHost.ConnectionPointCookie[]? _connectionPointCookies;
+    private AxHost.ConnectionPointCookie?[]? _connectionPointCookies;
 
     private static readonly object s_propertyValueChangedEvent = new();
     private static readonly object s_comComponentNameChangedEvent = new();
@@ -878,21 +878,24 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
         {
             // Valid values are 0x0 to 0x3
             SourceGenerated.EnumValidator.Validate(value);
-            ToolStripButton newButton;
+            int buttonIndex;
 
             if ((value & PropertySort.Categorized) != 0)
             {
-                newButton = _viewSortButtons![CategorySortButtonIndex];
+                buttonIndex = CategorySortButtonIndex;
             }
             else if ((value & PropertySort.Alphabetical) != 0)
             {
-                newButton = _viewSortButtons![AlphaSortButtonIndex];
+                buttonIndex = AlphaSortButtonIndex;
             }
             else
             {
-                newButton = _viewSortButtons![NoSortButtonIndex];
+                buttonIndex = NoSortButtonIndex;
             }
 
+            // Toolbar initialization can be incomplete if the constructor catches an exception;
+            // retain the existing null-dereference behavior.
+            ToolStripButton newButton = _viewSortButtons![buttonIndex];
             GridItem? selectedGridItem = SelectedGridItem;
 
             OnViewSortButtonClick(newButton, EventArgs.Empty);
@@ -994,13 +997,15 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
                         continue;
                     }
 
-                    // We have already done the same checks as inside GetUnwrappedObject that return null.
+                    // Matching lengths establish the index, but a descriptor can return a null owner
+                    // or change the selection reentrantly.
                     Type oldType = GetUnwrappedObject(i)!.GetType();
 
                     object newObject = value[i];
 
                     if (newObject is ICustomTypeDescriptor descriptor)
                     {
+                        // Preserve the existing GetType failure if the descriptor returns a null owner.
                         newObject = descriptor.GetPropertyOwner(pd: null)!;
                     }
 
@@ -1096,6 +1101,7 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
 
                         if (currentObject is ICustomTypeDescriptor descriptor)
                         {
+                            // Preserve the existing GetType failure if the descriptor returns a null owner.
                             currentObject = descriptor.GetPropertyOwner(pd: null)!;
                         }
 
@@ -1135,6 +1141,7 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
             // If you select an events tab for your designer and double click to go to code, it should
             // be the events tab when you get back to the designer. Check for that state here and
             // make sure we select and refresh that tab when we load.
+            // The selection was assigned above, but callbacks can dispose the control; preserve the existing failure.
             if (_selectedObjects!.Length > 0 && GetFlag(Flags.ReInitTab))
             {
                 object? designerKey = ActiveDesigner;
@@ -1174,6 +1181,7 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
         get
         {
             Debug.Assert(_selectedTab is not null, "Invalid tab selection!");
+            // A partially initialized control may have no selected tab; preserve the existing null result.
             return _selectedTab?.Tab!;
         }
     }
@@ -1360,6 +1368,8 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
         }
 
         image = ScaleHelper.CopyAndScaleToSize(image, s_normalButtonSize);
+        // SetupToolbar creates the list before adding images, but reentrant code can dispose it.
+        // Its callers already handle a failed image addition.
         int result = _normalButtonImages!.Images.Count;
         _normalButtonImages.Images.Add(image);
 
@@ -1721,7 +1731,7 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
                 else
                 {
                     // Just call the default constructor.
-                    tab = (PropertyTab)Activator.CreateInstance(tabType)!;
+                    tab = (PropertyTab?)Activator.CreateInstance(tabType);
                 }
             }
             catch (Exception exception)
@@ -2158,6 +2168,7 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
         try
         {
             Bitmap largeBitmap = ScaleHelper.CopyAndScaleToSize(originalBitmap, s_largeButtonSize);
+            // EnsureLargeButtons creates the list before calling this method, but reentrancy can clear it.
             _largeButtonImages!.Images.Add(largeBitmap);
         }
         catch (Exception ex)
@@ -2342,15 +2353,15 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
         {
             object value = key.GetValue(RegistryStateNames.AlphabeticalSort, "0");
 
-            PropertySort = value is not null && value.ToString()!.Equals("1")
+            PropertySort = value?.ToString() == "1"
                 ? PropertySort.Alphabetical
                 : PropertySort.Categorized | PropertySort.Alphabetical;
 
             value = key.GetValue(RegistryStateNames.HelpVisible, "1");
-            HelpVisible = value is not null && value.ToString()!.Equals("1");
+            HelpVisible = value?.ToString() == "1";
 
             value = key.GetValue(RegistryStateNames.CommandsVisible, "0");
-            CommandsVisibleIfAvailable = value is not null && value.ToString()!.Equals("1");
+            CommandsVisibleIfAvailable = value?.ToString() == "1";
 
             bool update = false;
 
@@ -2842,7 +2853,7 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
             return;
         }
 
-        // _targetMove is initialized in OnMouseDown.
+        // An active divider drag initializes _targetMove in OnMouseDown.
         int yNew = DividerLimitMove(_targetMove!, me.Y);
 
         if (yNew != _dividerMoveY)
@@ -2866,7 +2877,8 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
 
         DividerDraw(_dividerMoveY);
 
-        // _targetMove is initialized in OnMouseDown.
+        // An active divider drag initializes _targetMove in OnMouseDown.
+        // Reentrant callbacks can clear it; retain the existing null-dereference behavior.
         _dividerMoveY = DividerLimitMove(_targetMove!, me.Y);
         Rectangle rectDoc = _targetMove!.Bounds;
         if (_dividerMoveY != rectDoc.Y)
@@ -3100,6 +3112,7 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
         using (FreezePaintScope _ = new(this))
         {
             // Is this tab selected? If so, do nothing.
+            // The toolbar creates the sort buttons, but constructor initialization can fail.
             if (sender == _viewSortButtons![_selectedViewSort])
             {
                 _viewSortButtons[_selectedViewSort].Checked = true;
@@ -3162,6 +3175,7 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
 
     private void OnViewPropertyPagesButtonClick(object? sender, EventArgs e)
     {
+        // The toolbar installs this handler when it creates the property-pages button.
         if (_viewPropertyPagesButton!.Enabled &&
             _selectedObjects is not null &&
             _selectedObjects.Length > 0)
@@ -3543,9 +3557,9 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
                 index = Array.IndexOf(components, component);
             }
 
-            if (index >= 0)
+            if (components is not null && index >= 0)
             {
-                object[] newComponents = new object[components!.Length - 1];
+                object[] newComponents = new object[components.Length - 1];
                 Array.Copy(components, 0, newComponents, 0, index);
                 Array.Copy(components, index + 1, newComponents, index, components.Length - index - 1);
                 components = newComponents;
@@ -3719,7 +3733,9 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
             _designerSelections ??= [];
 
             // If _selectedTab is null, we will set the _designerSelections item to -1.
-            _designerSelections[_designerHost.GetHashCode()] = _tabs.IndexOf(_selectedTab!);
+            _designerSelections[_designerHost.GetHashCode()] = _selectedTab is { } selectedTab
+                ? _tabs.IndexOf(selectedTab)
+                : -1;
         }
     }
 
@@ -3865,13 +3881,18 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
         }
     }
 
+    [MemberNotNull(nameof(_viewSortButtons))]
     private void SetupToolbar() => SetupToolbar(fullRebuild: false);
 
+    [MemberNotNull(nameof(_viewSortButtons))]
     private void SetupToolbar(bool fullRebuild)
     {
         // If the tab array hasn't changed, don't bother to do all this work.
+        // Dispose can have cleared the image lists, so a normal return does not guarantee they exist.
         if (!_tabsDirty && !fullRebuild)
         {
+            // Setup allocates the sort-button array before it clears _tabsDirty.
+            Debug.Assert(_viewSortButtons is not null);
             return;
         }
 
@@ -3975,6 +3996,7 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
             {
                 try
                 {
+                    // CreateTab validates the bitmap once, but its virtual getter can later return null.
                     info.Button.ImageIndex = AddImage(info.Tab.Bitmap!);
                     buttonList.Add(info.Button);
                 }
@@ -4021,6 +4043,7 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
         _toolStrip.ImageList = LargeButtons ? _largeButtonImages : _normalButtonImages;
 
         // Covers LargeButtons only (_largeButtonImages isn't ready earlier); a no-op otherwise.
+        // The assigned ImageList can change during reentrant callbacks; retain the existing null dereference.
         _toolStrip.ImageScalingSize = _toolStrip.ImageList!.ImageSize;
 
         using (SuspendLayoutScope scope = new(_toolStrip))
@@ -4101,10 +4124,10 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
         // First clear any existing sinks.
         for (int i = 0; _connectionPointCookies is not null && i < _connectionPointCookies.Length; i++)
         {
-            if (_connectionPointCookies[i] is not null)
+            if (_connectionPointCookies[i] is { } cookie)
             {
-                _connectionPointCookies[i].Disconnect();
-                _connectionPointCookies[i] = null!;
+                cookie.Disconnect();
+                _connectionPointCookies[i] = null;
             }
         }
 
@@ -4117,7 +4140,7 @@ public partial class PropertyGrid : ContainerControl, IComPropertyBrowser, IProp
         // It's okay if our array is too big, we'll just reuse it and ignore the empty slots.
         if (_connectionPointCookies is null || (_selectedObjects.Length > _connectionPointCookies.Length))
         {
-            _connectionPointCookies = new AxHost.ConnectionPointCookie[_selectedObjects.Length];
+            _connectionPointCookies = new AxHost.ConnectionPointCookie?[_selectedObjects.Length];
         }
 
         for (int i = 0; i < _selectedObjects.Length; i++)
