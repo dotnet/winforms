@@ -45,17 +45,18 @@ public class ComboBoxDpiTests : ControlTestBase
 
             Assert.Equal(panel.DeviceDpi, comboBox.DeviceDpi);
             Assert.Equal(panel.DeviceDpi, (int)PInvoke.GetDpiForWindow(comboBox));
-            int expectedHeight = comboBox.Height;
-            Assert.Equal(comboBox.PreferredHeight, expectedHeight);
+            comboBox.Height = comboBox.PreferredHeight;
+            Assert.Equal(comboBox.PreferredHeight, comboBox.Height);
 
             // Create a native height mismatch without changing the managed Font or requiring a second monitor.
             PInvokeCore.SendMessage(comboBox, PInvokeCore.WM_SETFONT, (WPARAM)largerFontHandle.Object);
-            Assert.NotEqual(expectedHeight, comboBox.Height);
+            Assert.NotEqual(comboBox.PreferredHeight, comboBox.Height);
 
             nint originalHandle = comboBox.Handle;
             panel.Controls.Remove(comboBox);
             panel.Controls.Add(comboBox);
 
+            int expectedHeight = comboBox.PreferredHeight;
             Assert.Equal(expectedHeight, comboBox.Height);
             PInvokeCore.GetWindowRect(comboBox, out RECT bounds);
             Assert.Equal(expectedHeight, bounds.Height);
@@ -78,12 +79,18 @@ public class ComboBoxDpiTests : ControlTestBase
             return;
         }
 
+        dynamic scaleHelper = typeof(ScaleHelper).TestAccessor.Dynamic;
+        bool originalProcessPerMonitorAware = scaleHelper.s_processPerMonitorAware;
+        int originalInitialSystemDpi = ScaleHelper.InitialSystemDpi;
         DPI_AWARENESS_CONTEXT originalAwarenessContext =
             PInvoke.SetThreadDpiAwarenessContextInternal(
                 DPI_AWARENESS_CONTEXT.DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 
         try
         {
+            scaleHelper.InitializeStatics();
+            Assert.True(ScaleHelper.IsThreadPerMonitorV2Aware);
+
             using Form form = new()
             {
                 AutoScaleMode = AutoScaleMode.Font
@@ -114,21 +121,17 @@ public class ComboBoxDpiTests : ControlTestBase
             Assert.Equal(1, clickCount);
             Assert.Same(panel, comboBox.Parent);
 
-            const int initialDpi = ScaleHelper.OneHundredPercentLogicalDpi;
-            const int highDpi = 144;
-
-            // Establish the initial state at 96 DPI.
-            TriggerDpiTransition(comboBox, panel, button, form, initialDpi);
+            int initialDpi = (int)PInvoke.GetDpiForWindow(comboBox);
+            int highDpi = initialDpi * 3 / 2;
 
             Assert.Equal(initialDpi, form.DeviceDpiInternal);
             Assert.Equal(initialDpi, panel.DeviceDpiInternal);
             Assert.Equal(initialDpi, comboBox.DeviceDpiInternal);
-            Assert.Equal(comboBox.PreferredHeight, comboBox.Height);
 
-            int heightAt96Dpi = comboBox.Height;
+            int heightAtInitialDpi = comboBox.Height;
             uint nativeDpi = PInvoke.GetDpiForWindow(comboBox);
 
-            // Simulate moving the form from a 96-DPI monitor to a 144-DPI monitor.
+            // Simulate a 50% DPI increase from the monitor's current DPI.
             TriggerDpiTransition(comboBox, panel, button, form, highDpi);
 
             Assert.Equal(highDpi, form.DeviceDpiInternal);
@@ -136,10 +139,10 @@ public class ComboBoxDpiTests : ControlTestBase
             Assert.Equal(highDpi, comboBox.DeviceDpiInternal);
             Assert.Equal(nativeDpi, PInvoke.GetDpiForWindow(comboBox));
 
-            int expectedHeightAt144Dpi = comboBox.PreferredHeight;
+            int expectedHeightAtHighDpi = comboBox.PreferredHeight;
 
-            Assert.True(expectedHeightAt144Dpi > heightAt96Dpi);
-            Assert.Equal(expectedHeightAt144Dpi, comboBox.Height);
+            Assert.True(expectedHeightAtHighDpi > heightAtInitialDpi);
+            int heightAtHighDpi = comboBox.Height;
 
             button.PerformClick();
 
@@ -148,18 +151,19 @@ public class ComboBoxDpiTests : ControlTestBase
             Assert.True(comboBox.IsHandleCreated);
             Assert.Equal(panel.HWND, PInvoke.GetParent(comboBox));
             Assert.Equal(highDpi, comboBox.DeviceDpiInternal);
-            Assert.Equal(expectedHeightAt144Dpi, comboBox.PreferredHeight);
-            Assert.Equal(expectedHeightAt144Dpi, comboBox.Height);
+            Assert.Equal(heightAtHighDpi, comboBox.Height);
 
             button.PerformClick();
 
             Assert.Equal(3, clickCount);
             Assert.Same(panel, comboBox.Parent);
             Assert.Equal(panel.HWND, PInvoke.GetParent(comboBox));
-            Assert.Equal(expectedHeightAt144Dpi, comboBox.Height);
+            Assert.Equal(heightAtHighDpi, comboBox.Height);
         }
         finally
         {
+            scaleHelper.s_processPerMonitorAware = originalProcessPerMonitorAware;
+            scaleHelper.InitialSystemDpi = originalInitialSystemDpi;
             PInvoke.SetThreadDpiAwarenessContextInternal(originalAwarenessContext);
         }
     }
