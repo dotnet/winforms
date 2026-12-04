@@ -11880,9 +11880,14 @@ public unsafe partial class Control :
         WINDOW_STYLE currentStyle = WindowStyle;
         WINDOW_EX_STYLE currentExtendedStyle = ExtendedWindowStyle;
 
-        // Resolve the Form's lazy visibility.
-        if ((_state & States.Visible) != 0)
+        if (this is Form { TopLevel: true, ProcessingShowWindow: true })
         {
+            // Let ShowWindow complete the native visibility transition so the shell is notified.
+            cp.Style = (cp.Style & ~(int)WINDOW_STYLE.WS_VISIBLE) | ((int)currentStyle & (int)WINDOW_STYLE.WS_VISIBLE);
+        }
+        else if ((_state & States.Visible) != 0)
+        {
+            // Resolve the Form's lazy visibility.
             cp.Style |= (int)WINDOW_STYLE.WS_VISIBLE;
         }
 

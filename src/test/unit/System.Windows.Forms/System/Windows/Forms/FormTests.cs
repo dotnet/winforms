@@ -1887,6 +1887,77 @@ public partial class FormTests
         Assert.Equal(expectedDialogResult, form.DialogResult);
     }
 
+    [WinFormsTheory]
+    [InlineData(true, true, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, true)]
+    public void Form_Text_SetInLoad_PreservesNativeVisibility(bool controlBox, bool showInTaskbar, bool reenterShowWindow)
+    {
+        using HiddenStyleTrackingForm form = new()
+        {
+            ControlBox = controlBox,
+            ShowInTaskbar = showInTaskbar
+        };
+        IntPtr handle = form.Handle;
+        Assert.False(form.Created);
+        Assert.False(PInvoke.IsWindowVisible(form));
+        form.TestAccessor.Dynamic.CalledMakeVisible = true;
+        int loadCount = 0;
+        int textChangedCount = 0;
+        bool visibleInLoad = false;
+        form.TextChanged += (_, _) => textChangedCount++;
+        form.Load += (_, _) =>
+        {
+            loadCount++;
+            visibleInLoad = form.Visible;
+            if (reenterShowWindow)
+            {
+                form.DispatchShowWindow();
+            }
+
+            form.Text = "Load text";
+        };
+
+        form.DispatchShowWindow();
+
+        Assert.Equal(1, loadCount);
+        Assert.True(visibleInLoad);
+        Assert.Equal(1, textChangedCount);
+        Assert.Equal("Load text", form.Text);
+        Assert.Equal(handle, form.Handle);
+        Assert.False(form.AttemptedVisibleStyle);
+        Assert.False(PInvoke.IsWindowVisible(form));
+        Assert.Equal(WINDOW_STYLE.WS_CAPTION, form.WindowStyle & WINDOW_STYLE.WS_CAPTION);
+
+        // Outside WM_SHOWWINDOW, style updates must resume resolving managed visibility.
+        form.ControlBox = !controlBox;
+
+        Assert.True(form.AttemptedVisibleStyle);
+        Assert.Equal(handle, form.Handle);
+        Assert.Equal(controlBox ? 0 : WINDOW_STYLE.WS_SYSMENU, form.WindowStyle & WINDOW_STYLE.WS_SYSMENU);
+        Assert.False(PInvoke.IsWindowVisible(form));
+    }
+
+    [WinFormsFact]
+    public void Form_Text_SetAfterLoadThrows_RestoresStyleVisibility()
+    {
+        using HiddenStyleTrackingForm form = new();
+        _ = form.Handle;
+        form.TestAccessor.Dynamic.CalledMakeVisible = true;
+        form.Load += (_, _) => throw new InvalidOperationException("Load failed.");
+
+        Assert.Throws<InvalidOperationException>(form.DispatchShowWindow);
+        Assert.False(form.AttemptedVisibleStyle);
+        Assert.False(form.Visible);
+
+        form.SetManagedVisible();
+        form.Text = "After Load";
+
+        Assert.True(form.AttemptedVisibleStyle);
+        Assert.False(PInvoke.IsWindowVisible(form));
+    }
+
     [WinFormsFact]
     public void Form_RecreateHandle_ReappliesImmersiveDarkModeTitleBar()
     {
@@ -3172,6 +3243,39 @@ public partial class FormTests
         form.Show();
         form.Close();
         smallIcon.Handle.Should().NotBe(0);
+    }
+
+    /// <summary>
+    ///  Observes native visibility requests while keeping the test window hidden.
+    /// </summary>
+    private class HiddenStyleTrackingForm : Form
+    {
+        public bool AttemptedVisibleStyle { get; private set; }
+
+        public void SetManagedVisible()
+            => SetState(States.Visible, true);
+
+        public void DispatchShowWindow()
+        {
+            Message message = Message.Create(Handle, (int)PInvokeCore.WM_SHOWWINDOW, 1, 0);
+            base.WndProc(ref message);
+        }
+
+        protected override unsafe void WndProc(ref Message m)
+        {
+            if (m.Msg == PInvokeCore.WM_STYLECHANGING
+                && m.WParam == (nint)WINDOW_LONG_PTR_INDEX.GWL_STYLE)
+            {
+                STYLESTRUCT* styles = (STYLESTRUCT*)m.LParam;
+                if ((styles->styleNew & (uint)WINDOW_STYLE.WS_VISIBLE) != 0)
+                {
+                    AttemptedVisibleStyle = true;
+                    styles->styleNew &= ~(uint)WINDOW_STYLE.WS_VISIBLE;
+                }
+            }
+
+            base.WndProc(ref m);
+        }
     }
 
     public partial class ParentedForm : Form
