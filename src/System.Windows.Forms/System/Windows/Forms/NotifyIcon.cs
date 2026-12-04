@@ -39,6 +39,16 @@ public sealed partial class NotifyIcon : Component
     private static HashSet<NotifyIcon>? s_trayIcons;
 
     private Icon? _icon;
+
+    // The small icon sized for _dpi whose handle is actually sent to the shell. It is either _trayIconSource
+    // itself (when already the right size) or a new icon owned by this NotifyIcon.
+    private Icon? _trayIcon;
+    private Icon? _trayIconSource;
+    private int _trayIconDpi;
+
+    // The DPI of the taskbar notification area, or 0 when it cannot be determined.
+    private int _dpi;
+
     private string _text = string.Empty;
     private readonly uint _id;
     private bool _added;
@@ -660,10 +670,11 @@ public sealed partial class NotifyIcon : Component
             }
 
             data.hWnd = _window.Handle;
+            Icon? staleTrayIcon = null;
             if (_icon is not null)
             {
                 data.uFlags |= NOTIFY_ICON_DATA_FLAGS.NIF_ICON;
-                data.hIcon = _icon.Handle;
+                data.hIcon = showIconInTray ? GetTrayIcon(_icon, out staleTrayIcon).Handle : _icon.Handle;
             }
 
             data.uFlags |= NOTIFY_ICON_DATA_FLAGS.NIF_TIP;
@@ -682,11 +693,101 @@ public sealed partial class NotifyIcon : Component
                     PInvoke.Shell_NotifyIconW(NOTIFY_ICON_MESSAGE.NIM_MODIFY, ref data);
                 }
             }
-            else if (_added)
+            else
             {
                 RemoveFromTray();
+                staleTrayIcon = DetachTrayIcon();
+            }
+
+            // The shell makes its own copy of the icon, so the previous one can be released once replaced.
+            staleTrayIcon?.Dispose();
+        }
+    }
+
+    /// <summary>
+    ///  Gets the small icon, sized for the current DPI of the notification window, to send to the shell.
+    /// </summary>
+    /// <param name="icon">The icon set by the user.</param>
+    /// <param name="staleTrayIcon">A previously created tray icon that is no longer used and must be disposed.</param>
+    private Icon GetTrayIcon(Icon icon, out Icon? staleTrayIcon)
+    {
+        staleTrayIcon = null;
+
+        if (_dpi == 0)
+        {
+            _dpi = GetNotificationAreaDpi();
+        }
+
+        if (_trayIcon is not null && ReferenceEquals(_trayIconSource, icon) && _trayIconDpi == _dpi)
+        {
+            return _trayIcon;
+        }
+
+        Icon trayIcon = icon;
+        if (_dpi != 0)
+        {
+            int width = PInvoke.GetCurrentSystemMetrics(SYSTEM_METRICS_INDEX.SM_CXSMICON, (uint)_dpi);
+            int height = PInvoke.GetCurrentSystemMetrics(SYSTEM_METRICS_INDEX.SM_CYSMICON, (uint)_dpi);
+
+            if (icon.Width != width || icon.Height != height)
+            {
+                try
+                {
+                    Icon smallIcon = new(icon, width, height);
+
+                    // Keep the original icon when the best matching image is not an improvement: the same size (for
+                    // example, icons created from a handle) or smaller than needed while the original is larger.
+                    if (smallIcon.Size == icon.Size
+                        || (smallIcon.Width < width && icon.Width > smallIcon.Width)
+                        || (smallIcon.Height < height && icon.Height > smallIcon.Height))
+                    {
+                        smallIcon.Dispose();
+                    }
+                    else
+                    {
+                        trayIcon = smallIcon;
+                    }
+                }
+                catch (Exception ex) when (!ex.IsCriticalException())
+                {
+                    // Failing to create the small icon isn't fatal, fall back to the original icon.
+                }
             }
         }
+
+        staleTrayIcon = DetachTrayIcon();
+        _trayIcon = trayIcon;
+        _trayIconSource = icon;
+        _trayIconDpi = _dpi;
+        return trayIcon;
+    }
+
+    /// <summary>
+    ///  Gets the DPI the shell renders the notification icon at.
+    /// </summary>
+    private static int GetNotificationAreaDpi()
+    {
+        if (!OsVersion.IsWindows10_1607OrGreater())
+        {
+            // DPI-unaware processes can't obtain the actual DPI before Windows 10 1607.
+            return PInvoke.IsProcessDPIAware() ? ScaleHelper.InitialSystemDpi : 0;
+        }
+
+        // Use the taskbar's DPI instead of the hidden callback window's DPI; they can be on different monitors.
+        HWND taskbar = PInvoke.FindWindow("Shell_TrayWnd", null);
+        return taskbar.IsNull ? 0 : (int)PInvoke.GetDpiForWindow(taskbar);
+    }
+
+    /// <summary>
+    ///  Clears the cached tray icon, returning it if it was created (and is owned) by this <see cref="NotifyIcon"/>.
+    /// </summary>
+    private Icon? DetachTrayIcon()
+    {
+        Icon? ownedIcon = ReferenceEquals(_trayIcon, _trayIconSource) ? null : _trayIcon;
+        _trayIcon = null;
+        _trayIconSource = null;
+        _trayIconDpi = 0;
+        return ownedIcon;
     }
 
     /// <summary>
@@ -813,6 +914,7 @@ public sealed partial class NotifyIcon : Component
             // The shell no longer has the icon; UpdateIcon tracks it again if it is re-added.
             _added = false;
             UntrackTrayIcon();
+            _dpi = 0;
         }
 
         UpdateIcon(_visible);
@@ -893,6 +995,28 @@ public sealed partial class NotifyIcon : Component
             case PInvokeCore.WM_DESTROY:
                 // Remove the icon from the taskbar
                 UpdateIcon(false);
+                lock (_lock)
+                {
+                    _dpi = 0;
+                }
+
+                break;
+
+            case PInvokeCore.WM_DPICHANGED:
+            case PInvokeCore.WM_DISPLAYCHANGE:
+            case PInvokeCore.WM_SETTINGCHANGE:
+                lock (_lock)
+                {
+                    _dpi = 0;
+                }
+
+                if (_added)
+                {
+                    // Re-query the taskbar DPI; the hidden callback window may be on another monitor.
+                    UpdateIcon(_visible);
+                }
+
+                _window.DefWndProc(ref msg);
                 break;
 
             case PInvokeCore.WM_INITMENUPOPUP:
