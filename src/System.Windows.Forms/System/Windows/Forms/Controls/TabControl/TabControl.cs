@@ -1432,7 +1432,7 @@ public partial class TabControl : Control
         // positions the pages itself, to avoid scaling their children twice.
         if (IsHandleCreated && TabCount > 0 && !_currentlyScaling && !ScalingInProgress)
         {
-            // Avoid disturbing the pending arguments of an outer layout transaction.
+            using LayoutArgsPreservationScope layoutArgsScope = new(IsLayoutSuspended ? this : null);
             using SuspendLayoutScope scope = new(IsLayoutSuspended ? null : this);
             ResizePages();
         }

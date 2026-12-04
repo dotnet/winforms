@@ -5767,13 +5767,14 @@ public class TabControlTests
         using SubTabControl control = new();
         control.TabPages.Add(new TabPage());
         _ = control.Handle;
+        control.SelectedIndex = -1;
         control.PerformLayout();
         List<string> affectedProperties = [];
         control.Layout += (_, e) => affectedProperties.Add(e.AffectedProperty);
 
         control.SuspendLayout();
         control.PerformLayout(control, "Pending");
-        control.OnResize(EventArgs.Empty);
+        control.Size += new Size(20, 20);
         control.PerformLayout(control, "Later");
         control.ResumeLayout();
 
