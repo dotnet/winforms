@@ -7,10 +7,10 @@ namespace System.Windows.Forms.Tests;
 
 public class HScrollPropertiesTests
 {
-    public static IEnumerable<object[]> Ctor_ScrollableControl_TestData()
+    public static IEnumerable<TheoryDataRow<ScrollableControl>> Ctor_ScrollableControl_TestData()
     {
-        yield return new object[] { new ScrollableControl() };
-        yield return new object[] { null };
+        yield return new(new ScrollableControl());
+        yield return new(null);
     }
 
     [WinFormsTheory]

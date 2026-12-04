@@ -2447,12 +2447,12 @@ public class GroupBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnFontChanged_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, EventArgs>> OnFontChanged_WithHandle_TestData()
     {
         foreach (bool userPaint in new bool[] { true, false })
         {
-            yield return new object[] { userPaint, null };
-            yield return new object[] { userPaint, new EventArgs() };
+            yield return new(userPaint, null);
+            yield return new(userPaint, new EventArgs());
         }
     }
 
@@ -2741,7 +2741,7 @@ public class GroupBoxTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnPaint_TestData()
+    public static IEnumerable<TheoryDataRow<Size, bool, bool, RightToLeft, Color, string>> OnPaint_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
@@ -2753,11 +2753,11 @@ public class GroupBoxTests
                     {
                         foreach (string text in new string[] { null, string.Empty, "text" })
                         {
-                            yield return new object[] { new Size(100, 200), enabled, useCompatibleTextRendering, rightToLeft, foreColor, text };
-                            yield return new object[] { new Size(10, 10), enabled, useCompatibleTextRendering, rightToLeft, foreColor, text };
-                            yield return new object[] { new Size(9, 10), enabled, useCompatibleTextRendering, rightToLeft, foreColor, text };
-                            yield return new object[] { new Size(10, 9), enabled, useCompatibleTextRendering, rightToLeft, foreColor, text };
-                            yield return new object[] { new Size(9, 9), enabled, useCompatibleTextRendering, rightToLeft, foreColor, text };
+                            yield return new(new Size(100, 200), enabled, useCompatibleTextRendering, rightToLeft, foreColor, text);
+                            yield return new(new Size(10, 10), enabled, useCompatibleTextRendering, rightToLeft, foreColor, text);
+                            yield return new(new Size(9, 10), enabled, useCompatibleTextRendering, rightToLeft, foreColor, text);
+                            yield return new(new Size(10, 9), enabled, useCompatibleTextRendering, rightToLeft, foreColor, text);
+                            yield return new(new Size(9, 9), enabled, useCompatibleTextRendering, rightToLeft, foreColor, text);
                         }
                     }
                 }
@@ -2879,12 +2879,12 @@ public class GroupBoxTests
         Assert.Throws<NullReferenceException>(() => control.OnPaint(null));
     }
 
-    public static IEnumerable<object[]> ProcessMnemonic_TestData()
+    public static IEnumerable<TheoryDataRow<string, char, bool>> ProcessMnemonic_TestData()
     {
-        yield return new object[] { null, 'a', false };
-        yield return new object[] { string.Empty, 'a', false };
-        yield return new object[] { "a", 'a', false };
-        yield return new object[] { "&a", 'a', true };
+        yield return new(null, 'a', false);
+        yield return new(string.Empty, 'a', false);
+        yield return new("a", 'a', false);
+        yield return new("&a", 'a', true);
     }
 
     [WinFormsTheory]
@@ -2911,12 +2911,12 @@ public class GroupBoxTests
         Assert.Equal(expected, control.ProcessMnemonic(charCode));
     }
 
-    public static IEnumerable<object[]> ProcessMnemonic_CantProcess_TestData()
+    public static IEnumerable<TheoryDataRow<string, char>> ProcessMnemonic_CantProcess_TestData()
     {
-        yield return new object[] { null, 'a' };
-        yield return new object[] { string.Empty, 'a' };
-        yield return new object[] { "a", 'a' };
-        yield return new object[] { "&a", 'a' };
+        yield return new(null, 'a');
+        yield return new(string.Empty, 'a');
+        yield return new("a", 'a');
+        yield return new("&a", 'a');
     }
 
     [WinFormsTheory]

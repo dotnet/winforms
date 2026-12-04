@@ -15,19 +15,19 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class ListBindingHelperTests
 {
-    public static IEnumerable<object[]> GetList_Object_TestData()
+    public static IEnumerable<TheoryDataRow<object, object>> GetList_Object_TestData()
     {
-        yield return new object[] { null, null };
-        yield return new object[] { 1, 1 };
-        yield return new object[] { typeof(int), typeof(int) };
-        yield return new object[] { new int[] { 1 }, new int[] { 1 } };
-        yield return new object[] { typeof(int[]), typeof(int[]) };
+        yield return new(null, null);
+        yield return new(1, 1);
+        yield return new(typeof(int), typeof(int));
+        yield return new(new int[] { 1 }, new int[] { 1 });
+        yield return new(typeof(int[]), typeof(int[]));
 
         Mock<IListSource> mockSource = new(MockBehavior.Strict);
         mockSource
             .Setup(s => s.GetList())
             .Returns(new int[] { 1 });
-        yield return new object[] { mockSource.Object, new int[] { 1 } };
+        yield return new(mockSource.Object, new int[] { 1 });
     }
 
     [Theory]
@@ -37,34 +37,34 @@ public class ListBindingHelperTests
         Assert.Equal(expected, ListBindingHelper.GetList(list));
     }
 
-    public static IEnumerable<object[]> GetList_Object_String_TestData()
+    public static IEnumerable<TheoryDataRow<object, string, object>> GetList_Object_String_TestData()
     {
-        yield return new object[] { null, "dataMember", null };
+        yield return new(null, "dataMember", null);
 
-        yield return new object[] { new DataClass { Property = 1 }, "Property", 1 };
-        yield return new object[] { new DataClass { Property = 1 }, "property", 1 };
-        yield return new object[] { typeof(DataClass), "NoSuchProperty", typeof(DataClass) };
-        yield return new object[] { typeof(DataClass), "Property", typeof(DataClass) };
+        yield return new(new DataClass { Property = 1 }, "Property", 1);
+        yield return new(new DataClass { Property = 1 }, "property", 1);
+        yield return new(typeof(DataClass), "NoSuchProperty", typeof(DataClass));
+        yield return new(typeof(DataClass), "Property", typeof(DataClass));
 
-        yield return new object[] { new ListDataClass(), "ListProperty", null };
-        yield return new object[] { new ListDataClass { ListProperty = [] }, "ListProperty", new List<DataClass>() };
-        yield return new object[] { new IEnumerableWrapper(new object[] { new DataClass { Property = 1 } }), "Property", 1 };
+        yield return new(new ListDataClass(), "ListProperty", null);
+        yield return new(new ListDataClass { ListProperty = [] }, "ListProperty", new List<DataClass>());
+        yield return new(new IEnumerableWrapper(new object[] { new DataClass { Property = 1 } }), "Property", 1);
 
         Mock<ICurrencyManagerProvider> nullCurrencyManagerProvider = new(MockBehavior.Strict);
         nullCurrencyManagerProvider
             .Setup(c => c.CurrencyManager)
             .Returns((CurrencyManager)null);
-        yield return new object[] { nullCurrencyManagerProvider.Object, "CurrencyManager", null };
+        yield return new(nullCurrencyManagerProvider.Object, "CurrencyManager", null);
 
         BindingSource emptySource = [];
         Mock<ICurrencyManagerProvider> invalidCurrencyManagerProvider = new(MockBehavior.Strict);
         invalidCurrencyManagerProvider
             .Setup(c => c.CurrencyManager)
             .Returns(emptySource.CurrencyManager);
-        yield return new object[] { invalidCurrencyManagerProvider.Object, "CurrencyManager", null };
+        yield return new(invalidCurrencyManagerProvider.Object, "CurrencyManager", null);
 
         BindingSource validSource = new(new List<CustomCurrencyManagerProvider> { new() { Property = 1 } }, null);
-        yield return new object[] { new CustomCurrencyManagerProvider { CurrencyManagerResult = validSource.CurrencyManager }, "Property", 1 };
+        yield return new(new CustomCurrencyManagerProvider { CurrencyManagerResult = validSource.CurrencyManager }, "Property", 1);
     }
 
     [Theory]
@@ -74,11 +74,11 @@ public class ListBindingHelperTests
         Assert.Equal(expected, ListBindingHelper.GetList(dataSource, dataMember));
     }
 
-    public static IEnumerable<object[]> GetList_NoSuchDataMember_TestData()
+    public static IEnumerable<TheoryDataRow<object, string>> GetList_NoSuchDataMember_TestData()
     {
-        yield return new object[] { new DataClass(), "NoSuchProperty" };
-        yield return new object[] { new IEnumerableWrapper(Array.Empty<object>()), "NoSuchProperty" };
-        yield return new object[] { new IEnumerableWrapper(Array.Empty<object>()), "Property" };
+        yield return new(new DataClass(), "NoSuchProperty");
+        yield return new(new IEnumerableWrapper(Array.Empty<object>()), "NoSuchProperty");
+        yield return new(new IEnumerableWrapper(Array.Empty<object>()), "Property");
     }
 
     [Theory]
@@ -88,23 +88,23 @@ public class ListBindingHelperTests
         Assert.Throws<ArgumentException>(() => ListBindingHelper.GetList(dataSource, dataMember));
     }
 
-    public static IEnumerable<object[]> GetList_DataMember_TestData()
+    public static IEnumerable<TheoryDataRow<object, string, object>> GetList_DataMember_TestData()
     {
-        yield return new object[] { null, null, null };
-        yield return new object[] { null, string.Empty, null };
-        yield return new object[] { null, "reasonable", null };
-        yield return new object[] { 1, null, 1 };
-        yield return new object[] { 1, string.Empty, 1 };
-        yield return new object[] { typeof(int), null, typeof(int) };
-        yield return new object[] { typeof(int), string.Empty, typeof(int) };
-        yield return new object[] { typeof(int), "reasonable", typeof(int) };
+        yield return new(null, null, null);
+        yield return new(null, string.Empty, null);
+        yield return new(null, "reasonable", null);
+        yield return new(1, null, 1);
+        yield return new(1, string.Empty, 1);
+        yield return new(typeof(int), null, typeof(int));
+        yield return new(typeof(int), string.Empty, typeof(int));
+        yield return new(typeof(int), "reasonable", typeof(int));
 
         Mock<IListSource> mockSource = new(MockBehavior.Strict);
         mockSource
             .Setup(s => s.GetList())
             .Returns(new int[] { 1 });
-        yield return new object[] { mockSource.Object, null, new int[] { 1 } };
-        yield return new object[] { mockSource.Object, string.Empty, new int[] { 1 } };
+        yield return new(mockSource.Object, null, new int[] { 1 });
+        yield return new(mockSource.Object, string.Empty, new int[] { 1 });
     }
 
     [Theory]
@@ -114,62 +114,62 @@ public class ListBindingHelperTests
         Assert.Equal(expected, ListBindingHelper.GetList(dataSource, dataMember));
     }
 
-    public static IEnumerable<object[]> GetListItemType_Object_TestData()
+    public static IEnumerable<TheoryDataRow<object, Type>> GetListItemType_Object_TestData()
     {
-        yield return new object[] { null, null };
+        yield return new(null, null);
 
-        yield return new object[] { 1, typeof(int) };
-        yield return new object[] { typeof(int), typeof(int) };
+        yield return new(1, typeof(int));
+        yield return new(typeof(int), typeof(int));
 
-        yield return new object[] { new int[] { 1 }, typeof(int) };
-        yield return new object[] { typeof(int[]), typeof(int) };
+        yield return new(new int[] { 1 }, typeof(int));
+        yield return new(typeof(int[]), typeof(int));
 
-        yield return new object[] { new List<int> { 1 }, typeof(int) };
-        yield return new object[] { typeof(List<int>), typeof(int) };
+        yield return new(new List<int> { 1 }, typeof(int));
+        yield return new(typeof(List<int>), typeof(int));
 
-        yield return new object[] { typeof(IList<int>), typeof(int) };
-        yield return new object[] { typeof(IList), typeof(IList) };
-        yield return new object[] { typeof(ICollection<int>), typeof(ICollection<int>) };
-        yield return new object[] { typeof(IEnumerable), typeof(IEnumerable) };
+        yield return new(typeof(IList<int>), typeof(int));
+        yield return new(typeof(IList), typeof(IList));
+        yield return new(typeof(ICollection<int>), typeof(ICollection<int>));
+        yield return new(typeof(IEnumerable), typeof(IEnumerable));
 
-        yield return new object[] { new Dictionary<int, string> { { 1, "string" } }, typeof(KeyValuePair<int, string>) };
-        yield return new object[] { typeof(Dictionary<int, string>), typeof(Dictionary<int, string>) };
+        yield return new(new Dictionary<int, string> { { 1, "string" } }, typeof(KeyValuePair<int, string>));
+        yield return new(typeof(Dictionary<int, string>), typeof(Dictionary<int, string>));
 
-        yield return new object[] { new ClassWithItem(), typeof(ClassWithItem) };
-        yield return new object[] { typeof(ClassWithItem), typeof(ClassWithItem) };
+        yield return new(new ClassWithItem(), typeof(ClassWithItem));
+        yield return new(typeof(ClassWithItem), typeof(ClassWithItem));
 
         Mock<IListSource> genericMockSource = new(MockBehavior.Strict);
         genericMockSource.Setup(s => s.GetList()).Returns(new GenericIListSourceClassWithItem());
-        yield return new object[] { genericMockSource.Object, typeof(int) };
+        yield return new(genericMockSource.Object, typeof(int));
 
         Mock<IListSource> nonGenericMockSource = new(MockBehavior.Strict);
         nonGenericMockSource.Setup(s => s.GetList()).Returns(new GenericIListSourceClassWithItem());
-        yield return new object[] { nonGenericMockSource.Object, typeof(int) };
+        yield return new(nonGenericMockSource.Object, typeof(int));
 
-        yield return new object[] { new ITypedListClassWithItem(), typeof(string) };
-        yield return new object[] { new ITypedListClassWithCustomNamedItem(), typeof(string) };
-        yield return new object[] { new OnlyGenericIListClassWithItem(), typeof(string) };
+        yield return new(new ITypedListClassWithItem(), typeof(string));
+        yield return new(new ITypedListClassWithCustomNamedItem(), typeof(string));
+        yield return new(new OnlyGenericIListClassWithItem(), typeof(string));
 
-        yield return new object[] { new ClassWithIListSource(), typeof(int) };
-        yield return new object[] { typeof(ClassWithIListSource), typeof(int) };
+        yield return new(new ClassWithIListSource(), typeof(int));
+        yield return new(typeof(ClassWithIListSource), typeof(int));
 
-        yield return new object[] { new NullIListSource(), null };
-        yield return new object[] { typeof(NullIListSource), null };
+        yield return new(new NullIListSource(), null);
+        yield return new(typeof(NullIListSource), null);
 
         // Type that wraps an enumerable but ONLY implements non-generic IEnumerable.
-        yield return new object[] { new IEnumerableWrapper(null), typeof(object) };
-        yield return new object[] { new IEnumerableWrapper(Array.Empty<object>()), typeof(object) };
-        yield return new object[] { new IEnumerableWrapper(new int[] { 1 }), typeof(int) };
-        yield return new object[] { new IEnumerableWrapper(new object[] { 1 }), typeof(int) };
-        yield return new object[] { new IEnumerableWrapper(new object[] { 1, string.Empty }), typeof(int) };
-        yield return new object[] { new IEnumerableWrapper(new object[] { null }), typeof(object) };
-        yield return new object[] { new NotSupportedIEnumerable(), typeof(object) };
+        yield return new(new IEnumerableWrapper(null), typeof(object));
+        yield return new(new IEnumerableWrapper(Array.Empty<object>()), typeof(object));
+        yield return new(new IEnumerableWrapper(new int[] { 1 }), typeof(int));
+        yield return new(new IEnumerableWrapper(new object[] { 1 }), typeof(int));
+        yield return new(new IEnumerableWrapper(new object[] { 1, string.Empty }), typeof(int));
+        yield return new(new IEnumerableWrapper(new object[] { null }), typeof(object));
+        yield return new(new NotSupportedIEnumerable(), typeof(object));
 
         // Type that only implements IList.
-        yield return new object[] { new ArrayList(), typeof(object) };
-        yield return new object[] { new ArrayList { 1 }, typeof(int) };
-        yield return new object[] { new ArrayList { 1, string.Empty }, typeof(int) };
-        yield return new object[] { new ArrayList { null }, typeof(object) };
+        yield return new(new ArrayList(), typeof(object));
+        yield return new(new ArrayList { 1 }, typeof(int));
+        yield return new(new ArrayList { 1, string.Empty }, typeof(int));
+        yield return new(new ArrayList { null }, typeof(object));
     }
 
     [Theory]
@@ -181,18 +181,18 @@ public class ListBindingHelperTests
         Assert.Equal(list is null ? typeof(object) : expected, ListBindingHelper.GetListItemType(list, string.Empty));
     }
 
-    public static IEnumerable<object[]> GetListItemType_Object_String_TestData()
+    public static IEnumerable<TheoryDataRow<object, string, Type>> GetListItemType_Object_String_TestData()
     {
-        yield return new object[] { null, "dataMember", typeof(object) };
-        yield return new object[] { new NullIListSource(), "dataMember", typeof(object) };
-        yield return new object[] { new DataClass(), "noSuchMember", typeof(object) };
-        yield return new object[] { new DataClass { Property = 1 }, "Property", typeof(int) };
-        yield return new object[] { new DataClass { Property = 1 }, "property", typeof(int) };
-        yield return new object[] { new ICustomTypeDescriptorPropertyClass(), "Property", typeof(ICustomTypeDescriptor) };
+        yield return new(null, "dataMember", typeof(object));
+        yield return new(new NullIListSource(), "dataMember", typeof(object));
+        yield return new(new DataClass(), "noSuchMember", typeof(object));
+        yield return new(new DataClass { Property = 1 }, "Property", typeof(int));
+        yield return new(new DataClass { Property = 1 }, "property", typeof(int));
+        yield return new(new ICustomTypeDescriptorPropertyClass(), "Property", typeof(ICustomTypeDescriptor));
 
         Mock<ITypedList> nullMockTypedList = new(MockBehavior.Strict);
         nullMockTypedList.Setup(t => t.GetItemProperties(null)).Returns((PropertyDescriptorCollection)null);
-        yield return new object[] { nullMockTypedList.Object, "dataMember", typeof(object) };
+        yield return new(nullMockTypedList.Object, "dataMember", typeof(object));
 
         ICustomTypeDescriptorPropertyDescriptorClass instance = new();
         Mock<ICustomTypeDescriptor> customTypeDescriptor = new(MockBehavior.Strict);
@@ -210,7 +210,7 @@ public class ListBindingHelperTests
             .Setup(p => p.GetExtendedTypeDescriptor(instance))
             .Returns(customTypeDescriptor.Object);
         TypeDescriptor.AddProvider(customPropertyDescriptorProvider.Object, instance);
-        yield return new object[] { instance, "Property", typeof(object) };
+        yield return new(instance, "Property", typeof(object));
     }
 
     [Theory]
@@ -232,58 +232,58 @@ public class ListBindingHelperTests
         Assert.Throws<NotSupportedException>(() => ListBindingHelper.GetListItemType(list, "dataMember"));
     }
 
-    public static IEnumerable<object[]> GetListItemProperties_Object_TestData()
+    public static IEnumerable<TheoryDataRow<object, string[]>> GetListItemProperties_Object_TestData()
     {
         // Simple objects.
-        yield return new object[] { null, Array.Empty<string>() };
-        yield return new object[] { 1, Array.Empty<string>() };
-        yield return new object[] { typeof(int), Array.Empty<string>() };
+        yield return new(null, Array.Empty<string>());
+        yield return new(1, Array.Empty<string>());
+        yield return new(typeof(int), Array.Empty<string>());
 
-        yield return new object[] { string.Empty, new string[] { "Length" } };
-        yield return new object[] { typeof(string), new string[] { "Length" } };
+        yield return new(string.Empty, new string[] { "Length" });
+        yield return new(typeof(string), new string[] { "Length" });
 
-        yield return new object[] { new DataClass(), new string[] { "Property" } };
-        yield return new object[] { typeof(DataClass), new string[] { "Property" } };
+        yield return new(new DataClass(), new string[] { "Property" });
+        yield return new(typeof(DataClass), new string[] { "Property" });
 
         // Lists.
-        yield return new object[] { new List<DataClass>(), new string[] { "Property" } };
-        yield return new object[] { typeof(IList<DataClass>), new string[] { "Property" } };
+        yield return new(new List<DataClass>(), new string[] { "Property" });
+        yield return new(typeof(IList<DataClass>), new string[] { "Property" });
 
-        yield return new object[] { new List<ICustomTypeDescriptor>(), Array.Empty<string>() };
-        yield return new object[] { typeof(IList<ICustomTypeDescriptor>), new string[] { nameof(ICustomTypeDescriptor.RequireRegisteredTypes) } };
+        yield return new(new List<ICustomTypeDescriptor>(), Array.Empty<string>());
+        yield return new(typeof(IList<ICustomTypeDescriptor>), new string[] { nameof(ICustomTypeDescriptor.RequireRegisteredTypes) });
 
         // Array.
-        yield return new object[] { Array.Empty<DataClass>(), new string[] { "Property" } };
-        yield return new object[] { typeof(DataClass[]), new string[] { "Property" } };
-        yield return new object[] { Array.Empty<object>(), Array.Empty<string>() };
-        yield return new object[] { new object[] { new DataClass() }, Array.Empty<string>() };
+        yield return new(Array.Empty<DataClass>(), new string[] { "Property" });
+        yield return new(typeof(DataClass[]), new string[] { "Property" });
+        yield return new(Array.Empty<object>(), Array.Empty<string>());
+        yield return new(new object[] { new DataClass() }, Array.Empty<string>());
 
         // Only implements IEnumerable.
-        yield return new object[] { new IEnumerableWrapper(Array.Empty<object>()), Array.Empty<string>() };
-        yield return new object[] { new IEnumerableWrapper(new object[] { new DataClass() }), new string[] { "Property" } };
-        yield return new object[] { new IEnumerableWrapper(new object[] { 1 }), new string[] { "Property" } };
-        yield return new object[] { new IEnumerableWrapper(new object[] { null }), Array.Empty<string>() };
+        yield return new(new IEnumerableWrapper(Array.Empty<object>()), Array.Empty<string>());
+        yield return new(new IEnumerableWrapper(new object[] { new DataClass() }), new string[] { "Property" });
+        yield return new(new IEnumerableWrapper(new object[] { 1 }), new string[] { "Property" });
+        yield return new(new IEnumerableWrapper(new object[] { null }), Array.Empty<string>());
 
         // Only implements IList.
-        yield return new object[] { new ArrayList(), Array.Empty<string>() };
-        yield return new object[] { new ArrayList { new DataClass() }, new string[] { "Property" } };
-        yield return new object[] { new ArrayList { 1 }, Array.Empty<string>() };
-        yield return new object[] { new ArrayList { null }, Array.Empty<string>() };
+        yield return new(new ArrayList(), Array.Empty<string>());
+        yield return new(new ArrayList { new DataClass() }, new string[] { "Property" });
+        yield return new(new ArrayList { 1 }, Array.Empty<string>());
+        yield return new(new ArrayList { null }, Array.Empty<string>());
 
         // ITypedList.
         Mock<ITypedList> mockTypedList = new(MockBehavior.Strict);
         mockTypedList.Setup(t => t.GetItemProperties(null)).Returns(TypeDescriptor.GetProperties(typeof(DataClass)));
-        yield return new object[] { mockTypedList.Object, new string[] { "Property" } };
+        yield return new(mockTypedList.Object, new string[] { "Property" });
 
         Mock<ITypedList> nullMockTypedList = new(MockBehavior.Strict);
         nullMockTypedList.Setup(t => t.GetItemProperties(null)).Returns((PropertyDescriptorCollection)null);
-        yield return new object[] { nullMockTypedList.Object, null };
+        yield return new(nullMockTypedList.Object, null);
 
-        yield return new object[] { new EnumerableITypedListImplementor(), new string[] { "Property" } };
-        yield return new object[] { typeof(EnumerableITypedListImplementor), new string[] { "OtherProperty" } };
+        yield return new(new EnumerableITypedListImplementor(), new string[] { "Property" });
+        yield return new(typeof(EnumerableITypedListImplementor), new string[] { "OtherProperty" });
 
-        yield return new object[] { new NonEnumerableITypedListImplementor(), new string[] { "Property" } };
-        yield return new object[] { typeof(NonEnumerableITypedListImplementor), new string[] { "OtherProperty" } };
+        yield return new(new NonEnumerableITypedListImplementor(), new string[] { "Property" });
+        yield return new(typeof(NonEnumerableITypedListImplementor), new string[] { "OtherProperty" });
     }
 
     [Theory]
@@ -310,98 +310,98 @@ public class ListBindingHelperTests
         Assert.Equal(expected, properties?.Select(p => p.Name));
     }
 
-    public static IEnumerable<object[]> GetListItemProperties_Object_PropertyDescriptorArray_TestData()
+    public static IEnumerable<TheoryDataRow<object, PropertyDescriptor[], string[]>> GetListItemProperties_Object_PropertyDescriptorArray_TestData()
     {
-        yield return new object[] { null, TypeDescriptor.GetProperties(typeof(DataClass)).Cast<PropertyDescriptor>().ToArray(), Array.Empty<string>() };
+        yield return new(null, TypeDescriptor.GetProperties(typeof(DataClass)).Cast<PropertyDescriptor>().ToArray(), Array.Empty<string>());
 
-        yield return new object[] { new DataClass(), TypeDescriptor.GetProperties(typeof(DataClass)).Cast<PropertyDescriptor>().ToArray(), Array.Empty<string>() };
-        yield return new object[] { typeof(DataClass), TypeDescriptor.GetProperties(typeof(DataClass)).Cast<PropertyDescriptor>().ToArray(), Array.Empty<string>() };
+        yield return new(new DataClass(), TypeDescriptor.GetProperties(typeof(DataClass)).Cast<PropertyDescriptor>().ToArray(), Array.Empty<string>());
+        yield return new(typeof(DataClass), TypeDescriptor.GetProperties(typeof(DataClass)).Cast<PropertyDescriptor>().ToArray(), Array.Empty<string>());
 
-        yield return new object[] { new ListDataClass(), TypeDescriptor.GetProperties(typeof(ListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "Property" } };
-        yield return new object[] { new ListDataClass() { ListProperty = [new()] }, TypeDescriptor.GetProperties(typeof(ListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "Property" } };
-        yield return new object[] { typeof(ListDataClass), TypeDescriptor.GetProperties(typeof(ListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "Property" } };
+        yield return new(new ListDataClass(), TypeDescriptor.GetProperties(typeof(ListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "Property" });
+        yield return new(new ListDataClass() { ListProperty = [new()] }, TypeDescriptor.GetProperties(typeof(ListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "Property" });
+        yield return new(typeof(ListDataClass), TypeDescriptor.GetProperties(typeof(ListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "Property" });
 
-        yield return new object[] { new MultiListDataClass(), TypeDescriptor.GetProperties(typeof(MultiListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "ListProperty" } };
-        yield return new object[] { new MultiListDataClass { ParentListProperty = [new() { ListProperty = [new()] }] }, TypeDescriptor.GetProperties(typeof(MultiListDataClass)).Cast<PropertyDescriptor>().Take(0).ToArray(), new string[] { "ParentListProperty" } };
+        yield return new(new MultiListDataClass(), TypeDescriptor.GetProperties(typeof(MultiListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "ListProperty" });
+        yield return new(new MultiListDataClass { ParentListProperty = [new() { ListProperty = [new()] }] }, TypeDescriptor.GetProperties(typeof(MultiListDataClass)).Cast<PropertyDescriptor>().Take(0).ToArray(), new string[] { "ParentListProperty" });
 
         var inner = new PropertyDescriptor[] { TypeDescriptor.GetProperties(typeof(MultiListDataClass))[0], TypeDescriptor.GetProperties(typeof(ListDataClass))[0], TypeDescriptor.GetProperties(typeof(DataClass))[0] };
-        yield return new object[] { new MultiListDataClass { ParentListProperty = [new() { ListProperty = [new()] }] }, inner.Take(2).ToArray(), new string[] { "Property" } };
-        yield return new object[] { typeof(MultiListDataClass), TypeDescriptor.GetProperties(typeof(MultiListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "ListProperty" } };
+        yield return new(new MultiListDataClass { ParentListProperty = [new() { ListProperty = [new()] }] }, inner.Take(2).ToArray(), new string[] { "Property" });
+        yield return new(typeof(MultiListDataClass), TypeDescriptor.GetProperties(typeof(MultiListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "ListProperty" });
 
-        yield return new object[] { typeof(DataClass), TypeDescriptor.GetProperties(typeof(ListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "Property" } };
-        yield return new object[] { new DataClass(), new PropertyDescriptor[] { null }, Array.Empty<string>() };
-        yield return new object[] { typeof(DataClass), new PropertyDescriptor[] { null }, Array.Empty<string>() };
+        yield return new(typeof(DataClass), TypeDescriptor.GetProperties(typeof(ListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "Property" });
+        yield return new(new DataClass(), new PropertyDescriptor[] { null }, Array.Empty<string>());
+        yield return new(typeof(DataClass), new PropertyDescriptor[] { null }, Array.Empty<string>());
 
         // Only implements IEnumerable.
         PropertyDescriptor[] descriptors = TypeDescriptor.GetProperties(typeof(ListDataClass)).Cast<PropertyDescriptor>().ToArray();
-        yield return new object[] { new IEnumerableWrapper(Array.Empty<object>()), descriptors, new string[] { "Property" } };
-        yield return new object[] { new IEnumerableWrapper(new object[] { new ListDataClass() }), descriptors, new string[] { "Property" } };
-        yield return new object[] { new IEnumerableWrapper(new object[] { new MultiListDataClass() }), inner.Take(2).ToArray(), new string[] { "Property" } };
-        yield return new object[] { new IEnumerableWrapper(new object[] { null }), descriptors, new string[] { "Property" } };
-        yield return new object[] { new IEnumerableWrapper(new ListDataClass[] { null }), descriptors, new string[] { "Property" } };
+        yield return new(new IEnumerableWrapper(Array.Empty<object>()), descriptors, new string[] { "Property" });
+        yield return new(new IEnumerableWrapper(new object[] { new ListDataClass() }), descriptors, new string[] { "Property" });
+        yield return new(new IEnumerableWrapper(new object[] { new MultiListDataClass() }), inner.Take(2).ToArray(), new string[] { "Property" });
+        yield return new(new IEnumerableWrapper(new object[] { null }), descriptors, new string[] { "Property" });
+        yield return new(new IEnumerableWrapper(new ListDataClass[] { null }), descriptors, new string[] { "Property" });
 
         // Only implements IList.
-        yield return new object[] { new ArrayList(), descriptors, new string[] { "Property" } };
-        yield return new object[] { new ArrayList { new ListDataClass() }, descriptors, new string[] { "Property" } };
-        yield return new object[] { new ArrayList { new MultiListDataClass() }, inner.Take(0).ToArray(), new string[] { "ParentListProperty" } };
-        yield return new object[] { new ArrayList { new MultiListDataClass() }, inner.Take(2).ToArray(), new string[] { "Property" } };
-        yield return new object[] { new ArrayList { new MultiListDataClass { ParentListProperty = [] } }, inner.Take(0).ToArray(), new string[] { "ParentListProperty" } };
-        yield return new object[] { new ArrayList { new MultiListDataClass { ParentListProperty = [] } }, inner.Take(2).ToArray(), new string[] { "Property" } };
-        yield return new object[] { new ArrayList { new MultiListDataClass { ParentListProperty = [new() { ListProperty = [new()] }] } }, inner.Take(0).ToArray(), new string[] { "ParentListProperty" } };
-        yield return new object[] { new ArrayList { new MultiListDataClass { ParentListProperty = [new() { ListProperty = [new()] }] } }, inner.Take(2).ToArray(), new string[] { "Property" } };
-        yield return new object[] { new ArrayList { new MultiListDataClass { ParentListProperty = [new() { ListProperty = [new()] }] } }, inner.Take(3).ToArray(), Array.Empty<string>() };
-        yield return new object[] { new ArrayList { null }, descriptors, new string[] { "Property" } };
+        yield return new(new ArrayList(), descriptors, new string[] { "Property" });
+        yield return new(new ArrayList { new ListDataClass() }, descriptors, new string[] { "Property" });
+        yield return new(new ArrayList { new MultiListDataClass() }, inner.Take(0).ToArray(), new string[] { "ParentListProperty" });
+        yield return new(new ArrayList { new MultiListDataClass() }, inner.Take(2).ToArray(), new string[] { "Property" });
+        yield return new(new ArrayList { new MultiListDataClass { ParentListProperty = [] } }, inner.Take(0).ToArray(), new string[] { "ParentListProperty" });
+        yield return new(new ArrayList { new MultiListDataClass { ParentListProperty = [] } }, inner.Take(2).ToArray(), new string[] { "Property" });
+        yield return new(new ArrayList { new MultiListDataClass { ParentListProperty = [new() { ListProperty = [new()] }] } }, inner.Take(0).ToArray(), new string[] { "ParentListProperty" });
+        yield return new(new ArrayList { new MultiListDataClass { ParentListProperty = [new() { ListProperty = [new()] }] } }, inner.Take(2).ToArray(), new string[] { "Property" });
+        yield return new(new ArrayList { new MultiListDataClass { ParentListProperty = [new() { ListProperty = [new()] }] } }, inner.Take(3).ToArray(), Array.Empty<string>());
+        yield return new(new ArrayList { null }, descriptors, new string[] { "Property" });
 
         // ITypedList.
         Mock<ITypedList> mockTypedList = new(MockBehavior.Strict);
         mockTypedList.Setup(t => t.GetItemProperties(descriptors)).Returns(TypeDescriptor.GetProperties(typeof(DataClass)));
-        yield return new object[] { mockTypedList.Object, descriptors, new string[] { "Property" } };
+        yield return new(mockTypedList.Object, descriptors, new string[] { "Property" });
 
         Mock<ITypedList> nullMockTypedList = new(MockBehavior.Strict);
         nullMockTypedList.Setup(t => t.GetItemProperties(descriptors)).Returns((PropertyDescriptorCollection)null);
-        yield return new object[] { nullMockTypedList.Object, descriptors, null };
+        yield return new(nullMockTypedList.Object, descriptors, null);
 
-        yield return new object[] { new EnumerableITypedListImplementor(), descriptors, new string[] { "Property" } };
-        yield return new object[] { typeof(EnumerableITypedListImplementor), descriptors, new string[] { "Property" } };
-        yield return new object[] { new EnumerableITypedListImplementor[] { new() }, TypeDescriptor.GetProperties(typeof(EnumerableITypedListImplementor)).Cast<PropertyDescriptor>().ToArray(), Array.Empty<string>() };
-        yield return new object[] { new List<EnumerableITypedListImplementor> { new() }, TypeDescriptor.GetProperties(typeof(EnumerableITypedListImplementor)).Cast<PropertyDescriptor>().ToArray(), Array.Empty<string>() };
-        yield return new object[] { new ArrayList { new EnumerableITypedListImplementor() }, TypeDescriptor.GetProperties(typeof(EnumerableITypedListImplementor)).Cast<PropertyDescriptor>().ToArray(), Array.Empty<string>() };
-        yield return new object[] { new IEnumerableWrapper(new object[] { new EnumerableITypedListImplementor() }), TypeDescriptor.GetProperties(typeof(EnumerableITypedListImplementor)).Cast<PropertyDescriptor>().ToArray(), Array.Empty<string>() };
-        yield return new object[] { typeof(EnumerableITypedListImplementor[]), descriptors, new string[] { "Property" } };
+        yield return new(new EnumerableITypedListImplementor(), descriptors, new string[] { "Property" });
+        yield return new(typeof(EnumerableITypedListImplementor), descriptors, new string[] { "Property" });
+        yield return new(new EnumerableITypedListImplementor[] { new() }, TypeDescriptor.GetProperties(typeof(EnumerableITypedListImplementor)).Cast<PropertyDescriptor>().ToArray(), Array.Empty<string>());
+        yield return new(new List<EnumerableITypedListImplementor> { new() }, TypeDescriptor.GetProperties(typeof(EnumerableITypedListImplementor)).Cast<PropertyDescriptor>().ToArray(), Array.Empty<string>());
+        yield return new(new ArrayList { new EnumerableITypedListImplementor() }, TypeDescriptor.GetProperties(typeof(EnumerableITypedListImplementor)).Cast<PropertyDescriptor>().ToArray(), Array.Empty<string>());
+        yield return new(new IEnumerableWrapper(new object[] { new EnumerableITypedListImplementor() }), TypeDescriptor.GetProperties(typeof(EnumerableITypedListImplementor)).Cast<PropertyDescriptor>().ToArray(), Array.Empty<string>());
+        yield return new(typeof(EnumerableITypedListImplementor[]), descriptors, new string[] { "Property" });
 
-        yield return new object[] { new NonEnumerableITypedListImplementor(), descriptors, new string[] { "Property" } };
-        yield return new object[] { typeof(NonEnumerableITypedListImplementor), descriptors, new string[] { "Property" } };
-        yield return new object[] { new NonEnumerableITypedListImplementor[] { new() }, TypeDescriptor.GetProperties(typeof(NonEnumerableITypedListImplementor)).Cast<PropertyDescriptor>().ToArray(), Array.Empty<string>() };
-        yield return new object[] { new List<NonEnumerableITypedListImplementor> { new() }, TypeDescriptor.GetProperties(typeof(NonEnumerableITypedListImplementor)).Cast<PropertyDescriptor>().ToArray(), Array.Empty<string>() };
-        yield return new object[] { new ArrayList { new NonEnumerableITypedListImplementor() }, TypeDescriptor.GetProperties(typeof(NonEnumerableITypedListImplementor)).Cast<PropertyDescriptor>().ToArray(), Array.Empty<string>() };
-        yield return new object[] { new IEnumerableWrapper(new object[] { new NonEnumerableITypedListImplementor() }), TypeDescriptor.GetProperties(typeof(NonEnumerableITypedListImplementor)).Cast<PropertyDescriptor>().ToArray(), Array.Empty<string>() };
-        yield return new object[] { typeof(NonEnumerableITypedListImplementor[]), descriptors, new string[] { "Property" } };
+        yield return new(new NonEnumerableITypedListImplementor(), descriptors, new string[] { "Property" });
+        yield return new(typeof(NonEnumerableITypedListImplementor), descriptors, new string[] { "Property" });
+        yield return new(new NonEnumerableITypedListImplementor[] { new() }, TypeDescriptor.GetProperties(typeof(NonEnumerableITypedListImplementor)).Cast<PropertyDescriptor>().ToArray(), Array.Empty<string>());
+        yield return new(new List<NonEnumerableITypedListImplementor> { new() }, TypeDescriptor.GetProperties(typeof(NonEnumerableITypedListImplementor)).Cast<PropertyDescriptor>().ToArray(), Array.Empty<string>());
+        yield return new(new ArrayList { new NonEnumerableITypedListImplementor() }, TypeDescriptor.GetProperties(typeof(NonEnumerableITypedListImplementor)).Cast<PropertyDescriptor>().ToArray(), Array.Empty<string>());
+        yield return new(new IEnumerableWrapper(new object[] { new NonEnumerableITypedListImplementor() }), TypeDescriptor.GetProperties(typeof(NonEnumerableITypedListImplementor)).Cast<PropertyDescriptor>().ToArray(), Array.Empty<string>());
+        yield return new(typeof(NonEnumerableITypedListImplementor[]), descriptors, new string[] { "Property" });
 
         ITypedListDataClass typedListDataClass = new() { ListProperty = [new()] };
-        yield return new object[] { new ITypedListDataClass(), TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" } };
-        yield return new object[] { typedListDataClass, TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" } };
-        yield return new object[] { typeof(ITypedListDataClass), TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" } };
-        yield return new object[] { new ITypedListDataClass[] { new() }, TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" } };
-        yield return new object[] { new ITypedListDataClass[] { typedListDataClass }, TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" } };
-        yield return new object[] { new List<ITypedListDataClass> { new() }, TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" } };
-        yield return new object[] { new List<ITypedListDataClass> { typedListDataClass }, TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" } };
-        yield return new object[] { new ArrayList { new ITypedListDataClass() }, TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" } };
-        yield return new object[] { new ArrayList { typedListDataClass }, TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" } };
-        yield return new object[] { new IEnumerableWrapper(new object[] { new ITypedListDataClass() }), TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" } };
-        yield return new object[] { new IEnumerableWrapper(new object[] { typedListDataClass }), TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" } };
-        yield return new object[] { typeof(ITypedListDataClass[]), TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" } };
+        yield return new(new ITypedListDataClass(), TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" });
+        yield return new(typedListDataClass, TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" });
+        yield return new(typeof(ITypedListDataClass), TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" });
+        yield return new(new ITypedListDataClass[] { new() }, TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" });
+        yield return new(new ITypedListDataClass[] { typedListDataClass }, TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" });
+        yield return new(new List<ITypedListDataClass> { new() }, TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" });
+        yield return new(new List<ITypedListDataClass> { typedListDataClass }, TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" });
+        yield return new(new ArrayList { new ITypedListDataClass() }, TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" });
+        yield return new(new ArrayList { typedListDataClass }, TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" });
+        yield return new(new IEnumerableWrapper(new object[] { new ITypedListDataClass() }), TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" });
+        yield return new(new IEnumerableWrapper(new object[] { typedListDataClass }), TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" });
+        yield return new(typeof(ITypedListDataClass[]), TypeDescriptor.GetProperties(typeof(ITypedListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" });
 
         ITypedListParent typedListParent = new() { ListProperty = new EnumerableITypedListImplementor() };
-        yield return new object[] { new ITypedListParent(), TypeDescriptor.GetProperties(typeof(ITypedListParent)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" } };
-        yield return new object[] { typedListParent, TypeDescriptor.GetProperties(typeof(ITypedListParent)).Cast<PropertyDescriptor>().ToArray(), new string[] { "Property" } };
-        yield return new object[] { new ITypedListParent[] { new() }, TypeDescriptor.GetProperties(typeof(ITypedListParent)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" } };
-        yield return new object[] { new ITypedListParent[] { typedListParent }, TypeDescriptor.GetProperties(typeof(ITypedListParent)).Cast<PropertyDescriptor>().ToArray(), new string[] { "Property" } };
-        yield return new object[] { new List<ITypedListParent> { new() }, TypeDescriptor.GetProperties(typeof(ITypedListParent)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" } };
-        yield return new object[] { new List<ITypedListParent> { typedListParent }, TypeDescriptor.GetProperties(typeof(ITypedListParent)).Cast<PropertyDescriptor>().ToArray(), new string[] { "Property" } };
-        yield return new object[] { new ArrayList { new ITypedListParent() }, TypeDescriptor.GetProperties(typeof(ITypedListParent)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" } };
-        yield return new object[] { new ArrayList { typedListParent }, TypeDescriptor.GetProperties(typeof(ITypedListParent)).Cast<PropertyDescriptor>().ToArray(), new string[] { "Property" } };
-        yield return new object[] { new IEnumerableWrapper(new object[] { new ITypedListParent() }), TypeDescriptor.GetProperties(typeof(ITypedListParent)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" } };
-        yield return new object[] { new IEnumerableWrapper(new object[] { typedListParent }), TypeDescriptor.GetProperties(typeof(ITypedListParent)).Cast<PropertyDescriptor>().ToArray(), new string[] { "Property" } };
+        yield return new(new ITypedListParent(), TypeDescriptor.GetProperties(typeof(ITypedListParent)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" });
+        yield return new(typedListParent, TypeDescriptor.GetProperties(typeof(ITypedListParent)).Cast<PropertyDescriptor>().ToArray(), new string[] { "Property" });
+        yield return new(new ITypedListParent[] { new() }, TypeDescriptor.GetProperties(typeof(ITypedListParent)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" });
+        yield return new(new ITypedListParent[] { typedListParent }, TypeDescriptor.GetProperties(typeof(ITypedListParent)).Cast<PropertyDescriptor>().ToArray(), new string[] { "Property" });
+        yield return new(new List<ITypedListParent> { new() }, TypeDescriptor.GetProperties(typeof(ITypedListParent)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" });
+        yield return new(new List<ITypedListParent> { typedListParent }, TypeDescriptor.GetProperties(typeof(ITypedListParent)).Cast<PropertyDescriptor>().ToArray(), new string[] { "Property" });
+        yield return new(new ArrayList { new ITypedListParent() }, TypeDescriptor.GetProperties(typeof(ITypedListParent)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" });
+        yield return new(new ArrayList { typedListParent }, TypeDescriptor.GetProperties(typeof(ITypedListParent)).Cast<PropertyDescriptor>().ToArray(), new string[] { "Property" });
+        yield return new(new IEnumerableWrapper(new object[] { new ITypedListParent() }), TypeDescriptor.GetProperties(typeof(ITypedListParent)).Cast<PropertyDescriptor>().ToArray(), new string[] { "OtherProperty" });
+        yield return new(new IEnumerableWrapper(new object[] { typedListParent }), TypeDescriptor.GetProperties(typeof(ITypedListParent)).Cast<PropertyDescriptor>().ToArray(), new string[] { "Property" });
     }
 
     [Theory]
@@ -420,14 +420,14 @@ public class ListBindingHelperTests
         Assert.Equal(expected, properties?.Select(p => p.Name));
     }
 
-    public static IEnumerable<object[]> GetListItemProperties_Object_String_PropertyDescriptorArray_TestData()
+    public static IEnumerable<TheoryDataRow<object, string, PropertyDescriptor[], string[]>> GetListItemProperties_Object_String_PropertyDescriptorArray_TestData()
     {
-        yield return new object[] { new ListDataClass(), "ListProperty", null, new string[] { "Property" } };
-        yield return new object[] { new ListDataClass(), "listproperty", Array.Empty<PropertyDescriptor>(), new string[] { "Property" } };
-        yield return new object[] { new MultiListDataClass(), "ParentListProperty", TypeDescriptor.GetProperties(typeof(ListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "Property" } };
-        yield return new object[] { typeof(ListDataClass), "ListProperty", null, new string[] { "Property" } };
-        yield return new object[] { typeof(ListDataClass), "listproperty", Array.Empty<PropertyDescriptor>(), new string[] { "Property" } };
-        yield return new object[] { typeof(MultiListDataClass), "ParentListProperty", TypeDescriptor.GetProperties(typeof(ListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "Property" } };
+        yield return new(new ListDataClass(), "ListProperty", null, new string[] { "Property" });
+        yield return new(new ListDataClass(), "listproperty", Array.Empty<PropertyDescriptor>(), new string[] { "Property" });
+        yield return new(new MultiListDataClass(), "ParentListProperty", TypeDescriptor.GetProperties(typeof(ListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "Property" });
+        yield return new(typeof(ListDataClass), "ListProperty", null, new string[] { "Property" });
+        yield return new(typeof(ListDataClass), "listproperty", Array.Empty<PropertyDescriptor>(), new string[] { "Property" });
+        yield return new(typeof(MultiListDataClass), "ParentListProperty", TypeDescriptor.GetProperties(typeof(ListDataClass)).Cast<PropertyDescriptor>().ToArray(), new string[] { "Property" });
     }
 
     [Theory]
@@ -438,11 +438,11 @@ public class ListBindingHelperTests
         Assert.Equal(expected, properties?.Select(p => p.Name));
     }
 
-    public static IEnumerable<object[]> GetListItemProperties_NoSuchDataMember_TestData()
+    public static IEnumerable<TheoryDataRow<object, string>> GetListItemProperties_NoSuchDataMember_TestData()
     {
-        yield return new object[] { null, "name" };
-        yield return new object[] { typeof(DataClass), "NoSuchProperty" };
-        yield return new object[] { new DataClass(), "NoSuchProperty" };
+        yield return new(null, "name");
+        yield return new(typeof(DataClass), "NoSuchProperty");
+        yield return new(new DataClass(), "NoSuchProperty");
     }
 
     [Theory]
@@ -460,36 +460,36 @@ public class ListBindingHelperTests
         Assert.Throws<TargetInvocationException>(() => ListBindingHelper.GetListItemProperties(new DataClass(), string.Empty, TypeDescriptor.GetProperties(typeof(ListDataClass)).Cast<PropertyDescriptor>().ToArray()));
     }
 
-    public static IEnumerable<object[]> GetListName_TestData()
+    public static IEnumerable<TheoryDataRow<object, PropertyDescriptor[], string>> GetListName_TestData()
     {
-        yield return new object[] { null, null, string.Empty };
+        yield return new(null, null, string.Empty);
 
         Mock<ITypedList> mockTypedList = new(MockBehavior.Strict);
         mockTypedList.Setup(t => t.GetListName(null)).Returns("Name");
-        yield return new object[] { mockTypedList.Object, null, "Name" };
+        yield return new(mockTypedList.Object, null, "Name");
 
-        yield return new object[] { 1, null, "Int32" };
-        yield return new object[] { typeof(int), null, "Int32" };
-        yield return new object[] { 1, Array.Empty<PropertyDescriptor>(), "Int32" };
-        yield return new object[] { typeof(int), Array.Empty<PropertyDescriptor>(), "Int32" };
-        yield return new object[] { 1, new PropertyDescriptor[] { null }, "Int32" };
-        yield return new object[] { typeof(int), new PropertyDescriptor[] { null }, "Int32" };
+        yield return new(1, null, "Int32");
+        yield return new(typeof(int), null, "Int32");
+        yield return new(1, Array.Empty<PropertyDescriptor>(), "Int32");
+        yield return new(typeof(int), Array.Empty<PropertyDescriptor>(), "Int32");
+        yield return new(1, new PropertyDescriptor[] { null }, "Int32");
+        yield return new(typeof(int), new PropertyDescriptor[] { null }, "Int32");
 
-        yield return new object[] { Array.Empty<int>(), null, "Int32" };
-        yield return new object[] { typeof(int[]), null, "Int32" };
-        yield return new object[] { Array.Empty<object>(), null, "Object" };
-        yield return new object[] { typeof(object[]), null, "Object" };
+        yield return new(Array.Empty<int>(), null, "Int32");
+        yield return new(typeof(int[]), null, "Int32");
+        yield return new(Array.Empty<object>(), null, "Object");
+        yield return new(typeof(object[]), null, "Object");
 
-        yield return new object[] { new List<int>(), null, "Int32" };
-        yield return new object[] { typeof(List<int>), null, "Int32" };
-        yield return new object[] { new List<object>(), null, "List`1" };
-        yield return new object[] { typeof(List<object>), null, "List`1" };
+        yield return new(new List<int>(), null, "Int32");
+        yield return new(typeof(List<int>), null, "Int32");
+        yield return new(new List<object>(), null, "List`1");
+        yield return new(typeof(List<object>), null, "List`1");
 
-        yield return new object[] { typeof(Array), null, "Array" };
-        yield return new object[] { typeof(IList), null, "IList" };
-        yield return new object[] { typeof(IList<int>), null, "IList`1" };
-        yield return new object[] { typeof(IEnumerable), null, "IEnumerable" };
-        yield return new object[] { typeof(IEnumerable), new PropertyDescriptor[] { TypeDescriptor.GetProperties(typeof(DataClass))[0] }, "Int32" };
+        yield return new(typeof(Array), null, "Array");
+        yield return new(typeof(IList), null, "IList");
+        yield return new(typeof(IList<int>), null, "IList`1");
+        yield return new(typeof(IEnumerable), null, "IEnumerable");
+        yield return new(typeof(IEnumerable), new PropertyDescriptor[] { TypeDescriptor.GetProperties(typeof(DataClass))[0] }, "Int32");
     }
 
     [Theory]
