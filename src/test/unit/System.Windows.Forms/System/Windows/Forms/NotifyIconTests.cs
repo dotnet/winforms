@@ -1146,6 +1146,64 @@ public class NotifyIconTests
         }
     }
 
+    [WinFormsFact]
+    public void NotifyIcon_ProcessExit_WhileUIThreadPumping_RemovesIcon()
+    {
+        string resultPath = Path.GetTempFileName();
+        try
+        {
+            RemoteExecutor.Invoke(static path =>
+            {
+                NotifyIcon notifyIcon = null;
+                using ManualResetEventSlim created = new();
+
+                // The icon lives on a background UI thread that is still running a message loop when the
+                // process exits, so shutdown cleanup runs on another thread while that thread keeps pumping.
+                Thread uiThread = new(() =>
+                {
+                    // Intentionally not disposed: the icon must be removed when the process exits.
+                    notifyIcon = new()
+                    {
+                        Icon = new Icon("bitmaps/10x16_one_entry_32bit.ico"),
+                        Visible = true
+                    };
+
+                    created.Set();
+                    Application.Run();
+                })
+                {
+                    IsBackground = true
+                };
+
+                uiThread.SetApartmentState(ApartmentState.STA);
+                uiThread.Start();
+                created.Wait();
+
+                NotifyIcon icon = notifyIcon;
+                HWND hwnd = icon.TestAccessor.Dynamic._trayHwnd;
+                uint id = icon.TestAccessor.Dynamic._id;
+
+                // Runs after NativeWindow's shutdown handler.
+                AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+                {
+                    bool added = icon.TestAccessor.Dynamic._added;
+                    if (added && IsInShellTray(hwnd, id, string.Empty))
+                    {
+                        DeleteFromShellTray(hwnd, id);
+                    }
+
+                    File.WriteAllText(path, added.ToString());
+                };
+            }, resultPath).Dispose();
+
+            Assert.False(bool.Parse(File.ReadAllText(resultPath)), "The tray icon was not removed when the process exited.");
+        }
+        finally
+        {
+            File.Delete(resultPath);
+        }
+    }
+
     private static bool IsAdded(NotifyIcon notifyIcon) => notifyIcon.TestAccessor.Dynamic._added;
 
     private static bool IsTracked(NotifyIcon notifyIcon)
