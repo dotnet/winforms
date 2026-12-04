@@ -9,14 +9,14 @@ namespace System.Windows.Forms.Tests.AccessibleObjects;
 
 public class ToolStripScrollButtonAccessibleObject_ToolStripScrollButtonAccessibleObjectTests
 {
-    public static IEnumerable<object[]> ToolStripScrollButtonAccessibleObject_FragmentNavigate_TestData()
+    public static IEnumerable<TheoryDataRow<Type, bool>> ToolStripScrollButtonAccessibleObject_FragmentNavigate_TestData()
     {
         IEnumerable<Type> types = ReflectionHelper.GetPublicNotAbstractClasses<ToolStripDropDownItem>().Select(type => type);
         foreach (Type itemType in types)
         {
             foreach (bool createControl in new[] { true, false })
             {
-                yield return new object[] { itemType, createControl };
+                yield return new(itemType, createControl);
             }
         }
     }
