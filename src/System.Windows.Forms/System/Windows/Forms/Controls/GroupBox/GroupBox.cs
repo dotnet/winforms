@@ -415,6 +415,17 @@ public partial class GroupBox : Control
         remove => base.MouseLeave -= value;
     }
 
+    /// <inheritdoc/>
+    protected override void OnBackgroundImageChanged(EventArgs e)
+    {
+        if (BackgroundImage is not null && DesignMode)
+        {
+            DoubleBuffered = true;
+        }
+
+        base.OnBackgroundImageChanged(e);
+    }
+
     protected override void OnPaint(PaintEventArgs e)
     {
         if (UsesModernRenderer)
