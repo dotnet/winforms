@@ -97,6 +97,20 @@ Namespace Microsoft.VisualBasic.Forms.Tests
             testCode.Should.NotThrow()
         End Sub
 
+        ' Removing a handler before startup must not throw.
+        <Fact>
+        Public Sub NetworkAvailabilityChanged_RemoveHandlerBeforeStartup_DoesNotThrow()
+            Dim handler As Devices.NetworkAvailableEventHandler =
+                Sub(sender, e)
+                End Sub
+            Dim testCode As Action =
+                Sub()
+                    AddHandler NetworkAvailabilityChanged, handler
+                    RemoveHandler NetworkAvailabilityChanged, handler
+                End Sub
+            testCode.Should.NotThrow()
+        End Sub
+
         <Fact>
         Public Sub Run_SingleInstance_ThrowsNoStartupFormException()
             ' WindowsFormsApplicationBase.Run method can change process-wide settings, such as HighDpiMode,
