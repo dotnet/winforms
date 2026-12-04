@@ -1,6 +1,9 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.Threading.Tasks.Sources;
+using System.Windows.Forms.Primitives;
+
 namespace System.Windows.Forms.Tests;
 
 // We need to do tests with this, so need to disable this rule.
@@ -170,27 +173,21 @@ public partial class ControlTests
     }
 
     private static Task QueueInvocation(TestControl control, int overload, Action callback, CancellationToken token)
-        => overload switch
+    {
+        if (overload is < 0 or > 3)
         {
-            0 => control.InvokeAsync(callback, token),
-            1 => control.InvokeAsync(() =>
-            {
-                callback();
-                return 42;
-            }, token),
-            2 => control.InvokeAsync((CancellationToken _) =>
-            {
-                callback();
-                return ValueTask.CompletedTask;
-            }, token),
-            3 => control.InvokeAsync((CancellationToken _) =>
-            {
-                callback();
-                return ValueTask.FromResult(42);
-            }, token),
-            _ => throw new ArgumentOutOfRangeException(nameof(overload))
-        };
+            throw new ArgumentOutOfRangeException(nameof(overload));
+        }
 
+        return InvokeAsyncWithCallback(
+            control,
+            asynchronous: overload is 2 or 3,
+            hasResult: overload is 1 or 3,
+            callback: _ => callback(),
+            cancellationToken: token);
+    }
+
+    // Scenario: an action posted from a worker runs on the control's owning thread.
     [WinFormsFact]
     public async Task InvokeAsync_Action_ExecutesOnUIThread()
     {
@@ -232,6 +229,7 @@ public partial class ControlTests
         }
     }
 
+    // Scenario: a function posted from a worker runs on the owning thread and returns its value.
     [WinFormsFact]
     public async Task InvokeAsync_FuncT_ExecutesOnUIThread_AndReturnsValue()
     {
@@ -269,6 +267,7 @@ public partial class ControlTests
         }
     }
 
+    // Scenario: an asynchronous callback starts on the owning thread and follows its await context.
     [WinFormsFact]
     public async Task InvokeAsync_AsyncCallback_ExecutesOnUIThread()
     {
@@ -313,6 +312,7 @@ public partial class ControlTests
         }
     }
 
+    // Scenario: an asynchronous callback can access the control while it resumes on the owning thread.
     [WinFormsFact]
     public async Task InvokeAsync_AsyncCallback_ExecutesOnUIThread_ControlInvocation()
     {
@@ -355,6 +355,7 @@ public partial class ControlTests
         }
     }
 
+    // Scenario: an asynchronous function starts on the owning thread and returns its value.
     [WinFormsFact]
     public async Task InvokeAsync_AsyncCallbackT_ExecutesOnUIThread_AndReturnsValue()
     {
@@ -403,98 +404,176 @@ public partial class ControlTests
         }
     }
 
+    // Scenario: an already-cancelled action completes successfully without executing its callback.
     [WinFormsFact]
     public async Task InvokeAsync_Action_Cancellation_PreCancelledToken_ReturnsEarly()
     {
-        using var control = new TestControl();
+        using TestControl control = new();
         control.EnsureHandle();
+        using CancellationTokenSource cancellation = new();
+        cancellation.Cancel();
+        int callbackCount = 0;
+        Task invocation = control.InvokeAsync(() => { callbackCount++; }, cancellation.Token);
 
-        using var cts = new CancellationTokenSource();
-        await cts.CancelAsync().ConfigureAwait(false);
-
-        await control.InvokeAsync(
-            () => throw new ArgumentOutOfRangeException("Should not run"), cts.Token)
-            .ConfigureAwait(false);
+        Assert.True(invocation.IsCompletedSuccessfully);
+        await invocation;
+        await control.InvokeAsync(() => { }).WaitAsync(s_invokeAsyncTestTimeout, TestContext.Current.CancellationToken);
+        Assert.Equal(0, callbackCount);
     }
 
+    // Scenario: an already-cancelled synchronous function returns default values without executing.
     [WinFormsFact]
     public async Task InvokeAsync_FuncT_Cancellation_PreCancelledToken_ReturnsDefault()
     {
-        using var control = new TestControl();
+        using TestControl control = new();
         control.EnsureHandle();
+        using CancellationTokenSource cancellation = new();
+        cancellation.Cancel();
+        int callbackCount = 0;
+        Task<int> number = control.InvokeAsync(() => { callbackCount++; return 42; }, cancellation.Token);
+        Task<string> text = control.InvokeAsync(() => { callbackCount++; return "value"; }, cancellation.Token);
 
-        using var cts = new CancellationTokenSource();
-        await cts.CancelAsync().ConfigureAwait(false);
-
-        int result = await control.InvokeAsync(
-            CallBack,
-            cts.Token).ConfigureAwait(false);
-
-        Assert.Equal(0, result);
-
-        // Not using the CancellationToken in the callback, but we need to meet the signature.
-        static ValueTask<int> CallBack(CancellationToken ct)
-        {
-            throw new ArgumentOutOfRangeException("Should not run");
-        }
+        Assert.True(number.IsCompletedSuccessfully);
+        Assert.True(text.IsCompletedSuccessfully);
+        Assert.Equal(0, await number);
+        Assert.Null(await text);
+        await control.InvokeAsync(() => { }).WaitAsync(s_invokeAsyncTestTimeout, TestContext.Current.CancellationToken);
+        Assert.Equal(0, callbackCount);
     }
 
+    // Scenario: an already-cancelled asynchronous action completes successfully without executing.
     [WinFormsFact]
     public async Task InvokeAsync_AsyncCallback_Cancellation_PreCancelledToken_ReturnsEarly()
     {
-        using var control = new TestControl();
+        using TestControl control = new();
         control.EnsureHandle();
+        using CancellationTokenSource cancellation = new();
+        cancellation.Cancel();
+        int callbackCount = 0;
+        Task invocation = control.InvokeAsync(
+            _ => { callbackCount++; return ValueTask.CompletedTask; },
+            cancellation.Token);
 
-        using var cts = new CancellationTokenSource();
-        await cts.CancelAsync().ConfigureAwait(true);
-
-        await control.InvokeAsync(
-            ct => throw new ArgumentOutOfRangeException("Should not run"),
-            cts.Token).ConfigureAwait(true);
+        Assert.True(invocation.IsCompletedSuccessfully);
+        await invocation;
+        await control.InvokeAsync(() => { }).WaitAsync(s_invokeAsyncTestTimeout, TestContext.Current.CancellationToken);
+        Assert.Equal(0, callbackCount);
     }
 
+    // Scenario: an already-cancelled asynchronous function returns default values without executing.
     [WinFormsFact]
     public async Task InvokeAsync_AsyncCallbackT_Cancellation_PreCancelledToken_ReturnsDefault()
     {
-        using var control = new TestControl();
+        using TestControl control = new();
         control.EnsureHandle();
+        using CancellationTokenSource cancellation = new();
+        cancellation.Cancel();
+        int callbackCount = 0;
+        Task<int> number = control.InvokeAsync(
+            _ => { callbackCount++; return ValueTask.FromResult(42); },
+            cancellation.Token);
+        Task<string> text = control.InvokeAsync(
+            _ => { callbackCount++; return ValueTask.FromResult("value"); },
+            cancellation.Token);
 
-        using var cts = new CancellationTokenSource();
-        await cts.CancelAsync().ConfigureAwait(false);
-
-        int result = await control.InvokeAsync<int>(
-            ct => throw new ArgumentOutOfRangeException("Should not run"),
-            cts.Token).ConfigureAwait(false);
-
-        Assert.Equal(0, result);
+        Assert.True(number.IsCompletedSuccessfully);
+        Assert.True(text.IsCompletedSuccessfully);
+        Assert.Equal(0, await number);
+        Assert.Null(await text);
+        await control.InvokeAsync(() => { }).WaitAsync(s_invokeAsyncTestTimeout, TestContext.Current.CancellationToken);
+        Assert.Equal(0, callbackCount);
     }
 
-    [WinFormsFact]
-    public async Task InvokeAsync_Action_Cancellation_BeforeExecution()
+    // Scenario: cancellation after posting but before dispatch cancels the task and skips the queued callback.
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task InvokeAsync_Cancellation_BeforeQueuedExecution(bool asynchronous, bool hasResult)
     {
-        using var control = new TestControl();
+        using TestControl control = new();
         control.EnsureHandle();
+        using CancellationTokenSource cancellation = new();
+        int callbackCount = 0;
+        CancellationToken testCancellation = TestContext.Current.CancellationToken;
+        Task<(Task Invocation, bool WasPending)> worker = Task.Run(() =>
+        {
+            Task invocation = InvokeAsyncWithCallback(
+                control,
+                asynchronous,
+                hasResult,
+                _ => Interlocked.Increment(ref callbackCount),
+                cancellation.Token);
+            bool wasPending = !invocation.IsCompleted;
+            cancellation.Cancel();
+            return (invocation, wasPending);
+        }, testCancellation);
 
-        using var cts = new CancellationTokenSource();
+        try
+        {
+            // Hold the UI thread until the worker has posted and cancelled the invocation.
+            Assert.True(worker.Wait(s_invokeAsyncTestTimeout, testCancellation));
+            var (invocation, wasPending) = worker.GetAwaiter().GetResult();
+            Assert.True(wasPending);
+            using WaitHandle completion = ((IAsyncResult)invocation).AsyncWaitHandle;
+            Assert.True(completion.WaitOne(s_invokeAsyncTestTimeout));
+            Assert.True(invocation.IsCanceled);
+            Assert.Equal(0, callbackCount);
+            OperationCanceledException exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                () => invocation.WaitAsync(s_invokeAsyncTestTimeout, testCancellation));
 
-        // Queue multiple operations to ensure our cancelled one is truly queued
-        var blockingTask = control.InvokeAsync(() => Thread.Sleep(50));
-
-        // Immediately queue another task with pre-cancelled token
-        cts.Cancel();
-
-        var cancelledTask = control.InvokeAsync(
-            () => throw new InvalidOperationException("Should not execute"),
-            cts.Token);
-
-        // The task should complete successfully without executing the callback
-        // This is the documented behavior for pre-cancelled tokens
-        await cancelledTask.ConfigureAwait(false);
-
-        // The blocking task should complete normally
-        await blockingTask.ConfigureAwait(false);
+            Assert.Equal(cancellation.Token, exception.CancellationToken);
+            await control.InvokeAsync(() => { }).WaitAsync(s_invokeAsyncTestTimeout, testCancellation);
+            Assert.Equal(0, callbackCount);
+        }
+        finally
+        {
+            if (!worker.IsCompleted)
+            {
+                await worker.WaitAsync(s_invokeAsyncTestTimeout, CancellationToken.None);
+            }
+        }
     }
 
+    // Scenario: a queued invocation remains pending after handle destruction until its token is cancelled.
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task InvokeAsync_QueuedHandleDestroyed_CancelsOnRequest(bool asynchronous, bool hasResult)
+    {
+        using TestControl control = new();
+        control.EnsureHandle();
+        using CancellationTokenSource cancellation = new();
+        int callbackCount = 0;
+        Task invocation = InvokeAsyncWithCallback(
+            control,
+            asynchronous,
+            hasResult,
+            _ => callbackCount++,
+            cancellation.Token);
+
+        Assert.False(invocation.IsCompleted);
+        control.DestroyTestHandle();
+        Assert.False(control.IsHandleCreated);
+        Assert.False(invocation.IsCompleted);
+        Assert.Equal(0, callbackCount);
+        cancellation.Cancel();
+        using WaitHandle completion = ((IAsyncResult)invocation).AsyncWaitHandle;
+        Assert.True(completion.WaitOne(s_invokeAsyncTestTimeout));
+        Assert.True(invocation.IsCanceled);
+        OperationCanceledException exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => invocation.WaitAsync(s_invokeAsyncTestTimeout, TestContext.Current.CancellationToken));
+        Assert.Equal(cancellation.Token, exception.CancellationToken);
+
+        control.EnsureHandle();
+        await control.InvokeAsync(() => { }).WaitAsync(s_invokeAsyncTestTimeout, TestContext.Current.CancellationToken);
+        Assert.Equal(0, callbackCount);
+    }
+
+    // Scenario: a running callback that observes its cancelled token propagates cancellation.
     [WinFormsFact]
     public async Task InvokeAsync_Action_Cancellation_DuringExecution()
     {
@@ -527,6 +606,7 @@ public partial class ControlTests
             .ConfigureAwait(false);
     }
 
+    // Scenario: an asynchronous callback can cancel and observe its own invocation token.
     [WinFormsFact]
     public async Task InvokeAsync_AsyncCallback_Cancellation_WhileRunning()
     {
@@ -547,27 +627,82 @@ public partial class ControlTests
             async () => await task.ConfigureAwait(false)).ConfigureAwait(false);
     }
 
-    [WinFormsFact]
-    public async Task InvokeAsync_Throws_InvalidOperationException_IfHandleNotCreated()
+    // Scenario: missing or destroyed handles produce faulted tasks even when cancellation was requested first.
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InvokeAsync_Throws_InvalidOperationException_IfHandleNotCreated(bool preCancelled)
     {
-        using var control = new TestControl();
+        using TestControl control = new();
+        using CancellationTokenSource cancellation = new();
+        if (preCancelled)
+        {
+            cancellation.Cancel();
+        }
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            control.InvokeAsync(ct => default, CancellationToken.None)).ConfigureAwait(true);
+        Task[] operations =
+        [
+            control.InvokeAsync((Action)(() => { }), cancellation.Token),
+            control.InvokeAsync(() => 42, cancellation.Token),
+            control.InvokeAsync(_ => ValueTask.CompletedTask, cancellation.Token),
+            control.InvokeAsync(_ => ValueTask.FromResult(42), cancellation.Token)
+        ];
+        foreach (Task operation in operations)
+        {
+            Assert.True(operation.IsFaulted);
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => operation.WaitAsync(s_invokeAsyncTestTimeout, TestContext.Current.CancellationToken));
+        }
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            control.InvokeAsync(
-                ct => new ValueTask<int>(1),
-                CancellationToken.None)).ConfigureAwait(false);
-
-        // Test for destroyed handle
+        Assert.False(control.IsHandleCreated);
         control.EnsureHandle();
         control.DestroyTestHandle();
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            control.InvokeAsync(() => { })).ConfigureAwait(false);
+        Assert.False(control.IsHandleCreated);
+        Task destroyedHandle = control.InvokeAsync(() => { }, cancellation.Token);
+        Assert.True(destroyedHandle.IsFaulted);
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => destroyedHandle.WaitAsync(s_invokeAsyncTestTimeout, TestContext.Current.CancellationToken));
     }
 
+    // Scenario: null callbacks produce argument-faulted tasks before handle or cancellation checks.
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task InvokeAsync_NullCallback_ReturnsFaultedTask(bool createHandle, bool preCancelled)
+    {
+        using TestControl control = new();
+        using CancellationTokenSource cancellation = new();
+        if (createHandle)
+        {
+            control.EnsureHandle();
+        }
+
+        if (preCancelled)
+        {
+            cancellation.Cancel();
+        }
+
+        Task[] operations =
+        [
+            control.InvokeAsync((Action)null!, cancellation.Token),
+            control.InvokeAsync((Func<int>)null!, cancellation.Token),
+            control.InvokeAsync((Func<CancellationToken, ValueTask>)null!, cancellation.Token),
+            control.InvokeAsync((Func<CancellationToken, ValueTask<int>>)null!, cancellation.Token)
+        ];
+        foreach (Task operation in operations)
+        {
+            Assert.True(operation.IsFaulted);
+            ArgumentNullException exception = await Assert.ThrowsAsync<ArgumentNullException>(
+                () => operation.WaitAsync(s_invokeAsyncTestTimeout, TestContext.Current.CancellationToken));
+            Assert.Equal("callback", exception.ParamName);
+        }
+
+        Assert.Equal(createHandle, control.IsHandleCreated);
+    }
+
+    // Scenario: exceptions from each callback overload propagate to the caller.
     [WinFormsFact]
     public async Task InvokeAsync_Propagates_Exception_FromCallback()
     {
@@ -591,6 +726,339 @@ public partial class ControlTests
             .ConfigureAwait(false);
     }
 
+    // Scenario: callback exceptions preserve fault or cancellation state and identity for every overload.
+    [WinFormsTheory]
+    [InlineData(false, false, InvokeAsyncFailure.Fault)]
+    [InlineData(false, false, InvokeAsyncFailure.MatchingToken)]
+    [InlineData(false, false, InvokeAsyncFailure.MatchingDefaultToken)]
+    [InlineData(false, false, InvokeAsyncFailure.DefaultToken)]
+    [InlineData(false, false, InvokeAsyncFailure.DifferentToken)]
+    [InlineData(false, true, InvokeAsyncFailure.Fault)]
+    [InlineData(false, true, InvokeAsyncFailure.MatchingToken)]
+    [InlineData(false, true, InvokeAsyncFailure.MatchingDefaultToken)]
+    [InlineData(false, true, InvokeAsyncFailure.DefaultToken)]
+    [InlineData(false, true, InvokeAsyncFailure.DifferentToken)]
+    [InlineData(true, false, InvokeAsyncFailure.Fault)]
+    [InlineData(true, false, InvokeAsyncFailure.MatchingToken)]
+    [InlineData(true, false, InvokeAsyncFailure.MatchingDefaultToken)]
+    [InlineData(true, false, InvokeAsyncFailure.DefaultToken)]
+    [InlineData(true, false, InvokeAsyncFailure.DifferentToken)]
+    [InlineData(true, true, InvokeAsyncFailure.Fault)]
+    [InlineData(true, true, InvokeAsyncFailure.MatchingToken)]
+    [InlineData(true, true, InvokeAsyncFailure.MatchingDefaultToken)]
+    [InlineData(true, true, InvokeAsyncFailure.DefaultToken)]
+    [InlineData(true, true, InvokeAsyncFailure.DifferentToken)]
+    public async Task InvokeAsync_CallbackException_ReportsTaskState(
+        bool asynchronous,
+        bool hasResult,
+        InvokeAsyncFailure failure)
+    {
+        if (failure is InvokeAsyncFailure.DefaultToken or InvokeAsyncFailure.DifferentToken)
+        {
+            Assert.True(
+                LocalAppContextSwitches.InvokeAsyncFaultOnMismatchedCancellation,
+                "The default task-state assertions require the .NET 12 cancellation behavior.");
+        }
+
+        using TestControl control = new();
+        control.EnsureHandle();
+        using CancellationTokenSource cancellation = new();
+        using CancellationTokenSource otherCancellation = new();
+        CancellationToken invocationToken = failure is InvokeAsyncFailure.MatchingDefaultToken
+            ? default
+            : cancellation.Token;
+        CancellationToken testCancellation = TestContext.Current.CancellationToken;
+        TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        int callbackCount = 0;
+        Exception expected = failure switch
+        {
+            InvokeAsyncFailure.Fault => new InvalidOperationException("Callback failed."),
+            InvokeAsyncFailure.MatchingToken => new OperationCanceledException(cancellation.Token),
+            InvokeAsyncFailure.MatchingDefaultToken => new OperationCanceledException(),
+            InvokeAsyncFailure.DefaultToken => new OperationCanceledException(),
+            InvokeAsyncFailure.DifferentToken => new OperationCanceledException(otherCancellation.Token),
+            _ => throw new ArgumentOutOfRangeException(nameof(failure))
+        };
+
+        Task invocation = (asynchronous, hasResult) switch
+        {
+            (false, false) => control.InvokeAsync((Action)Fail, invocationToken),
+            (false, true) => control.InvokeAsync(() => { Fail(); return 42; }, invocationToken),
+            (true, false) => control.InvokeAsync(FailAsync, invocationToken),
+            (true, true) => control.InvokeAsync(FailAsyncWithResult, invocationToken)
+        };
+
+        try
+        {
+            if (asynchronous)
+            {
+                await started.Task.WaitAsync(s_invokeAsyncTestTimeout, testCancellation);
+                Assert.False(invocation.IsCompleted);
+                release.SetResult();
+            }
+
+            if (failure is InvokeAsyncFailure.MatchingToken or InvokeAsyncFailure.MatchingDefaultToken)
+            {
+                OperationCanceledException exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                    () => invocation.WaitAsync(s_invokeAsyncTestTimeout, testCancellation));
+                Assert.True(invocation.IsCanceled);
+                Assert.Equal(invocationToken, exception.CancellationToken);
+            }
+            else
+            {
+                Exception exception = failure is InvokeAsyncFailure.Fault
+                    ? await Assert.ThrowsAsync<InvalidOperationException>(
+                        () => invocation.WaitAsync(s_invokeAsyncTestTimeout, testCancellation))
+                    : await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                        () => invocation.WaitAsync(s_invokeAsyncTestTimeout, testCancellation));
+                Assert.Same(expected, exception);
+                Assert.True(invocation.IsFaulted);
+                Assert.Same(expected, Assert.Single(invocation.Exception.InnerExceptions));
+            }
+
+            Assert.Equal(1, callbackCount);
+        }
+        finally
+        {
+            release.TrySetResult();
+        }
+
+        void Fail()
+        {
+            callbackCount++;
+            throw expected;
+        }
+
+        async ValueTask FailAsync(CancellationToken callbackToken)
+        {
+            Assert.Equal(invocationToken, callbackToken);
+            callbackCount++;
+            started.TrySetResult();
+            await release.Task.WaitAsync(s_invokeAsyncTestTimeout, testCancellation);
+            throw expected;
+        }
+
+        async ValueTask<int> FailAsyncWithResult(CancellationToken callbackToken)
+        {
+            await FailAsync(callbackToken);
+            return 42;
+        }
+    }
+
+    // Scenario: cancellation completes a running synchronous callback's task before its result or fault.
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task InvokeAsync_SynchronousCallback_CancellationAfterStart(bool hasResult, bool faultAfterCancellation)
+    {
+        using TestControl control = new();
+        control.EnsureHandle();
+        using CancellationTokenSource cancellation = new();
+        using ManualResetEventSlim entered = new();
+        using ManualResetEventSlim release = new();
+        using ThreadExceptionCapture escapedExceptions = new();
+        TaskCompletionSource<bool> finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken testCancellation = TestContext.Current.CancellationToken;
+        InvalidOperationException expected = new("Callback failed after cancellation.");
+        int ownerThread = Environment.CurrentManagedThreadId;
+        int callbackThread = 0;
+        int callbackCount = 0;
+
+        Task invocation = hasResult
+            ? control.InvokeAsync(() => { Callback(); return 42; }, cancellation.Token)
+            : control.InvokeAsync((Action)Callback, cancellation.Token);
+        Task worker = Task.Run(async () =>
+        {
+            try
+            {
+                Assert.True(entered.Wait(s_invokeAsyncTestTimeout, testCancellation));
+                cancellation.Cancel();
+                OperationCanceledException exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                    () => invocation.WaitAsync(s_invokeAsyncTestTimeout, testCancellation));
+                Assert.Equal(cancellation.Token, exception.CancellationToken);
+                Assert.True(invocation.IsCanceled);
+                Assert.False(finished.Task.IsCompleted);
+            }
+            finally
+            {
+                release.Set();
+            }
+        }, testCancellation);
+
+        try
+        {
+            await worker.WaitAsync(s_invokeAsyncTestTimeout, testCancellation);
+            Assert.True(await finished.Task.WaitAsync(s_invokeAsyncTestTimeout, testCancellation));
+            await control.InvokeAsync(static () => { }).WaitAsync(s_invokeAsyncTestTimeout, testCancellation);
+            Assert.Equal(0, escapedExceptions.Count);
+            Assert.Equal(1, callbackCount);
+            Assert.Equal(ownerThread, callbackThread);
+            Assert.True(invocation.IsCanceled);
+        }
+        finally
+        {
+            release.Set();
+            cancellation.Cancel();
+            if (!worker.IsCompleted)
+            {
+                await worker.WaitAsync(s_invokeAsyncTestTimeout, CancellationToken.None);
+            }
+
+            if (entered.IsSet)
+            {
+                await finished.Task.WaitAsync(s_invokeAsyncTestTimeout, CancellationToken.None);
+                await control.InvokeAsync(static () => { }).WaitAsync(s_invokeAsyncTestTimeout, CancellationToken.None);
+            }
+        }
+
+        void Callback()
+        {
+            callbackCount++;
+            callbackThread = Environment.CurrentManagedThreadId;
+            entered.Set();
+            bool released = release.Wait(s_invokeAsyncTestTimeout);
+            finished.TrySetResult(released);
+            if (released && faultAfterCancellation)
+            {
+                throw expected;
+            }
+        }
+    }
+
+    // Scenario: a running asynchronous callback finishes or faults without escaping after its task cancels.
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task InvokeAsync_AsyncCallback_CancellationAfterStart(bool hasResult, bool faultAfterCancellation)
+    {
+        using TestControl control = new();
+        control.EnsureHandle();
+        using CancellationTokenSource cancellation = new();
+        using ThreadExceptionCapture escapedExceptions = new();
+        CancellationToken testCancellation = TestContext.Current.CancellationToken;
+        SynchronizationContext? previousContext = SynchronizationContext.Current;
+        Assert.NotNull(previousContext);
+        AsyncVoidTrackingSynchronizationContext trackingContext = new(previousContext);
+        TrackedCallbackSource callback = new();
+        InvalidOperationException expected = new("Callback failed after cancellation.");
+        CancellationToken receivedToken = default;
+        int ownerThread = Environment.CurrentManagedThreadId;
+        int callbackThread = 0;
+        int callbackCount = 0;
+        bool completed = false;
+        bool invocationPosted = false;
+        SynchronizationContext.SetSynchronizationContext(trackingContext);
+
+        try
+        {
+            Task invocation = hasResult
+                ? control.InvokeAsync(token =>
+                {
+                    receivedToken = token;
+                    callbackThread = Environment.CurrentManagedThreadId;
+                    callbackCount++;
+                    return callback.AsValueTaskWithResult();
+                }, cancellation.Token)
+                : control.InvokeAsync(token =>
+                {
+                    receivedToken = token;
+                    callbackThread = Environment.CurrentManagedThreadId;
+                    callbackCount++;
+                    return callback.AsValueTask();
+                }, cancellation.Token);
+            invocationPosted = true;
+
+            // Dispatch while the tracking context is installed so the async-void wrapper captures it.
+            Application.DoEvents();
+            await callback.Registered.WaitAsync(s_invokeAsyncTestTimeout, testCancellation);
+            Assert.Equal(cancellation.Token, receivedToken);
+            Assert.Equal(1, callbackCount);
+            Assert.Equal(ownerThread, callbackThread);
+            Assert.False(invocation.IsCompleted);
+            cancellation.Cancel();
+            OperationCanceledException exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+                () => invocation.WaitAsync(s_invokeAsyncTestTimeout, testCancellation));
+            Assert.Equal(cancellation.Token, exception.CancellationToken);
+            Assert.True(invocation.IsCanceled);
+            Assert.False(callback.ContinuationCompleted.IsCompleted);
+
+            if (faultAfterCancellation)
+            {
+                callback.SetException(expected);
+            }
+            else
+            {
+                callback.SetResult();
+            }
+
+            completed = true;
+            await callback.ContinuationCompleted.WaitAsync(s_invokeAsyncTestTimeout, testCancellation);
+            await trackingContext.Completion.WaitAsync(s_invokeAsyncTestTimeout, testCancellation);
+            await trackingContext.DrainAsync().WaitAsync(s_invokeAsyncTestTimeout, testCancellation);
+            Assert.Same(faultAfterCancellation ? expected : null, callback.ObservedException);
+            Assert.Equal(0, escapedExceptions.Count);
+            Assert.True(invocation.IsCanceled);
+            Assert.Equal(1, callbackCount);
+        }
+        finally
+        {
+            if (!completed)
+            {
+                callback.SetResult();
+            }
+
+            cancellation.Cancel();
+            try
+            {
+                if (invocationPosted)
+                {
+                    await trackingContext.DrainAsync().WaitAsync(s_invokeAsyncTestTimeout, CancellationToken.None);
+                    await trackingContext.Completion.WaitAsync(s_invokeAsyncTestTimeout, CancellationToken.None);
+                    await trackingContext.DrainAsync().WaitAsync(s_invokeAsyncTestTimeout, CancellationToken.None);
+                }
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(previousContext);
+            }
+        }
+    }
+
+    // Scenario: cancelling the token after a callback completes does not change its successful result.
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task InvokeAsync_Cancellation_AfterCompletion(bool asynchronous, bool hasResult)
+    {
+        using TestControl control = new();
+        control.EnsureHandle();
+        using CancellationTokenSource cancellation = new();
+        int callbackCount = 0;
+        Task invocation = InvokeAsyncWithCallback(
+            control,
+            asynchronous,
+            hasResult,
+            _ => callbackCount++,
+            cancellation.Token);
+
+        await invocation.WaitAsync(s_invokeAsyncTestTimeout, TestContext.Current.CancellationToken);
+        cancellation.Cancel();
+        Assert.True(invocation.IsCompletedSuccessfully);
+        Assert.Equal(1, callbackCount);
+        if (hasResult)
+        {
+            Assert.Equal(42, await (Task<int>)invocation);
+        }
+    }
+
+    // Scenario: an asynchronous callback can invoke the same control again.
     [WinFormsFact]
     public async Task InvokeAsync_Reentry_Supported()
     {
@@ -608,6 +1076,7 @@ public partial class ControlTests
         Assert.True(innerCalled);
     }
 
+    // Scenario: concurrent invocations each execute once on the control.
     [WinFormsFact]
     public async Task InvokeAsync_MultipleConcurrentCalls_AreThreadSafe()
     {
@@ -624,6 +1093,128 @@ public partial class ControlTests
 
         await Task.WhenAll(tasks).ConfigureAwait(false);
         Assert.Equal(10, counter);
+    }
+
+    private static readonly TimeSpan s_invokeAsyncTestTimeout = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    ///  Identifies the exception returned by a callback.
+    /// </summary>
+    public enum InvokeAsyncFailure
+    {
+        Fault,
+        MatchingToken,
+        MatchingDefaultToken,
+        DefaultToken,
+        DifferentToken
+    }
+
+    internal static Task InvokeAsyncWithCallback(
+        Control control,
+        bool asynchronous,
+        bool hasResult,
+        Action<CancellationToken> callback,
+        CancellationToken cancellationToken)
+        => (asynchronous, hasResult) switch
+        {
+            (false, false) => control.InvokeAsync((Action)(() => callback(cancellationToken)), cancellationToken),
+            (false, true) => control.InvokeAsync(() => { callback(cancellationToken); return 42; }, cancellationToken),
+            (true, false) => control.InvokeAsync(token => { callback(token); return ValueTask.CompletedTask; }, cancellationToken),
+            (true, true) => control.InvokeAsync(token => { callback(token); return ValueTask.FromResult(42); }, cancellationToken)
+        };
+
+    /// <summary>
+    ///  Tracks completion of a marshaled async-void callback while forwarding to the UI context.
+    /// </summary>
+    private sealed class AsyncVoidTrackingSynchronizationContext(SynchronizationContext inner) : SynchronizationContext
+    {
+        private readonly TaskCompletionSource _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task Completion => _completion.Task;
+
+        public override void Post(SendOrPostCallback callback, object? state) => inner.Post(callback, state);
+
+        public override void Send(SendOrPostCallback callback, object? state) => inner.Send(callback, state);
+
+        public override void OperationStarted() => inner.OperationStarted();
+
+        public override void OperationCompleted()
+        {
+            inner.OperationCompleted();
+            _completion.TrySetResult();
+        }
+
+        public Task DrainAsync()
+        {
+            TaskCompletionSource drained = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Post(static state => ((TaskCompletionSource)state!).SetResult(), drained);
+            return drained.Task;
+        }
+    }
+
+    /// <summary>
+    ///  Tracks completion consumption by an asynchronous invocation callback.
+    /// </summary>
+    private sealed class TrackedCallbackSource : IValueTaskSource, IValueTaskSource<int>
+    {
+        private readonly TaskCompletionSource _registered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _continuationCompleted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private ManualResetValueTaskSourceCore<int> _source = new() { RunContinuationsAsynchronously = true };
+
+        public Task Registered => _registered.Task;
+
+        public Task ContinuationCompleted => _continuationCompleted.Task;
+
+        public Exception? ObservedException { get; private set; }
+
+        public ValueTask AsValueTask() => new(this, _source.Version);
+
+        public ValueTask<int> AsValueTaskWithResult() => new(this, _source.Version);
+
+        public void SetResult() => _source.SetResult(42);
+
+        public void SetException(Exception exception) => _source.SetException(exception);
+
+        public ValueTaskSourceStatus GetStatus(short token) => _source.GetStatus(token);
+
+        public void OnCompleted(
+            Action<object?> continuation,
+            object? state,
+            short token,
+            ValueTaskSourceOnCompletedFlags flags)
+        {
+            _source.OnCompleted(
+                _ =>
+                {
+                    try
+                    {
+                        continuation(state);
+                    }
+                    finally
+                    {
+                        _continuationCompleted.TrySetResult();
+                    }
+                },
+                null,
+                token,
+                flags);
+            _registered.TrySetResult();
+        }
+
+        public int GetResult(short token)
+        {
+            try
+            {
+                return _source.GetResult(token);
+            }
+            catch (Exception exception)
+            {
+                ObservedException = exception;
+                throw;
+            }
+        }
+
+        void IValueTaskSource.GetResult(short token) => GetResult(token);
     }
 }
 #pragma warning restore xUnit1030 // Do not call ConfigureAwait(false) in test method
