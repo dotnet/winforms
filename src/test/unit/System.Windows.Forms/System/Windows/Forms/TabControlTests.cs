@@ -5667,6 +5667,160 @@ public class TabControlTests
         Assert.Throws<ArgumentOutOfRangeException>("index", () => control.SelectTab(index));
     }
 
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void TabControl_Resize_InactivePagePreservesAnchoredLayout(bool createPageHandle, bool clearSelection)
+    {
+        using Form form = new() { StartPosition = FormStartPosition.Manual };
+        using TabControl control = new() { Size = new Size(300, 180) };
+        using TabPage selectedPage = new();
+        using TabPage inactivePage = new();
+        using GroupBox group = new()
+        {
+            Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
+            Bounds = new Rectangle(6, 20, 180, 70)
+        };
+        inactivePage.Controls.Add(group);
+        control.TabPages.Add(selectedPage);
+        control.TabPages.Add(inactivePage);
+        form.Controls.Add(control);
+
+        _ = form.Handle;
+        _ = control.Handle;
+        if (createPageHandle)
+        {
+            _ = inactivePage.Handle;
+        }
+
+        if (clearSelection)
+        {
+            PInvokeCore.SendMessage(control, PInvoke.TCM_SETCURSEL, (WPARAM)(-1));
+            Assert.Equal(-1, control.SelectedIndex);
+        }
+
+        Assert.False(form.Visible);
+        Assert.False(inactivePage.Created);
+        Assert.Equal(createPageHandle, inactivePage.IsHandleCreated);
+        Assert.Equal(control.DisplayRectangle, inactivePage.Bounds);
+        int bottomGap = inactivePage.ClientSize.Height - group.Bottom;
+        int rightGap = inactivePage.ClientSize.Width - group.Right;
+        int originalGroupHeight = group.Height;
+        int originalPageHeight = inactivePage.ClientSize.Height;
+
+        control.Size += new Size(140, 90);
+
+        Assert.Equal(control.DisplayRectangle, selectedPage.Bounds);
+        Assert.Equal(control.DisplayRectangle, inactivePage.Bounds);
+        Assert.Equal(bottomGap, inactivePage.ClientSize.Height - group.Bottom);
+        Assert.Equal(rightGap, inactivePage.ClientSize.Width - group.Right);
+        Assert.Equal(originalGroupHeight + inactivePage.ClientSize.Height - originalPageHeight, group.Height);
+        Assert.False(inactivePage.Created);
+        Assert.Equal(createPageHandle, inactivePage.IsHandleCreated);
+    }
+
+    [WinFormsFact]
+    public void TabControl_Resize_WithoutHandleDoesNotCreateHandles()
+    {
+        using TabControl control = new();
+        using TabPage page = new();
+        control.TabPages.Add(page);
+
+        control.Size += new Size(140, 90);
+
+        Assert.False(control.IsHandleCreated);
+        Assert.False(page.IsHandleCreated);
+    }
+
+    [WinFormsFact]
+    public void TabControl_Resize_MultipleInactivePages_DoesNotRepeatParentLayout()
+    {
+        static int CountLayouts(int pageCount)
+        {
+            using Form form = new() { StartPosition = FormStartPosition.Manual };
+            using TabControl control = new() { Size = new Size(300, 180) };
+            for (int i = 0; i < pageCount; i++)
+            {
+                control.TabPages.Add(new TabPage());
+            }
+
+            form.Controls.Add(control);
+            _ = form.Handle;
+            _ = control.Handle;
+            int layoutCount = 0;
+            control.Layout += (_, _) => layoutCount++;
+
+            control.Size += new Size(140, 90);
+            return layoutCount;
+        }
+
+        int twoPageLayouts = CountLayouts(2);
+        int tenPageLayouts = CountLayouts(10);
+        Assert.InRange(tenPageLayouts, 1, twoPageLayouts + 1);
+    }
+
+    [WinFormsFact]
+    public void TabControl_OnResize_WithSuspendedLayout_PreservesPendingLayoutArguments()
+    {
+        using SubTabControl control = new();
+        control.TabPages.Add(new TabPage());
+        _ = control.Handle;
+        control.PerformLayout();
+        List<string> affectedProperties = [];
+        control.Layout += (_, e) => affectedProperties.Add(e.AffectedProperty);
+
+        control.SuspendLayout();
+        control.PerformLayout(control, "Pending");
+        control.OnResize(EventArgs.Empty);
+        control.PerformLayout(control, "Later");
+        control.ResumeLayout();
+
+        Assert.Equal(["Pending"], affectedProperties);
+    }
+
+    [WinFormsTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TabControl_Scale_InactivePageChildIsScaledOnce(bool legacy)
+    {
+        using Form form = new() { StartPosition = FormStartPosition.Manual };
+        using TabControl control = new() { Size = new Size(300, 180) };
+        using TabPage selectedPage = new();
+        using TabPage inactivePage = new();
+        using GroupBox group = new()
+        {
+            Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
+            Bounds = new Rectangle(6, 20, 180, 70)
+        };
+        inactivePage.Controls.Add(group);
+        control.TabPages.Add(selectedPage);
+        control.TabPages.Add(inactivePage);
+        form.Controls.Add(control);
+        _ = form.Handle;
+        _ = control.Handle;
+        Rectangle originalBounds = group.Bounds;
+
+        if (legacy)
+        {
+#pragma warning disable CS0618 // Exercise the compatibility scaling path.
+            control.Scale(2f, 2f);
+#pragma warning restore CS0618
+        }
+        else
+        {
+            control.Scale(new SizeF(2f, 2f));
+        }
+
+        Assert.Equal(
+            new Rectangle(originalBounds.X * 2, originalBounds.Y * 2, originalBounds.Width * 2, originalBounds.Height * 2),
+            group.Bounds);
+        Assert.Equal(control.DisplayRectangle, selectedPage.Bounds);
+        Assert.Equal(control.DisplayRectangle, inactivePage.Bounds);
+        Assert.False(inactivePage.Created);
+    }
+
     [WinFormsFact]
     public void TabControl_ToString_InvokeEmpty_ReturnsExpected()
     {
@@ -5832,6 +5986,8 @@ public class TabControlTests
         public new void OnHandleDestroyed(EventArgs e) => base.OnHandleDestroyed(e);
 
         public new void OnLeave(EventArgs e) => base.OnLeave(e);
+
+        public new void OnResize(EventArgs e) => base.OnResize(e);
 
         public new void OnRightToLeftLayoutChanged(EventArgs e) => base.OnRightToLeftLayoutChanged(e);
 

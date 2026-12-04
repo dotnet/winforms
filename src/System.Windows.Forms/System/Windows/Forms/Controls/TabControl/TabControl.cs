@@ -1426,6 +1426,16 @@ public partial class TabControl : Control
         base.OnResize(e);
         _cachedDisplayRect = Rectangle.Empty;
         UpdateTabSelection(false);
+
+        // Resize all pages, not only the selected one, so anchored children on inactive pages
+        // track the new size before any later autoscaling. Skip this during scaling, which
+        // positions the pages itself, to avoid scaling their children twice.
+        if (IsHandleCreated && TabCount > 0 && !_currentlyScaling && !ScalingInProgress)
+        {
+            // Avoid disturbing the pending arguments of an outer layout transaction.
+            using SuspendLayoutScope scope = new(IsLayoutSuspended ? null : this);
+            ResizePages();
+        }
     }
 
     [EditorBrowsable(EditorBrowsableState.Advanced)]
