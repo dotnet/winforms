@@ -53,11 +53,11 @@ public class CollectionFormTests : CollectionEditor
         Assert.Equal(2, form.OnEditValueChangedCallCount);
     }
 
-    public static IEnumerable<object[]> Items_Set_TestData()
+    public static IEnumerable<TheoryDataRow<object[]>> Items_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { Array.Empty<object>() };
-        yield return new object[] { new object[] { 1, 2, 3 } };
+        yield return new(null);
+        yield return new(Array.Empty<object>());
+        yield return new(new object[] { 1, 2, 3 });
     }
 
     [Theory]
@@ -445,12 +445,12 @@ public class CollectionFormTests : CollectionEditor
         mockService.Verify(s => s.ShowError(exception), Times.Once());
     }
 
-    public static IEnumerable<object[]> CanRemoveInstance_TestData()
+    public static IEnumerable<TheoryDataRow<object>> CanRemoveInstance_TestData()
     {
-        yield return new object[] { "some string" };
-        yield return new object[] { 123 };
-        yield return new object[] { null };
-        yield return new object[] { new Component() };
+        yield return new("some string");
+        yield return new(123);
+        yield return new(null);
+        yield return new(new Component());
     }
 
     [Theory]
@@ -462,13 +462,13 @@ public class CollectionFormTests : CollectionEditor
         Assert.True(form.CanRemoveInstance(value));
     }
 
-    public static IEnumerable<object[]> CanRemoveInstance_InheritanceAttribute_TestData()
+    public static IEnumerable<TheoryDataRow<InheritanceAttribute, bool>> CanRemoveInstance_InheritanceAttribute_TestData()
     {
-        yield return new object[] { new InheritanceAttribute(InheritanceLevel.Inherited - 1), false };
-        yield return new object[] { new InheritanceAttribute(InheritanceLevel.Inherited), false };
-        yield return new object[] { new InheritanceAttribute(InheritanceLevel.InheritedReadOnly), false };
-        yield return new object[] { new InheritanceAttribute(InheritanceLevel.NotInherited), true };
-        yield return new object[] { new InheritanceAttribute(InheritanceLevel.NotInherited + 1), false };
+        yield return new(new InheritanceAttribute(InheritanceLevel.Inherited - 1), false);
+        yield return new(new InheritanceAttribute(InheritanceLevel.Inherited), false);
+        yield return new(new InheritanceAttribute(InheritanceLevel.InheritedReadOnly), false);
+        yield return new(new InheritanceAttribute(InheritanceLevel.NotInherited), true);
+        yield return new(new InheritanceAttribute(InheritanceLevel.NotInherited + 1), false);
     }
 
     [Theory]
@@ -490,10 +490,10 @@ public class CollectionFormTests : CollectionEditor
         Assert.True(form.CanSelectMultipleInstances());
     }
 
-    public static IEnumerable<object[]> InvalidDesignerHost_TestData()
+    public static IEnumerable<TheoryDataRow<object>> InvalidDesignerHost_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new(new object());
     }
 
     [Theory]
@@ -530,14 +530,14 @@ public class CollectionFormTests : CollectionEditor
         Assert.IsType<Component>(form.CreateInstance(typeof(Component)));
     }
 
-    public static IEnumerable<object[]> CreateInstance_HostDesigner_TestData()
+    public static IEnumerable<TheoryDataRow<IDesigner>> CreateInstance_HostDesigner_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Mock<IDesigner> mockDesigner = new(MockBehavior.Strict);
         mockDesigner
             .Setup(d => d.Dispose());
-        yield return new object[] { mockDesigner.Object };
+        yield return new(mockDesigner.Object);
     }
 
     [Theory]

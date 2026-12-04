@@ -54,13 +54,13 @@ public class ListViewGroupTests
         Assert.Equal(-1, group.TitleImageIndex);
     }
 
-    public static IEnumerable<object[]> Ctor_String_HorizontalAlignment_TestData()
+    public static IEnumerable<TheoryDataRow<string, HorizontalAlignment, string>> Ctor_String_HorizontalAlignment_TestData()
     {
-        yield return new object[] { null, HorizontalAlignment.Left, string.Empty };
-        yield return new object[] { string.Empty, HorizontalAlignment.Right, string.Empty };
-        yield return new object[] { "reasonable", HorizontalAlignment.Center, "reasonable" };
-        yield return new object[] { "reasonable", HorizontalAlignment.Left - 1, "reasonable" };
-        yield return new object[] { "reasonable", HorizontalAlignment.Center + 1, "reasonable" };
+        yield return new(null, HorizontalAlignment.Left, string.Empty);
+        yield return new(string.Empty, HorizontalAlignment.Right, string.Empty);
+        yield return new("reasonable", HorizontalAlignment.Center, "reasonable");
+        yield return new("reasonable", HorizontalAlignment.Left - 1, "reasonable");
+        yield return new("reasonable", HorizontalAlignment.Center + 1, "reasonable");
     }
 
     [WinFormsTheory]
@@ -84,11 +84,11 @@ public class ListViewGroupTests
         Assert.Equal(-1, group.TitleImageIndex);
     }
 
-    public static IEnumerable<object[]> Ctor_String_String_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, string>> Ctor_String_String_TestData()
     {
-        yield return new object[] { null, null, string.Empty };
-        yield return new object[] { string.Empty, string.Empty, string.Empty };
-        yield return new object[] { "key", "header", "header" };
+        yield return new(null, null, string.Empty);
+        yield return new(string.Empty, string.Empty, string.Empty);
+        yield return new("key", "header", "header");
     }
 
     [WinFormsTheory]
@@ -637,13 +637,13 @@ public class ListViewGroupTests
         Assert.Equal(RemoteExecutor.SuccessExitCode, invokerHandle.ExitCode);
     }
 
-    public static IEnumerable<object[]> Alignment_Set_TestData()
+    public static IEnumerable<TheoryDataRow<string, HorizontalAlignment, string>> Alignment_Set_TestData()
     {
         foreach (HorizontalAlignment value in Enum.GetValues(typeof(HorizontalAlignment)))
         {
-            yield return new object[] { null, value, string.Empty };
-            yield return new object[] { string.Empty, value, string.Empty };
-            yield return new object[] { "text", value, "text" };
+            yield return new(null, value, string.Empty);
+            yield return new(string.Empty, value, string.Empty);
+            yield return new("text", value, "text");
         }
     }
 
@@ -727,15 +727,15 @@ public class ListViewGroupTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> FooterAlignment_GetGroupInfo_TestData()
+    public static IEnumerable<TheoryDataRow<string, HorizontalAlignment, int>> FooterAlignment_GetGroupInfo_TestData()
     {
-        yield return new object[] { string.Empty, HorizontalAlignment.Left, 0x00000008 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_HEADER_LEFT };
-        yield return new object[] { string.Empty, HorizontalAlignment.Center, 0x00000010 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_HEADER_LEFT };
-        yield return new object[] { string.Empty, HorizontalAlignment.Right, 0x00000020 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_HEADER_LEFT };
+        yield return new(string.Empty, HorizontalAlignment.Left, 0x00000008 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_HEADER_LEFT);
+        yield return new(string.Empty, HorizontalAlignment.Center, 0x00000010 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_HEADER_LEFT);
+        yield return new(string.Empty, HorizontalAlignment.Right, 0x00000020 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_HEADER_LEFT);
 
-        yield return new object[] { "footer", HorizontalAlignment.Left, 0x00000008 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_HEADER_LEFT };
-        yield return new object[] { "footer", HorizontalAlignment.Center, 0x00000010 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_HEADER_LEFT };
-        yield return new object[] { "footer", HorizontalAlignment.Right, 0x00000020 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_HEADER_LEFT };
+        yield return new("footer", HorizontalAlignment.Left, 0x00000008 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_HEADER_LEFT);
+        yield return new("footer", HorizontalAlignment.Center, 0x00000010 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_HEADER_LEFT);
+        yield return new("footer", HorizontalAlignment.Right, 0x00000020 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_HEADER_LEFT);
     }
 
     [WinFormsTheory(Skip = "Crash with AbandonedMutexException. See: https://github.com/dotnet/arcade/issues/5325")]
@@ -979,15 +979,15 @@ public class ListViewGroupTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> HeaderAlignment_GetGroupInfo_TestData()
+    public static IEnumerable<TheoryDataRow<string, HorizontalAlignment, int>> HeaderAlignment_GetGroupInfo_TestData()
     {
-        yield return new object[] { string.Empty, HorizontalAlignment.Left, 0x00000001 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_FOOTER_LEFT };
-        yield return new object[] { string.Empty, HorizontalAlignment.Center, 0x00000002 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_FOOTER_LEFT };
-        yield return new object[] { string.Empty, HorizontalAlignment.Right, 0x00000004 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_FOOTER_LEFT };
+        yield return new(string.Empty, HorizontalAlignment.Left, 0x00000001 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_FOOTER_LEFT);
+        yield return new(string.Empty, HorizontalAlignment.Center, 0x00000002 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_FOOTER_LEFT);
+        yield return new(string.Empty, HorizontalAlignment.Right, 0x00000004 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_FOOTER_LEFT);
 
-        yield return new object[] { "header", HorizontalAlignment.Left, 0x00000001 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_FOOTER_LEFT };
-        yield return new object[] { "header", HorizontalAlignment.Center, 0x00000002 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_FOOTER_LEFT };
-        yield return new object[] { "header", HorizontalAlignment.Right, 0x00000004 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_FOOTER_LEFT };
+        yield return new("header", HorizontalAlignment.Left, 0x00000001 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_FOOTER_LEFT);
+        yield return new("header", HorizontalAlignment.Center, 0x00000002 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_FOOTER_LEFT);
+        yield return new("header", HorizontalAlignment.Right, 0x00000004 | (int)LIST_VIEW_GROUP_ALIGN_FLAGS.LVGA_FOOTER_LEFT);
     }
 
     [WinFormsTheory(Skip = "Crash with AbandonedMutexException. See: https://github.com/dotnet/arcade/issues/5325")]
@@ -1037,11 +1037,11 @@ public class ListViewGroupTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => group.HeaderAlignment = value);
     }
 
-    public static IEnumerable<object[]> CollapsedState_TestData()
+    public static IEnumerable<TheoryDataRow<ListViewGroupCollapsedState, ListViewGroupCollapsedState>> CollapsedState_TestData()
     {
-        yield return new object[] { ListViewGroupCollapsedState.Default, ListViewGroupCollapsedState.Default };
-        yield return new object[] { ListViewGroupCollapsedState.Expanded, ListViewGroupCollapsedState.Expanded };
-        yield return new object[] { ListViewGroupCollapsedState.Collapsed, ListViewGroupCollapsedState.Collapsed };
+        yield return new(ListViewGroupCollapsedState.Default, ListViewGroupCollapsedState.Default);
+        yield return new(ListViewGroupCollapsedState.Expanded, ListViewGroupCollapsedState.Expanded);
+        yield return new(ListViewGroupCollapsedState.Collapsed, ListViewGroupCollapsedState.Collapsed);
     }
 
     [WinFormsTheory]
@@ -1123,8 +1123,9 @@ public class ListViewGroupTests
         // Run this from another thread as we call Application.EnableVisualStyles.
         using RemoteInvokeHandle invokerHandle = RemoteExecutor.Invoke(() =>
         {
-            foreach (object[] data in CollapsedState_TestData())
+            foreach (TheoryDataRow<ListViewGroupCollapsedState, ListViewGroupCollapsedState> row in CollapsedState_TestData())
             {
+                var (value, expectedCollapsedState) = row.Data;
                 Application.EnableVisualStyles();
 
                 using ListView listView = new();
@@ -1132,8 +1133,7 @@ public class ListViewGroupTests
                 listView.Groups.Add(group);
 
                 Assert.NotEqual(IntPtr.Zero, listView.Handle);
-                group.CollapsedState = (ListViewGroupCollapsedState)data[0];
-                ListViewGroupCollapsedState expectedCollapsedState = (ListViewGroupCollapsedState)data[1];
+                group.CollapsedState = value;
 
                 Assert.Equal(1, (int)PInvokeCore.SendMessage(listView, PInvoke.LVM_GETGROUPCOUNT));
                 LVGROUP lvgroup = new()
@@ -1318,18 +1318,18 @@ public class ListViewGroupTests
         Assert.Same(value, group.Tag);
     }
 
-    public static IEnumerable<object[]> Serialize_Deserialize_TestData()
+    public static IEnumerable<TheoryDataRow<ListViewGroup>> Serialize_Deserialize_TestData()
     {
-        yield return new object[] { new ListViewGroup() };
-        yield return new object[] { new ListViewGroup("header", HorizontalAlignment.Center) { Name = "name", Tag = "tag" } };
+        yield return new(new ListViewGroup());
+        yield return new(new ListViewGroup("header", HorizontalAlignment.Center) { Name = "name", Tag = "tag" });
 
         ListViewGroup groupWithEmptyItems = new();
         Assert.Empty(groupWithEmptyItems.Items);
-        yield return new object[] { groupWithEmptyItems };
+        yield return new(groupWithEmptyItems);
 
         ListViewGroup groupWithItems = new();
         groupWithItems.Items.Add(new ListViewItem("text"));
-        yield return new object[] { groupWithItems };
+        yield return new(groupWithItems);
     }
 
     [WinFormsTheory]

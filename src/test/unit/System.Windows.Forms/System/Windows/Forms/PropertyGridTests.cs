@@ -302,10 +302,10 @@ public partial class PropertyGridTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BackColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> BackColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Red, Color.Red, 1 };
-        yield return new object[] { Color.Empty, Control.DefaultBackColor, 0 };
+        yield return new(Color.Red, Color.Red, 1);
+        yield return new(Color.Empty, Control.DefaultBackColor, 0);
     }
 
     [WinFormsTheory]
@@ -531,13 +531,13 @@ public partial class PropertyGridTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.BackgroundImageLayout = value);
     }
 
-    public static IEnumerable<object[]> BrowsableAttributes_Set_TestData()
+    public static IEnumerable<TheoryDataRow<AttributeCollection, AttributeCollection>> BrowsableAttributes_Set_TestData()
     {
-        yield return new object[] { null, new AttributeCollection([BrowsableAttribute.Yes]) };
-        yield return new object[] { AttributeCollection.Empty, new AttributeCollection([BrowsableAttribute.Yes]) };
-        yield return new object[] { new AttributeCollection(), new AttributeCollection() };
-        yield return new object[] { new AttributeCollection([BrowsableAttribute.Yes]), new AttributeCollection([BrowsableAttribute.Yes]) };
-        yield return new object[] { new AttributeCollection([BrowsableAttribute.Yes, ReadOnlyAttribute.Yes]), new AttributeCollection([BrowsableAttribute.Yes, ReadOnlyAttribute.Yes]) };
+        yield return new(null, new AttributeCollection([BrowsableAttribute.Yes]));
+        yield return new(AttributeCollection.Empty, new AttributeCollection([BrowsableAttribute.Yes]));
+        yield return new(new AttributeCollection(), new AttributeCollection());
+        yield return new(new AttributeCollection([BrowsableAttribute.Yes]), new AttributeCollection([BrowsableAttribute.Yes]));
+        yield return new(new AttributeCollection([BrowsableAttribute.Yes, ReadOnlyAttribute.Yes]), new AttributeCollection([BrowsableAttribute.Yes, ReadOnlyAttribute.Yes]));
     }
 
     [WinFormsTheory]
@@ -697,11 +697,11 @@ public partial class PropertyGridTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> CategoryForeColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color>> CategoryForeColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty };
-        yield return new object[] { Color.Red };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3) };
+        yield return new(Color.Empty);
+        yield return new(Color.Red);
+        yield return new(Color.FromArgb(254, 1, 2, 3));
     }
 
     [WinFormsTheory]
@@ -860,11 +860,11 @@ public partial class PropertyGridTests
         Assert.False(property.ShouldSerializeValue(control));
     }
 
-    public static IEnumerable<object[]> CommandsActiveLinkColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> CommandsActiveLinkColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, Color.Red };
-        yield return new object[] { Color.Red, Color.Red };
-        yield return new object[] { Color.Blue, Color.Blue };
+        yield return new(Color.Empty, Color.Red);
+        yield return new(Color.Red, Color.Red);
+        yield return new(Color.Blue, Color.Blue);
     }
 
     [WinFormsTheory]
@@ -1108,11 +1108,11 @@ public partial class PropertyGridTests
         Assert.False(property.ShouldSerializeValue(control));
     }
 
-    public static IEnumerable<object[]> CommandsDisabledLinkColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> CommandsDisabledLinkColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, Color.FromArgb(255, 133, 133, 133) };
-        yield return new object[] { Color.Red, Color.Red };
-        yield return new object[] { Color.Blue, Color.Blue };
+        yield return new(Color.Empty, Color.FromArgb(255, 133, 133, 133));
+        yield return new(Color.Red, Color.Red);
+        yield return new(Color.Blue, Color.Blue);
     }
 
     [WinFormsTheory]
@@ -1271,11 +1271,11 @@ public partial class PropertyGridTests
         Assert.False(property.ShouldSerializeValue(control));
     }
 
-    public static IEnumerable<object[]> CommandsLinkColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> CommandsLinkColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, Color.FromArgb(255, 0, 0, 255) };
-        yield return new object[] { Color.Red, Color.Red };
-        yield return new object[] { Color.Blue, Color.Blue };
+        yield return new(Color.Empty, Color.FromArgb(255, 0, 0, 255));
+        yield return new(Color.Red, Color.Red);
+        yield return new(Color.Blue, Color.Blue);
     }
 
     [WinFormsTheory]
@@ -1629,11 +1629,11 @@ public partial class PropertyGridTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ForeColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> ForeColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Red, Color.Red, 1 };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1 };
-        yield return new object[] { Color.Empty, Control.DefaultForeColor, 0 };
+        yield return new(Color.Red, Color.Red, 1);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1);
+        yield return new(Color.Empty, Control.DefaultForeColor, 0);
     }
 
     [WinFormsTheory]
@@ -2800,10 +2800,10 @@ public partial class PropertyGridTests
         Assert.False(property.ShouldSerializeValue(control));
     }
 
-    public static IEnumerable<object[]> SelectedObject_Set_TestData()
+    public static IEnumerable<TheoryDataRow<object, object, object[]>> SelectedObject_Set_TestData()
     {
-        yield return new object[] { null, null, Array.Empty<object>() };
-        yield return new object[] { 1, 1, new object[] { 1 } };
+        yield return new(null, null, Array.Empty<object>());
+        yield return new(1, 1, new object[] { 1 });
     }
 
     [WinFormsTheory]
@@ -2856,15 +2856,15 @@ public partial class PropertyGridTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SelectedObjects_Set_TestData()
+    public static IEnumerable<TheoryDataRow<object[], object[], object>> SelectedObjects_Set_TestData()
     {
-        yield return new object[] { null, Array.Empty<object>(), null };
-        yield return new object[] { Array.Empty<object>(), Array.Empty<object>(), null };
-        yield return new object[] { new object[] { 1 }, new object[] { 1 }, 1 };
-        yield return new object[] { new object[] { 2 }, new object[] { 2 }, 2 };
-        yield return new object[] { new object[] { "2" }, new object[] { "2" }, "2" };
-        yield return new object[] { new object[] { 1, 2, 3 }, new object[] { 1, 2, 3 }, 1 };
-        yield return new object[] { new object[] { 1, "2", 3 }, new object[] { 1, "2", 3 }, 1 };
+        yield return new(null, Array.Empty<object>(), null);
+        yield return new(Array.Empty<object>(), Array.Empty<object>(), null);
+        yield return new(new object[] { 1 }, new object[] { 1 }, 1);
+        yield return new(new object[] { 2 }, new object[] { 2 }, 2);
+        yield return new(new object[] { "2" }, new object[] { "2" }, "2");
+        yield return new(new object[] { 1, 2, 3 }, new object[] { 1, 2, 3 }, 1);
+        yield return new(new object[] { 1, "2", 3 }, new object[] { 1, "2", 3 }, 1);
     }
 
     [WinFormsTheory]
@@ -3031,9 +3031,9 @@ public partial class PropertyGridTests
         Assert.True(_designerSelections.ContainsKey(previousActiveDesigner.GetHashCode()));
     }
 
-    public static IEnumerable<object[]> Site_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ISite>> Site_Set_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Mock<ISite> mockNullSite = new(MockBehavior.Strict);
         mockNullSite
@@ -3045,7 +3045,7 @@ public partial class PropertyGridTests
         mockNullSite
             .Setup(s => s.GetService(typeof(IDesignerHost)))
             .Returns((IDesignerHost)null);
-        yield return new object[] { mockNullSite.Object };
+        yield return new(mockNullSite.Object);
 
 #if false
         Mock<ISite> mockInvalidSite = new(MockBehavior.Strict);
@@ -3058,7 +3058,7 @@ public partial class PropertyGridTests
         mockInvalidSite
             .Setup(s => s.GetService(typeof(IDesignerHost)))
             .Returns((IDesignerHost)null);
-        yield return new object[] { mockInvalidSite.Object };
+        yield return new(mockInvalidSite.Object);
 #endif
 
         Mock<IDesignerHost> mockNullDesignerHost = new(MockBehavior.Strict);
@@ -3081,7 +3081,7 @@ public partial class PropertyGridTests
         mockSite1
             .Setup(s => s.GetService(typeof(IDesignerHost)))
             .Returns(mockNullDesignerHost.Object);
-        yield return new object[] { mockSite1.Object };
+        yield return new(mockSite1.Object);
 
         Mock<IComponentChangeService> mockComponentChangeService = new(MockBehavior.Strict);
         Mock<IPropertyValueUIService> mockPropertyValueUIService = new(MockBehavior.Strict);
@@ -3105,7 +3105,7 @@ public partial class PropertyGridTests
         mockSite2
             .Setup(s => s.GetService(typeof(IDesignerHost)))
             .Returns(mockDesignerHost.Object);
-        yield return new object[] { mockSite2.Object };
+        yield return new(mockSite2.Object);
     }
 
     [WinFormsTheory]
@@ -3611,11 +3611,11 @@ public partial class PropertyGridTests
         Assert.False(property.ShouldSerializeValue(control));
     }
 
-    public static IEnumerable<object[]> ViewForeColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> ViewForeColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.ControlText };
-        yield return new object[] { Color.Red, Color.Red };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3) };
+        yield return new(Color.Empty, SystemColors.ControlText);
+        yield return new(Color.Red, Color.Red);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3));
     }
 
     [WinFormsTheory]
@@ -3945,17 +3945,17 @@ public partial class PropertyGridTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnMouseDown_TestData()
+    public static IEnumerable<TheoryDataRow<MouseEventArgs, bool>> OnMouseDown_TestData()
     {
-        yield return new object[] { new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0), false };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0), true };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0), false };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0), true };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0), false };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0), true };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0), false };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0), true };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0), false };
+        yield return new(new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0), false);
+        yield return new(new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0), true);
+        yield return new(new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0), false);
+        yield return new(new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0), true);
+        yield return new(new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0), false);
+        yield return new(new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0), true);
+        yield return new(new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0), false);
+        yield return new(new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0), true);
+        yield return new(new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0), false);
     }
 
     [WinFormsTheory]
@@ -4046,17 +4046,17 @@ public partial class PropertyGridTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnMouseMove_TestData()
+    public static IEnumerable<TheoryDataRow<MouseEventArgs>> OnMouseMove_TestData()
     {
-        yield return new object[] { new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0) };
+        yield return new(new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0));
     }
 
     [WinFormsTheory]

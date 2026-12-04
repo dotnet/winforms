@@ -8,10 +8,10 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class NodeLabelEditEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_TreeNode_TestData()
+    public static IEnumerable<TheoryDataRow<TreeNode>> Ctor_TreeNode_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new TreeNode() };
+        yield return new(null);
+        yield return new(new TreeNode());
     }
 
     [Theory]
@@ -24,11 +24,11 @@ public class NodeLabelEditEventArgsTests
         Assert.False(e.CancelEdit);
     }
 
-    public static IEnumerable<object[]> Ctor_TreeNode_String_TestData()
+    public static IEnumerable<TheoryDataRow<TreeNode, string>> Ctor_TreeNode_String_TestData()
     {
-        yield return new object[] { null, null };
-        yield return new object[] { new TreeNode(), "" };
-        yield return new object[] { new TreeNode(), "label" };
+        yield return new(null, null);
+        yield return new(new TreeNode(), "");
+        yield return new(new TreeNode(), "label");
     }
 
     [Theory]

@@ -5,6 +5,7 @@
 
 using System.ComponentModel;
 using System.Drawing;
+using Microsoft.DotNet.RemoteExecutor;
 using Moq;
 
 namespace System.Windows.Forms.Tests;
@@ -137,10 +138,10 @@ public class NotifyIconTests
         Assert.Equal(value, notifyIcon.BalloonTipTitle);
     }
 
-    public static IEnumerable<object[]> ContextMenuStrip_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ContextMenuStrip>> ContextMenuStrip_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ContextMenuStrip() };
+        yield return new(null);
+        yield return new(new ContextMenuStrip());
     }
 
     [WinFormsTheory]
@@ -191,10 +192,10 @@ public class NotifyIconTests
         Assert.Equal(value, notifyIcon.ContextMenuStrip);
     }
 
-    public static IEnumerable<object[]> Icon_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Icon>> Icon_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Icon("bitmaps/10x16_one_entry_32bit.ico") };
+        yield return new(null);
+        yield return new(new Icon("bitmaps/10x16_one_entry_32bit.ico"));
     }
 
     [WinFormsTheory]
@@ -246,10 +247,10 @@ public class NotifyIconTests
         Assert.Same(value, notifyIcon.Icon);
     }
 
-    public static IEnumerable<object[]> Icon_SetDesignMode_TestData()
+    public static IEnumerable<TheoryDataRow<Icon, int>> Icon_SetDesignMode_TestData()
     {
-        yield return new object[] { null, 0 };
-        yield return new object[] { new Icon("bitmaps/10x16_one_entry_32bit.ico"), 1 };
+        yield return new(null, 0);
+        yield return new(new Icon("bitmaps/10x16_one_entry_32bit.ico"), 1);
     }
 
     [WinFormsTheory]
@@ -328,16 +329,16 @@ public class NotifyIconTests
         Assert.Same(value, notifyIcon.Tag);
     }
 
-    public static IEnumerable<object[]> Text_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Icon, string, string>> Text_Set_TestData()
     {
         foreach (bool visible in new bool[] { true, false })
         {
             foreach (Icon icon in new Icon[] { null, new("bitmaps/10x16_one_entry_32bit.ico") })
             {
-                yield return new object[] { visible, icon, null, string.Empty };
-                yield return new object[] { visible, icon, string.Empty, string.Empty };
-                yield return new object[] { visible, icon, "text", "text" };
-                yield return new object[] { visible, icon, new string('a', NotifyIcon.MaxTextSize), new string('a', NotifyIcon.MaxTextSize) };
+                yield return new(visible, icon, null, string.Empty);
+                yield return new(visible, icon, string.Empty, string.Empty);
+                yield return new(visible, icon, "text", "text");
+                yield return new(visible, icon, new string('a', NotifyIcon.MaxTextSize), new string('a', NotifyIcon.MaxTextSize));
             }
         }
     }
@@ -378,24 +379,24 @@ public class NotifyIconTests
         Assert.Equal(expected, notifyIcon.Text);
     }
 
-    public static IEnumerable<object[]> Text_SetDesignMode_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Icon, string, string, int>> Text_SetDesignMode_TestData()
     {
         foreach (bool visible in new bool[] { true, false })
         {
             foreach (Icon icon in new Icon[] { null, new("bitmaps/10x16_one_entry_32bit.ico") })
             {
-                yield return new object[] { visible, icon, null, string.Empty, 0 };
-                yield return new object[] { visible, icon, string.Empty, string.Empty, 0 };
+                yield return new(visible, icon, null, string.Empty, 0);
+                yield return new(visible, icon, string.Empty, string.Empty, 0);
             }
 
-            yield return new object[] { visible, null, "text", "text", 0 };
-            yield return new object[] { visible, null, new string('a', NotifyIcon.MaxTextSize), new string('a', NotifyIcon.MaxTextSize), 0 };
+            yield return new(visible, null, "text", "text", 0);
+            yield return new(visible, null, new string('a', NotifyIcon.MaxTextSize), new string('a', NotifyIcon.MaxTextSize), 0);
         }
 
-        yield return new object[] { false, new Icon("bitmaps/10x16_one_entry_32bit.ico"), "text", "text", 0 };
-        yield return new object[] { false, new Icon("bitmaps/10x16_one_entry_32bit.ico"), new string('a', NotifyIcon.MaxTextSize), new string('a', NotifyIcon.MaxTextSize), 0 };
-        yield return new object[] { true, new Icon("bitmaps/10x16_one_entry_32bit.ico"), "text", "text", 1 };
-        yield return new object[] { true, new Icon("bitmaps/10x16_one_entry_32bit.ico"), new string('a', NotifyIcon.MaxTextSize), new string('a', NotifyIcon.MaxTextSize), 1 };
+        yield return new(false, new Icon("bitmaps/10x16_one_entry_32bit.ico"), "text", "text", 0);
+        yield return new(false, new Icon("bitmaps/10x16_one_entry_32bit.ico"), new string('a', NotifyIcon.MaxTextSize), new string('a', NotifyIcon.MaxTextSize), 0);
+        yield return new(true, new Icon("bitmaps/10x16_one_entry_32bit.ico"), "text", "text", 1);
+        yield return new(true, new Icon("bitmaps/10x16_one_entry_32bit.ico"), new string('a', NotifyIcon.MaxTextSize), new string('a', NotifyIcon.MaxTextSize), 1);
     }
 
     [WinFormsTheory]
@@ -754,13 +755,13 @@ public class NotifyIconTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> Dispose_WithProperties_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Icon>> Dispose_WithProperties_TestData()
     {
         foreach (bool visible in new bool[] { true, false })
         {
             foreach (Icon icon in new Icon[] { null, new("bitmaps/10x16_one_entry_32bit.ico") })
             {
-                yield return new object[] { visible, icon };
+                yield return new(visible, icon);
             }
         }
     }
@@ -811,11 +812,11 @@ public class NotifyIconTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> ShowBalloonTip_TestData()
+    public static IEnumerable<TheoryDataRow<int, ToolTipIcon>> ShowBalloonTip_TestData()
     {
         foreach (ToolTipIcon tipIcon in Enum.GetValues(typeof(ToolTipIcon)))
         {
-            yield return new object[] { 0, tipIcon };
+            yield return new(0, tipIcon);
         }
     }
 
@@ -1347,5 +1348,276 @@ public class NotifyIconTests
 
         static int GetMaskStride(int width) => ((width + 31) / 32) * 4;
         static int GetImageSize(int width, int height) => 40 + (width * height * 4) + (height * GetMaskStride(width));
+    }
+
+    [WinFormsFact]
+    public void NotifyIcon_RemoveFromTray_VisibleNotDisposed_RemovesIcon()
+    {
+        using Icon icon = new("bitmaps/10x16_one_entry_32bit.ico");
+        using NotifyIcon notifyIcon = new()
+        {
+            Icon = icon,
+            Visible = true
+        };
+
+        Assert.True(IsAdded(notifyIcon));
+        Assert.True(IsTracked(notifyIcon));
+        HWND trayHwnd = notifyIcon.TestAccessor.Dynamic._trayHwnd;
+        Assert.False(trayHwnd.IsNull);
+        bool shellHadIcon = IsInShellTray(notifyIcon, trayHwnd);
+
+        notifyIcon.RemoveFromTray();
+
+        Assert.False(IsAdded(notifyIcon));
+        Assert.False(IsTracked(notifyIcon));
+        Assert.True(notifyIcon.Visible);
+        if (shellHadIcon)
+        {
+            Assert.False(IsInShellTray(notifyIcon, trayHwnd));
+        }
+
+        // Removing again and disposing afterwards are no-ops.
+        notifyIcon.RemoveFromTray();
+        notifyIcon.Dispose();
+        Assert.False(IsAdded(notifyIcon));
+    }
+
+    [WinFormsFact]
+    public void NotifyIcon_RemoveAllTrayIcons_RemovesTrackedIcon()
+    {
+        using Icon icon = new("bitmaps/10x16_one_entry_32bit.ico");
+        using NotifyIcon notifyIcon = new()
+        {
+            Icon = icon,
+            Visible = true
+        };
+
+        Assert.True(IsTracked(notifyIcon));
+
+        // This removes every tracked icon in the process; tests in this class run sequentially.
+        NotifyIcon.RemoveAllTrayIcons();
+
+        Assert.False(IsAdded(notifyIcon));
+        Assert.False(IsTracked(notifyIcon));
+
+        // Showing the icon again adds and tracks it again.
+        notifyIcon.Visible = false;
+        notifyIcon.Visible = true;
+        Assert.True(IsAdded(notifyIcon));
+        Assert.True(IsTracked(notifyIcon));
+    }
+
+    [WinFormsFact]
+    public void NotifyIcon_HiddenOrDisposed_IsNotTracked()
+    {
+        using Icon icon = new("bitmaps/10x16_one_entry_32bit.ico");
+        using NotifyIcon noIcon = new() { Visible = true };
+        Assert.False(IsTracked(noIcon));
+
+        using NotifyIcon hidden = new() { Icon = icon };
+        Assert.False(IsTracked(hidden));
+
+        hidden.Visible = true;
+        Assert.True(IsTracked(hidden));
+        hidden.Visible = false;
+        Assert.False(IsTracked(hidden));
+
+        using NotifyIcon disposed = new() { Icon = icon, Visible = true };
+        Assert.True(IsTracked(disposed));
+        disposed.Dispose();
+        Assert.False(IsTracked(disposed));
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void NotifyIcon_TaskbarCreated_KeepsTrackingConsistent(bool visible)
+    {
+        using Icon icon = new("bitmaps/10x16_one_entry_32bit.ico");
+        using NotifyIcon notifyIcon = new()
+        {
+            Icon = icon,
+            Visible = true
+        };
+
+        HWND hwnd = notifyIcon.TestAccessor.Dynamic._trayHwnd;
+        notifyIcon.Visible = visible;
+
+        PInvokeCore.SendMessage(hwnd, PInvoke.RegisterWindowMessage("TaskbarCreated"));
+
+        Assert.Equal(visible, IsAdded(notifyIcon));
+        Assert.Equal(visible, IsTracked(notifyIcon));
+    }
+
+    [WinFormsFact]
+    public void NotifyIcon_DesignMode_IsNotTracked()
+    {
+        using Icon icon = new("bitmaps/10x16_one_entry_32bit.ico");
+        Mock<ISite> mockSite = new(MockBehavior.Strict);
+        mockSite
+            .Setup(s => s.Container)
+            .Returns((IContainer)null);
+        mockSite
+            .Setup(s => s.DesignMode)
+            .Returns(true);
+        using NotifyIcon notifyIcon = new()
+        {
+            Site = mockSite.Object,
+            Icon = icon,
+            Visible = true
+        };
+
+        Assert.False(IsAdded(notifyIcon));
+        Assert.False(IsTracked(notifyIcon));
+    }
+
+    [WinFormsFact]
+    public void NotifyIcon_ProcessExit_VisibleNotDisposed_RemovesIconFromShell()
+    {
+        string resultPath = Path.GetTempFileName();
+        try
+        {
+            RemoteExecutor.Invoke(static path =>
+            {
+                // Intentionally not disposed: the icon must be removed when the process exits.
+                Icon icon = new("bitmaps/10x16_one_entry_32bit.ico");
+                NotifyIcon notifyIcon = new()
+                {
+                    Icon = icon,
+                    Visible = true
+                };
+
+                HWND hwnd = notifyIcon.TestAccessor.Dynamic._trayHwnd;
+                uint id = notifyIcon.TestAccessor.Dynamic._id;
+                bool shellHadIcon = IsInShellTray(hwnd, id, string.Empty);
+
+                // Registered after NativeWindow's shutdown handler (which removes tray icons), so this runs after
+                // it while the window is still alive. The shell rejects probes for destroyed windows, so this
+                // can't be checked once the process is gone.
+                AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+                {
+                    bool shellStillHasIcon = IsInShellTray(hwnd, id, string.Empty);
+                    if (shellStillHasIcon)
+                    {
+                        DeleteFromShellTray(hwnd, id);
+                    }
+
+                    File.WriteAllText(path, $"{shellHadIcon} {shellStillHasIcon}");
+                };
+            }, resultPath).Dispose();
+
+            string[] result = File.ReadAllText(resultPath).Split(' ');
+
+            // Without a shell tray (for example, on some build agents) there is nothing to observe.
+            if (bool.Parse(result[0]))
+            {
+                Assert.False(bool.Parse(result[1]), "The tray icon was not removed when the process exited.");
+            }
+        }
+        finally
+        {
+            File.Delete(resultPath);
+        }
+    }
+
+    [WinFormsFact]
+    public void NotifyIcon_ProcessExit_WhileUIThreadPumping_RemovesIcon()
+    {
+        string resultPath = Path.GetTempFileName();
+        try
+        {
+            RemoteExecutor.Invoke(static path =>
+            {
+                NotifyIcon notifyIcon = null;
+                using ManualResetEventSlim created = new();
+
+                // The icon lives on a background UI thread that is still running a message loop when the
+                // process exits, so shutdown cleanup runs on another thread while that thread keeps pumping.
+                Thread uiThread = new(() =>
+                {
+                    // Intentionally not disposed: the icon must be removed when the process exits.
+                    notifyIcon = new()
+                    {
+                        Icon = new Icon("bitmaps/10x16_one_entry_32bit.ico"),
+                        Visible = true
+                    };
+
+                    created.Set();
+                    Application.Run();
+                })
+                {
+                    IsBackground = true
+                };
+
+                uiThread.SetApartmentState(ApartmentState.STA);
+                uiThread.Start();
+                created.Wait();
+
+                NotifyIcon icon = notifyIcon;
+                HWND hwnd = icon.TestAccessor.Dynamic._trayHwnd;
+                uint id = icon.TestAccessor.Dynamic._id;
+
+                // Runs after NativeWindow's shutdown handler.
+                AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+                {
+                    bool added = icon.TestAccessor.Dynamic._added;
+                    if (added && IsInShellTray(hwnd, id, string.Empty))
+                    {
+                        DeleteFromShellTray(hwnd, id);
+                    }
+
+                    File.WriteAllText(path, added.ToString());
+                };
+            }, resultPath).Dispose();
+
+            Assert.False(bool.Parse(File.ReadAllText(resultPath)), "The tray icon was not removed when the process exited.");
+        }
+        finally
+        {
+            File.Delete(resultPath);
+        }
+    }
+
+    private static bool IsAdded(NotifyIcon notifyIcon) => notifyIcon.TestAccessor.Dynamic._added;
+
+    private static bool IsTracked(NotifyIcon notifyIcon)
+    {
+        dynamic accessor = typeof(NotifyIcon).TestAccessor.Dynamic;
+        Lock trayIconsLock = accessor.s_trayIconsLock;
+        lock (trayIconsLock)
+        {
+            HashSet<NotifyIcon> trayIcons = accessor.s_trayIcons;
+            return trayIcons?.Contains(notifyIcon) ?? false;
+        }
+    }
+
+    // Probes whether the shell currently has the icon. Fails when there is no shell tray. NIM_MODIFY with NIF_TIP
+    // rewrites the tooltip, so callers pass the icon's current text.
+    private static bool IsInShellTray(NotifyIcon notifyIcon, HWND hwnd)
+        => IsInShellTray(hwnd, notifyIcon.TestAccessor.Dynamic._id, notifyIcon.Text);
+
+    private static unsafe bool IsInShellTray(HWND hwnd, uint id, string tip)
+    {
+        NOTIFYICONDATAW data = new()
+        {
+            cbSize = (uint)sizeof(NOTIFYICONDATAW),
+            hWnd = hwnd,
+            uID = id,
+            uFlags = NOTIFY_ICON_DATA_FLAGS.NIF_TIP,
+            Tip = tip
+        };
+
+        return PInvoke.Shell_NotifyIconW(NOTIFY_ICON_MESSAGE.NIM_MODIFY, ref data);
+    }
+
+    private static unsafe void DeleteFromShellTray(HWND hwnd, uint id)
+    {
+        NOTIFYICONDATAW data = new()
+        {
+            cbSize = (uint)sizeof(NOTIFYICONDATAW),
+            hWnd = hwnd,
+            uID = id
+        };
+
+        PInvoke.Shell_NotifyIconW(NOTIFY_ICON_MESSAGE.NIM_DELETE, ref data);
     }
 }

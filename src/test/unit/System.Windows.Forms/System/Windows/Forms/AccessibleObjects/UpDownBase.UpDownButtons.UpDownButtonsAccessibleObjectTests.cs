@@ -51,7 +51,7 @@ public class UpDownBase_UpDownButtons_UpDownButtonsAccessibleObject
         Assert.False(upDownBase.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> UpDownButtonsAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> UpDownButtonsAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -62,7 +62,7 @@ public class UpDownBase_UpDownButtons_UpDownButtonsAccessibleObject
                 continue; // The test checks custom roles
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 

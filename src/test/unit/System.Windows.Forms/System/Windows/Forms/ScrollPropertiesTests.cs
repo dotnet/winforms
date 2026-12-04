@@ -7,10 +7,10 @@ namespace System.Windows.Forms.Tests;
 
 public class ScrollPropertiesTests
 {
-    public static IEnumerable<object[]> Ctor_ScrollableControl_TestData()
+    public static IEnumerable<TheoryDataRow<ScrollableControl>> Ctor_ScrollableControl_TestData()
     {
-        yield return new object[] { new ScrollableControl() };
-        yield return new object[] { null };
+        yield return new(new ScrollableControl());
+        yield return new(null);
     }
 
     [WinFormsTheory]
@@ -90,10 +90,10 @@ public class ScrollPropertiesTests
         Assert.Equal(!value, properties.Enabled);
     }
 
-    public static IEnumerable<object[]> LargeChange_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int>> LargeChange_Set_TestData()
     {
-        yield return new object[] { 10 };
-        yield return new object[] { 12 };
+        yield return new(10);
+        yield return new(12);
     }
 
     [WinFormsTheory]
@@ -178,12 +178,12 @@ public class ScrollPropertiesTests
         Assert.Equal(10, properties.LargeChange);
     }
 
-    public static IEnumerable<object[]> SmallChange_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int, int>> SmallChange_Set_TestData()
     {
-        yield return new object[] { 1, 1 };
-        yield return new object[] { 8, 8 };
-        yield return new object[] { 10, 10 };
-        yield return new object[] { 12, 10 };
+        yield return new(1, 1);
+        yield return new(8, 8);
+        yield return new(10, 10);
+        yield return new(12, 10);
     }
 
     [WinFormsTheory]
@@ -245,12 +245,12 @@ public class ScrollPropertiesTests
         Assert.Equal(1, properties.SmallChange);
     }
 
-    public static IEnumerable<object[]> Maximum_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int, int>> Maximum_Set_TestData()
     {
-        yield return new object[] { 0, 1 };
-        yield return new object[] { 8, 9 };
-        yield return new object[] { 10, 10 };
-        yield return new object[] { 50, 10 };
+        yield return new(0, 1);
+        yield return new(8, 9);
+        yield return new(10, 10);
+        yield return new(50, 10);
     }
 
     [WinFormsTheory]
@@ -352,10 +352,10 @@ public class ScrollPropertiesTests
         Assert.Equal(1, properties.SmallChange);
     }
 
-    public static IEnumerable<object[]> Minimum_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int>> Minimum_Set_TestData()
     {
-        yield return new object[] { 0 };
-        yield return new object[] { 5 };
+        yield return new(0);
+        yield return new(5);
     }
 
     [WinFormsTheory]
@@ -453,11 +453,11 @@ public class ScrollPropertiesTests
         Assert.Equal(0, properties.Minimum);
     }
 
-    public static IEnumerable<object[]> Value_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int>> Value_Set_TestData()
     {
-        yield return new object[] { 0 };
-        yield return new object[] { 5 };
-        yield return new object[] { 100 };
+        yield return new(0);
+        yield return new(5);
+        yield return new(100);
     }
 
     [WinFormsTheory]

@@ -12,10 +12,10 @@ namespace System.Windows.Forms.Tests;
 
 public class SplitterPanelTests
 {
-    public static IEnumerable<object[]> Ctor_SplitContainer_TestData()
+    public static IEnumerable<TheoryDataRow<SplitContainer>> Ctor_SplitContainer_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new SplitContainer() };
+        yield return new(null);
+        yield return new(new SplitContainer());
     }
 
     [WinFormsTheory]
@@ -499,13 +499,13 @@ public class SplitterPanelTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Location_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Point, int>> Location_Set_TestData()
     {
-        yield return new object[] { new Point(0, 0), 0 };
-        yield return new object[] { new Point(-1, -2), 1 };
-        yield return new object[] { new Point(1, 0), 1 };
-        yield return new object[] { new Point(0, 2), 1 };
-        yield return new object[] { new Point(1, 2), 1 };
+        yield return new(new Point(0, 0), 0);
+        yield return new(new Point(-1, -2), 1);
+        yield return new(new Point(1, 0), 1);
+        yield return new(new Point(0, 2), 1);
+        yield return new(new Point(1, 2), 1);
     }
 
     [WinFormsTheory]
@@ -709,11 +709,11 @@ public class SplitterPanelTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Parent_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Control>> Parent_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Control() };
-        yield return new object[] { new Form() };
+        yield return new(null);
+        yield return new(new Control());
+        yield return new(new Form());
     }
 
     [WinFormsTheory]
@@ -769,14 +769,14 @@ public class SplitterPanelTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> Size_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Size, int>> Size_Set_TestData()
     {
-        yield return new object[] { new Size(-3, -4), 1 };
-        yield return new object[] { new Size(0, 0), 1 };
-        yield return new object[] { new Size(1, 0), 1 };
-        yield return new object[] { new Size(0, 2), 1 };
-        yield return new object[] { new Size(30, 40), 1 };
-        yield return new object[] { new Size(200, 100), 0 };
+        yield return new(new Size(-3, -4), 1);
+        yield return new(new Size(0, 0), 1);
+        yield return new(new Size(1, 0), 1);
+        yield return new(new Size(0, 2), 1);
+        yield return new(new Size(30, 40), 1);
+        yield return new(new Size(200, 100), 0);
     }
 
     [WinFormsTheory]

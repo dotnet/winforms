@@ -9,10 +9,10 @@ namespace System.Drawing.Tests;
 
 public class TextureBrushTests
 {
-    public static IEnumerable<object[]> Ctor_Bitmap_TestData()
+    public static IEnumerable<TheoryDataRow<Image, PixelFormat, Size>> Ctor_Bitmap_TestData()
     {
-        yield return new object[] { new Bitmap(10, 10), PixelFormat.Format32bppPArgb, new Size(10, 10) };
-        yield return new object[] { new Metafile(Helpers.GetTestBitmapPath("telescope_01.wmf")), PixelFormat.Format32bppArgb, new Size(490, 654) };
+        yield return new(new Bitmap(10, 10), PixelFormat.Format32bppPArgb, new Size(10, 10));
+        yield return new(new Metafile(Helpers.GetTestBitmapPath("telescope_01.wmf")), PixelFormat.Format32bppArgb, new Size(490, 654));
     }
 
     [Theory]
@@ -44,15 +44,16 @@ public class TextureBrushTests
         Ctor_Bitmap(image, PixelFormat.Format32bppPArgb, new Size(11, 22));
     }
 
-    public static IEnumerable<object[]> Ctor_Image_WrapMode_TestData()
+    public static IEnumerable<TheoryDataRow<Image, WrapMode, PixelFormat, Size>> Ctor_Image_WrapMode_TestData()
     {
-        foreach (object[] data in Ctor_Bitmap_TestData())
+        foreach (TheoryDataRow<Image, PixelFormat, Size> data in Ctor_Bitmap_TestData())
         {
-            yield return new object[] { ((Image)data[0]).Clone(), WrapMode.Clamp, data[1], data[2] };
-            yield return new object[] { ((Image)data[0]).Clone(), WrapMode.Tile, data[1], data[2] };
-            yield return new object[] { ((Image)data[0]).Clone(), WrapMode.TileFlipX, data[1], data[2] };
-            yield return new object[] { ((Image)data[0]).Clone(), WrapMode.TileFlipXY, data[1], data[2] };
-            yield return new object[] { ((Image)data[0]).Clone(), WrapMode.TileFlipY, data[1], data[2] };
+            var (image, pixelFormat, size) = data.Data;
+            yield return new((Image)image.Clone(), WrapMode.Clamp, pixelFormat, size);
+            yield return new((Image)image.Clone(), WrapMode.Tile, pixelFormat, size);
+            yield return new((Image)image.Clone(), WrapMode.TileFlipX, pixelFormat, size);
+            yield return new((Image)image.Clone(), WrapMode.TileFlipXY, pixelFormat, size);
+            yield return new((Image)image.Clone(), WrapMode.TileFlipY, pixelFormat, size);
         }
     }
 
@@ -77,10 +78,10 @@ public class TextureBrushTests
         }
     }
 
-    public static IEnumerable<object[]> Ctor_Image_Rectangle_TestData()
+    public static IEnumerable<TheoryDataRow<Image, Rectangle>> Ctor_Image_Rectangle_TestData()
     {
-        yield return new object[] { new Bitmap(10, 10), new Rectangle(0, 0, 10, 10) };
-        yield return new object[] { new Bitmap(10, 10), new Rectangle(5, 5, 5, 5) };
+        yield return new(new Bitmap(10, 10), new Rectangle(0, 0, 10, 10));
+        yield return new(new Bitmap(10, 10), new Rectangle(5, 5, 5, 5));
     }
 
     [Theory]
@@ -125,15 +126,16 @@ public class TextureBrushTests
         }
     }
 
-    public static IEnumerable<object[]> Ctor_Image_WrapMode_Rectangle_TestData()
+    public static IEnumerable<TheoryDataRow<Image, WrapMode, Rectangle>> Ctor_Image_WrapMode_Rectangle_TestData()
     {
-        foreach (object[] data in Ctor_Image_Rectangle_TestData())
+        foreach (TheoryDataRow<Image, Rectangle> data in Ctor_Image_Rectangle_TestData())
         {
-            yield return new object[] { ((Image)data[0]).Clone(), WrapMode.Clamp, data[1] };
-            yield return new object[] { ((Image)data[0]).Clone(), WrapMode.Tile, data[1] };
-            yield return new object[] { ((Image)data[0]).Clone(), WrapMode.TileFlipX, data[1] };
-            yield return new object[] { ((Image)data[0]).Clone(), WrapMode.TileFlipXY, data[1] };
-            yield return new object[] { ((Image)data[0]).Clone(), WrapMode.TileFlipY, data[1] };
+            var (image, rectangle) = data.Data;
+            yield return new((Image)image.Clone(), WrapMode.Clamp, rectangle);
+            yield return new((Image)image.Clone(), WrapMode.Tile, rectangle);
+            yield return new((Image)image.Clone(), WrapMode.TileFlipX, rectangle);
+            yield return new((Image)image.Clone(), WrapMode.TileFlipXY, rectangle);
+            yield return new((Image)image.Clone(), WrapMode.TileFlipY, rectangle);
         }
     }
 
@@ -179,22 +181,23 @@ public class TextureBrushTests
         }
     }
 
-    public static IEnumerable<object[]> Ctor_Image_Rectangle_ImageAttributes_TestData()
+    public static IEnumerable<TheoryDataRow<Image, Rectangle, ImageAttributes?, WrapMode>> Ctor_Image_Rectangle_ImageAttributes_TestData()
     {
-        foreach (object[] data in Ctor_Image_Rectangle_TestData())
+        foreach (TheoryDataRow<Image, Rectangle> data in Ctor_Image_Rectangle_TestData())
         {
-            yield return new object[] { ((Image)data[0]).Clone(), data[1], null, WrapMode.Tile };
-            yield return new object[] { ((Image)data[0]).Clone(), data[1], new ImageAttributes(), WrapMode.Clamp };
+            var (image, rectangle) = data.Data;
+            yield return new((Image)image.Clone(), rectangle, null, WrapMode.Tile);
+            yield return new((Image)image.Clone(), rectangle, new ImageAttributes(), WrapMode.Clamp);
 
             ImageAttributes customWrapMode = new();
             customWrapMode.SetWrapMode(WrapMode.TileFlipXY);
-            yield return new object[] { ((Image)data[0]).Clone(), data[1], customWrapMode, WrapMode.TileFlipXY };
+            yield return new((Image)image.Clone(), rectangle, customWrapMode, WrapMode.TileFlipXY);
         }
     }
 
     [Theory]
     [MemberData(nameof(Ctor_Image_Rectangle_ImageAttributes_TestData))]
-    public void Ctor_Image_Rectangle_ImageAttributes(Image image, Rectangle rectangle, ImageAttributes attributes, WrapMode expectedWrapMode)
+    public void Ctor_Image_Rectangle_ImageAttributes(Image image, Rectangle rectangle, ImageAttributes? attributes, WrapMode expectedWrapMode)
     {
         try
         {
@@ -216,7 +219,7 @@ public class TextureBrushTests
 
     [Theory]
     [MemberData(nameof(Ctor_Image_Rectangle_ImageAttributes_TestData))]
-    public void Ctor_Image_RectangleF_ImageAttributes(Image image, Rectangle rectangle, ImageAttributes attributes, WrapMode expectedWrapMode)
+    public void Ctor_Image_RectangleF_ImageAttributes(Image image, Rectangle rectangle, ImageAttributes? attributes, WrapMode expectedWrapMode)
     {
         try
         {
@@ -329,12 +332,12 @@ public class TextureBrushTests
         AssertExtensions.Throws<ArgumentException>(null, () => brush.Image);
     }
 
-    public static IEnumerable<object[]> MultiplyTransform_TestData()
+    public static IEnumerable<TheoryDataRow<Matrix, Matrix, MatrixOrder>> MultiplyTransform_TestData()
     {
-        yield return new object[] { new Matrix(), new Matrix(1, 2, 3, 4, 5, 6), MatrixOrder.Prepend };
-        yield return new object[] { new Matrix(), new Matrix(1, 2, 3, 4, 5, 6), MatrixOrder.Append };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), new Matrix(2, 3, 4, 5, 6, 7), MatrixOrder.Prepend };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), new Matrix(2, 3, 4, 5, 6, 7), MatrixOrder.Append };
+        yield return new(new Matrix(), new Matrix(1, 2, 3, 4, 5, 6), MatrixOrder.Prepend);
+        yield return new(new Matrix(), new Matrix(1, 2, 3, 4, 5, 6), MatrixOrder.Append);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), new Matrix(2, 3, 4, 5, 6, 7), MatrixOrder.Prepend);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), new Matrix(2, 3, 4, 5, 6, 7), MatrixOrder.Append);
     }
 
     [Theory]
@@ -454,21 +457,25 @@ public class TextureBrushTests
         AssertExtensions.Throws<ArgumentException>(null, brush.ResetTransform);
     }
 
-    public static IEnumerable<object[]> RotateTransform_TestData()
+    public static IEnumerable<TheoryDataRow<Matrix, int, MatrixOrder>> RotateTransform_TestData()
     {
-        yield return new object[] { new Matrix(), 90, MatrixOrder.Prepend };
-        yield return new object[] { new Matrix(), 90, MatrixOrder.Append };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), 0, MatrixOrder.Prepend };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), 0, MatrixOrder.Append };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), 360, MatrixOrder.Prepend };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), 360, MatrixOrder.Append };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), -45, MatrixOrder.Prepend };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), -45, MatrixOrder.Append };
+        yield return new(new Matrix(), 90, MatrixOrder.Prepend);
+        yield return new(new Matrix(), 90, MatrixOrder.Append);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), 0, MatrixOrder.Prepend);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), 0, MatrixOrder.Append);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), 360, MatrixOrder.Prepend);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), 360, MatrixOrder.Append);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), -45, MatrixOrder.Prepend);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), -45, MatrixOrder.Append);
     }
 
     [Theory]
     [MemberData(nameof(RotateTransform_TestData))]
-    public void RotateTransform_Invoke_SetsTransformToExpected(Matrix originalTransform, float angle, MatrixOrder matrixOrder)
+    public void RotateTransform_Invoke_SetsTransformToExpected(Matrix originalTransform,
+#pragma warning disable xUnit1039 // Preserve boxed integer angles; xUnit converts them to float.
+        float angle,
+#pragma warning restore xUnit1039
+        MatrixOrder matrixOrder)
     {
         try
         {
@@ -516,23 +523,27 @@ public class TextureBrushTests
         AssertExtensions.Throws<ArgumentException>(null, () => brush.RotateTransform(1, MatrixOrder.Prepend));
     }
 
-    public static IEnumerable<object[]> ScaleTransform_TestData()
+    public static IEnumerable<TheoryDataRow<Matrix, object, object, MatrixOrder>> ScaleTransform_TestData()
     {
-        yield return new object[] { new Matrix(), 2, 3, MatrixOrder.Prepend };
-        yield return new object[] { new Matrix(), 2, 3, MatrixOrder.Append };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), 0, 0, MatrixOrder.Prepend };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), 0, 0, MatrixOrder.Append };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), 1, 1, MatrixOrder.Prepend };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), 1, 1, MatrixOrder.Append };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), -2, -3, MatrixOrder.Prepend };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), -2, -3, MatrixOrder.Append };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), 0.5, 0.75, MatrixOrder.Prepend };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), 0.5, 0.75, MatrixOrder.Append };
+        yield return new(new Matrix(), 2, 3, MatrixOrder.Prepend);
+        yield return new(new Matrix(), 2, 3, MatrixOrder.Append);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), 0, 0, MatrixOrder.Prepend);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), 0, 0, MatrixOrder.Append);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), 1, 1, MatrixOrder.Prepend);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), 1, 1, MatrixOrder.Append);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), -2, -3, MatrixOrder.Prepend);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), -2, -3, MatrixOrder.Append);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), 0.5, 0.75, MatrixOrder.Prepend);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), 0.5, 0.75, MatrixOrder.Append);
     }
 
     [Theory]
     [MemberData(nameof(ScaleTransform_TestData))]
-    public void ScaleTransform_Invoke_SetsTransformToExpected(Matrix originalTransform, float scaleX, float scaleY, MatrixOrder matrixOrder)
+    public void ScaleTransform_Invoke_SetsTransformToExpected(Matrix originalTransform,
+#pragma warning disable xUnit1039 // Preserve boxed integers and doubles; xUnit converts them to float.
+        float scaleX, float scaleY,
+#pragma warning restore xUnit1039
+        MatrixOrder matrixOrder)
     {
         try
         {
@@ -621,23 +632,27 @@ public class TextureBrushTests
         AssertExtensions.Throws<ArgumentException>(null, () => brush.Transform = matrix);
     }
 
-    public static IEnumerable<object[]> TranslateTransform_TestData()
+    public static IEnumerable<TheoryDataRow<Matrix, object, object, MatrixOrder>> TranslateTransform_TestData()
     {
-        yield return new object[] { new Matrix(), 2, 3, MatrixOrder.Prepend };
-        yield return new object[] { new Matrix(), 2, 3, MatrixOrder.Append };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), 0, 0, MatrixOrder.Prepend };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), 0, 0, MatrixOrder.Append };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), 1, 1, MatrixOrder.Prepend };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), 1, 1, MatrixOrder.Append };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), -2, -3, MatrixOrder.Prepend };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), -2, -3, MatrixOrder.Append };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), 0.5, 0.75, MatrixOrder.Prepend };
-        yield return new object[] { new Matrix(1, 2, 3, 4, 5, 6), 0.5, 0.75, MatrixOrder.Append };
+        yield return new(new Matrix(), 2, 3, MatrixOrder.Prepend);
+        yield return new(new Matrix(), 2, 3, MatrixOrder.Append);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), 0, 0, MatrixOrder.Prepend);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), 0, 0, MatrixOrder.Append);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), 1, 1, MatrixOrder.Prepend);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), 1, 1, MatrixOrder.Append);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), -2, -3, MatrixOrder.Prepend);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), -2, -3, MatrixOrder.Append);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), 0.5, 0.75, MatrixOrder.Prepend);
+        yield return new(new Matrix(1, 2, 3, 4, 5, 6), 0.5, 0.75, MatrixOrder.Append);
     }
 
     [Theory]
     [MemberData(nameof(TranslateTransform_TestData))]
-    public void TranslateTransform_Invoke_SetsTransformToExpected(Matrix originalTransform, float dX, float dY, MatrixOrder matrixOrder)
+    public void TranslateTransform_Invoke_SetsTransformToExpected(Matrix originalTransform,
+#pragma warning disable xUnit1039 // Preserve boxed integers and doubles; xUnit converts them to float.
+        float dX, float dY,
+#pragma warning restore xUnit1039
+        MatrixOrder matrixOrder)
     {
         try
         {

@@ -19,13 +19,13 @@ public partial class ColorEditorTests
         Assert.False(editor.IsDropDownResizable);
     }
 
-    public static IEnumerable<object[]> EditValue_TestData()
+    public static IEnumerable<TheoryDataRow<object>> EditValue_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { "value" };
-        yield return new object[] { Color.Empty };
-        yield return new object[] { Color.Red };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new("value");
+        yield return new(Color.Empty);
+        yield return new(Color.Red);
+        yield return new(new object());
     }
 
     [Theory]

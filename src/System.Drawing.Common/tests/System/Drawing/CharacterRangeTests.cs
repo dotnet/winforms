@@ -58,23 +58,23 @@ public class CharacterRangeTests
         Assert.Equal(value, range.Length);
     }
 
-    public static IEnumerable<object[]> Equals_TestData()
+    public static IEnumerable<TheoryDataRow<CharacterRange, object?, bool>> Equals_TestData()
     {
-        yield return new object[] { new CharacterRange(1, 2), new CharacterRange(1, 2), true };
-        yield return new object[] { new CharacterRange(1, 2), new CharacterRange(2, 2), false };
-        yield return new object[] { new CharacterRange(1, 2), new CharacterRange(1, 1), false };
-        yield return new object[] { new CharacterRange(1, 2), new(), false };
+        yield return new(new CharacterRange(1, 2), new CharacterRange(1, 2), true);
+        yield return new(new CharacterRange(1, 2), new CharacterRange(2, 2), false);
+        yield return new(new CharacterRange(1, 2), new CharacterRange(1, 1), false);
+        yield return new(new CharacterRange(1, 2), new(), false);
 
         // .NET Framework throws NullReferenceException.
         if (!PlatformDetection.IsNetFramework)
         {
-            yield return new object[] { new CharacterRange(1, 2), null, false };
+            yield return new(new CharacterRange(1, 2), null, false);
         }
     }
 
     [Theory]
     [MemberData(nameof(Equals_TestData))]
-    public void Equals_Invoke_ReturnsExpected(CharacterRange range, object obj, bool expected)
+    public void Equals_Invoke_ReturnsExpected(CharacterRange range, object? obj, bool expected)
     {
         Assert.Equal(expected, range.Equals(obj));
         if (obj is CharacterRange otherRange)
