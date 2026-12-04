@@ -41,7 +41,7 @@ public sealed partial class NotifyIcon : Component
     private Icon? _trayIconSource;
     private int _trayIconDpi;
 
-    // The DPI of the notification icon window, 0 when not yet determined.
+    // The DPI of the taskbar notification area, or 0 when it cannot be determined.
     private int _dpi;
 
     private string _text = string.Empty;
@@ -709,7 +709,7 @@ public sealed partial class NotifyIcon : Component
 
         if (_dpi == 0)
         {
-            _dpi = GetWindowDpi();
+            _dpi = GetNotificationAreaDpi();
         }
 
         if (_trayIcon is not null && ReferenceEquals(_trayIconSource, icon) && _trayIconDpi == _dpi)
@@ -718,32 +718,34 @@ public sealed partial class NotifyIcon : Component
         }
 
         Icon trayIcon = icon;
-        int width = PInvoke.GetCurrentSystemMetrics(SYSTEM_METRICS_INDEX.SM_CXSMICON, (uint)_dpi);
-        int height = PInvoke.GetCurrentSystemMetrics(SYSTEM_METRICS_INDEX.SM_CYSMICON, (uint)_dpi);
-
-        // Before Windows 10 1607 the actual DPI isn't available to DPI unaware processes, keep the original icon.
-        if ((icon.Width != width || icon.Height != height)
-            && (OsVersion.IsWindows10_1607OrGreater() || PInvoke.IsProcessDPIAware()))
+        if (_dpi != 0)
         {
-            try
-            {
-                Icon smallIcon = new(icon, width, height);
+            int width = PInvoke.GetCurrentSystemMetrics(SYSTEM_METRICS_INDEX.SM_CXSMICON, (uint)_dpi);
+            int height = PInvoke.GetCurrentSystemMetrics(SYSTEM_METRICS_INDEX.SM_CYSMICON, (uint)_dpi);
 
-                // Keep the original icon when the best matching image is not an improvement: the same size (for
-                // example, icons created from a handle can't be resized) or smaller than needed while the original
-                // is larger, as the shell scales a larger image down more cleanly than it scales a smaller one up.
-                if (smallIcon.Size == icon.Size || (smallIcon.Width < width && icon.Width > smallIcon.Width))
-                {
-                    smallIcon.Dispose();
-                }
-                else
-                {
-                    trayIcon = smallIcon;
-                }
-            }
-            catch (Exception ex) when (!ex.IsCriticalException())
+            if (icon.Width != width || icon.Height != height)
             {
-                // Failing to create the small icon isn't fatal, fall back to the original icon.
+                try
+                {
+                    Icon smallIcon = new(icon, width, height);
+
+                    // Keep the original icon when the best matching image is not an improvement: the same size (for
+                    // example, icons created from a handle) or smaller than needed while the original is larger.
+                    if (smallIcon.Size == icon.Size
+                        || (smallIcon.Width < width && icon.Width > smallIcon.Width)
+                        || (smallIcon.Height < height && icon.Height > smallIcon.Height))
+                    {
+                        smallIcon.Dispose();
+                    }
+                    else
+                    {
+                        trayIcon = smallIcon;
+                    }
+                }
+                catch (Exception ex) when (!ex.IsCriticalException())
+                {
+                    // Failing to create the small icon isn't fatal, fall back to the original icon.
+                }
             }
         }
 
@@ -757,17 +759,17 @@ public sealed partial class NotifyIcon : Component
     /// <summary>
     ///  Gets the DPI the shell renders the notification icon at.
     /// </summary>
-    private int GetWindowDpi()
+    private static int GetNotificationAreaDpi()
     {
-        int dpi = (int)PInvoke.GetDpiForWindow(_window);
-        if (dpi != 0
-            && PInvoke.GetAwarenessFromDpiAwarenessContext(PInvoke.GetWindowDpiAwarenessContext(_window.HWND)) == DPI_AWARENESS.DPI_AWARENESS_UNAWARE)
+        if (!OsVersion.IsWindows10_1607OrGreater())
         {
-            // Icon handles are not DPI virtualized, so for DPI unaware windows use the actual system DPI.
-            dpi = ScaleHelper.InvokeInSystemAwareContext(static () => (int)PInvoke.GetDpiForSystem());
+            // DPI-unaware processes can't obtain the actual DPI before Windows 10 1607.
+            return PInvoke.IsProcessDPIAware() ? ScaleHelper.InitialSystemDpi : 0;
         }
 
-        return dpi == 0 ? ScaleHelper.InitialSystemDpi : dpi;
+        // Use the taskbar's DPI instead of the hidden callback window's DPI; they can be on different monitors.
+        HWND taskbar = PInvoke.FindWindow("Shell_TrayWnd", null);
+        return taskbar.IsNull ? 0 : (int)PInvoke.GetDpiForWindow(taskbar);
     }
 
     /// <summary>
@@ -917,14 +919,16 @@ public sealed partial class NotifyIcon : Component
                 break;
 
             case PInvokeCore.WM_DPICHANGED:
+            case PInvokeCore.WM_DISPLAYCHANGE:
+            case PInvokeCore.WM_SETTINGCHANGE:
                 lock (_lock)
                 {
-                    _dpi = msg.WParamInternal.LOWORD;
+                    _dpi = 0;
                 }
 
                 if (_added)
                 {
-                    // Resend the icon so the shell gets the small icon for the new DPI.
+                    // Re-query the taskbar DPI; the hidden callback window may be on another monitor.
                     UpdateIcon(_visible);
                 }
 

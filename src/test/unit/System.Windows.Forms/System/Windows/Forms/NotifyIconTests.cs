@@ -995,14 +995,14 @@ public class NotifyIconTests
     [WinFormsFact]
     public void NotifyIcon_Visible_MultiImageIcon_UsesSmallIconImageForDpi()
     {
-        using Icon icon = CreateMultiImageIcon();
-        using NotifyIcon notifyIcon = new()
-        {
-            Icon = icon,
-            Visible = true
-        };
+        const int dpi = 144;
+        using Icon icon = CreateMultiImageIconWithSizes(GetSmallIconSize(dpi));
+        using NotifyIcon notifyIcon = new();
+        notifyIcon.TestAccessor.Dynamic._dpi = dpi;
+        notifyIcon.Icon = icon;
+        notifyIcon.Visible = true;
 
-        int smallSize = GetSmallIconSize(GetWindowDpi(notifyIcon));
+        int smallSize = GetSmallIconSize(dpi);
         Icon trayIcon = notifyIcon.TestAccessor.Dynamic._trayIcon;
 
         Assert.Same(icon, notifyIcon.Icon);
@@ -1017,56 +1017,74 @@ public class NotifyIconTests
     [WinFormsTheory]
     [InlineData(144)]
     [InlineData(192)]
-    public unsafe void NotifyIcon_WmDpiChanged_UsesSmallIconImageForNewDpi(int dpi)
+    public unsafe void NotifyIcon_WmDpiChanged_RequeriesNotificationAreaDpi(int dpi)
     {
-        using Icon icon = CreateMultiImageIcon();
-        using NotifyIcon notifyIcon = new()
-        {
-            Icon = icon,
-            Visible = true
-        };
+        int notificationAreaDpi = GetNotificationAreaDpi();
+        using Icon icon = CreateMultiImageIconWithSizes(16, 24, 32, GetSmallIconSizeOrDefault(notificationAreaDpi));
+        using NotifyIcon notifyIcon = new();
+        notifyIcon.TestAccessor.Dynamic._dpi = 96;
+        notifyIcon.Icon = icon;
+        notifyIcon.Visible = true;
 
         NativeWindow window = notifyIcon.TestAccessor.Dynamic._window;
         RECT suggestedRect = new(0, 0, 100, 100);
         PInvokeCore.SendMessage(window, PInvokeCore.WM_DPICHANGED, WPARAM.MAKEWPARAM(dpi, dpi), (LPARAM)(&suggestedRect));
 
-        int smallSize = GetSmallIconSize(dpi);
         Icon trayIcon = notifyIcon.TestAccessor.Dynamic._trayIcon;
-        Assert.Equal(new Size(smallSize, smallSize), trayIcon.Size);
-        Assert.Equal(GetImageColor(smallSize).ToArgb(), GetCenterPixel(trayIcon).ToArgb());
+        int actualDpi = (int)notifyIcon.TestAccessor.Dynamic._dpi;
+        if (actualDpi == 0)
+        {
+            Assert.Same(icon, trayIcon);
+        }
+        else
+        {
+            Assert.Equal(notificationAreaDpi, actualDpi);
+            int smallSize = GetSmallIconSize(actualDpi);
+            Assert.Equal(new Size(smallSize, smallSize), trayIcon.Size);
+            Assert.Equal(GetImageColor(smallSize).ToArgb(), GetCenterPixel(trayIcon).ToArgb());
+        }
     }
 
     [WinFormsFact]
-    public unsafe void NotifyIcon_TaskbarCreated_RequeriesWindowDpi()
+    public unsafe void NotifyIcon_TaskbarCreated_RequeriesNotificationAreaDpi()
     {
-        using Icon icon = CreateMultiImageIcon();
-        using NotifyIcon notifyIcon = new()
-        {
-            Icon = icon,
-            Visible = true
-        };
+        int notificationAreaDpi = GetNotificationAreaDpi();
+        using Icon icon = CreateMultiImageIconWithSizes(16, 24, 32, GetSmallIconSizeOrDefault(notificationAreaDpi));
+        using NotifyIcon notifyIcon = new();
+        notifyIcon.TestAccessor.Dynamic._dpi = 144;
+        notifyIcon.Icon = icon;
+        notifyIcon.Visible = true;
 
-        int windowDpi = GetWindowDpi(notifyIcon);
+        int windowDpi = (int)notifyIcon.TestAccessor.Dynamic._dpi;
         int changedDpi = windowDpi == 192 ? 144 : 192;
         NativeWindow window = notifyIcon.TestAccessor.Dynamic._window;
         RECT suggestedRect = new(0, 0, 100, 100);
         PInvokeCore.SendMessage(window, PInvokeCore.WM_DPICHANGED, WPARAM.MAKEWPARAM(changedDpi, changedDpi), (LPARAM)(&suggestedRect));
-        Assert.Equal(GetSmallIconSize(changedDpi), ((Icon)notifyIcon.TestAccessor.Dynamic._trayIcon).Width);
-
         PInvokeCore.SendMessage(window, PInvoke.RegisterWindowMessage("TaskbarCreated"));
 
-        int smallSize = GetSmallIconSize(windowDpi);
         Icon trayIcon = notifyIcon.TestAccessor.Dynamic._trayIcon;
-        Assert.Equal(new Size(smallSize, smallSize), trayIcon.Size);
-        Assert.Equal(GetImageColor(smallSize).ToArgb(), GetCenterPixel(trayIcon).ToArgb());
+        int actualDpi = (int)notifyIcon.TestAccessor.Dynamic._dpi;
+        if (actualDpi == 0)
+        {
+            Assert.Same(icon, trayIcon);
+        }
+        else
+        {
+            Assert.Equal(notificationAreaDpi, actualDpi);
+            int smallSize = GetSmallIconSize(actualDpi);
+            Assert.Equal(new Size(smallSize, smallSize), trayIcon.Size);
+            Assert.Equal(GetImageColor(smallSize).ToArgb(), GetCenterPixel(trayIcon).ToArgb());
+        }
     }
 
     [WinFormsFact]
     public void NotifyIcon_Visible_IconAlreadySmallSize_UsesIconWithoutCopy()
     {
-        using Icon multiImageIcon = CreateMultiImageIcon();
+        const int dpi = 144;
+        using Icon multiImageIcon = CreateMultiImageIconWithSizes(GetSmallIconSize(dpi));
         using NotifyIcon notifyIcon = new() { Visible = true };
-        int smallSize = GetSmallIconSize(GetWindowDpi(notifyIcon));
+        notifyIcon.TestAccessor.Dynamic._dpi = dpi;
+        int smallSize = GetSmallIconSize(dpi);
         using Icon icon = new(multiImageIcon, smallSize, smallSize);
 
         notifyIcon.Icon = icon;
@@ -1081,9 +1099,11 @@ public class NotifyIconTests
     [WinFormsFact]
     public void NotifyIcon_ReleasesCreatedTrayIcon()
     {
-        using Icon multiImageIcon = CreateMultiImageIcon();
+        const int dpi = 144;
+        using Icon multiImageIcon = CreateMultiImageIconWithSizes(GetSmallIconSize(dpi));
         using NotifyIcon notifyIcon = new() { Visible = true };
-        int smallSize = GetSmallIconSize(GetWindowDpi(notifyIcon));
+        notifyIcon.TestAccessor.Dynamic._dpi = dpi;
+        int smallSize = GetSmallIconSize(dpi);
         int largeSize = smallSize == 64 ? 48 : 64;
         using Icon icon1 = new(multiImageIcon, largeSize, largeSize);
         using Icon icon2 = new(multiImageIcon, largeSize, largeSize);
@@ -1120,30 +1140,43 @@ public class NotifyIconTests
     }
 
     [WinFormsFact]
-    public unsafe void NotifyIcon_WmDpiChanged_NoMatchingImage_DoesNotUseSmallerImage()
+    public void NotifyIcon_Visible_NoMatchingImage_DoesNotUseSmallerImage()
     {
         // At 144 DPI the small icon is 24x24; the closest image is the 16x16 one, which would need to be scaled up.
+        const int dpi = 144;
         using Icon icon = CreateMultiImageIcon([(16, Color.Red), (32, Color.Cyan), (48, Color.Purple)]);
-        using NotifyIcon notifyIcon = new()
-        {
-            Icon = icon,
-            Visible = true
-        };
-
-        NativeWindow window = notifyIcon.TestAccessor.Dynamic._window;
-        RECT suggestedRect = new(0, 0, 100, 100);
-        PInvokeCore.SendMessage(window, PInvokeCore.WM_DPICHANGED, WPARAM.MAKEWPARAM(144, 144), (LPARAM)(&suggestedRect));
+        using NotifyIcon notifyIcon = new();
+        notifyIcon.TestAccessor.Dynamic._dpi = dpi;
+        notifyIcon.Icon = icon;
+        notifyIcon.Visible = true;
 
         Assert.True(icon.Width > 16);
         Assert.Same(icon, notifyIcon.TestAccessor.Dynamic._trayIcon);
     }
 
     [WinFormsFact]
+    public void NotifyIcon_Visible_MultiImageIcon_ShortFrameDoesNotReplaceTallerOriginal()
+    {
+        const int dpi = 96;
+        using Icon icon = CreateMultiImageIcon([(16, 8, Color.Red), (32, 32, Color.Cyan)]);
+        using NotifyIcon notifyIcon = new();
+        notifyIcon.TestAccessor.Dynamic._dpi = dpi;
+        notifyIcon.Icon = icon;
+        notifyIcon.Visible = true;
+
+        Assert.Equal(new Size(32, 32), icon.Size);
+        Assert.Same(icon, notifyIcon.TestAccessor.Dynamic._trayIcon);
+    }
+
+    [WinFormsFact]
     public void NotifyIcon_Visible_IconFromHandle_UsesIconWithoutCopy()
     {
-        using Icon multiImageIcon = CreateMultiImageIcon();
-        using NotifyIcon notifyIcon = new() { Visible = true };
-        int smallSize = GetSmallIconSize(GetWindowDpi(notifyIcon));
+        const int dpi = 144;
+        using Icon multiImageIcon = CreateMultiImageIconWithSizes(GetSmallIconSize(dpi));
+        using NotifyIcon notifyIcon = new();
+        notifyIcon.TestAccessor.Dynamic._dpi = dpi;
+        notifyIcon.Visible = true;
+        int smallSize = GetSmallIconSize(dpi);
         int largeSize = smallSize == 64 ? 48 : 64;
         using Icon largeIcon = new(multiImageIcon, largeSize, largeSize);
 
@@ -1157,13 +1190,14 @@ public class NotifyIconTests
     [WinFormsFact]
     public void NotifyIcon_Visible_DpiUnawareWindow_UsesSystemDpi()
     {
-        NotifyIcon notifyIcon = new();
-        using Icon icon = CreateMultiImageIcon();
-        notifyIcon.Icon = icon;
+        int notificationAreaDpi = GetNotificationAreaDpi();
+        using Icon icon = notificationAreaDpi == 0
+            ? CreateMultiImageIcon()
+            : CreateMultiImageIconWithSizes(GetSmallIconSize(notificationAreaDpi));
+        NotifyIcon notifyIcon;
         using (ScaleHelper.EnterDpiAwarenessScope(DPI_AWARENESS_CONTEXT.DPI_AWARENESS_CONTEXT_UNAWARE))
         {
-            // The notification window is created when the icon is first shown.
-            notifyIcon.Visible = true;
+            notifyIcon = new() { Icon = icon, Visible = true };
         }
 
         using (notifyIcon)
@@ -1174,32 +1208,75 @@ public class NotifyIconTests
                 PInvoke.GetAwarenessFromDpiAwarenessContext(PInvoke.GetWindowDpiAwarenessContext(window.HWND)));
 
             // The window DPI is virtualized to 96, but the shell needs the icon at the actual DPI.
-            int systemDpi = ScaleHelper.InvokeInSystemAwareContext(static () => (int)PInvoke.GetDpiForSystem());
-            int smallSize = GetSmallIconSize(systemDpi);
             Icon trayIcon = notifyIcon.TestAccessor.Dynamic._trayIcon;
-            Assert.Equal(systemDpi, (int)notifyIcon.TestAccessor.Dynamic._dpi);
-            Assert.Equal(new Size(smallSize, smallSize), trayIcon.Size);
-            Assert.Equal(GetImageColor(smallSize).ToArgb(), GetCenterPixel(trayIcon).ToArgb());
+            int actualDpi = (int)notifyIcon.TestAccessor.Dynamic._dpi;
+            if (actualDpi == 0)
+            {
+                Assert.Same(icon, trayIcon);
+            }
+            else
+            {
+                Assert.Equal(notificationAreaDpi, actualDpi);
+                int smallSize = GetSmallIconSize(actualDpi);
+                Assert.Equal(new Size(smallSize, smallSize), trayIcon.Size);
+                Assert.Equal(GetImageColor(smallSize).ToArgb(), GetCenterPixel(trayIcon).ToArgb());
+            }
         }
     }
 
-    private static int GetWindowDpi(NotifyIcon notifyIcon)
+    [WinFormsFact]
+    public void NotifyIcon_Visible_MultiImageIcon_UsesExactImageAtNonstandardDpi()
     {
-        NativeWindow window = notifyIcon.TestAccessor.Dynamic._window;
-        int dpi = (int)PInvoke.GetDpiForWindow(window);
-        if (dpi != 0
-            && PInvoke.GetAwarenessFromDpiAwarenessContext(PInvoke.GetWindowDpiAwarenessContext(window.HWND)) == DPI_AWARENESS.DPI_AWARENESS_UNAWARE)
+        const int dpi = 264;
+        int smallSize = GetSmallIconSize(dpi);
+        using Icon icon = CreateMultiImageIconWithSizes(smallSize);
+        using NotifyIcon notifyIcon = new();
+        notifyIcon.TestAccessor.Dynamic._dpi = dpi;
+        notifyIcon.Icon = icon;
+        notifyIcon.Visible = true;
+
+        Icon trayIcon = notifyIcon.TestAccessor.Dynamic._trayIcon;
+        Assert.Equal(new Size(smallSize, smallSize), trayIcon.Size);
+        Assert.Equal(GetImageColor(smallSize).ToArgb(), GetCenterPixel(trayIcon).ToArgb());
+    }
+
+    private static int GetNotificationAreaDpi()
+    {
+        if (!OsVersion.IsWindows10_1607OrGreater())
         {
-            dpi = ScaleHelper.InvokeInSystemAwareContext(static () => (int)PInvoke.GetDpiForSystem());
+            return PInvoke.IsProcessDPIAware() ? ScaleHelper.InitialSystemDpi : 0;
         }
 
-        return dpi == 0 ? ScaleHelper.InitialSystemDpi : dpi;
+        HWND taskbar = PInvoke.FindWindow("Shell_TrayWnd", null);
+        return taskbar.IsNull ? 0 : (int)PInvoke.GetDpiForWindow(taskbar);
     }
 
     private static int GetSmallIconSize(int dpi) =>
         PInvoke.GetCurrentSystemMetrics(SYSTEM_METRICS_INDEX.SM_CXSMICON, (uint)dpi);
 
-    private static Color GetImageColor(int size) => s_iconImages.Single(i => i.Size == size).Color;
+    private static int GetSmallIconSizeOrDefault(int dpi) => dpi == 0 ? 16 : GetSmallIconSize(dpi);
+
+    private static Color GetImageColor(int size)
+    {
+        (int Size, Color Color) image = s_iconImages.SingleOrDefault(i => i.Size == size);
+        return image.Size == 0 ? GetDynamicImageColor(size) : image.Color;
+    }
+
+    private static Color GetDynamicImageColor(int size) => Color.FromArgb(255, size, 255 - size, size ^ 0x55);
+
+    private static Icon CreateMultiImageIconWithSizes(params int[] sizes)
+    {
+        List<(int Size, Color Color)> images = [.. s_iconImages];
+        foreach (int size in sizes.Distinct())
+        {
+            if (!images.Exists(image => image.Size == size))
+            {
+                images.Add((size, GetDynamicImageColor(size)));
+            }
+        }
+
+        return CreateMultiImageIcon(images.ToArray());
+    }
 
     private static Color GetCenterPixel(Icon icon)
     {
@@ -1210,6 +1287,9 @@ public class NotifyIconTests
     private static Icon CreateMultiImageIcon() => CreateMultiImageIcon(s_iconImages);
 
     private static Icon CreateMultiImageIcon((int Size, Color Color)[] images)
+        => CreateMultiImageIcon(images.Select(image => (image.Size, image.Size, image.Color)).ToArray());
+
+    private static Icon CreateMultiImageIcon((int Width, int Height, Color Color)[] images)
     {
         using MemoryStream stream = new();
         using BinaryWriter writer = new(stream);
@@ -1220,13 +1300,13 @@ public class NotifyIconTests
         writer.Write((short)images.Length);
 
         int offset = 6 + (16 * images.Length);
-        foreach ((int size, _) in images)
+        foreach ((int width, int height, _) in images)
         {
-            int imageSize = GetImageSize(size);
+            int imageSize = GetImageSize(width, height);
 
             // ICONDIRENTRY
-            writer.Write((byte)size);
-            writer.Write((byte)size);
+            writer.Write((byte)width);
+            writer.Write((byte)height);
             writer.Write((byte)0);
             writer.Write((byte)0);
             writer.Write((short)1);
@@ -1236,23 +1316,23 @@ public class NotifyIconTests
             offset += imageSize;
         }
 
-        foreach ((int size, Color color) in images)
+        foreach ((int width, int height, Color color) in images)
         {
             // BITMAPINFOHEADER
             writer.Write(40);
-            writer.Write(size);
-            writer.Write(size * 2);
+            writer.Write(width);
+            writer.Write(height * 2);
             writer.Write((short)1);
             writer.Write((short)32);
             writer.Write(0);
-            writer.Write(size * size * 4);
+            writer.Write(width * height * 4);
             writer.Write(0);
             writer.Write(0);
             writer.Write(0);
             writer.Write(0);
 
             // XOR (BGRA) pixels.
-            for (int i = 0; i < size * size; i++)
+            for (int i = 0; i < width * height; i++)
             {
                 writer.Write(color.B);
                 writer.Write(color.G);
@@ -1261,14 +1341,14 @@ public class NotifyIconTests
             }
 
             // AND mask.
-            writer.Write(new byte[size * GetMaskStride(size)]);
+            writer.Write(new byte[height * GetMaskStride(width)]);
         }
 
         writer.Flush();
         stream.Position = 0;
         return new Icon(stream);
 
-        static int GetMaskStride(int size) => ((size + 31) / 32) * 4;
-        static int GetImageSize(int size) => 40 + (size * size * 4) + (size * GetMaskStride(size));
+        static int GetMaskStride(int width) => ((width + 31) / 32) * 4;
+        static int GetImageSize(int width, int height) => 40 + (width * height * 4) + (height * GetMaskStride(width));
     }
 }
