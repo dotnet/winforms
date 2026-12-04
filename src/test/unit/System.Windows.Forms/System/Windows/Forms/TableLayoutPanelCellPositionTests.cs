@@ -65,14 +65,14 @@ public class TableLayoutPanelCellPositionTests
         Assert.Equal(value, style.Row);
     }
 
-    public static IEnumerable<object[]> Equals_TestData()
+    public static IEnumerable<TheoryDataRow<TableLayoutPanelCellPosition, object, bool>> Equals_TestData()
     {
-        yield return new object[] { new TableLayoutPanelCellPosition(1, 2), new TableLayoutPanelCellPosition(1, 2), true };
-        yield return new object[] { new TableLayoutPanelCellPosition(1, 2), new TableLayoutPanelCellPosition(2, 2), false };
-        yield return new object[] { new TableLayoutPanelCellPosition(1, 2), new TableLayoutPanelCellPosition(1, 3), false };
+        yield return new(new TableLayoutPanelCellPosition(1, 2), new TableLayoutPanelCellPosition(1, 2), true);
+        yield return new(new TableLayoutPanelCellPosition(1, 2), new TableLayoutPanelCellPosition(2, 2), false);
+        yield return new(new TableLayoutPanelCellPosition(1, 2), new TableLayoutPanelCellPosition(1, 3), false);
 
-        yield return new object[] { new TableLayoutPanelCellPosition(1, 2), new(), false };
-        yield return new object[] { new TableLayoutPanelCellPosition(1, 2), null, false };
+        yield return new(new TableLayoutPanelCellPosition(1, 2), new object(), false);
+        yield return new(new TableLayoutPanelCellPosition(1, 2), null, false);
     }
 
     [Theory]
@@ -109,12 +109,12 @@ public class TableLayoutPanelCellPositionTests
         Assert.Equal(expected, converter.CanConvertFrom(sourceType));
     }
 
-    public static IEnumerable<object[]> ConvertFrom_TestData()
+    public static IEnumerable<TheoryDataRow<string, object>> ConvertFrom_TestData()
     {
-        yield return new object[] { "1,2", new TableLayoutPanelCellPosition(1, 2) };
-        yield return new object[] { "  1 , 2 ", new TableLayoutPanelCellPosition(1, 2) };
-        yield return new object[] { "   ", null };
-        yield return new object[] { string.Empty, null };
+        yield return new("1,2", new TableLayoutPanelCellPosition(1, 2));
+        yield return new("  1 , 2 ", new TableLayoutPanelCellPosition(1, 2));
+        yield return new("   ", null);
+        yield return new(string.Empty, null);
     }
 
     [Theory]
@@ -222,55 +222,37 @@ public class TableLayoutPanelCellPositionTests
         Assert.Throws<ArgumentNullException>("propertyValues", () => converter.CreateInstance(null, null));
     }
 
-    public static IEnumerable<object[]> CreateInstance_InvalidPropertyValueType_TestData()
+    public static IEnumerable<TheoryDataRow<IDictionary>> CreateInstance_InvalidPropertyValueType_TestData()
     {
-        yield return new object[]
+        yield return new(new Dictionary<string, object>
         {
-            new Dictionary<string, object>
-            {
-                { nameof(TableLayoutPanelCellPosition.Row), new object() },
-                { nameof(TableLayoutPanelCellPosition.Column), 2 },
-            }
-        };
-        yield return new object[]
+            { nameof(TableLayoutPanelCellPosition.Row), new object() },
+            { nameof(TableLayoutPanelCellPosition.Column), 2 },
+        });
+        yield return new(new Dictionary<string, object>
         {
-            new Dictionary<string, object>
-            {
-                { nameof(TableLayoutPanelCellPosition.Row), null },
-                { nameof(TableLayoutPanelCellPosition.Column), 2 },
-            }
-        };
-        yield return new object[]
+            { nameof(TableLayoutPanelCellPosition.Row), null },
+            { nameof(TableLayoutPanelCellPosition.Column), 2 },
+        });
+        yield return new(new Dictionary<string, object>
         {
-            new Dictionary<string, object>
-            {
-                { nameof(TableLayoutPanelCellPosition.Column), 2 }
-            }
-        };
+            { nameof(TableLayoutPanelCellPosition.Column), 2 }
+        });
 
-        yield return new object[]
+        yield return new(new Dictionary<string, object>
         {
-            new Dictionary<string, object>
-            {
-                { nameof(TableLayoutPanelCellPosition.Row), 1 },
-                { nameof(TableLayoutPanelCellPosition.Column), new object() }
-            }
-        };
-        yield return new object[]
+            { nameof(TableLayoutPanelCellPosition.Row), 1 },
+            { nameof(TableLayoutPanelCellPosition.Column), new object() }
+        });
+        yield return new(new Dictionary<string, object>
         {
-            new Dictionary<string, object>
-            {
-                { nameof(TableLayoutPanelCellPosition.Row), 1 },
-                { nameof(TableLayoutPanelCellPosition.Column), null }
-            }
-        };
-        yield return new object[]
+            { nameof(TableLayoutPanelCellPosition.Row), 1 },
+            { nameof(TableLayoutPanelCellPosition.Column), null }
+        });
+        yield return new(new Dictionary<string, object>
         {
-            new Dictionary<string, object>
-            {
-                { nameof(TableLayoutPanelCellPosition.Row), 1 }
-            }
-        };
+            { nameof(TableLayoutPanelCellPosition.Row), 1 }
+        });
     }
 
     [Theory]

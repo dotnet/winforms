@@ -7,16 +7,16 @@ namespace System.Windows.Forms.Tests;
 
 public class TreeViewHitTestInfoTests
 {
-    public static IEnumerable<object[]> Ctor_TreeNode_TreeViewHitTestLocations_TestData()
+    public static IEnumerable<TheoryDataRow<TreeNode, TreeViewHitTestLocations>> Ctor_TreeNode_TreeViewHitTestLocations_TestData()
     {
         foreach (TreeViewHitTestLocations hitLocation in Enum.GetValues(typeof(TreeViewHitTestLocations)))
         {
-            yield return new object[] { null, hitLocation };
-            yield return new object[] { new TreeNode(), hitLocation };
+            yield return new(null, hitLocation);
+            yield return new(new TreeNode(), hitLocation);
         }
 
-        yield return new object[] { null, 0 };
-        yield return new object[] { new TreeNode(), 0 };
+        yield return new(null, (TreeViewHitTestLocations)0);
+        yield return new(new TreeNode(), (TreeViewHitTestLocations)0);
     }
 
     [WinFormsTheory]
