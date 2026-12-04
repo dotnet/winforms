@@ -10,11 +10,11 @@ namespace System.Drawing.Design.Tests;
 // NB: doesn't require thread affinity
 public class PropertyValueUIItemTests
 {
-    public static IEnumerable<object[]> Ctor_Image_PropertyValueUIItemInvokeHandler_String_TestData()
+    public static IEnumerable<TheoryDataRow<Image, PropertyValueUIItemInvokeHandler, string>> Ctor_Image_PropertyValueUIItemInvokeHandler_String_TestData()
     {
-        yield return new object[] { new Bitmap(10, 10), (PropertyValueUIItemInvokeHandler)Dummy_PropertyValueUIItemInvokeHandler, null };
-        yield return new object[] { new Bitmap(10, 10), (PropertyValueUIItemInvokeHandler)Dummy_PropertyValueUIItemInvokeHandler, string.Empty };
-        yield return new object[] { new Bitmap(10, 10), (PropertyValueUIItemInvokeHandler)Dummy_PropertyValueUIItemInvokeHandler, "tooltip" };
+        yield return new(new Bitmap(10, 10), (PropertyValueUIItemInvokeHandler)Dummy_PropertyValueUIItemInvokeHandler, null);
+        yield return new(new Bitmap(10, 10), (PropertyValueUIItemInvokeHandler)Dummy_PropertyValueUIItemInvokeHandler, string.Empty);
+        yield return new(new Bitmap(10, 10), (PropertyValueUIItemInvokeHandler)Dummy_PropertyValueUIItemInvokeHandler, "tooltip");
     }
 
     [Theory]
