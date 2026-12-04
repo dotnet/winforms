@@ -51,7 +51,7 @@ public class ToolStripProgressBar_ToolStripProgressBarControl_ToolStripProgressB
         Assert.Equal(createControl, toolStripProgressBarControl.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ToolStripProgressBarControlAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> ToolStripProgressBarControlAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -62,7 +62,7 @@ public class ToolStripProgressBar_ToolStripProgressBarControl_ToolStripProgressB
                 continue; // The test checks custom roles
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 
