@@ -47,15 +47,15 @@ public class PrintControllerTests
         controller.OnEndPage(null, null);
     }
 
-    public static IEnumerable<object[]> PrintEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<PrintEventArgs?>> PrintEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new PrintEventArgs() };
+        yield return new(null);
+        yield return new(new PrintEventArgs());
     }
 
     [Theory]
     [MemberData(nameof(PrintEventArgs_TestData))]
-    public void OnStartPrint_InvokeWithDocument_Success(PrintEventArgs e)
+    public void OnStartPrint_InvokeWithDocument_Success(PrintEventArgs? e)
     {
         using PrintDocument document = new();
         SubPrintController controller = new();
@@ -67,7 +67,7 @@ public class PrintControllerTests
 
     [Theory]
     [MemberData(nameof(PrintEventArgs_TestData))]
-    public void OnStartPrint_InvokeWithDocumentSeveralTimes_Success(PrintEventArgs e)
+    public void OnStartPrint_InvokeWithDocumentSeveralTimes_Success(PrintEventArgs? e)
     {
         using PrintDocument document = new();
         SubPrintController controller = new();
@@ -87,7 +87,7 @@ public class PrintControllerTests
 
     [Theory]
     [MemberData(nameof(PrintEventArgs_TestData))]
-    public void OnEndPrint_InvokeWithoutStarting_Nop(PrintEventArgs e)
+    public void OnEndPrint_InvokeWithoutStarting_Nop(PrintEventArgs? e)
     {
         using PrintDocument document = new();
         SubPrintController controller = new();

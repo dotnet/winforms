@@ -5,41 +5,41 @@ namespace System.Drawing.Drawing2D.Tests;
 
 public class CustomLineCapTests
 {
-    public static IEnumerable<object[]> Ctor_Path_Path_LineCap_Float_TestData()
+    public static IEnumerable<TheoryDataRow<GraphicsPath?, GraphicsPath?, LineCap, float, LineCap>> Ctor_Path_Path_LineCap_Float_TestData()
     {
-        yield return new object[] { new GraphicsPath(), null, LineCap.Flat, 0f, LineCap.Flat };
-        yield return new object[] { new GraphicsPath(), null, LineCap.Square, 1f, LineCap.Square };
-        yield return new object[] { new GraphicsPath(), null, LineCap.Round, -1f, LineCap.Round };
-        yield return new object[] { new GraphicsPath(), null, LineCap.Triangle, float.MaxValue, LineCap.Triangle };
+        yield return new(new GraphicsPath(), null, LineCap.Flat, 0f, LineCap.Flat);
+        yield return new(new GraphicsPath(), null, LineCap.Square, 1f, LineCap.Square);
+        yield return new(new GraphicsPath(), null, LineCap.Round, -1f, LineCap.Round);
+        yield return new(new GraphicsPath(), null, LineCap.Triangle, float.MaxValue, LineCap.Triangle);
         // All of these "anchor" values yield a "Flat" LineCap.
-        yield return new object[] { new GraphicsPath(), null, LineCap.NoAnchor, 0f, LineCap.Flat };
-        yield return new object[] { new GraphicsPath(), null, LineCap.SquareAnchor, 0f, LineCap.Flat };
-        yield return new object[] { new GraphicsPath(), null, LineCap.DiamondAnchor, 0f, LineCap.Flat };
-        yield return new object[] { new GraphicsPath(), null, LineCap.ArrowAnchor, 0f, LineCap.Flat };
+        yield return new(new GraphicsPath(), null, LineCap.NoAnchor, 0f, LineCap.Flat);
+        yield return new(new GraphicsPath(), null, LineCap.SquareAnchor, 0f, LineCap.Flat);
+        yield return new(new GraphicsPath(), null, LineCap.DiamondAnchor, 0f, LineCap.Flat);
+        yield return new(new GraphicsPath(), null, LineCap.ArrowAnchor, 0f, LineCap.Flat);
 
         // Boxy cap
         GraphicsPath strokePath = new();
         strokePath.AddRectangle(new Rectangle(0, 0, 10, 10));
-        yield return new object[] { null, strokePath, LineCap.Square, 0f, LineCap.Square };
+        yield return new(null, strokePath, LineCap.Square, 0f, LineCap.Square);
 
         // Hook-shaped cap
         strokePath = new GraphicsPath();
         strokePath.AddLine(new Point(0, 0), new Point(0, 5));
         strokePath.AddLine(new Point(0, 5), new Point(5, 1));
         strokePath.AddLine(new Point(5, 1), new Point(3, 1));
-        yield return new object[] { null, strokePath, LineCap.Flat, 0f, LineCap.Flat };
+        yield return new(null, strokePath, LineCap.Flat, 0f, LineCap.Flat);
 
         // Fill path -- Must intercept the Y-axis.
         GraphicsPath fillPath = new();
         fillPath.AddLine(new Point(-5, -10), new Point(0, 10));
         fillPath.AddLine(new Point(0, 10), new Point(5, -10));
         fillPath.AddLine(new Point(5, -10), new Point(-5, -10));
-        yield return new object[] { fillPath, null, LineCap.Flat, 0f, LineCap.Flat };
+        yield return new(fillPath, null, LineCap.Flat, 0f, LineCap.Flat);
     }
 
     [Theory]
     [MemberData(nameof(Ctor_Path_Path_LineCap_Float_TestData))]
-    public void Ctor_Path_Path_LineCap_Float(GraphicsPath fillPath, GraphicsPath strokePath, LineCap baseCap, float baseInset, LineCap expectedCap)
+    public void Ctor_Path_Path_LineCap_Float(GraphicsPath? fillPath, GraphicsPath? strokePath, LineCap baseCap, float baseInset, LineCap expectedCap)
     {
         using (fillPath)
         using (strokePath)
