@@ -17,6 +17,11 @@ public class ModuleInitializer
         // handling of a Windows message.
         AppContext.SetSwitch("System.Windows.Forms.DoNotCatchUnhandledExceptions", isEnabled: true);
 
+        // A failed assertion must fail the test run rather than wait on the assertion dialog. This has to happen
+        // before EnableVisualStyles, which installs the dialog, and also covers processes (such as RemoteExecutor
+        // children) in which the shared test module initializer that replaces the trace listeners has not run.
+        AppContext.SetSwitch("System.Windows.Forms.ShowAssertDialog", isEnabled: false);
+
         Application.EnableVisualStyles();
     }
 }

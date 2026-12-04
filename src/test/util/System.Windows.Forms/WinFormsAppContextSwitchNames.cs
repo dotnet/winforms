@@ -46,6 +46,12 @@ public static class WinFormsAppContextSwitchNames
         = "System.Windows.Forms.ServicePointManagerCheckCrl";
 
     /// <summary>
+    ///  The switch that controls whether failed assertions show a dialog in interactive applications.
+    /// </summary>
+    public const string ShowAssertDialog
+        = "System.Windows.Forms.ShowAssertDialog";
+
+    /// <summary>
     ///  The switch that controls whether the TreeNodeCollection will insert nodes in the sorted order.
     /// </summary>
     public const string TreeNodeCollectionAddRangeRespectsSortOrder
