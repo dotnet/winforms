@@ -32,14 +32,14 @@ public class MonthCalendar_CalendarCellAccessibleObjectTests
         control.IsHandleCreated.Should().BeFalse();
     }
 
-    public static IEnumerable<object[]> CalendarCellAccessibleObject_Bounds_ReturnsExpected_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, Rectangle>> CalendarCellAccessibleObject_Bounds_ReturnsExpected_TestData()
     {
-        yield return new object[] { 0, 0, new Rectangle(13, 81, 31, 15) };
-        yield return new object[] { 0, 1, new Rectangle(44, 81, 31, 15) };
-        yield return new object[] { 0, 2, new Rectangle(75, 81, 31, 15) };
-        yield return new object[] { 1, 0, new Rectangle(13, 96, 31, 15) };
-        yield return new object[] { 1, 1, new Rectangle(44, 96, 31, 15) };
-        yield return new object[] { 1, 2, new Rectangle(75, 96, 31, 15) };
+        yield return new(0, 0, new Rectangle(13, 81, 31, 15));
+        yield return new(0, 1, new Rectangle(44, 81, 31, 15));
+        yield return new(0, 2, new Rectangle(75, 81, 31, 15));
+        yield return new(1, 0, new Rectangle(13, 96, 31, 15));
+        yield return new(1, 1, new Rectangle(44, 96, 31, 15));
+        yield return new(1, 2, new Rectangle(75, 96, 31, 15));
     }
 
     [WinFormsTheory]
@@ -144,7 +144,9 @@ public class MonthCalendar_CalendarCellAccessibleObjectTests
     }
 
     [WinFormsTheory]
+#pragma warning disable xUnit1042 // MONTH_CALDENDAR_MESSAGES_VIEW is internal; preserving boxed enum values prevents a strongly typed public provider.
     [MemberData(nameof(CalendarCellAccessibleObject_Name_ReturnsExpected_TestData))]
+#pragma warning restore xUnit1042
     public void CalendarCellAccessibleObject_Name_ReturnsExpected(int view, string expected)
     {
         using MonthCalendar control = new();

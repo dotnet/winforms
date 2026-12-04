@@ -123,7 +123,7 @@ public class ComboBox_ComboBoxAccessibleObjectTests
         Assert.True(comboBox.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ComboBoxAccessibleObject_FragmentNavigate_FirstChild_ReturnsExpected_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle, bool, bool, bool>> ComboBoxAccessibleObject_FragmentNavigate_FirstChild_ReturnsExpected_TestData()
     {
         foreach (ComboBoxStyle comboBoxStyle in Enum.GetValues(typeof(ComboBoxStyle)))
         {
@@ -132,7 +132,7 @@ public class ComboBox_ComboBoxAccessibleObjectTests
                 foreach (bool droppedDown in new[] { true, false })
                 {
                     bool childListDisplayed = droppedDown || comboBoxStyle == ComboBoxStyle.Simple;
-                    yield return new object[] { comboBoxStyle, createControl, droppedDown, childListDisplayed };
+                    yield return new(comboBoxStyle, createControl, droppedDown, childListDisplayed);
                 }
             }
         }
@@ -164,7 +164,7 @@ public class ComboBox_ComboBoxAccessibleObjectTests
         Assert.True(comboBox.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ComboBoxAccessibleObject_FragmentNavigate_LastChild_ReturnsExpected_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle, bool, bool>> ComboBoxAccessibleObject_FragmentNavigate_LastChild_ReturnsExpected_TestData()
     {
         foreach (ComboBoxStyle comboBoxStyle in Enum.GetValues(typeof(ComboBoxStyle)))
         {
@@ -172,7 +172,7 @@ public class ComboBox_ComboBoxAccessibleObjectTests
             {
                 foreach (bool droppedDown in new[] { true, false })
                 {
-                    yield return new object[] { comboBoxStyle, createControl, droppedDown };
+                    yield return new(comboBoxStyle, createControl, droppedDown);
                 }
             }
         }
@@ -238,7 +238,7 @@ public class ComboBox_ComboBoxAccessibleObjectTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ComboBoxAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> ComboBoxAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -249,7 +249,7 @@ public class ComboBox_ComboBoxAccessibleObjectTests
                 continue; // The test checks custom roles
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 
@@ -333,12 +333,12 @@ public class ComboBox_ComboBoxAccessibleObjectTests
         Assert.Empty(comboBox.AccessibilityObject.DefaultAction);
     }
 
-    public static IEnumerable<object[]> ComboBoxAccessibleObject_DefaultAction_IfHandleIsCreated_ReturnsExpected_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle, bool, string>> ComboBoxAccessibleObject_DefaultAction_IfHandleIsCreated_ReturnsExpected_TestData()
     {
-        yield return new object[] { ComboBoxStyle.DropDown, false, SR.AccessibleActionExpand };
-        yield return new object[] { ComboBoxStyle.DropDown, true, SR.AccessibleActionCollapse };
-        yield return new object[] { ComboBoxStyle.DropDownList, false, SR.AccessibleActionExpand };
-        yield return new object[] { ComboBoxStyle.DropDownList, true, SR.AccessibleActionCollapse };
+        yield return new(ComboBoxStyle.DropDown, false, SR.AccessibleActionExpand);
+        yield return new(ComboBoxStyle.DropDown, true, SR.AccessibleActionCollapse);
+        yield return new(ComboBoxStyle.DropDownList, false, SR.AccessibleActionExpand);
+        yield return new(ComboBoxStyle.DropDownList, true, SR.AccessibleActionCollapse);
     }
 
     [WinFormsTheory]
