@@ -195,12 +195,12 @@ public class StringFormatTests
         AssertExtensions.Throws<ArgumentException>(null, () => format.GetTabStops(out float firstTabOffset));
     }
 
-    public static IEnumerable<object[]> SetMeasurableCharacterRanges_TestData()
+    public static IEnumerable<TheoryDataRow<CharacterRange[]>> SetMeasurableCharacterRanges_TestData()
     {
-        yield return new object[] { Array.Empty<CharacterRange>() };
-        yield return new object[] { new CharacterRange[] { new(1, 2) } };
-        yield return new object[] { new CharacterRange[] { new(-1, -1) } };
-        yield return new object[] { new CharacterRange[32] };
+        yield return new(Array.Empty<CharacterRange>());
+        yield return new(new CharacterRange[] { new(1, 2) });
+        yield return new(new CharacterRange[] { new(-1, -1) });
+        yield return new(new CharacterRange[32]);
     }
 
     [Theory]
