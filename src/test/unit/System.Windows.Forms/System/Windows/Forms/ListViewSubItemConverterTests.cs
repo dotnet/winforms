@@ -47,22 +47,20 @@ public class ListViewSubItemConverterTests
         Assert.Equal(expected, converter.CanConvertTo(destinationType));
     }
 
-    public static IEnumerable<object[]> ConvertTo_InstanceDescriptor_TestData()
+    public static IEnumerable<TheoryDataRow<ListViewItem.ListViewSubItem, Type[], object[]>> ConvertTo_InstanceDescriptor_TestData()
     {
         ListViewItem item = new();
-        yield return new object[]
-        {
+        yield return new(
             new ListViewItem.ListViewSubItem(item, "text"),
             new Type[] { typeof(ListViewItem), typeof(string) },
             new object[] { null, "text" }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new ListViewItem.ListViewSubItem(null, "text", Color.Red, Color.Blue, SystemFonts.MenuFont),
             new Type[] { typeof(ListViewItem), typeof(string), typeof(Color), typeof(Color), typeof(Font) },
             new object[] { null, "text", Color.Red, Color.Blue, SystemFonts.MenuFont }
-        };
+        );
     }
 
     [Theory]
