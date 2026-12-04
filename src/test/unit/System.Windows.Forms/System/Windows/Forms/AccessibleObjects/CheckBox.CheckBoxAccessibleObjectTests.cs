@@ -133,23 +133,23 @@ public class CheckBox_CheckBoxAccessibleObjectTests
         Assert.Equal(createControl, checkBox.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> CheckBoxAccessibleObject_DoDefaultAction_Success_Data()
+    public static IEnumerable<TheoryDataRow<bool, bool, CheckState, int>> CheckBoxAccessibleObject_DoDefaultAction_Success_Data()
     {
-        yield return new object[] { true, false, CheckState.Checked, (int)ToggleState.ToggleState_Off };
-        yield return new object[] { true, false, CheckState.Indeterminate, (int)ToggleState.ToggleState_Off };
-        yield return new object[] { true, false, CheckState.Unchecked, (int)ToggleState.ToggleState_On };
+        yield return new(true, false, CheckState.Checked, (int)ToggleState.ToggleState_Off);
+        yield return new(true, false, CheckState.Indeterminate, (int)ToggleState.ToggleState_Off);
+        yield return new(true, false, CheckState.Unchecked, (int)ToggleState.ToggleState_On);
 
-        yield return new object[] { true, true, CheckState.Checked, (int)ToggleState.ToggleState_Indeterminate };
-        yield return new object[] { true, true, CheckState.Indeterminate, (int)ToggleState.ToggleState_Off };
-        yield return new object[] { true, true, CheckState.Unchecked, (int)ToggleState.ToggleState_On };
+        yield return new(true, true, CheckState.Checked, (int)ToggleState.ToggleState_Indeterminate);
+        yield return new(true, true, CheckState.Indeterminate, (int)ToggleState.ToggleState_Off);
+        yield return new(true, true, CheckState.Unchecked, (int)ToggleState.ToggleState_On);
 
-        yield return new object[] { false, true, CheckState.Checked, (int)ToggleState.ToggleState_On };
-        yield return new object[] { false, true, CheckState.Indeterminate, (int)ToggleState.ToggleState_Indeterminate };
-        yield return new object[] { false, true, CheckState.Unchecked, (int)ToggleState.ToggleState_Off };
+        yield return new(false, true, CheckState.Checked, (int)ToggleState.ToggleState_On);
+        yield return new(false, true, CheckState.Indeterminate, (int)ToggleState.ToggleState_Indeterminate);
+        yield return new(false, true, CheckState.Unchecked, (int)ToggleState.ToggleState_Off);
 
-        yield return new object[] { false, false, CheckState.Checked, (int)ToggleState.ToggleState_On };
-        yield return new object[] { false, false, CheckState.Indeterminate, (int)ToggleState.ToggleState_Indeterminate };
-        yield return new object[] { false, false, CheckState.Unchecked, (int)ToggleState.ToggleState_Off };
+        yield return new(false, false, CheckState.Checked, (int)ToggleState.ToggleState_On);
+        yield return new(false, false, CheckState.Indeterminate, (int)ToggleState.ToggleState_Indeterminate);
+        yield return new(false, false, CheckState.Unchecked, (int)ToggleState.ToggleState_Off);
     }
 
     [WinFormsTheory]
@@ -278,7 +278,7 @@ public class CheckBox_CheckBoxAccessibleObjectTests
         Assert.False(checkBox.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> CheckBoxAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> CheckBoxAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -289,7 +289,7 @@ public class CheckBox_CheckBoxAccessibleObjectTests
                 continue; // The test checks custom roles
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 

@@ -47,7 +47,7 @@ public class MonthCalendar_MonthCalendarAccessibleObjectTests
         Assert.False(monthCalendar.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> MonthCalendarAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> MonthCalendarAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -58,7 +58,7 @@ public class MonthCalendar_MonthCalendarAccessibleObjectTests
                 continue; // The test checks custom roles
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 
@@ -121,10 +121,10 @@ public class MonthCalendar_MonthCalendarAccessibleObjectTests
         Assert.Equal(-1, accessibleObject.ColumnCount);
     }
 
-    public static IEnumerable<object[]> MonthCalendarAccessibleObject_Date_ReturnsExpected_TestData()
+    public static IEnumerable<TheoryDataRow<DateTime>> MonthCalendarAccessibleObject_Date_ReturnsExpected_TestData()
     {
-        yield return new object[] { new DateTime(2000, 1, 1) };
-        yield return new object[] { DateTime.Today };
+        yield return new(new DateTime(2000, 1, 1));
+        yield return new(DateTime.Today);
     }
 
     [WinFormsTheory]
@@ -151,16 +151,16 @@ public class MonthCalendar_MonthCalendarAccessibleObjectTests
         Assert.False(monthCalendar.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> MonthCalendarAccessibleObject_CastDayToDayOfWeek_ReturnsExpected_TestData()
+    public static IEnumerable<TheoryDataRow<Day, DayOfWeek>> MonthCalendarAccessibleObject_CastDayToDayOfWeek_ReturnsExpected_TestData()
     {
-        yield return new object[] { Day.Monday, DayOfWeek.Monday };
-        yield return new object[] { Day.Tuesday, DayOfWeek.Tuesday };
-        yield return new object[] { Day.Wednesday, DayOfWeek.Wednesday };
-        yield return new object[] { Day.Thursday, DayOfWeek.Thursday };
-        yield return new object[] { Day.Friday, DayOfWeek.Friday };
-        yield return new object[] { Day.Saturday, DayOfWeek.Saturday };
-        yield return new object[] { Day.Sunday, DayOfWeek.Sunday };
-        yield return new object[] { Day.Default, DayOfWeek.Sunday };
+        yield return new(Day.Monday, DayOfWeek.Monday);
+        yield return new(Day.Tuesday, DayOfWeek.Tuesday);
+        yield return new(Day.Wednesday, DayOfWeek.Wednesday);
+        yield return new(Day.Thursday, DayOfWeek.Thursday);
+        yield return new(Day.Friday, DayOfWeek.Friday);
+        yield return new(Day.Saturday, DayOfWeek.Saturday);
+        yield return new(Day.Sunday, DayOfWeek.Sunday);
+        yield return new(Day.Default, DayOfWeek.Sunday);
     }
 
     [WinFormsTheory]
