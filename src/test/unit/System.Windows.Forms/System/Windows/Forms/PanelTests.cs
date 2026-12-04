@@ -995,12 +995,12 @@ public class PanelTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnResize_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, EventArgs, int>> OnResize_WithHandle_TestData()
     {
-        yield return new object[] { true, null, 1 };
-        yield return new object[] { true, new EventArgs(), 1 };
-        yield return new object[] { false, null, 0 };
-        yield return new object[] { false, new EventArgs(), 0 };
+        yield return new(true, null, 1);
+        yield return new(true, new EventArgs(), 1);
+        yield return new(false, null, 0);
+        yield return new(false, new EventArgs(), 0);
     }
 
     [WinFormsTheory]
@@ -1053,21 +1053,21 @@ public class PanelTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnResize_DesignMode_TestData()
+    public static IEnumerable<TheoryDataRow<bool, BorderStyle, EventArgs, int>> OnResize_DesignMode_TestData()
     {
-        yield return new object[] { true, BorderStyle.None, null, 2 };
-        yield return new object[] { true, BorderStyle.None, new EventArgs(), 2 };
-        yield return new object[] { true, BorderStyle.Fixed3D, null, 1 };
-        yield return new object[] { true, BorderStyle.Fixed3D, new EventArgs(), 1 };
-        yield return new object[] { true, BorderStyle.FixedSingle, null, 1 };
-        yield return new object[] { true, BorderStyle.FixedSingle, new EventArgs(), 1 };
+        yield return new(true, BorderStyle.None, null, 2);
+        yield return new(true, BorderStyle.None, new EventArgs(), 2);
+        yield return new(true, BorderStyle.Fixed3D, null, 1);
+        yield return new(true, BorderStyle.Fixed3D, new EventArgs(), 1);
+        yield return new(true, BorderStyle.FixedSingle, null, 1);
+        yield return new(true, BorderStyle.FixedSingle, new EventArgs(), 1);
 
-        yield return new object[] { false, BorderStyle.None, null, 1 };
-        yield return new object[] { false, BorderStyle.None, new EventArgs(), 1 };
-        yield return new object[] { false, BorderStyle.Fixed3D, null, 0 };
-        yield return new object[] { false, BorderStyle.Fixed3D, new EventArgs(), 0 };
-        yield return new object[] { false, BorderStyle.FixedSingle, null, 0 };
-        yield return new object[] { false, BorderStyle.FixedSingle, new EventArgs(), 0 };
+        yield return new(false, BorderStyle.None, null, 1);
+        yield return new(false, BorderStyle.None, new EventArgs(), 1);
+        yield return new(false, BorderStyle.Fixed3D, null, 0);
+        yield return new(false, BorderStyle.Fixed3D, new EventArgs(), 0);
+        yield return new(false, BorderStyle.FixedSingle, null, 0);
+        yield return new(false, BorderStyle.FixedSingle, new EventArgs(), 0);
     }
 
     [WinFormsTheory]

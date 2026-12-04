@@ -803,14 +803,14 @@ public class PictureBoxTests
         Assert.Equal(value, pictureBox.ImageLocation);
     }
 
-    public static IEnumerable<object[]> ImageLocation_SetInvalidWithWaitOnLoadTrueDesignMode_TestData()
+    public static IEnumerable<TheoryDataRow<Image, Image, string>> ImageLocation_SetInvalidWithWaitOnLoadTrueDesignMode_TestData()
     {
         foreach (string value in new string[] { " ", "NoSuchImage" })
         {
-            yield return new object[] { null, null, value };
-            yield return new object[] { new Bitmap(10, 10), new Bitmap(10, 10), value };
-            yield return new object[] { new Bitmap(10, 10), null, value };
-            yield return new object[] { null, new Bitmap(10, 10), value };
+            yield return new(null, null, value);
+            yield return new(new Bitmap(10, 10), new Bitmap(10, 10), value);
+            yield return new(new Bitmap(10, 10), null, value);
+            yield return new(null, new Bitmap(10, 10), value);
         }
     }
 
@@ -900,22 +900,22 @@ public class PictureBoxTests
         Assert.Equal(value, pictureBox.ImageLocation);
     }
 
-    public static IEnumerable<object[]> ImeMode_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ImeMode, ImeMode>> ImeMode_Set_TestData()
     {
-        yield return new object[] { ImeMode.Inherit, ImeMode.NoControl };
-        yield return new object[] { ImeMode.NoControl, ImeMode.NoControl };
-        yield return new object[] { ImeMode.On, ImeMode.On };
-        yield return new object[] { ImeMode.Off, ImeMode.Off };
-        yield return new object[] { ImeMode.Disable, ImeMode.Disable };
-        yield return new object[] { ImeMode.Hiragana, ImeMode.Hiragana };
-        yield return new object[] { ImeMode.Katakana, ImeMode.Katakana };
-        yield return new object[] { ImeMode.KatakanaHalf, ImeMode.KatakanaHalf };
-        yield return new object[] { ImeMode.AlphaFull, ImeMode.AlphaFull };
-        yield return new object[] { ImeMode.Alpha, ImeMode.Alpha };
-        yield return new object[] { ImeMode.HangulFull, ImeMode.HangulFull };
-        yield return new object[] { ImeMode.Hangul, ImeMode.Hangul };
-        yield return new object[] { ImeMode.Close, ImeMode.Close };
-        yield return new object[] { ImeMode.OnHalf, ImeMode.On };
+        yield return new(ImeMode.Inherit, ImeMode.NoControl);
+        yield return new(ImeMode.NoControl, ImeMode.NoControl);
+        yield return new(ImeMode.On, ImeMode.On);
+        yield return new(ImeMode.Off, ImeMode.Off);
+        yield return new(ImeMode.Disable, ImeMode.Disable);
+        yield return new(ImeMode.Hiragana, ImeMode.Hiragana);
+        yield return new(ImeMode.Katakana, ImeMode.Katakana);
+        yield return new(ImeMode.KatakanaHalf, ImeMode.KatakanaHalf);
+        yield return new(ImeMode.AlphaFull, ImeMode.AlphaFull);
+        yield return new(ImeMode.Alpha, ImeMode.Alpha);
+        yield return new(ImeMode.HangulFull, ImeMode.HangulFull);
+        yield return new(ImeMode.Hangul, ImeMode.Hangul);
+        yield return new(ImeMode.Close, ImeMode.Close);
+        yield return new(ImeMode.OnHalf, ImeMode.On);
     }
 
     [WinFormsTheory]
@@ -1114,11 +1114,11 @@ public class PictureBoxTests
         Assert.False(property.ShouldSerializeValue(pictureBox));
     }
 
-    public static IEnumerable<object[]> Parent_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Control>> Parent_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Control() };
-        yield return new object[] { new Form() };
+        yield return new(null);
+        yield return new(new Control());
+        yield return new(new Form());
     }
 
     [WinFormsTheory]
@@ -1277,13 +1277,13 @@ public class PictureBoxTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.RightToLeft = value);
     }
 
-    public static IEnumerable<object[]> SizeMode_Set_TestData()
+    public static IEnumerable<TheoryDataRow<PictureBoxSizeMode, bool>> SizeMode_Set_TestData()
     {
-        yield return new object[] { PictureBoxSizeMode.Normal, false };
-        yield return new object[] { PictureBoxSizeMode.StretchImage, false };
-        yield return new object[] { PictureBoxSizeMode.AutoSize, true };
-        yield return new object[] { PictureBoxSizeMode.CenterImage, false };
-        yield return new object[] { PictureBoxSizeMode.Zoom, false };
+        yield return new(PictureBoxSizeMode.Normal, false);
+        yield return new(PictureBoxSizeMode.StretchImage, false);
+        yield return new(PictureBoxSizeMode.AutoSize, true);
+        yield return new(PictureBoxSizeMode.CenterImage, false);
+        yield return new(PictureBoxSizeMode.Zoom, false);
     }
 
     [WinFormsTheory]
@@ -2397,10 +2397,10 @@ public class PictureBoxTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnLoadCompleted_TestData()
+    public static IEnumerable<TheoryDataRow<AsyncCompletedEventArgs>> OnLoadCompleted_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new AsyncCompletedEventArgs(null, false, null) };
+        yield return new(null);
+        yield return new(new AsyncCompletedEventArgs(null, false, null));
     }
 
     [WinFormsTheory]
@@ -2427,10 +2427,10 @@ public class PictureBoxTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnLoadProgressChanged_TestData()
+    public static IEnumerable<TheoryDataRow<ProgressChangedEventArgs>> OnLoadProgressChanged_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ProgressChangedEventArgs(0, null) };
+        yield return new(null);
+        yield return new(new ProgressChangedEventArgs(0, null));
     }
 
     [WinFormsTheory]
@@ -2570,13 +2570,13 @@ public class PictureBoxTests
         Assert.Equal(new Size(20, 10), first.Size);
     }
 
-    public static IEnumerable<object[]> OnPaint_Image_TestData()
+    public static IEnumerable<TheoryDataRow<PictureBoxSizeMode, PaintEventArgs>> OnPaint_Image_TestData()
     {
         foreach (PaintEventArgs testData in CommonTestHelperEx.GetPaintEventArgsTheoryData())
         {
             foreach (PictureBoxSizeMode sizeMode in Enum.GetValues(typeof(PictureBoxSizeMode)))
             {
-                yield return new object[] { sizeMode, testData };
+                yield return new(sizeMode, testData);
             }
         }
     }
@@ -2615,12 +2615,12 @@ public class PictureBoxTests
         Assert.Equal(PathImageLocation, pictureBox.ImageLocation);
     }
 
-    public static IEnumerable<object[]> OnPaint_NullOrEmptyImageLocation_TestData()
+    public static IEnumerable<TheoryDataRow<string, PaintEventArgs>> OnPaint_NullOrEmptyImageLocation_TestData()
     {
         foreach (PaintEventArgs testData in CommonTestHelperEx.GetPaintEventArgsTheoryData())
         {
-            yield return new object[] { string.Empty, testData };
-            yield return new object[] { null, testData };
+            yield return new(string.Empty, testData);
+            yield return new(null, testData);
         }
     }
 
@@ -2641,14 +2641,14 @@ public class PictureBoxTests
         Assert.Null(pictureBox.Image);
     }
 
-    public static IEnumerable<object[]> OnPaint_InvalidImageLocation_TestData()
+    public static IEnumerable<TheoryDataRow<PictureBoxSizeMode, string, PaintEventArgs>> OnPaint_InvalidImageLocation_TestData()
     {
         foreach (PaintEventArgs testData in CommonTestHelperEx.GetPaintEventArgsTheoryData())
         {
             foreach (PictureBoxSizeMode sizeMode in Enum.GetValues(typeof(PictureBoxSizeMode)))
             {
-                yield return new object[] { sizeMode, "NoSuchImage", testData };
-                yield return new object[] { sizeMode, "  ", testData };
+                yield return new(sizeMode, "NoSuchImage", testData);
+                yield return new(sizeMode, "  ", testData);
             }
         }
     }
@@ -2758,12 +2758,12 @@ public class PictureBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnResize_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, EventArgs, int>> OnResize_WithHandle_TestData()
     {
-        yield return new object[] { true, null, 1 };
-        yield return new object[] { true, new EventArgs(), 1 };
-        yield return new object[] { false, null, 0 };
-        yield return new object[] { false, new EventArgs(), 0 };
+        yield return new(true, null, 1);
+        yield return new(true, new EventArgs(), 1);
+        yield return new(false, null, 0);
+        yield return new(false, new EventArgs(), 0);
     }
 
     [WinFormsTheory]

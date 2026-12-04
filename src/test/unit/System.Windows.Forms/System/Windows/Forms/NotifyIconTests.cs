@@ -137,10 +137,10 @@ public class NotifyIconTests
         Assert.Equal(value, notifyIcon.BalloonTipTitle);
     }
 
-    public static IEnumerable<object[]> ContextMenuStrip_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ContextMenuStrip>> ContextMenuStrip_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ContextMenuStrip() };
+        yield return new(null);
+        yield return new(new ContextMenuStrip());
     }
 
     [WinFormsTheory]
@@ -191,10 +191,10 @@ public class NotifyIconTests
         Assert.Equal(value, notifyIcon.ContextMenuStrip);
     }
 
-    public static IEnumerable<object[]> Icon_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Icon>> Icon_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Icon("bitmaps/10x16_one_entry_32bit.ico") };
+        yield return new(null);
+        yield return new(new Icon("bitmaps/10x16_one_entry_32bit.ico"));
     }
 
     [WinFormsTheory]
@@ -246,10 +246,10 @@ public class NotifyIconTests
         Assert.Same(value, notifyIcon.Icon);
     }
 
-    public static IEnumerable<object[]> Icon_SetDesignMode_TestData()
+    public static IEnumerable<TheoryDataRow<Icon, int>> Icon_SetDesignMode_TestData()
     {
-        yield return new object[] { null, 0 };
-        yield return new object[] { new Icon("bitmaps/10x16_one_entry_32bit.ico"), 1 };
+        yield return new(null, 0);
+        yield return new(new Icon("bitmaps/10x16_one_entry_32bit.ico"), 1);
     }
 
     [WinFormsTheory]
@@ -328,16 +328,16 @@ public class NotifyIconTests
         Assert.Same(value, notifyIcon.Tag);
     }
 
-    public static IEnumerable<object[]> Text_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Icon, string, string>> Text_Set_TestData()
     {
         foreach (bool visible in new bool[] { true, false })
         {
             foreach (Icon icon in new Icon[] { null, new("bitmaps/10x16_one_entry_32bit.ico") })
             {
-                yield return new object[] { visible, icon, null, string.Empty };
-                yield return new object[] { visible, icon, string.Empty, string.Empty };
-                yield return new object[] { visible, icon, "text", "text" };
-                yield return new object[] { visible, icon, new string('a', NotifyIcon.MaxTextSize), new string('a', NotifyIcon.MaxTextSize) };
+                yield return new(visible, icon, null, string.Empty);
+                yield return new(visible, icon, string.Empty, string.Empty);
+                yield return new(visible, icon, "text", "text");
+                yield return new(visible, icon, new string('a', NotifyIcon.MaxTextSize), new string('a', NotifyIcon.MaxTextSize));
             }
         }
     }
@@ -378,24 +378,24 @@ public class NotifyIconTests
         Assert.Equal(expected, notifyIcon.Text);
     }
 
-    public static IEnumerable<object[]> Text_SetDesignMode_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Icon, string, string, int>> Text_SetDesignMode_TestData()
     {
         foreach (bool visible in new bool[] { true, false })
         {
             foreach (Icon icon in new Icon[] { null, new("bitmaps/10x16_one_entry_32bit.ico") })
             {
-                yield return new object[] { visible, icon, null, string.Empty, 0 };
-                yield return new object[] { visible, icon, string.Empty, string.Empty, 0 };
+                yield return new(visible, icon, null, string.Empty, 0);
+                yield return new(visible, icon, string.Empty, string.Empty, 0);
             }
 
-            yield return new object[] { visible, null, "text", "text", 0 };
-            yield return new object[] { visible, null, new string('a', NotifyIcon.MaxTextSize), new string('a', NotifyIcon.MaxTextSize), 0 };
+            yield return new(visible, null, "text", "text", 0);
+            yield return new(visible, null, new string('a', NotifyIcon.MaxTextSize), new string('a', NotifyIcon.MaxTextSize), 0);
         }
 
-        yield return new object[] { false, new Icon("bitmaps/10x16_one_entry_32bit.ico"), "text", "text", 0 };
-        yield return new object[] { false, new Icon("bitmaps/10x16_one_entry_32bit.ico"), new string('a', NotifyIcon.MaxTextSize), new string('a', NotifyIcon.MaxTextSize), 0 };
-        yield return new object[] { true, new Icon("bitmaps/10x16_one_entry_32bit.ico"), "text", "text", 1 };
-        yield return new object[] { true, new Icon("bitmaps/10x16_one_entry_32bit.ico"), new string('a', NotifyIcon.MaxTextSize), new string('a', NotifyIcon.MaxTextSize), 1 };
+        yield return new(false, new Icon("bitmaps/10x16_one_entry_32bit.ico"), "text", "text", 0);
+        yield return new(false, new Icon("bitmaps/10x16_one_entry_32bit.ico"), new string('a', NotifyIcon.MaxTextSize), new string('a', NotifyIcon.MaxTextSize), 0);
+        yield return new(true, new Icon("bitmaps/10x16_one_entry_32bit.ico"), "text", "text", 1);
+        yield return new(true, new Icon("bitmaps/10x16_one_entry_32bit.ico"), new string('a', NotifyIcon.MaxTextSize), new string('a', NotifyIcon.MaxTextSize), 1);
     }
 
     [WinFormsTheory]
@@ -754,13 +754,13 @@ public class NotifyIconTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> Dispose_WithProperties_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Icon>> Dispose_WithProperties_TestData()
     {
         foreach (bool visible in new bool[] { true, false })
         {
             foreach (Icon icon in new Icon[] { null, new("bitmaps/10x16_one_entry_32bit.ico") })
             {
-                yield return new object[] { visible, icon };
+                yield return new(visible, icon);
             }
         }
     }
@@ -811,11 +811,11 @@ public class NotifyIconTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> ShowBalloonTip_TestData()
+    public static IEnumerable<TheoryDataRow<int, ToolTipIcon>> ShowBalloonTip_TestData()
     {
         foreach (ToolTipIcon tipIcon in Enum.GetValues(typeof(ToolTipIcon)))
         {
-            yield return new object[] { 0, tipIcon };
+            yield return new(0, tipIcon);
         }
     }
 
