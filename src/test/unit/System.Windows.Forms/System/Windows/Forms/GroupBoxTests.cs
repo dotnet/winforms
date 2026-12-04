@@ -3086,7 +3086,8 @@ public class GroupBoxTests
             VisualStylesMode = VisualStylesMode.Classic
         };
         using Bitmap bitmap = PaintGroupBox(control);
-        int captionRows = Math.Min(bitmap.Height, control.Font.Height + 2);
+        int captionRows = GetRowsAboveFrame(control);
+        int frameRows = Math.Min(bitmap.Height, control.Font.Height + 2);
 
         (int captionPixels, int minX, int maxX) = FindCaptionPixels(bitmap, captionRows);
         Assert.True(captionPixels > 0);
@@ -3101,7 +3102,7 @@ public class GroupBoxTests
 
         int frameColumn = rightToLeft == RightToLeft.Yes ? 20 : bitmap.Width - 20;
         Assert.True(
-            HasNonBackgroundPixel(bitmap, frameColumn, 0, captionRows, Color.White),
+            HasNonBackgroundPixel(bitmap, frameColumn, 0, frameRows, Color.White),
             $"No frame line found in column {frameColumn}.");
     }
 
@@ -3122,18 +3123,16 @@ public class GroupBoxTests
             Text = "Caption",
             VisualStylesMode = VisualStylesMode.Classic
         };
-        int captionRows = Math.Min(control.Height, control.Font.Height + 2);
-
         // Rows above the frame's top line, starting past the left frame edge, only contain caption
         // glyphs; an empty caption proves the region is free of frame pixels.
         const int GlyphLeft = 10;
         const int GlyphWidth = 110;
-        int glyphRows = (control.Font.Height / 2) - 2;
+        int glyphRows = GetRowsAboveFrame(control);
         Assert.True(glyphRows > 4);
 
         using (Bitmap enabledBitmap = PaintGroupBox(control))
         {
-            Assert.True(FindCaptionPixels(enabledBitmap, captionRows).Count > 0);
+            Assert.True(FindCaptionPixels(enabledBitmap, glyphRows).Count > 0);
         }
 
         control.Enabled = false;
@@ -3141,7 +3140,7 @@ public class GroupBoxTests
         control.Text = string.Empty;
         using Bitmap emptyCaptionBitmap = PaintGroupBox(control);
 
-        Assert.Equal(0, FindCaptionPixels(disabledBitmap, captionRows).Count);
+        Assert.Equal(0, FindCaptionPixels(disabledBitmap, glyphRows).Count);
         Assert.False(HasNonBackgroundPixel(emptyCaptionBitmap, GlyphLeft, 0, glyphRows, Color.White, GlyphWidth));
         Assert.True(HasNonBackgroundPixel(disabledBitmap, GlyphLeft, 0, glyphRows, Color.White, GlyphWidth));
     }
@@ -3275,6 +3274,10 @@ public class GroupBoxTests
         control.DrawToBitmap(bitmap, new Rectangle(Point.Empty, control.Size));
         return bitmap;
     }
+
+    // Both classic painters draw the top frame line around half the font height, and in High Contrast
+    // it uses the fore color, so caption-color scans must stay above it.
+    private static int GetRowsAboveFrame(GroupBox control) => (control.Font.Height / 2) - 2;
 
     private static (int Count, int MinX, int MaxX) FindCaptionPixels(Bitmap bitmap, int rows)
     {
