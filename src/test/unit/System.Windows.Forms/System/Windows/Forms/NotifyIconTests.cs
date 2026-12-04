@@ -1023,7 +1023,8 @@ public class NotifyIconTests
         int notificationAreaDpi = GetNotificationAreaDpi();
         using Icon icon = CreateMultiImageIconWithSizes(16, 24, 32, GetSmallIconSizeOrDefault(notificationAreaDpi));
         using NotifyIcon notifyIcon = new();
-        notifyIcon.TestAccessor.Dynamic._dpi = 96;
+        int staleDpi = notificationAreaDpi == 96 ? 144 : 96;
+        notifyIcon.TestAccessor.Dynamic._dpi = staleDpi;
         notifyIcon.Icon = icon;
         notifyIcon.Visible = true;
 
