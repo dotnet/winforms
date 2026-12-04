@@ -234,13 +234,13 @@ public class ComponentEditorPageTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Component_Set_TestData()
+    public static IEnumerable<TheoryDataRow<IComponent>> Component_Set_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
         Mock<IComponent> mockComponent = new(MockBehavior.Strict);
         mockComponent
             .Setup(c => c.Dispose());
-        yield return new object[] { mockComponent.Object };
+        yield return new(mockComponent.Object);
     }
 
     [WinFormsTheory]
@@ -351,11 +351,11 @@ public class ComponentEditorPageTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> PageSite_Set_TestData()
+    public static IEnumerable<TheoryDataRow<IComponentEditorPageSite>> PageSite_Set_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
         Mock<IComponentEditorPageSite> mockComponentEditorPageSite = new(MockBehavior.Strict);
-        yield return new object[] { mockComponentEditorPageSite.Object };
+        yield return new(mockComponentEditorPageSite.Object);
     }
 
     [WinFormsTheory]
