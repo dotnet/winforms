@@ -14,12 +14,12 @@ public class SerializeAbsoluteContextTests
         Assert.Null(context.Member);
     }
 
-    public static IEnumerable<object[]> Ctor_MemberDescriptor_TestData()
+    public static IEnumerable<TheoryDataRow<MemberDescriptor>> Ctor_MemberDescriptor_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         PropertyDescriptorCollection properties = TypeDescriptor.GetProperties(typeof(RootContext));
-        yield return new object[] { properties[nameof(RootContext.Expression)] };
+        yield return new(properties[nameof(RootContext.Expression)]);
     }
 
     [Theory]
@@ -30,18 +30,18 @@ public class SerializeAbsoluteContextTests
         Assert.Same(member, context.Member);
     }
 
-    public static IEnumerable<object[]> ShouldSerialize_TestData()
+    public static IEnumerable<TheoryDataRow<SerializeAbsoluteContext, MemberDescriptor, bool>> ShouldSerialize_TestData()
     {
         PropertyDescriptorCollection properties = TypeDescriptor.GetProperties(typeof(RootContext));
         MemberDescriptor member1 = properties[nameof(RootContext.Expression)];
         MemberDescriptor member2 = properties[nameof(RootContext.Value)];
 
-        yield return new object[] { new SerializeAbsoluteContext(null), null, true };
-        yield return new object[] { new SerializeAbsoluteContext(null), member1, true };
+        yield return new(new SerializeAbsoluteContext(null), null, true);
+        yield return new(new SerializeAbsoluteContext(null), member1, true);
 
-        yield return new object[] { new SerializeAbsoluteContext(member1), null, false };
-        yield return new object[] { new SerializeAbsoluteContext(member1), member1, true };
-        yield return new object[] { new SerializeAbsoluteContext(member2), member2, true };
+        yield return new(new SerializeAbsoluteContext(member1), null, false);
+        yield return new(new SerializeAbsoluteContext(member1), member1, true);
+        yield return new(new SerializeAbsoluteContext(member2), member2, true);
     }
 
     [Theory]

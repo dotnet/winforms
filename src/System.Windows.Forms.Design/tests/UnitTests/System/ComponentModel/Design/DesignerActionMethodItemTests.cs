@@ -10,12 +10,12 @@ namespace System.ComponentModel.Design.Tests;
 
 public class DesignerActionMethodItemTests
 {
-    public static IEnumerable<object[]> Ctor_DesignerActionList_String_String_String_String_Bool_TestData()
+    public static IEnumerable<TheoryDataRow<DesignerActionList, string, string, string, string, bool, string>> Ctor_DesignerActionList_String_String_String_String_Bool_TestData()
     {
-        yield return new object[] { new DesignerActionList(null), "memberName", "displayName", "category", "description", false, "displayName" };
-        yield return new object[] { new DesignerActionList(null), "member(&a)Name", "displa(&a)yName", "cate(&a)gory", "description", true, "displayName" };
-        yield return new object[] { null, string.Empty, string.Empty, string.Empty, string.Empty, false, string.Empty };
-        yield return new object[] { null, null, null, null, null, false, null };
+        yield return new(new DesignerActionList(null), "memberName", "displayName", "category", "description", false, "displayName");
+        yield return new(new DesignerActionList(null), "member(&a)Name", "displa(&a)yName", "cate(&a)gory", "description", true, "displayName");
+        yield return new(null, string.Empty, string.Empty, string.Empty, string.Empty, false, string.Empty);
+        yield return new(null, null, null, null, null, false, null);
     }
 
     [Theory]
@@ -36,12 +36,12 @@ public class DesignerActionMethodItemTests
         Assert.Null(item.RelatedComponent);
     }
 
-    public static IEnumerable<object[]> Ctor_DesignerActionList_String_String_String_String_TestData()
+    public static IEnumerable<TheoryDataRow<DesignerActionList, string, string, string, string, string>> Ctor_DesignerActionList_String_String_String_String_TestData()
     {
-        yield return new object[] { new DesignerActionList(null), "memberName", "displayName", "category", "description", "displayName" };
-        yield return new object[] { new DesignerActionList(null), "member(&a)Name", "displa(&a)yName", "cate(&a)gory", "description", "displayName" };
-        yield return new object[] { null, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty };
-        yield return new object[] { null, null, null, null, null, null };
+        yield return new(new DesignerActionList(null), "memberName", "displayName", "category", "description", "displayName");
+        yield return new(new DesignerActionList(null), "member(&a)Name", "displa(&a)yName", "cate(&a)gory", "description", "displayName");
+        yield return new(null, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty);
+        yield return new(null, null, null, null, null, null);
     }
 
     [Theory]
@@ -62,12 +62,12 @@ public class DesignerActionMethodItemTests
         Assert.Null(item.RelatedComponent);
     }
 
-    public static IEnumerable<object[]> Ctor_DesignerActionList_String_String_String_Bool_TestData()
+    public static IEnumerable<TheoryDataRow<DesignerActionList, string, string, string, bool, string>> Ctor_DesignerActionList_String_String_String_Bool_TestData()
     {
-        yield return new object[] { new DesignerActionList(null), "memberName", "displayName", "category", false, "displayName" };
-        yield return new object[] { new DesignerActionList(null), "member(&a)Name", "displa(&a)yName", "cate(&a)gory", true, "displayName" };
-        yield return new object[] { null, string.Empty, string.Empty, string.Empty, false, string.Empty };
-        yield return new object[] { null, null, null, null, false, null };
+        yield return new(new DesignerActionList(null), "memberName", "displayName", "category", false, "displayName");
+        yield return new(new DesignerActionList(null), "member(&a)Name", "displa(&a)yName", "cate(&a)gory", true, "displayName");
+        yield return new(null, string.Empty, string.Empty, string.Empty, false, string.Empty);
+        yield return new(null, null, null, null, false, null);
     }
 
     [Theory]
@@ -88,12 +88,12 @@ public class DesignerActionMethodItemTests
         Assert.Null(item.RelatedComponent);
     }
 
-    public static IEnumerable<object[]> Ctor_DesignerActionList_String_String_String_TestData()
+    public static IEnumerable<TheoryDataRow<DesignerActionList, string, string, string, string>> Ctor_DesignerActionList_String_String_String_TestData()
     {
-        yield return new object[] { new DesignerActionList(null), "memberName", "displayName", "category", "displayName" };
-        yield return new object[] { new DesignerActionList(null), "member(&a)Name", "displa(&a)yName", "cate(&a)gory", "displayName" };
-        yield return new object[] { null, string.Empty, string.Empty, string.Empty, string.Empty };
-        yield return new object[] { null, null, null, null, null };
+        yield return new(new DesignerActionList(null), "memberName", "displayName", "category", "displayName");
+        yield return new(new DesignerActionList(null), "member(&a)Name", "displa(&a)yName", "cate(&a)gory", "displayName");
+        yield return new(null, string.Empty, string.Empty, string.Empty, string.Empty);
+        yield return new(null, null, null, null, null);
     }
 
     [Theory]
@@ -114,12 +114,12 @@ public class DesignerActionMethodItemTests
         Assert.Null(item.RelatedComponent);
     }
 
-    public static IEnumerable<object[]> Ctor_DesignerActionList_String_String_Bool_TestData()
+    public static IEnumerable<TheoryDataRow<DesignerActionList, string, string, bool, string>> Ctor_DesignerActionList_String_String_Bool_TestData()
     {
-        yield return new object[] { new DesignerActionList(null), "memberName", "displayName", false, "displayName" };
-        yield return new object[] { new DesignerActionList(null), "member(&a)Name", "displa(&a)yName", true, "displayName" };
-        yield return new object[] { null, string.Empty, string.Empty, false, string.Empty };
-        yield return new object[] { null, null, null, false, null };
+        yield return new(new DesignerActionList(null), "memberName", "displayName", false, "displayName");
+        yield return new(new DesignerActionList(null), "member(&a)Name", "displa(&a)yName", true, "displayName");
+        yield return new(null, string.Empty, string.Empty, false, string.Empty);
+        yield return new(null, null, null, false, null);
     }
 
     [Theory]
@@ -140,12 +140,12 @@ public class DesignerActionMethodItemTests
         Assert.Null(item.RelatedComponent);
     }
 
-    public static IEnumerable<object[]> Ctor_DesignerActionList_String_String_TestData()
+    public static IEnumerable<TheoryDataRow<DesignerActionList, string, string, string>> Ctor_DesignerActionList_String_String_TestData()
     {
-        yield return new object[] { new DesignerActionList(null), "memberName", "displayName", "displayName" };
-        yield return new object[] { new DesignerActionList(null), "member(&a)Name", "displa(&a)yName", "displayName" };
-        yield return new object[] { null, string.Empty, string.Empty, string.Empty };
-        yield return new object[] { null, null, null, null };
+        yield return new(new DesignerActionList(null), "memberName", "displayName", "displayName");
+        yield return new(new DesignerActionList(null), "member(&a)Name", "displa(&a)yName", "displayName");
+        yield return new(null, string.Empty, string.Empty, string.Empty);
+        yield return new(null, null, null, null);
     }
 
     [Theory]
@@ -166,10 +166,10 @@ public class DesignerActionMethodItemTests
         Assert.Null(item.RelatedComponent);
     }
 
-    public static IEnumerable<object[]> RelatedComponent_Set_TestData()
+    public static IEnumerable<TheoryDataRow<IComponent>> RelatedComponent_Set_TestData()
     {
-        yield return new object[] { new Component() };
-        yield return new object[] { null };
+        yield return new(new Component());
+        yield return new(null);
     }
 
     [Theory]

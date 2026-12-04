@@ -171,12 +171,12 @@ public class ComponentDesignerTests
         mockDesignerHost.Verify(h => h.GetDesigner(mockComponent2.Object), Times.Exactly(2));
     }
 
-    public static IEnumerable<object[]> Children_GetInvalidService_TestData()
+    public static IEnumerable<TheoryDataRow<ICollection, object>> Children_GetInvalidService_TestData()
     {
         foreach (ICollection associatedComponents in new object[] { null, Array.Empty<object>(), new object[] { new Component() } })
         {
-            yield return new object[] { associatedComponents, null };
-            yield return new object[] { associatedComponents, new() };
+            yield return new(associatedComponents, null);
+            yield return new(associatedComponents, new());
         }
     }
 
@@ -196,10 +196,10 @@ public class ComponentDesignerTests
         Assert.Empty(treeDesigner.Children);
     }
 
-    public static IEnumerable<object[]> InheritanceAttribute_GetValidService_TestData()
+    public static IEnumerable<TheoryDataRow<InheritanceAttribute, int, int>> InheritanceAttribute_GetValidService_TestData()
     {
-        yield return new object[] { null, 2, 4 };
-        yield return new object[] { new InheritanceAttribute(), 1, 1 };
+        yield return new(null, 2, 4);
+        yield return new(new InheritanceAttribute(), 1, 1);
     }
 
     private static Mock<ISite> CreateMockSiteWithInheritanceService(object inheritanceService)
@@ -252,10 +252,10 @@ public class ComponentDesignerTests
         mockSite.Verify(s => s.GetService(typeof(IInheritanceService)), Times.Exactly(expectedCallCount2));
     }
 
-    public static IEnumerable<object[]> InheritanceAttribute_GetInvalidService_TestData()
+    public static IEnumerable<TheoryDataRow<object>> InheritanceAttribute_GetInvalidService_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new(new());
     }
 
     [Theory]
@@ -279,13 +279,13 @@ public class ComponentDesignerTests
         mockSite.Verify(s => s.GetService(typeof(IInheritanceService)), Times.Once());
     }
 
-    public static IEnumerable<object[]> Inherited_Get_TestData()
+    public static IEnumerable<TheoryDataRow<InheritanceAttribute, bool>> Inherited_Get_TestData()
     {
-        yield return new object[] { null, false };
-        yield return new object[] { InheritanceAttribute.Default, false };
-        yield return new object[] { InheritanceAttribute.Inherited, true };
-        yield return new object[] { InheritanceAttribute.InheritedReadOnly, true };
-        yield return new object[] { InheritanceAttribute.NotInherited, false };
+        yield return new(null, false);
+        yield return new(InheritanceAttribute.Default, false);
+        yield return new(InheritanceAttribute.Inherited, true);
+        yield return new(InheritanceAttribute.InheritedReadOnly, true);
+        yield return new(InheritanceAttribute.NotInherited, false);
     }
 
     [Theory]
@@ -296,10 +296,10 @@ public class ComponentDesignerTests
         Assert.Equal(expected, designer.Inherited);
     }
 
-    public static IEnumerable<object[]> ParentComponent_ValidService_TestData()
+    public static IEnumerable<TheoryDataRow<Component>> ParentComponent_ValidService_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Component() };
+        yield return new(null);
+        yield return new(new Component());
     }
 
     [Theory]
@@ -357,10 +357,10 @@ public class ComponentDesignerTests
         mockDesignerHost.Verify(h => h.RootComponent, Times.Exactly(3));
     }
 
-    public static IEnumerable<object[]> ParentComponent_InvalidService_TestData()
+    public static IEnumerable<TheoryDataRow<object>> ParentComponent_InvalidService_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new(new());
     }
 
     [Theory]
@@ -560,11 +560,11 @@ public class ComponentDesignerTests
         mockComponent.Verify(c => c.Dispose(), Times.Never());
     }
 
-    public static IEnumerable<object[]> Dispose_InvokeWithComponentChangeService_TestData()
+    public static IEnumerable<TheoryDataRow<object>> Dispose_InvokeWithComponentChangeService_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
-        yield return new object[] { new Mock<IComponentChangeService>(MockBehavior.Strict).Object };
+        yield return new(null);
+        yield return new(new());
+        yield return new(new Mock<IComponentChangeService>(MockBehavior.Strict).Object);
     }
 
     private static Mock<ISite> CreateMockSiteWithComponentChangeService(object componentChangeService)
@@ -668,13 +668,13 @@ public class ComponentDesignerTests
         mockComponent.Verify(c => c.Dispose(), Times.Never());
     }
 
-    public static IEnumerable<object[]> Dispose_InvokeBoolWithComponentChangeService_TestData()
+    public static IEnumerable<TheoryDataRow<object, bool>> Dispose_InvokeBoolWithComponentChangeService_TestData()
     {
         foreach (bool disposing in new bool[] { true, false })
         {
-            yield return new object[] { null, disposing };
-            yield return new object[] { new(), disposing };
-            yield return new object[] { new Mock<IComponentChangeService>(MockBehavior.Strict), disposing };
+            yield return new(null, disposing);
+            yield return new(new(), disposing);
+            yield return new(new Mock<IComponentChangeService>(MockBehavior.Strict), disposing);
         }
     }
 
@@ -735,26 +735,26 @@ public class ComponentDesignerTests
         designer.DoDefaultAction();
     }
 
-    public static IEnumerable<object[]> DoDefaultAction_ValidProperty_TestData()
+    public static IEnumerable<TheoryDataRow<string, ICollection, int, string>> DoDefaultAction_ValidProperty_TestData()
     {
         foreach (string property in new string[] { nameof(DefaultEventComponent.StringProperty) })
         {
-            yield return new object[] { property, null, 1, null };
-            yield return new object[] { property, null, 1, string.Empty };
-            yield return new object[] { property, null, 1, "UniqueMethod" };
+            yield return new(property, null, 1, null);
+            yield return new(property, null, 1, string.Empty);
+            yield return new(property, null, 1, "UniqueMethod");
 
-            yield return new object[] { property, Array.Empty<object>(), 1, null };
-            yield return new object[] { property, Array.Empty<object>(), 1, string.Empty };
-            yield return new object[] { property, Array.Empty<object>(), 1, "UniqueMethod" };
+            yield return new(property, Array.Empty<object>(), 1, null);
+            yield return new(property, Array.Empty<object>(), 1, string.Empty);
+            yield return new(property, Array.Empty<object>(), 1, "UniqueMethod");
 
-            yield return new object[] { property, new object[] { null, new(), "NoSuchStringValue" }, 1, null };
-            yield return new object[] { property, new object[] { null, new(), "NoSuchStringValue" }, 1, string.Empty };
-            yield return new object[] { property, new object[] { null, new(), "NoSuchStringValue" }, 1, "UniqueMethod" };
+            yield return new(property, new object[] { null, new(), "NoSuchStringValue" }, 1, null);
+            yield return new(property, new object[] { null, new(), "NoSuchStringValue" }, 1, string.Empty);
+            yield return new(property, new object[] { null, new(), "NoSuchStringValue" }, 1, "UniqueMethod");
 
             // Should not call if in the compatible methods list.
-            yield return new object[] { property, new object[] { "StringValue" }, 0, null };
-            yield return new object[] { property, new object[] { "StringValue" }, 0, string.Empty };
-            yield return new object[] { property, new object[] { "StringValue" }, 0, "UniqueMethod" };
+            yield return new(property, new object[] { "StringValue" }, 0, null);
+            yield return new(property, new object[] { "StringValue" }, 0, string.Empty);
+            yield return new(property, new object[] { "StringValue" }, 0, "UniqueMethod");
         }
     }
 
@@ -1193,10 +1193,10 @@ public class ComponentDesignerTests
         Assert.Equal(0, component.StringPropertySetCount);
     }
 
-    public static IEnumerable<object[]> DoDefaultAction_NotCanceledException_TestData()
+    public static IEnumerable<TheoryDataRow<Exception>> DoDefaultAction_NotCanceledException_TestData()
     {
-        yield return new object[] { new CheckoutException() };
-        yield return new object[] { new DivideByZeroException() };
+        yield return new(new CheckoutException());
+        yield return new(new DivideByZeroException());
     }
 
     [Theory]
@@ -1475,11 +1475,11 @@ public class ComponentDesignerTests
         Assert.Equal(0, component.StringPropertySetCount);
     }
 
-    public static IEnumerable<object[]> DoDefaultAction_NonInvalidOperationException_TestData()
+    public static IEnumerable<TheoryDataRow<Exception>> DoDefaultAction_NonInvalidOperationException_TestData()
     {
-        yield return new object[] { new CheckoutException() };
-        yield return new object[] { CheckoutException.Canceled };
-        yield return new object[] { new DivideByZeroException() };
+        yield return new(new CheckoutException());
+        yield return new(CheckoutException.Canceled);
+        yield return new(new DivideByZeroException());
     }
 
     [Theory]
@@ -1582,11 +1582,11 @@ public class ComponentDesignerTests
         Assert.Equal(0, component.StringPropertySetCount);
     }
 
-    public static IEnumerable<object[]> DoDefaultAction_InvalidProperty_TestData()
+    public static IEnumerable<TheoryDataRow<PropertyDescriptor>> DoDefaultAction_InvalidProperty_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { TypeDescriptor.GetProperties(typeof(DefaultEventComponent))[nameof(DefaultEventComponent.ReadOnlyProperty)] };
-        yield return new object[] { TypeDescriptor.GetProperties(typeof(DefaultEventComponent))[nameof(DefaultEventComponent.IntProperty)] };
+        yield return new(null);
+        yield return new(TypeDescriptor.GetProperties(typeof(DefaultEventComponent))[nameof(DefaultEventComponent.ReadOnlyProperty)]);
+        yield return new(TypeDescriptor.GetProperties(typeof(DefaultEventComponent))[nameof(DefaultEventComponent.IntProperty)]);
     }
 
     [Theory]
@@ -1673,11 +1673,11 @@ public class ComponentDesignerTests
         Assert.Equal(0, component.StringPropertySetCount);
     }
 
-    public static IEnumerable<object[]> DoDefaultAction_InvalidSelectedComponents_TestData()
+    public static IEnumerable<TheoryDataRow<ICollection>> DoDefaultAction_InvalidSelectedComponents_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { Array.Empty<object>() };
-        yield return new object[] { new object[] { null, new() } };
+        yield return new(null);
+        yield return new(Array.Empty<object>());
+        yield return new(new object[] { null, new() });
     }
 
     [Theory]
@@ -1745,10 +1745,10 @@ public class ComponentDesignerTests
         mockSelectionService.Verify(s => s.GetSelectedComponents(), Times.Exactly(2));
     }
 
-    public static IEnumerable<object[]> DoDefaultAction_InvalidEventBindingService_TestData()
+    public static IEnumerable<TheoryDataRow<object>> DoDefaultAction_InvalidEventBindingService_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new(new());
     }
 
     [Theory]
@@ -1800,10 +1800,10 @@ public class ComponentDesignerTests
         mockSite.Verify(s => s.GetService(typeof(IDesignerHost)), Times.Once());
     }
 
-    public static IEnumerable<object[]> DoDefaultAction_InvalidSelectionService_TestData()
+    public static IEnumerable<TheoryDataRow<object>> DoDefaultAction_InvalidSelectionService_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new(new());
     }
 
     [Theory]
@@ -1860,10 +1860,10 @@ public class ComponentDesignerTests
         mockSite.Verify(s => s.GetService(typeof(IDesignerHost)), Times.Once());
     }
 
-    public static IEnumerable<object[]> DoDefaultAction_InvalidDesignerHost_TestData()
+    public static IEnumerable<TheoryDataRow<object>> DoDefaultAction_InvalidDesignerHost_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new(new());
     }
 
     [Theory]
@@ -2064,22 +2064,22 @@ public class ComponentDesignerTests
         mockSite.Verify(s => s.GetService(typeof(ITypeDescriptorFilterService)), Times.Once());
     }
 
-    public static IEnumerable<object[]> Initialize_NonRootComponent_TestData()
+    public static IEnumerable<TheoryDataRow<object, object>> Initialize_NonRootComponent_TestData()
     {
-        yield return new object[] { null, null };
-        yield return new object[] { new(), new() };
+        yield return new(null, null);
+        yield return new(new(), new());
 
         Mock<IDesignerHost> mockNullDesignerHost = new(MockBehavior.Strict);
         mockNullDesignerHost
             .Setup(h => h.RootComponent)
             .Returns((IComponent)null);
-        yield return new object[] { mockNullDesignerHost.Object, null };
+        yield return new(mockNullDesignerHost.Object, null);
 
         Mock<IDesignerHost> mockNonNullDesignerHost = new(MockBehavior.Strict);
         mockNonNullDesignerHost
             .Setup(h => h.RootComponent)
             .Returns(new Component());
-        yield return new object[] { mockNonNullDesignerHost.Object, null };
+        yield return new(mockNonNullDesignerHost.Object, null);
     }
 
     [Theory]
@@ -2187,10 +2187,10 @@ public class ComponentDesignerTests
         Assert.Null(set.GetCommands(null));
     }
 
-    public static IEnumerable<object[]> Initialize_NonNullDesignerCommandSet_TestData()
+    public static IEnumerable<TheoryDataRow<object>> Initialize_NonNullDesignerCommandSet_TestData()
     {
-        yield return new object[] { new() };
-        yield return new object[] { new DesignerCommandSet() };
+        yield return new(new());
+        yield return new(new DesignerCommandSet());
     }
 
     [Theory]
@@ -2248,10 +2248,10 @@ public class ComponentDesignerTests
         designer.Initialize(component);
     }
 
-    public static IEnumerable<object[]> IDictionary_TestData()
+    public static IEnumerable<TheoryDataRow<IDictionary>> IDictionary_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Dictionary<int, int>() };
+        yield return new(null);
+        yield return new(new Dictionary<int, int>());
     }
 
     [Theory]
@@ -2293,12 +2293,12 @@ public class ComponentDesignerTests
         Assert.Null(designer.InvokeGetInheritanceAttribute(null));
     }
 
-    public static IEnumerable<object[]> PreFilterProperties_ComponentWithoutKey_TestData()
+    public static IEnumerable<TheoryDataRow<IDictionary>> PreFilterProperties_ComponentWithoutKey_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Dictionary<string, object>() };
-        yield return new object[] { new Dictionary<string, object> { { "SettingsKey", new object() } } };
-        yield return new object[] { new Dictionary<string, object> { { "SettingsKey", null } } };
+        yield return new(null);
+        yield return new(new Dictionary<string, object>());
+        yield return new(new Dictionary<string, object> { { "SettingsKey", new object() } });
+        yield return new(new Dictionary<string, object> { { "SettingsKey", null } });
     }
 
     [Fact]
@@ -2377,18 +2377,18 @@ public class ComponentDesignerTests
         Assert.Throws<InvalidOperationException>(() => designer.PreFilterProperties(properties));
     }
 
-    public static IEnumerable<object[]> PostFilterAttributes_NoInheritanceAttribute_TestData()
+    public static IEnumerable<TheoryDataRow<InheritanceAttribute, IDictionary, object>> PostFilterAttributes_NoInheritanceAttribute_TestData()
     {
-        yield return new object[] { null, null, null };
-        yield return new object[] { null, new Dictionary<Type, object>(), null };
-        yield return new object[] { InheritanceAttribute.Default, null, null };
-        yield return new object[] { InheritanceAttribute.Default, new Dictionary<Type, object>(), null };
-        yield return new object[] { InheritanceAttribute.Inherited, null, null };
-        yield return new object[] { InheritanceAttribute.Inherited, new Dictionary<Type, object>(), InheritanceAttribute.Inherited };
-        yield return new object[] { InheritanceAttribute.InheritedReadOnly, null, null };
-        yield return new object[] { InheritanceAttribute.InheritedReadOnly, new Dictionary<Type, object>(), InheritanceAttribute.InheritedReadOnly };
-        yield return new object[] { InheritanceAttribute.NotInherited, null, null };
-        yield return new object[] { InheritanceAttribute.NotInherited, new Dictionary<Type, object>(), null };
+        yield return new(null, null, null);
+        yield return new(null, new Dictionary<Type, object>(), null);
+        yield return new(InheritanceAttribute.Default, null, null);
+        yield return new(InheritanceAttribute.Default, new Dictionary<Type, object>(), null);
+        yield return new(InheritanceAttribute.Inherited, null, null);
+        yield return new(InheritanceAttribute.Inherited, new Dictionary<Type, object>(), InheritanceAttribute.Inherited);
+        yield return new(InheritanceAttribute.InheritedReadOnly, null, null);
+        yield return new(InheritanceAttribute.InheritedReadOnly, new Dictionary<Type, object>(), InheritanceAttribute.InheritedReadOnly);
+        yield return new(InheritanceAttribute.NotInherited, null, null);
+        yield return new(InheritanceAttribute.NotInherited, new Dictionary<Type, object>(), null);
     }
 
     [Theory]
@@ -2400,14 +2400,14 @@ public class ComponentDesignerTests
         Assert.Same(expected, attributes?[typeof(InheritanceAttribute)]);
     }
 
-    public static IEnumerable<object[]> PostFilterAttributes_TestData()
+    public static IEnumerable<TheoryDataRow<IDictionary, object>> PostFilterAttributes_TestData()
     {
-        yield return new object[] { null, InheritanceAttribute.Default };
-        yield return new object[] { new Dictionary<Type, object>(), InheritanceAttribute.Default };
-        yield return new object[] { new Dictionary<Type, object> { { typeof(InheritanceAttribute), null } }, InheritanceAttribute.Default };
-        yield return new object[] { new Dictionary<Type, object> { { typeof(InheritanceAttribute), new object() } }, InheritanceAttribute.Default };
+        yield return new(null, InheritanceAttribute.Default);
+        yield return new(new Dictionary<Type, object>(), InheritanceAttribute.Default);
+        yield return new(new Dictionary<Type, object> { { typeof(InheritanceAttribute), null } }, InheritanceAttribute.Default);
+        yield return new(new Dictionary<Type, object> { { typeof(InheritanceAttribute), new object() } }, InheritanceAttribute.Default);
         InheritanceAttribute attribute = new();
-        yield return new object[] { new Dictionary<Type, object> { { typeof(InheritanceAttribute), attribute } }, attribute };
+        yield return new(new Dictionary<Type, object> { { typeof(InheritanceAttribute), attribute } }, attribute);
     }
 
     [Theory]
@@ -2419,13 +2419,13 @@ public class ComponentDesignerTests
         Assert.Same(expected, designer.InheritanceAttribute);
     }
 
-    public static IEnumerable<object[]> PostFilterEvents_HasEvents_TestData()
+    public static IEnumerable<TheoryDataRow<InheritanceAttribute, bool>> PostFilterEvents_HasEvents_TestData()
     {
-        yield return new object[] { null, false };
-        yield return new object[] { InheritanceAttribute.Default, false };
-        yield return new object[] { InheritanceAttribute.Inherited, false };
-        yield return new object[] { InheritanceAttribute.InheritedReadOnly, true };
-        yield return new object[] { InheritanceAttribute.NotInherited, false };
+        yield return new(null, false);
+        yield return new(InheritanceAttribute.Default, false);
+        yield return new(InheritanceAttribute.Inherited, false);
+        yield return new(InheritanceAttribute.InheritedReadOnly, true);
+        yield return new(InheritanceAttribute.NotInherited, false);
     }
 
     [Theory]
@@ -2450,18 +2450,18 @@ public class ComponentDesignerTests
         }
     }
 
-    public static IEnumerable<object[]> PostFilterEvents_NoEvents_TestData()
+    public static IEnumerable<TheoryDataRow<InheritanceAttribute, IDictionary, IDictionary>> PostFilterEvents_NoEvents_TestData()
     {
-        yield return new object[] { null, null, null };
-        yield return new object[] { null, new Dictionary<string, object>(), new Dictionary<string, object>() };
-        yield return new object[] { InheritanceAttribute.Default, new Dictionary<string, object>(), new Dictionary<string, object>() };
-        yield return new object[] { InheritanceAttribute.Default, new Dictionary<string, object>(), new Dictionary<string, object>() };
-        yield return new object[] { InheritanceAttribute.Inherited, null, null };
-        yield return new object[] { InheritanceAttribute.Inherited, new Dictionary<string, object>(), new Dictionary<string, object>() };
-        yield return new object[] { InheritanceAttribute.InheritedReadOnly, null, null };
-        yield return new object[] { InheritanceAttribute.InheritedReadOnly, new Dictionary<string, object>(), new Dictionary<string, object>() };
-        yield return new object[] { InheritanceAttribute.NotInherited, null, null };
-        yield return new object[] { InheritanceAttribute.NotInherited, new Dictionary<string, object>(), new Dictionary<string, object>() };
+        yield return new(null, null, null);
+        yield return new(null, new Dictionary<string, object>(), new Dictionary<string, object>());
+        yield return new(InheritanceAttribute.Default, new Dictionary<string, object>(), new Dictionary<string, object>());
+        yield return new(InheritanceAttribute.Default, new Dictionary<string, object>(), new Dictionary<string, object>());
+        yield return new(InheritanceAttribute.Inherited, null, null);
+        yield return new(InheritanceAttribute.Inherited, new Dictionary<string, object>(), new Dictionary<string, object>());
+        yield return new(InheritanceAttribute.InheritedReadOnly, null, null);
+        yield return new(InheritanceAttribute.InheritedReadOnly, new Dictionary<string, object>(), new Dictionary<string, object>());
+        yield return new(InheritanceAttribute.NotInherited, null, null);
+        yield return new(InheritanceAttribute.NotInherited, new Dictionary<string, object>(), new Dictionary<string, object>());
     }
 
     [Theory]
@@ -2480,10 +2480,10 @@ public class ComponentDesignerTests
         Assert.Throws<ArrayTypeMismatchException>(() => designer.PostFilterEvents(new Dictionary<object, object> { { "key", new object() } }));
     }
 
-    public static IEnumerable<object[]> RaiseComponentChanged_TestData()
+    public static IEnumerable<TheoryDataRow<MemberDescriptor, object, object>> RaiseComponentChanged_TestData()
     {
-        yield return new object[] { null, null, null };
-        yield return new object[] { TypeDescriptor.GetProperties(typeof(CustomComponent))[0], new(), new() };
+        yield return new(null, null, null);
+        yield return new(TypeDescriptor.GetProperties(typeof(CustomComponent))[0], new(), new());
     }
 
     [Theory]
@@ -2506,12 +2506,12 @@ public class ComponentDesignerTests
         mockComponentChangeService.Verify(s => s.OnComponentChanged(component, member, oldValue, newValue), Times.Once());
     }
 
-    public static IEnumerable<object[]> RaiseComponentChanged_InvalidService_TestData()
+    public static IEnumerable<TheoryDataRow<object, MemberDescriptor, object, object>> RaiseComponentChanged_InvalidService_TestData()
     {
         foreach (object componentChangeService in new object[] { null, new() })
         {
-            yield return new object[] { componentChangeService, null, null, null };
-            yield return new object[] { componentChangeService, TypeDescriptor.GetProperties(typeof(CustomComponent))[0], new(), new() };
+            yield return new(componentChangeService, null, null, null);
+            yield return new(componentChangeService, TypeDescriptor.GetProperties(typeof(CustomComponent))[0], new(), new());
         }
     }
 
@@ -2538,10 +2538,10 @@ public class ComponentDesignerTests
         designer.RaiseComponentChanged(member, oldValue, newValue);
     }
 
-    public static IEnumerable<object[]> RaiseComponentChanging_TestData()
+    public static IEnumerable<TheoryDataRow<MemberDescriptor>> RaiseComponentChanging_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { TypeDescriptor.GetProperties(typeof(CustomComponent))[0] };
+        yield return new(null);
+        yield return new(TypeDescriptor.GetProperties(typeof(CustomComponent))[0]);
     }
 
     [Theory]
@@ -2564,12 +2564,12 @@ public class ComponentDesignerTests
         mockComponentChangeService.Verify(s => s.OnComponentChanging(component, member), Times.Once());
     }
 
-    public static IEnumerable<object[]> RaiseComponentChanging_InvalidService_TestData()
+    public static IEnumerable<TheoryDataRow<object, MemberDescriptor>> RaiseComponentChanging_InvalidService_TestData()
     {
         foreach (object componentChangeService in new object[] { null, new() })
         {
-            yield return new object[] { componentChangeService, null };
-            yield return new object[] { componentChangeService, TypeDescriptor.GetProperties(typeof(CustomComponent))[0] };
+            yield return new(componentChangeService, null);
+            yield return new(componentChangeService, TypeDescriptor.GetProperties(typeof(CustomComponent))[0]);
         }
     }
 
@@ -2645,9 +2645,9 @@ public class ComponentDesignerTests
         Assert.Equal(expectedValue, component.Value);
     }
 
-    public static IEnumerable<object[]> OnSetComponentDefaults_InvalidComponent_TestData()
+    public static IEnumerable<TheoryDataRow<Component>> OnSetComponentDefaults_InvalidComponent_TestData()
     {
-        yield return new object[] { new Component() };
+        yield return new(new Component());
         Mock<ISite> mockSite = new(MockBehavior.Strict);
         mockSite
             .Setup(s => s.GetService(typeof(IDesignerHost)))
@@ -2670,8 +2670,8 @@ public class ComponentDesignerTests
         mockSite
             .Setup(s => s.Container)
             .Returns((IContainer)null);
-        yield return new object[] { new Component { Site = mockSite.Object } };
-        yield return new object[] { new IntDefaultPropertyComponent { Site = mockSite.Object } };
+        yield return new(new Component { Site = mockSite.Object });
+        yield return new(new IntDefaultPropertyComponent { Site = mockSite.Object });
     }
 
     [Theory]
