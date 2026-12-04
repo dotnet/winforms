@@ -1051,15 +1051,12 @@ public class NotifyIconTests
         int notificationAreaDpi = GetNotificationAreaDpi();
         using Icon icon = CreateMultiImageIconWithSizes(16, 24, 32, GetSmallIconSizeOrDefault(notificationAreaDpi));
         using NotifyIcon notifyIcon = new();
-        notifyIcon.TestAccessor.Dynamic._dpi = 144;
+        int staleDpi = notificationAreaDpi == 96 ? 144 : 96;
+        notifyIcon.TestAccessor.Dynamic._dpi = staleDpi;
         notifyIcon.Icon = icon;
         notifyIcon.Visible = true;
 
-        int windowDpi = (int)notifyIcon.TestAccessor.Dynamic._dpi;
-        int changedDpi = windowDpi == 192 ? 144 : 192;
         NativeWindow window = notifyIcon.TestAccessor.Dynamic._window;
-        RECT suggestedRect = new(0, 0, 100, 100);
-        PInvokeCore.SendMessage(window, PInvokeCore.WM_DPICHANGED, WPARAM.MAKEWPARAM(changedDpi, changedDpi), (LPARAM)(&suggestedRect));
         PInvokeCore.SendMessage(window, PInvoke.RegisterWindowMessage("TaskbarCreated"));
 
         Icon trayIcon = notifyIcon.TestAccessor.Dynamic._trayIcon;
