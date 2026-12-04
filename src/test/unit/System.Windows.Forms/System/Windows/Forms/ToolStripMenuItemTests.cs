@@ -98,16 +98,18 @@ public class ToolStripMenuItemTests
         Assert.Equal(32, item.Width);
     }
 
-    public static IEnumerable<object[]> GetNativeMenuItemImage_TestData()
+    public static IEnumerable<TheoryDataRow<uint>> GetNativeMenuItemImage_TestData()
     {
-        yield return new object[] { PInvoke.SC_MINIMIZE };
-        yield return new object[] { PInvoke.SC_CLOSE };
-        yield return new object[] { PInvoke.SC_RESTORE };
+        yield return new(PInvoke.SC_MINIMIZE);
+        yield return new(PInvoke.SC_CLOSE);
+        yield return new(PInvoke.SC_RESTORE);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(GetNativeMenuItemImage_TestData))]
+#pragma warning disable xUnit1039 // Preserve the original boxed uint values for xUnit's conversion to int.
     public void ToolStripMenuItem_GetNativeMenuItemImage_ReturnsExpected(int nativeMenuCommandID)
+#pragma warning restore xUnit1039
     {
         using Form form = new();
         form.CreateControl();
@@ -160,27 +162,27 @@ public class ToolStripMenuItemTests
         Thread.CurrentThread.CurrentCulture = curCulture;
     }
 
-    public static IEnumerable<object[]> CultureInfo_Shortcut_TestData()
+    public static IEnumerable<TheoryDataRow<CultureInfo, CultureInfo, string>> CultureInfo_Shortcut_TestData()
     {
-        yield return new object[] { new CultureInfo("en-US"), new CultureInfo("en-US"), "Ctrl+Shift+K" };
-        yield return new object[] { new CultureInfo("fr-FR"), new CultureInfo("en-US"), "Ctrl+Shift+K" };
-        yield return new object[] { new CultureInfo("zh-CN"), new CultureInfo("en-US"), "Ctrl+Shift+K" };
-        yield return new object[] { new CultureInfo("de-DE"), new CultureInfo("en-US"), "Ctrl+Shift+K" };
+        yield return new(new CultureInfo("en-US"), new CultureInfo("en-US"), "Ctrl+Shift+K");
+        yield return new(new CultureInfo("fr-FR"), new CultureInfo("en-US"), "Ctrl+Shift+K");
+        yield return new(new CultureInfo("zh-CN"), new CultureInfo("en-US"), "Ctrl+Shift+K");
+        yield return new(new CultureInfo("de-DE"), new CultureInfo("en-US"), "Ctrl+Shift+K");
 
-        yield return new object[] { new CultureInfo("en-US"), new CultureInfo("zh-CN"), "Ctrl+Shift+K" };
-        yield return new object[] { new CultureInfo("fr-FR"), new CultureInfo("zh-CN"), "Ctrl+Shift+K" };
-        yield return new object[] { new CultureInfo("zh-CN"), new CultureInfo("zh-CN"), "Ctrl+Shift+K" };
-        yield return new object[] { new CultureInfo("de-DE"), new CultureInfo("zh-CN"), "Ctrl+Shift+K" };
+        yield return new(new CultureInfo("en-US"), new CultureInfo("zh-CN"), "Ctrl+Shift+K");
+        yield return new(new CultureInfo("fr-FR"), new CultureInfo("zh-CN"), "Ctrl+Shift+K");
+        yield return new(new CultureInfo("zh-CN"), new CultureInfo("zh-CN"), "Ctrl+Shift+K");
+        yield return new(new CultureInfo("de-DE"), new CultureInfo("zh-CN"), "Ctrl+Shift+K");
 
-        yield return new object[] { new CultureInfo("en-US"), new CultureInfo("fr-FR"), "Ctrl+Majuscule+K" };
-        yield return new object[] { new CultureInfo("fr-FR"), new CultureInfo("fr-FR"), "Ctrl+Majuscule+K" };
-        yield return new object[] { new CultureInfo("zh-CN"), new CultureInfo("fr-FR"), "Ctrl+Majuscule+K" };
-        yield return new object[] { new CultureInfo("de-DE"), new CultureInfo("fr-FR"), "Ctrl+Majuscule+K" };
+        yield return new(new CultureInfo("en-US"), new CultureInfo("fr-FR"), "Ctrl+Majuscule+K");
+        yield return new(new CultureInfo("fr-FR"), new CultureInfo("fr-FR"), "Ctrl+Majuscule+K");
+        yield return new(new CultureInfo("zh-CN"), new CultureInfo("fr-FR"), "Ctrl+Majuscule+K");
+        yield return new(new CultureInfo("de-DE"), new CultureInfo("fr-FR"), "Ctrl+Majuscule+K");
 
-        yield return new object[] { new CultureInfo("en-US"), new CultureInfo("de-DE"), "Strg+Umschalttaste+K" };
-        yield return new object[] { new CultureInfo("fr-FR"), new CultureInfo("de-DE"), "Strg+Umschalttaste+K" };
-        yield return new object[] { new CultureInfo("zh-CN"), new CultureInfo("de-DE"), "Strg+Umschalttaste+K" };
-        yield return new object[] { new CultureInfo("de-DE"), new CultureInfo("de-DE"), "Strg+Umschalttaste+K" };
+        yield return new(new CultureInfo("en-US"), new CultureInfo("de-DE"), "Strg+Umschalttaste+K");
+        yield return new(new CultureInfo("fr-FR"), new CultureInfo("de-DE"), "Strg+Umschalttaste+K");
+        yield return new(new CultureInfo("zh-CN"), new CultureInfo("de-DE"), "Strg+Umschalttaste+K");
+        yield return new(new CultureInfo("de-DE"), new CultureInfo("de-DE"), "Strg+Umschalttaste+K");
     }
 
     [WinFormsFact]
