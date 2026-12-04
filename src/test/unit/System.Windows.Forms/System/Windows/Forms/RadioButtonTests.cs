@@ -2128,9 +2128,17 @@ public class RadioButtonTests : AbstractButtonBaseTests
 
         public new void OnMouseDown(MouseEventArgs eventargs) => base.OnMouseDown(eventargs);
 
+        public new void OnMouseMove(MouseEventArgs eventargs) => base.OnMouseMove(eventargs);
+
         public new void OnMouseUp(MouseEventArgs eventargs) => base.OnMouseUp(eventargs);
 
+        public new void OnKeyDown(KeyEventArgs eventargs) => base.OnKeyDown(eventargs);
+
+        public new void OnKeyUp(KeyEventArgs eventargs) => base.OnKeyUp(eventargs);
+
         public new bool ProcessMnemonic(char charCode) => base.ProcessMnemonic(charCode);
+
+        public new void ResetFlagsandPaint() => base.ResetFlagsandPaint();
 
         public new void RescaleConstantsForDpi(int deviceDpiOld, int deviceDpiNew) => base.RescaleConstantsForDpi(deviceDpiOld, deviceDpiNew);
 
@@ -2168,6 +2176,86 @@ public class RadioButtonTests : AbstractButtonBaseTests
             RaiseAutomationPropertyChangedEventCallsCount++;
             return base.RaiseAutomationPropertyChangedEvent(propertyId, oldValue, newValue);
         }
+    }
+
+    [WinFormsTheory]
+    [MemberData(nameof(DownChangeRectangle_TestData))]
+    public void RadioButton_DownChangeRectangle_ReturnsExpectedRectangle(
+        bool autoCheck, VisualStylesMode mode, Appearance appearance, FlatStyle flatStyle)
+    {
+        using RadioButton control = new()
+        {
+            AutoCheck = autoCheck,
+            VisualStylesMode = mode,
+            Appearance = appearance,
+            FlatStyle = flatStyle
+        };
+
+        bool fullClient = !autoCheck
+            || appearance == Appearance.Button
+            || flatStyle is FlatStyle.Standard or FlatStyle.System;
+        Rectangle expected = fullClient
+            ? control.ClientRectangle
+            : control.Adapter.CommonLayout().Layout().CheckBounds;
+        Assert.Equal(expected, control.DownChangeRectangle);
+    }
+
+    [WinFormsTheory]
+    [InlineData(VisualStylesMode.Classic, false)]
+    [InlineData(VisualStylesMode.Classic, true)]
+    [InlineData(VisualStylesMode.Net11, false)]
+    [InlineData(VisualStylesMode.Net11, true)]
+    public void RadioButton_AutoCheckFalse_InputInvalidatesClient(VisualStylesMode mode, bool isChecked)
+    {
+        using SubRadioButton control = new()
+        {
+            AutoCheck = false,
+            Checked = isChecked,
+            VisualStylesMode = mode
+        };
+        VerifyAutoCheckFalseInvalidation(
+            control, control.OnMouseDown, control.OnMouseMove, control.ResetFlagsandPaint,
+            control.OnKeyDown, control.OnKeyUp, () => control.Checked, isChecked);
+    }
+
+    [WinFormsTheory]
+    [InlineData(VisualStylesMode.Classic)]
+    [InlineData(VisualStylesMode.Net11)]
+    public void RadioButton_AutoCheckChangedWhilePressed_UsesFullClientInvalidation(VisualStylesMode mode)
+    {
+        using SubRadioButton control = new() { AutoCheck = false, VisualStylesMode = mode };
+        control.CreateControl();
+        List<Rectangle> invalidated = [];
+        control.Invalidated += (sender, e) => invalidated.Add(e.InvalidRect);
+        control.OnMouseDown(new MouseEventArgs(MouseButtons.Left, 1, 1, 1, 0));
+        Assert.Contains(control.ClientRectangle, invalidated);
+
+        control.AutoCheck = true;
+        invalidated.Clear();
+        control.ResetFlagsandPaint();
+        Assert.Contains(control.ClientRectangle, invalidated);
+    }
+
+    [WinFormsTheory]
+    [InlineData(VisualStylesMode.Classic)]
+    [InlineData(VisualStylesMode.Net11)]
+    public void RadioButton_AlreadyChecked_AutoCheckTrue_SpaceInvalidatesClient(VisualStylesMode mode)
+    {
+        using SubRadioButton control = new() { AutoCheck = true, Checked = true, VisualStylesMode = mode };
+        control.CreateControl();
+        int checkedChanges = 0;
+        control.CheckedChanged += (sender, e) => checkedChanges++;
+        List<Rectangle> invalidated = [];
+        control.Invalidated += (sender, e) => invalidated.Add(e.InvalidRect);
+
+        control.OnKeyDown(new KeyEventArgs(Keys.Space));
+        Assert.Contains(control.ClientRectangle, invalidated);
+        invalidated.Clear();
+        control.OnKeyUp(new KeyEventArgs(Keys.Space));
+
+        Assert.Contains(control.ClientRectangle, invalidated);
+        Assert.True(control.Checked);
+        Assert.Equal(0, checkedChanges);
     }
 
     [WinFormsTheory]
