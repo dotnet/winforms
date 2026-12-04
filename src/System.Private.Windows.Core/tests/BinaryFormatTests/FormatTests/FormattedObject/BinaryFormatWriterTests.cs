@@ -165,19 +165,63 @@ public class BinaryFormatWriterTests
         stream.Position.Should().Be(0);
     }
 
-    public static IEnumerable<ITheoryDataRow> TryWriteFrameworkObject_SupportedObjects_TestData =>
-        ((IEnumerable<ITheoryDataRow>)HashtableTests.Hashtables_TestData).Concat(
-            ListTests.PrimitiveLists_TestData).Concat(
-            ListTests.ArrayLists_TestData).Concat(
+    public static IEnumerable<TheoryDataRow<object>> TryWriteFrameworkObject_SupportedObjects_TestData =>
+        ToObjectRows(HashtableTests.Hashtables_TestData).Concat(
+            ToObjectRows(ListTests.PrimitiveLists_TestData)).Concat(
+            ToObjectRows(ListTests.ArrayLists_TestData)).Concat(
             PrimitiveTypeTests.Primitive_Data).Concat(
             SystemDrawing_TestData).Concat(
-            Array_TestData).Skip(9);
+            ToObjectRows(Array_TestData)).Skip(9);
 
-    public static IEnumerable<ITheoryDataRow> TryWriteObject_UnsupportedObjects_TestData =>
-        ((IEnumerable<ITheoryDataRow>)HashtableTests.Hashtables_UnsupportedTestData).Concat(
-            ListTests.Lists_UnsupportedTestData).Concat(
-            ListTests.ArrayLists_UnsupportedTestData).Concat(
-            Array_UnsupportedTestData);
+    public static IEnumerable<TheoryDataRow<object>> TryWriteObject_UnsupportedObjects_TestData =>
+        ToObjectRows(HashtableTests.Hashtables_UnsupportedTestData).Concat(
+            ToObjectRows(ListTests.Lists_UnsupportedTestData)).Concat(
+            ToObjectRows(ListTests.ArrayLists_UnsupportedTestData)).Concat(
+            ToObjectRows(Array_UnsupportedTestData));
+
+    private static IEnumerable<TheoryDataRow<object>> ToObjectRows<T>(IEnumerable<TheoryDataRow<T>> rows)
+        => rows.Select(static row => new TheoryDataRow<object>(row.Data!)
+        {
+            Explicit = row.Explicit,
+            Label = row.Label,
+            Skip = row.Skip,
+            SkipType = row.SkipType,
+            SkipUnless = row.SkipUnless,
+            SkipWhen = row.SkipWhen,
+            TestDisplayName = row.TestDisplayName,
+            Timeout = row.Timeout,
+            Traits = row.Traits
+        });
+
+    [Fact]
+    public void ToObjectRows_PreservesDataAndRowMetadata()
+    {
+        Hashtable value = new();
+        TheoryDataRow<Hashtable> original = new(value)
+        {
+            Explicit = true,
+            Label = "row label",
+            Skip = "skip reason",
+            SkipType = typeof(BinaryFormatWriterTests),
+            SkipUnless = "unless",
+            SkipWhen = "when",
+            TestDisplayName = "display name",
+            Timeout = 1000,
+            Traits = new() { ["category"] = ["value"] }
+        };
+
+        TheoryDataRow<object> projected = ToObjectRows([original]).Single();
+        Assert.Same(value, projected.Data);
+        Assert.Equal(original.Explicit, projected.Explicit);
+        Assert.Equal(original.Label, projected.Label);
+        Assert.Equal(original.Skip, projected.Skip);
+        Assert.Equal(original.SkipType, projected.SkipType);
+        Assert.Equal(original.SkipUnless, projected.SkipUnless);
+        Assert.Equal(original.SkipWhen, projected.SkipWhen);
+        Assert.Equal(original.TestDisplayName, projected.TestDisplayName);
+        Assert.Equal(original.Timeout, projected.Timeout);
+        Assert.Same(original.Traits, projected.Traits);
+    }
 
     public static TheoryData<object> SystemDrawing_TestData =>
     [
@@ -224,7 +268,7 @@ public class BinaryFormatWriterTests
         new DateTime[] { DateTime.MaxValue }
     ];
 
-    public static IEnumerable<ITheoryDataRow> Array_TestData =>
+    public static IEnumerable<TheoryDataRow<Array>> Array_TestData =>
         StringArray_Parse_Data.Concat(PrimitiveArray_Parse_Data);
 
     public static TheoryData<Array> Array_UnsupportedTestData =>
