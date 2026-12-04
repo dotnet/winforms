@@ -5,6 +5,7 @@
 
 using System.ComponentModel;
 using System.Drawing;
+using Microsoft.DotNet.RemoteExecutor;
 using Moq;
 
 namespace System.Windows.Forms.Tests;
@@ -974,5 +975,218 @@ public class NotifyIconTests
     {
         using NotifyIcon notifyIcon = new();
         Assert.Throws<InvalidEnumArgumentException>("tipIcon", () => notifyIcon.ShowBalloonTip(0, "Title", "Text", tipIcon));
+    }
+
+    [WinFormsFact]
+    public void NotifyIcon_RemoveFromTray_VisibleNotDisposed_RemovesIcon()
+    {
+        using Icon icon = new("bitmaps/10x16_one_entry_32bit.ico");
+        using NotifyIcon notifyIcon = new()
+        {
+            Icon = icon,
+            Visible = true
+        };
+
+        Assert.True(IsAdded(notifyIcon));
+        Assert.True(IsTracked(notifyIcon));
+        HWND trayHwnd = notifyIcon.TestAccessor.Dynamic._trayHwnd;
+        Assert.False(trayHwnd.IsNull);
+        bool shellHadIcon = IsInShellTray(notifyIcon, trayHwnd);
+
+        notifyIcon.RemoveFromTray();
+
+        Assert.False(IsAdded(notifyIcon));
+        Assert.False(IsTracked(notifyIcon));
+        Assert.True(notifyIcon.Visible);
+        if (shellHadIcon)
+        {
+            Assert.False(IsInShellTray(notifyIcon, trayHwnd));
+        }
+
+        // Removing again and disposing afterwards are no-ops.
+        notifyIcon.RemoveFromTray();
+        notifyIcon.Dispose();
+        Assert.False(IsAdded(notifyIcon));
+    }
+
+    [WinFormsFact]
+    public void NotifyIcon_RemoveAllTrayIcons_RemovesTrackedIcon()
+    {
+        using Icon icon = new("bitmaps/10x16_one_entry_32bit.ico");
+        using NotifyIcon notifyIcon = new()
+        {
+            Icon = icon,
+            Visible = true
+        };
+
+        Assert.True(IsTracked(notifyIcon));
+
+        // This removes every tracked icon in the process; tests in this class run sequentially.
+        NotifyIcon.RemoveAllTrayIcons();
+
+        Assert.False(IsAdded(notifyIcon));
+        Assert.False(IsTracked(notifyIcon));
+
+        // Showing the icon again adds and tracks it again.
+        notifyIcon.Visible = false;
+        notifyIcon.Visible = true;
+        Assert.True(IsAdded(notifyIcon));
+        Assert.True(IsTracked(notifyIcon));
+    }
+
+    [WinFormsFact]
+    public void NotifyIcon_HiddenOrDisposed_IsNotTracked()
+    {
+        using Icon icon = new("bitmaps/10x16_one_entry_32bit.ico");
+        using NotifyIcon noIcon = new() { Visible = true };
+        Assert.False(IsTracked(noIcon));
+
+        using NotifyIcon hidden = new() { Icon = icon };
+        Assert.False(IsTracked(hidden));
+
+        hidden.Visible = true;
+        Assert.True(IsTracked(hidden));
+        hidden.Visible = false;
+        Assert.False(IsTracked(hidden));
+
+        using NotifyIcon disposed = new() { Icon = icon, Visible = true };
+        Assert.True(IsTracked(disposed));
+        disposed.Dispose();
+        Assert.False(IsTracked(disposed));
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void NotifyIcon_TaskbarCreated_KeepsTrackingConsistent(bool visible)
+    {
+        using Icon icon = new("bitmaps/10x16_one_entry_32bit.ico");
+        using NotifyIcon notifyIcon = new()
+        {
+            Icon = icon,
+            Visible = true
+        };
+
+        HWND hwnd = notifyIcon.TestAccessor.Dynamic._trayHwnd;
+        notifyIcon.Visible = visible;
+
+        PInvokeCore.SendMessage(hwnd, PInvoke.RegisterWindowMessage("TaskbarCreated"));
+
+        Assert.Equal(visible, IsAdded(notifyIcon));
+        Assert.Equal(visible, IsTracked(notifyIcon));
+    }
+
+    [WinFormsFact]
+    public void NotifyIcon_DesignMode_IsNotTracked()
+    {
+        using Icon icon = new("bitmaps/10x16_one_entry_32bit.ico");
+        Mock<ISite> mockSite = new(MockBehavior.Strict);
+        mockSite
+            .Setup(s => s.Container)
+            .Returns((IContainer)null);
+        mockSite
+            .Setup(s => s.DesignMode)
+            .Returns(true);
+        using NotifyIcon notifyIcon = new()
+        {
+            Site = mockSite.Object,
+            Icon = icon,
+            Visible = true
+        };
+
+        Assert.False(IsAdded(notifyIcon));
+        Assert.False(IsTracked(notifyIcon));
+    }
+
+    [WinFormsFact]
+    public void NotifyIcon_ProcessExit_VisibleNotDisposed_RemovesIconFromShell()
+    {
+        string resultPath = Path.GetTempFileName();
+        try
+        {
+            RemoteExecutor.Invoke(static path =>
+            {
+                // Intentionally not disposed: the icon must be removed when the process exits.
+                Icon icon = new("bitmaps/10x16_one_entry_32bit.ico");
+                NotifyIcon notifyIcon = new()
+                {
+                    Icon = icon,
+                    Visible = true
+                };
+
+                HWND hwnd = notifyIcon.TestAccessor.Dynamic._trayHwnd;
+                uint id = notifyIcon.TestAccessor.Dynamic._id;
+                bool shellHadIcon = IsInShellTray(hwnd, id, string.Empty);
+
+                // Registered after NativeWindow's shutdown handler (which removes tray icons), so this runs after
+                // it while the window is still alive. The shell rejects probes for destroyed windows, so this
+                // can't be checked once the process is gone.
+                AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+                {
+                    bool shellStillHasIcon = IsInShellTray(hwnd, id, string.Empty);
+                    if (shellStillHasIcon)
+                    {
+                        DeleteFromShellTray(hwnd, id);
+                    }
+
+                    File.WriteAllText(path, $"{shellHadIcon} {shellStillHasIcon}");
+                };
+            }, resultPath).Dispose();
+
+            string[] result = File.ReadAllText(resultPath).Split(' ');
+
+            // Without a shell tray (for example, on some build agents) there is nothing to observe.
+            if (bool.Parse(result[0]))
+            {
+                Assert.False(bool.Parse(result[1]), "The tray icon was not removed when the process exited.");
+            }
+        }
+        finally
+        {
+            File.Delete(resultPath);
+        }
+    }
+
+    private static bool IsAdded(NotifyIcon notifyIcon) => notifyIcon.TestAccessor.Dynamic._added;
+
+    private static bool IsTracked(NotifyIcon notifyIcon)
+    {
+        dynamic accessor = typeof(NotifyIcon).TestAccessor.Dynamic;
+        Lock trayIconsLock = accessor.s_trayIconsLock;
+        lock (trayIconsLock)
+        {
+            HashSet<NotifyIcon> trayIcons = accessor.s_trayIcons;
+            return trayIcons?.Contains(notifyIcon) ?? false;
+        }
+    }
+
+    // Probes whether the shell currently has the icon. Fails when there is no shell tray. NIM_MODIFY with NIF_TIP
+    // rewrites the tooltip, so callers pass the icon's current text.
+    private static bool IsInShellTray(NotifyIcon notifyIcon, HWND hwnd)
+        => IsInShellTray(hwnd, notifyIcon.TestAccessor.Dynamic._id, notifyIcon.Text);
+
+    private static unsafe bool IsInShellTray(HWND hwnd, uint id, string tip)
+    {
+        NOTIFYICONDATAW data = new()
+        {
+            cbSize = (uint)sizeof(NOTIFYICONDATAW),
+            hWnd = hwnd,
+            uID = id,
+            uFlags = NOTIFY_ICON_DATA_FLAGS.NIF_TIP,
+            Tip = tip
+        };
+
+        return PInvoke.Shell_NotifyIconW(NOTIFY_ICON_MESSAGE.NIM_MODIFY, ref data);
+    }
+
+    private static unsafe void DeleteFromShellTray(HWND hwnd, uint id)
+    {
+        NOTIFYICONDATAW data = new()
+        {
+            cbSize = (uint)sizeof(NOTIFYICONDATAW),
+            hWnd = hwnd,
+            uID = id
+        };
+
+        PInvoke.Shell_NotifyIconW(NOTIFY_ICON_MESSAGE.NIM_DELETE, ref data);
     }
 }

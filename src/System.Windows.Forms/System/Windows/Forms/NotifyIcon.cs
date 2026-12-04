@@ -33,10 +33,20 @@ public sealed partial class NotifyIcon : Component
 
     private readonly Lock _lock = new();
 
+    // Icons currently added to the tray. Lock ordering: an instance _lock may be held while taking
+    // s_trayIconsLock, but an instance _lock must never be taken while holding s_trayIconsLock.
+    private static readonly Lock s_trayIconsLock = new();
+    private static HashSet<NotifyIcon>? s_trayIcons;
+
     private Icon? _icon;
     private string _text = string.Empty;
     private readonly uint _id;
     private bool _added;
+
+    // The window handle passed to NIM_ADD. Captured separately because NativeWindow may clear
+    // the handle of _window during process shutdown before the tray icon is removed.
+    private HWND _trayHwnd;
+
     private NotifyIconNativeWindow _window;
     private ContextMenuStrip? _contextMenuStrip;
     private ToolTipIcon _balloonTipIcon;
@@ -665,6 +675,7 @@ public sealed partial class NotifyIcon : Component
                 {
                     PInvoke.Shell_NotifyIconW(NOTIFY_ICON_MESSAGE.NIM_ADD, ref data);
                     _added = true;
+                    TrackTrayIcon((HWND)data.hWnd);
                 }
                 else
                 {
@@ -673,9 +684,86 @@ public sealed partial class NotifyIcon : Component
             }
             else if (_added)
             {
-                PInvoke.Shell_NotifyIconW(NOTIFY_ICON_MESSAGE.NIM_DELETE, ref data);
-                _added = false;
+                RemoveFromTray();
             }
+        }
+    }
+
+    /// <summary>
+    ///  Records that this icon has been added to the tray so it can be removed at process exit.
+    /// </summary>
+    private void TrackTrayIcon(HWND hwnd)
+    {
+        _trayHwnd = hwnd;
+
+        lock (s_trayIconsLock)
+        {
+            (s_trayIcons ??= []).Add(this);
+        }
+    }
+
+    /// <summary>
+    ///  Records that this icon is no longer in the tray.
+    /// </summary>
+    private void UntrackTrayIcon()
+    {
+        _trayHwnd = HWND.Null;
+
+        lock (s_trayIconsLock)
+        {
+            s_trayIcons?.Remove(this);
+        }
+    }
+
+    /// <summary>
+    ///  Removes all icons that are still in the tray. Called on process exit by <see cref="NativeWindow"/> before
+    ///  it detaches its windows. Visible icons that were never disposed would otherwise remain as ghost icons in
+    ///  the notification area after the process exits gracefully, as nothing else deletes them. Icons left behind
+    ///  by a process that is forcibly terminated cannot be handled here.
+    /// </summary>
+    internal static void RemoveAllTrayIcons()
+    {
+        NotifyIcon[] icons;
+
+        lock (s_trayIconsLock)
+        {
+            if (s_trayIcons is null || s_trayIcons.Count == 0)
+            {
+                return;
+            }
+
+            icons = [.. s_trayIcons];
+            s_trayIcons.Clear();
+        }
+
+        foreach (NotifyIcon icon in icons)
+        {
+            icon.RemoveFromTray();
+        }
+    }
+
+    /// <summary>
+    ///  Deletes the icon from the tray without touching its window or raising any events.
+    /// </summary>
+    internal unsafe void RemoveFromTray()
+    {
+        lock (_lock)
+        {
+            if (!_added)
+            {
+                return;
+            }
+
+            NOTIFYICONDATAW data = new()
+            {
+                cbSize = (uint)sizeof(NOTIFYICONDATAW),
+                hWnd = _trayHwnd,
+                uID = _id
+            };
+
+            PInvoke.Shell_NotifyIconW(NOTIFY_ICON_MESSAGE.NIM_DELETE, ref data);
+            _added = false;
+            UntrackTrayIcon();
         }
     }
 
@@ -720,7 +808,13 @@ public sealed partial class NotifyIcon : Component
 
     private void WmTaskbarCreated()
     {
-        _added = false;
+        lock (_lock)
+        {
+            // The shell no longer has the icon; UpdateIcon tracks it again if it is re-added.
+            _added = false;
+            UntrackTrayIcon();
+        }
+
         UpdateIcon(_visible);
     }
 
