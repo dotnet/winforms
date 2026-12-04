@@ -14,7 +14,7 @@ namespace System.Windows.Forms;
 /// </summary>
 internal sealed class HtmlShimManager : IDisposable
 {
-    private Dictionary<HtmlWindow, HtmlWindow.HtmlWindowShim>? _htmlWindowShims;
+    private List<HtmlWindow.HtmlWindowShim>? _htmlWindowShims;
     private Dictionary<HtmlElement, HtmlElement.HtmlElementShim>? _htmlElementShims;
     private Dictionary<HtmlDocument, HtmlDocument.HtmlDocumentShim>? _htmlDocumentShims;
     private bool _disposed;
@@ -58,21 +58,14 @@ internal sealed class HtmlShimManager : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ObjectDisposedException.ThrowIf(window.NativeHtmlWindow.IsDisposed, window);
-        HtmlWindow.HtmlWindowShim? shim = null;
-        if (_htmlWindowShims is null)
-        {
-            _htmlWindowShims = [];
-            shim = new HtmlWindow.HtmlWindowShim(window);
-            _htmlWindowShims[window] = shim;
-        }
-        else if (!_htmlWindowShims.ContainsKey(window))
+        HtmlWindow.HtmlWindowShim? shim = GetWindowShim(window);
+        if (shim is null)
         {
             shim = new HtmlWindow.HtmlWindowShim(window);
-            _htmlWindowShims[window] = shim;
+            (_htmlWindowShims ??= []).Add(shim);
         }
 
-        // Reuse an existing shim as well: application subscriptions may have created it first.
-        (shim ?? _htmlWindowShims[window]).EnsureWindowObservation();
+        shim.EnsureWindowObservation();
     }
 
     /// <summary> AddElementShim - adds a HtmlDocumentShim to list of shims to manage
@@ -141,9 +134,14 @@ internal sealed class HtmlShimManager : IDisposable
             return null;
         }
 
-        if (_htmlWindowShims.TryGetValue(window, out HtmlWindow.HtmlWindowShim? windowShim))
+        // Marshaling can change the IUnknown used to hash a wrapper. Compare the live
+        // identities in this apartment so equivalent wrappers find the same observer.
+        foreach (HtmlWindow.HtmlWindowShim shim in _htmlWindowShims)
         {
-            return windowShim;
+            if (shim.Window == window)
+            {
+                return shim;
+            }
         }
 
         return null;
@@ -160,9 +158,9 @@ internal sealed class HtmlShimManager : IDisposable
         using var nativeWindow = ComHelpers.GetComScope<IHTMLWindow2>(associatedWindow);
         if (_htmlWindowShims is not null)
         {
-            foreach (var (window, shim) in _htmlWindowShims)
+            foreach (HtmlWindow.HtmlWindowShim shim in _htmlWindowShims)
             {
-                if (window.NativeHtmlWindow.IsSameNativeObject(nativeWindow.Value))
+                if (shim.Window.NativeHtmlWindow.IsSameNativeObject(nativeWindow.Value))
                 {
                     shim.EnsureWindowObservation();
                     return;
@@ -211,9 +209,9 @@ internal sealed class HtmlShimManager : IDisposable
             }
         }
 
-        if (_htmlWindowShims is not null
-            && _htmlWindowShims.Remove(unloadedWindow, out HtmlWindow.HtmlWindowShim? windowShim))
+        if (GetWindowShim(unloadedWindow) is { } windowShim)
         {
+            _htmlWindowShims!.Remove(windowShim);
             unloadedShims.Add(windowShim);
         }
 
@@ -257,7 +255,7 @@ internal sealed class HtmlShimManager : IDisposable
 
         if (_htmlWindowShims is not null)
         {
-            shims.AddRange(_htmlWindowShims.Values);
+            shims.AddRange(_htmlWindowShims);
         }
 
         // A retained browser/wrapper must not retain disposed element shims through the manager.
