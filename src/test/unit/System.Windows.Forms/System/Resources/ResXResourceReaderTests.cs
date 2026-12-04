@@ -4,6 +4,7 @@
 #nullable disable
 
 using System.Collections;
+using System.Drawing;
 using System.Text;
 using System.Windows.Forms.TestUtilities;
 
@@ -120,6 +121,22 @@ public class ResXResourceReaderTests
 
         // Assert
         Assert.Equal(expectedData, actualData);
+    }
+
+    [Fact]
+    public void ResXResourceReader_GetEnumerator_AssemblyAliasWithoutSpace()
+    {
+        string data = $"""
+            <assembly alias="drawing" name="{typeof(Point).Assembly.FullName}" />
+            <data name="point" type="System.Drawing.Point,drawing">
+              <value>2, 3</value>
+            </data>
+            """;
+        using ResXResourceReader reader = ResXResourceReader.FromFileContents(ResxHelper.CreateResx(data));
+
+        IDictionaryEnumerator enumerator = reader.GetEnumerator();
+        Assert.True(enumerator.MoveNext());
+        Assert.Equal(new Point(2, 3), Assert.IsType<Point>(enumerator.Value));
     }
 
     [Fact]
