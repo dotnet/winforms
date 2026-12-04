@@ -26,19 +26,19 @@ public class DesignerSerializationManagerTests
         Assert.True(manager.ValidateRecycledTypes);
     }
 
-    public static IEnumerable<object[]> Ctor_IServiceProvider_TestData()
+    public static IEnumerable<TheoryDataRow<IServiceProvider, IContainer>> Ctor_IServiceProvider_TestData()
     {
         Mock<IServiceProvider> nullMockServiceProvider = new(MockBehavior.Strict);
         nullMockServiceProvider
             .Setup(p => p.GetService(typeof(IDesignerHost)))
             .Returns((IDesignerHost)null);
-        yield return new object[] { nullMockServiceProvider.Object, null };
+        yield return new(nullMockServiceProvider.Object, null);
 
         Mock<IServiceProvider> invalidMockServiceProvider = new(MockBehavior.Strict);
         invalidMockServiceProvider
             .Setup(p => p.GetService(typeof(IDesignerHost)))
             .Returns(new object());
-        yield return new object[] { invalidMockServiceProvider.Object, null };
+        yield return new(invalidMockServiceProvider.Object, null);
 
         Container container = new();
         Mock<IDesignerHost> mockDesignerHost = new(MockBehavior.Strict);
@@ -49,7 +49,7 @@ public class DesignerSerializationManagerTests
         mockServiceProvider
             .Setup(p => p.GetService(typeof(IDesignerHost)))
             .Returns(mockDesignerHost.Object);
-        yield return new object[] { mockServiceProvider.Object, container };
+        yield return new(mockServiceProvider.Object, container);
     }
 
     [Theory]
@@ -75,10 +75,10 @@ public class DesignerSerializationManagerTests
         Assert.Throws<ArgumentNullException>("provider", () => new DesignerSerializationManager(null));
     }
 
-    public static IEnumerable<object[]> Container_Set_TestData()
+    public static IEnumerable<TheoryDataRow<IContainer>> Container_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Container() };
+        yield return new(null);
+        yield return new(new Container());
     }
 
     [Theory]
@@ -403,12 +403,12 @@ public class DesignerSerializationManagerTests
         Assert.Equal(0, callCount);
     }
 
-    public static IEnumerable<object[]> AddSerializationProvider_TestData()
+    public static IEnumerable<TheoryDataRow<Type, object>> AddSerializationProvider_TestData()
     {
-        yield return new object[] { null, null };
-        yield return new object[] { null, new() };
-        yield return new object[] { typeof(int), null };
-        yield return new object[] { typeof(int), new() };
+        yield return new(null, null);
+        yield return new(null, new object());
+        yield return new(typeof(int), null);
+        yield return new(typeof(int), new object());
     }
 
     [Theory]
@@ -709,7 +709,7 @@ public class DesignerSerializationManagerTests
         Assert.Throws<InvalidOperationException>(manager.CreateSession);
     }
 
-    public static IEnumerable<object[]> GetInstance_NoSuchInstance_TestData()
+    public static IEnumerable<TheoryDataRow<IServiceProvider, bool, string, object>> GetInstance_NoSuchInstance_TestData()
     {
         Mock<IServiceProvider> mockServiceProvider = new(MockBehavior.Strict);
         mockServiceProvider
@@ -728,19 +728,19 @@ public class DesignerSerializationManagerTests
             .Setup(p => p.GetService(typeof(IDesignerHost)))
             .Returns(mockDesignerHost.Object);
 
-        yield return new object[] { mockServiceProvider.Object, true, string.Empty, null };
-        yield return new object[] { mockServiceProvider.Object, false, string.Empty, null };
-        yield return new object[] { mockServiceProvider.Object, true, "NoSuchName", null };
-        yield return new object[] { mockServiceProvider.Object, false, "NoSuchName", null };
+        yield return new(mockServiceProvider.Object, true, string.Empty, null);
+        yield return new(mockServiceProvider.Object, false, string.Empty, null);
+        yield return new(mockServiceProvider.Object, true, "NoSuchName", null);
+        yield return new(mockServiceProvider.Object, false, "NoSuchName", null);
 
-        yield return new object[] { mockContainerServiceProvider.Object, true, string.Empty, null };
-        yield return new object[] { mockContainerServiceProvider.Object, false, string.Empty, null };
-        yield return new object[] { mockContainerServiceProvider.Object, true, "NoSuchName", null };
-        yield return new object[] { mockContainerServiceProvider.Object, false, "NoSuchName", null };
-        yield return new object[] { mockContainerServiceProvider.Object, true, "name", component };
-        yield return new object[] { mockContainerServiceProvider.Object, false, "name", null };
-        yield return new object[] { mockContainerServiceProvider.Object, true, "Name", component };
-        yield return new object[] { mockContainerServiceProvider.Object, false, "Name", null };
+        yield return new(mockContainerServiceProvider.Object, true, string.Empty, null);
+        yield return new(mockContainerServiceProvider.Object, false, string.Empty, null);
+        yield return new(mockContainerServiceProvider.Object, true, "NoSuchName", null);
+        yield return new(mockContainerServiceProvider.Object, false, "NoSuchName", null);
+        yield return new(mockContainerServiceProvider.Object, true, "name", component);
+        yield return new(mockContainerServiceProvider.Object, false, "name", null);
+        yield return new(mockContainerServiceProvider.Object, true, "Name", component);
+        yield return new(mockContainerServiceProvider.Object, false, "Name", null);
     }
 
     [Theory]
@@ -793,12 +793,12 @@ public class DesignerSerializationManagerTests
         Assert.Null(iManager.GetInstance(name));
     }
 
-    public static IEnumerable<object[]> GetInstance_InvokeWithResolveName_TestData()
+    public static IEnumerable<TheoryDataRow<string, object>> GetInstance_InvokeWithResolveName_TestData()
     {
-        yield return new object[] { string.Empty, null };
-        yield return new object[] { string.Empty, new() };
-        yield return new object[] { "NoSuchName", null };
-        yield return new object[] { "NoSuchName", new() };
+        yield return new(string.Empty, null);
+        yield return new(string.Empty, new object());
+        yield return new("NoSuchName", null);
+        yield return new("NoSuchName", new object());
     }
 
     [Theory]
@@ -870,10 +870,10 @@ public class DesignerSerializationManagerTests
         Assert.Throws<InvalidOperationException>(() => iManager.GetInstance(name));
     }
 
-    public static IEnumerable<object[]> GetName_NoNamedInstance_TestData()
+    public static IEnumerable<TheoryDataRow<object, string>> GetName_NoNamedInstance_TestData()
     {
-        yield return new object[] { new(), null };
-        yield return new object[] { new Component(), null };
+        yield return new(new object(), null);
+        yield return new(new Component(), null);
 
         Mock<IComponent> mockNoSiteComponent = new(MockBehavior.Strict);
         mockNoSiteComponent
@@ -881,7 +881,7 @@ public class DesignerSerializationManagerTests
             .Returns((ISite)null);
         mockNoSiteComponent
             .Setup(c => c.Dispose());
-        yield return new object[] { mockNoSiteComponent.Object, null };
+        yield return new(mockNoSiteComponent.Object, null);
 
         foreach (string name in new string[] { null, string.Empty, "name" })
         {
@@ -895,7 +895,7 @@ public class DesignerSerializationManagerTests
                 .Returns(mockSite.Object);
             mockSiteComponent
                 .Setup(c => c.Dispose());
-            yield return new object[] { mockSiteComponent.Object, name };
+            yield return new(mockSiteComponent.Object, name);
 
             Mock<INestedSite> mockNestedSite = new(MockBehavior.Strict);
             mockNestedSite
@@ -907,7 +907,7 @@ public class DesignerSerializationManagerTests
                 .Returns(mockNestedSite.Object);
             mockNestedSiteComponent
                 .Setup(c => c.Dispose());
-            yield return new object[] { mockNestedSiteComponent.Object, name };
+            yield return new(mockNestedSiteComponent.Object, name);
         }
     }
 
@@ -988,7 +988,7 @@ public class DesignerSerializationManagerTests
 
     [Theory]
     [MemberData(nameof(Ctor_IServiceProvider_TestData))]
-    public void DesignerSerializationManager_GetService_IContainer_ReturnsExpected(IServiceProvider provider, object expected)
+    public void DesignerSerializationManager_GetService_IContainer_ReturnsExpected(IServiceProvider provider, IContainer expected)
     {
         SubDesignerSerializationManager manager = new(provider);
         Assert.Same(expected, manager.GetService(typeof(IContainer)));
@@ -1041,7 +1041,7 @@ public class DesignerSerializationManagerTests
 
     [Theory]
     [MemberData(nameof(Ctor_IServiceProvider_TestData))]
-    public void DesignerSerializationManager_IDesignerSerializationManagerGetService_IContainer_ReturnsExpected(IServiceProvider provider, object expected)
+    public void DesignerSerializationManager_IDesignerSerializationManagerGetService_IContainer_ReturnsExpected(IServiceProvider provider, IContainer expected)
     {
         IDesignerSerializationManager iManager = new DesignerSerializationManager(provider);
         Assert.Same(expected, iManager.GetService(typeof(IContainer)));
@@ -1059,12 +1059,12 @@ public class DesignerSerializationManagerTests
         Assert.Null(iManager.GetService(serviceType));
     }
 
-    public static IEnumerable<object[]> GetRuntimeType_ValidProvider_TestData()
+    public static IEnumerable<TheoryDataRow<string, Type>> GetRuntimeType_ValidProvider_TestData()
     {
         foreach (string typeName in new string[] { null, string.Empty, "typeName" })
         {
-            yield return new object[] { typeName, null };
-            yield return new object[] { typeName, typeof(string) };
+            yield return new(typeName, null);
+            yield return new(typeName, typeof(string));
         }
     }
 
@@ -1096,7 +1096,7 @@ public class DesignerSerializationManagerTests
         mockTypeResolutionService.Verify(s => s.GetType(typeName), Times.Exactly(2));
     }
 
-    public static IEnumerable<object[]> GetRuntimeType_InvalidProvider_TestData()
+    public static IEnumerable<TheoryDataRow<IServiceProvider>> GetRuntimeType_InvalidProvider_TestData()
     {
         Mock<IServiceProvider> nullMockServiceProvider = new(MockBehavior.Strict);
         nullMockServiceProvider
@@ -1108,7 +1108,7 @@ public class DesignerSerializationManagerTests
         nullMockServiceProvider
             .Setup(p => p.GetService(typeof(TypeDescriptionProviderService)))
             .Returns((TypeDescriptionProviderService)null);
-        yield return new object[] { nullMockServiceProvider.Object };
+        yield return new(nullMockServiceProvider.Object);
 
         Mock<IServiceProvider> invalidMockServiceProvider = new(MockBehavior.Strict);
         invalidMockServiceProvider
@@ -1120,7 +1120,7 @@ public class DesignerSerializationManagerTests
         invalidMockServiceProvider
             .Setup(p => p.GetService(typeof(TypeDescriptionProviderService)))
             .Returns(new object());
-        yield return new object[] { invalidMockServiceProvider.Object };
+        yield return new(invalidMockServiceProvider.Object);
     }
 
     [Theory]
@@ -1149,31 +1149,31 @@ public class DesignerSerializationManagerTests
         Assert.Throws<ArgumentNullException>("typeName", () => manager.GetRuntimeType(null));
     }
 
-    public static IEnumerable<object[]> GetSerializer_TestData()
+    public static IEnumerable<TheoryDataRow<Type, Type, object>> GetSerializer_TestData()
     {
         foreach (Type objectType in new Type[] { null, typeof(int) })
         {
-            yield return new object[] { objectType, typeof(int), null };
-            yield return new object[] { objectType, typeof(IDesignerSerializationProvider), null };
-            yield return new object[] { objectType, typeof(PublicDesignerSerializationProvider), null };
-            yield return new object[] { objectType, typeof(PrivateDesignerSerializationProvider), null };
-            yield return new object[] { objectType, typeof(ClassWithEmptyDefaultSerializationProvider), null };
-            yield return new object[] { objectType, typeof(ClassWithNoSuchDefaultSerializationProvider), null };
-            yield return new object[] { objectType, typeof(ClassWithInvalidDefaultSerializationProvider), null };
-            yield return new object[] { objectType, typeof(ClassWithPublicDesignerSerializationProvider), PublicDesignerSerializationProvider.Serializer };
-            yield return new object[] { objectType, typeof(ClassWithPrivateDesignerSerializationProvider), PrivateDesignerSerializationProvider.Serializer };
-            yield return new object[] { objectType, typeof(ClassWithNullDesignerSerializationProvider), null };
+            yield return new(objectType, typeof(int), null);
+            yield return new(objectType, typeof(IDesignerSerializationProvider), null);
+            yield return new(objectType, typeof(PublicDesignerSerializationProvider), null);
+            yield return new(objectType, typeof(PrivateDesignerSerializationProvider), null);
+            yield return new(objectType, typeof(ClassWithEmptyDefaultSerializationProvider), null);
+            yield return new(objectType, typeof(ClassWithNoSuchDefaultSerializationProvider), null);
+            yield return new(objectType, typeof(ClassWithInvalidDefaultSerializationProvider), null);
+            yield return new(objectType, typeof(ClassWithPublicDesignerSerializationProvider), PublicDesignerSerializationProvider.Serializer);
+            yield return new(objectType, typeof(ClassWithPrivateDesignerSerializationProvider), PrivateDesignerSerializationProvider.Serializer);
+            yield return new(objectType, typeof(ClassWithNullDesignerSerializationProvider), null);
         }
 
-        yield return new object[] { typeof(ClassWithNullBaseDesignerSerializer), typeof(int), null };
-        yield return new object[] { typeof(ClassWithEmptyBaseDesignerSerializer), typeof(int), null };
-        yield return new object[] { typeof(ClassWithNoSuchBaseDesignerSerializer), typeof(int), null };
-        yield return new object[] { typeof(ClassWithNullSubDesignerSerializer), typeof(int), null };
-        yield return new object[] { typeof(ClassWithEmptySubDesignerSerializer), typeof(int), null };
-        yield return new object[] { typeof(ClassWithNoSuchSubDesignerSerializer), typeof(int), null };
-        yield return new object[] { typeof(ClassWithPublicDesignerSerializer), typeof(int), null };
-        yield return new object[] { typeof(ClassWithPublicDesignerSerializer), typeof(object), null };
-        yield return new object[] { typeof(ClassWithPublicDesignerSerializer), typeof(SubClass), null };
+        yield return new(typeof(ClassWithNullBaseDesignerSerializer), typeof(int), null);
+        yield return new(typeof(ClassWithEmptyBaseDesignerSerializer), typeof(int), null);
+        yield return new(typeof(ClassWithNoSuchBaseDesignerSerializer), typeof(int), null);
+        yield return new(typeof(ClassWithNullSubDesignerSerializer), typeof(int), null);
+        yield return new(typeof(ClassWithEmptySubDesignerSerializer), typeof(int), null);
+        yield return new(typeof(ClassWithNoSuchSubDesignerSerializer), typeof(int), null);
+        yield return new(typeof(ClassWithPublicDesignerSerializer), typeof(int), null);
+        yield return new(typeof(ClassWithPublicDesignerSerializer), typeof(object), null);
+        yield return new(typeof(ClassWithPublicDesignerSerializer), typeof(SubClass), null);
     }
 
     [Theory]
@@ -1200,10 +1200,10 @@ public class DesignerSerializationManagerTests
         Assert.Same(expected, manager.GetSerializer(objectType, serializerType));
     }
 
-    public static IEnumerable<object[]> GetSerializer_CustomDesignerSerializer_TestData()
+    public static IEnumerable<TheoryDataRow<Type, Type>> GetSerializer_CustomDesignerSerializer_TestData()
     {
-        yield return new object[] { typeof(ClassWithPublicDesignerSerializer), typeof(PublicDesignerSerializationProvider) };
-        yield return new object[] { typeof(ClassWithPrivateDesignerSerializer), typeof(PrivateDesignerSerializationProvider) };
+        yield return new(typeof(ClassWithPublicDesignerSerializer), typeof(PublicDesignerSerializationProvider));
+        yield return new(typeof(ClassWithPrivateDesignerSerializer), typeof(PrivateDesignerSerializationProvider));
     }
 
     [Theory]
@@ -1415,14 +1415,14 @@ public class DesignerSerializationManagerTests
         Assert.Throws<ArgumentNullException>("serializerType", () => iManager.GetSerializer(objectType, null));
     }
 
-    public static IEnumerable<object[]> GetType_ValidProvider_TestData()
+    public static IEnumerable<TheoryDataRow<string, Type, int, bool, Type>> GetType_ValidProvider_TestData()
     {
         foreach (string typeName in new string[] { null, string.Empty, "typeName" })
         {
-            yield return new object[] { typeName, null, 0, true, null };
-            yield return new object[] { typeName, null, 0, false, null };
-            yield return new object[] { typeName, typeof(int), 1, true, typeof(int) };
-            yield return new object[] { typeName, typeof(int), 1, false, null };
+            yield return new(typeName, null, 0, true, null);
+            yield return new(typeName, null, 0, false, null);
+            yield return new(typeName, typeof(int), 1, true, typeof(int));
+            yield return new(typeName, typeof(int), 1, false, null);
         }
     }
 
@@ -1474,7 +1474,7 @@ public class DesignerSerializationManagerTests
         mockTypeDescriptionProvider.Verify(s => s.IsSupportedType(resolvedType), Times.Exactly(typeDescriptionProviderServiceCount * 2));
     }
 
-    public static IEnumerable<object[]> GetType_InvalidProvider_TestData()
+    public static IEnumerable<TheoryDataRow<IServiceProvider>> GetType_InvalidProvider_TestData()
     {
         Mock<IServiceProvider> nullMockServiceProvider = new(MockBehavior.Strict);
         nullMockServiceProvider
@@ -1486,7 +1486,7 @@ public class DesignerSerializationManagerTests
         nullMockServiceProvider
             .Setup(p => p.GetService(typeof(TypeDescriptionProviderService)))
             .Returns((TypeDescriptionProviderService)null);
-        yield return new object[] { nullMockServiceProvider.Object };
+        yield return new(nullMockServiceProvider.Object);
 
         Mock<IServiceProvider> invalidMockServiceProvider = new(MockBehavior.Strict);
         invalidMockServiceProvider
@@ -1498,7 +1498,7 @@ public class DesignerSerializationManagerTests
         invalidMockServiceProvider
             .Setup(p => p.GetService(typeof(TypeDescriptionProviderService)))
             .Returns(new object());
-        yield return new object[] { invalidMockServiceProvider.Object };
+        yield return new(invalidMockServiceProvider.Object);
 
         Mock<TypeDescriptionProviderService> invalidMockTypeDescriptionProviderService = new(MockBehavior.Strict);
         invalidMockTypeDescriptionProviderService
@@ -1514,7 +1514,7 @@ public class DesignerSerializationManagerTests
         invalidTypeDescriptionProviderServiceMockServiceProvider
             .Setup(p => p.GetService(typeof(TypeDescriptionProviderService)))
             .Returns(invalidMockTypeDescriptionProviderService.Object);
-        yield return new object[] { invalidTypeDescriptionProviderServiceMockServiceProvider.Object };
+        yield return new(invalidTypeDescriptionProviderServiceMockServiceProvider.Object);
     }
 
     [Theory]
@@ -1525,18 +1525,18 @@ public class DesignerSerializationManagerTests
         Assert.Equal(typeof(int), manager.GetType(typeof(int).FullName));
     }
 
-    public static IEnumerable<object[]> GetType_NoProvider_TestData()
+    public static IEnumerable<TheoryDataRow<string, Type>> GetType_NoProvider_TestData()
     {
-        yield return new object[] { "System.Int32", typeof(int) };
-        yield return new object[] { "system.int32", null };
-        yield return new object[] { "NoSuchType", null };
-        yield return new object[] { string.Empty, null };
-        yield return new object[] { ".System.Int32", null };
-        yield return new object[] { "System.Int32.", null };
-        yield return new object[] { "Name.System.Int32", null };
-        yield return new object[] { "System.Int32.Name", null };
-        yield return new object[] { ".", null };
-        yield return new object[] { typeof(NestedClass).AssemblyQualifiedName, typeof(NestedClass) };
+        yield return new("System.Int32", typeof(int));
+        yield return new("system.int32", null);
+        yield return new("NoSuchType", null);
+        yield return new(string.Empty, null);
+        yield return new(".System.Int32", null);
+        yield return new("System.Int32.", null);
+        yield return new("Name.System.Int32", null);
+        yield return new("System.Int32.Name", null);
+        yield return new(".", null);
+        yield return new(typeof(NestedClass).AssemblyQualifiedName, typeof(NestedClass));
     }
 
     [Theory]
@@ -1642,10 +1642,10 @@ public class DesignerSerializationManagerTests
         Assert.Throws<ArgumentNullException>("typeName", () => iManager.GetType(null));
     }
 
-    public static IEnumerable<object[]> ResolveNameEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<ResolveNameEventArgs>> ResolveNameEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ResolveNameEventArgs("name") };
+        yield return new(null);
+        yield return new(new ResolveNameEventArgs("name"));
     }
 
     [Theory]
