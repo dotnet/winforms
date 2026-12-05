@@ -2,6 +2,8 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Windows.Forms.CSharp.Analyzers.Designer;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Testing;
 
 namespace System.Windows.Forms.Analyzers.Tests;
@@ -479,6 +481,126 @@ public class DesignerAnalyzerTests
             .RunAsync(TestContext.Current.CancellationToken);
         await AnalyzerTestFactory.CreateCSharpAnalyzerTest<DesignerFileStructureAnalyzer>(testCase)
             .RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    // Scenario: Guardrail diagnostics are emitted only for a matching designer file, regardless of suffix casing.
+    [Theory]
+    [InlineData("Form1.Designer.cs", true)]
+    [InlineData("Form1.dEsIgNeR.cS", true)]
+    [InlineData("Form1.generated.cs", false)]
+    [InlineData("Form1.Designer.generated.cs", false)]
+    public async Task DesignerPair_FileNameControlsDiagnostic(string path, bool expected)
+    {
+        string token = expected ? "{|#0:if|}" : "if";
+        string designerSource =
+            $$"""
+            namespace Test;
+            partial class Form1
+            {
+                private void InitializeComponent()
+                {
+                    {{token}} (DesignMode) { }
+                }
+            }
+            """;
+
+        AnalyzerTestCase testCase = new(
+            ReferenceAssemblies.Net.Net90Windows,
+            new AnalyzerTestSource("Form1.cs", MainSource),
+            new AnalyzerTestSource(path, designerSource));
+
+        if (expected)
+        {
+            testCase.ExpectedDiagnostics.Add(
+                new DiagnosticResult("WFO3000", DiagnosticSeverity.Error)
+                    .WithLocation(0)
+                    .WithArguments("if statement"));
+        }
+
+        await AnalyzerTestFactory.CreateCSharpAnalyzerTest<InitializeComponentAnalyzer>(testCase)
+            .RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    // Scenario: Analyzer configuration changes the severity of a diagnostic for a valid designer pair.
+    [Theory]
+    [InlineData("warning", DiagnosticSeverity.Warning)]
+    [InlineData("error", DiagnosticSeverity.Error)]
+    public async Task DesignerPair_DiagnosticSeverityFollowsConfiguration(string severity, DiagnosticSeverity expected)
+    {
+        AnalyzerTestCase testCase = CreateTestCase(
+            """
+            namespace Test;
+            partial class Form1
+            {
+                private void InitializeComponent() { {|#0:if|} (DesignMode) { } }
+            }
+            """);
+        testCase.AnalyzerConfigFiles.Add(
+            ("/.globalconfig", $"is_global = true\ndotnet_diagnostic.WFO3000.severity = {severity}\n"));
+        testCase.ExpectedDiagnostics.Add(
+            new DiagnosticResult("WFO3000", expected).WithLocation(0).WithArguments("if statement"));
+
+        await AnalyzerTestFactory.CreateCSharpAnalyzerTest<InitializeComponentAnalyzer>(testCase)
+            .RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    // Scenario: Shipped form and control-library templates compile and pass guardrails with their older and current language options.
+    [Theory]
+    [InlineData("WinFormsApplication-CSharp", "Form1", false)]
+    [InlineData("WinFormsApplication-CSharp", "Form1", true)]
+    [InlineData("WinFormsControlLibrary-CSharp", "UserControl1", false)]
+    [InlineData("WinFormsControlLibrary-CSharp", "UserControl1", true)]
+    public async Task ProjectTemplate_DesignerPairHasNoDiagnostics(
+        string template, string typeName, bool modernLanguage)
+    {
+        string folder = Path.Combine(
+            CurrentReferences.RepoRootPath!, "pkg", "Microsoft.Dotnet.WinForms.ProjectTemplates", "content", template, "net6.0");
+        string mainName = $"{typeName}.cs";
+        string designerName = $"{typeName}.Designer.cs";
+        string designerSource = File.ReadAllText(Path.Combine(folder, designerName));
+        AnalyzerTestCase testCase = new(
+            ReferenceAssemblies.Net.Net90Windows,
+            new AnalyzerTestSource(mainName, File.ReadAllText(Path.Combine(folder, mainName))),
+            new AnalyzerTestSource(designerName, designerSource));
+
+        if (modernLanguage)
+        {
+            testCase.Sources.Add(new AnalyzerTestSource(
+                "GlobalUsings.cs",
+                "global using global::System.Drawing; global using global::System.Windows.Forms;"));
+        }
+
+        string[] symbols = modernLanguage
+            ? ["csharpFeature_FileScopedNamespaces", "csharpFeature_ImplicitUsings"]
+            : [];
+        LanguageVersion languageVersion = modernLanguage ? LanguageVersion.CSharp10 : LanguageVersion.CSharp9;
+        Func<Solution, ProjectId, Solution> configureParseOptions =
+            (solution, projectId) => solution.WithProjectParseOptions(
+                projectId,
+                ((CSharpParseOptions)solution.GetProject(projectId)!.ParseOptions!)
+                    .WithLanguageVersion(languageVersion)
+                    .WithPreprocessorSymbols(symbols));
+
+        var initializerTest = AnalyzerTestFactory.CreateCSharpAnalyzerTest<InitializeComponentAnalyzer>(testCase);
+        initializerTest.SolutionTransforms.Add(configureParseOptions);
+        await initializerTest.RunAsync(TestContext.Current.CancellationToken);
+
+        var structureTest = AnalyzerTestFactory.CreateCSharpAnalyzerTest<DesignerFileStructureAnalyzer>(testCase);
+        structureTest.SolutionTransforms.Add(configureParseOptions);
+        await structureTest.RunAsync(TestContext.Current.CancellationToken);
+
+        const string initialization = "components = new System.ComponentModel.Container();";
+        int insertionIndex = modernLanguage
+            ? designerSource.IndexOf(initialization, StringComparison.Ordinal)
+            : designerSource.LastIndexOf(initialization, StringComparison.Ordinal);
+        Assert.True(insertionIndex >= 0);
+        testCase.Sources[1] = new AnalyzerTestSource(
+            designerName, designerSource.Insert(insertionIndex, "{|#0:if|} (DesignMode) { }\n        "));
+        testCase.ExpectedDiagnostics.Add(
+            new DiagnosticResult("WFO3000", DiagnosticSeverity.Error).WithLocation(0).WithArguments("if statement"));
+        var sentinelTest = AnalyzerTestFactory.CreateCSharpAnalyzerTest<InitializeComponentAnalyzer>(testCase);
+        sentinelTest.SolutionTransforms.Add(configureParseOptions);
+        await sentinelTest.RunAsync(TestContext.Current.CancellationToken);
     }
 
     private static AnalyzerTestCase CreateTestCase(string designerSource)
