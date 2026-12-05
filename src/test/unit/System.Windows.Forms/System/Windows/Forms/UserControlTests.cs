@@ -70,11 +70,13 @@ public class UserControlTests
         Assert.True((cancel ? first : second).Focused);
     }
 
-    // Scenario: Load occurs when a hosted user control is created, not when its handle is recreated.
-    [WinFormsFact]
-    public void UserControl_CreateAndRecreateHandle_LoadsOnce()
+    // Scenario: recreation raises Load again only when a created hosted control is logically visible.
+    [WinFormsTheory]
+    [InlineData(false, 1)]
+    [InlineData(true, 2)]
+    public void UserControl_CreateAndRecreateHandle_LoadFollowsVisibility(bool visible, int expectedLoadCount)
     {
-        using Form host = new();
+        using Control host = new() { Visible = visible };
         using SubUserControl control = new();
         host.Controls.Add(control);
         int loadCount = 0;
@@ -88,8 +90,10 @@ public class UserControlTests
         Assert.Equal(1, loadCount);
         Assert.Equal(1, createdCount);
         Assert.Equal(0, destroyedCount);
+        Assert.Equal(visible, control.Visible);
+        Assert.False(PInvoke.IsWindowVisible(control));
         control.RecreateHandle();
-        Assert.Equal(1, loadCount);
+        Assert.Equal(expectedLoadCount, loadCount);
         Assert.Equal(2, createdCount);
         Assert.Equal(1, destroyedCount);
         Assert.True(control.IsHandleCreated);
