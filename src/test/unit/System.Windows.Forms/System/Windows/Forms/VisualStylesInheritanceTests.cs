@@ -13,6 +13,116 @@ namespace System.Windows.Forms.Tests;
 [CollectionDefinition(nameof(VisualStylesInheritanceTests), DisableParallelization = true)]
 public class VisualStylesInheritanceTests
 {
+    // Scenario: hosted panels and user controls inherit rendering changes without disturbing explicit colors or child layout.
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Control_VisualStylesMode_HostedPanelAndUserControlFollowParent(bool createHandles)
+    {
+        using SystemVisualSettingsTestScope settingsScope = new(
+            clientAreaAnimationEnabled: false,
+            highContrastEnabled: false);
+        using AppContextSwitchScope renderingScope = new(
+            WinFormsAppContextSwitchNames.DataGridViewModernRendering,
+            enable: false);
+        using Bitmap background = new(1, 1);
+        background.SetPixel(0, 0, Color.Gold);
+        using ProbeControl root = new()
+        {
+            BackColor = Color.Beige,
+            Size = new Size(400, 300),
+            VisualStylesMode = VisualStylesMode.Classic
+        };
+        using ProbeTabControl tabs = new() { Dock = DockStyle.Fill };
+        using ProbeTabPage page = new() { BackColor = Color.Beige, ForeColor = Color.DarkGreen };
+        using ProbeGroupBox group = new() { Dock = DockStyle.Fill, Text = "Host" };
+        using ProbeUserControl host = new() { Dock = DockStyle.Fill, ForeColor = Color.Navy };
+        using ProbePanel panel = new() { Dock = DockStyle.Fill, BackgroundImage = background };
+        using ProbeGrid grid = new() { Dock = DockStyle.Fill };
+        root.Controls.Add(tabs);
+        tabs.TabPages.Add(page);
+        page.Controls.Add(group);
+        group.Controls.Add(host);
+        host.Controls.Add(panel);
+        panel.Controls.Add(grid);
+
+        if (createHandles)
+        {
+            root.CreateControl(ignoreVisible: true);
+        }
+
+        root.PerformLayout();
+        group.PerformLayout();
+        host.PerformLayout();
+        panel.PerformLayout();
+        Assert.Equal(VisualStylesMode.Classic, host.EffectiveMode);
+        Assert.Equal(VisualStylesMode.Classic, panel.EffectiveMode);
+        Assert.Equal(VisualStylesMode.Classic, grid.EffectiveMode);
+        Assert.Equal(Color.Beige, panel.BackColor);
+        Assert.Equal(Color.Navy, panel.ForeColor);
+        AssertHostedLayout(group, host, panel, grid);
+        Assert.Equal(createHandles, host.IsHandleCreated);
+        Assert.Equal(createHandles, panel.IsHandleCreated);
+        AssertControlBackground(panel, DisplayInformation.HighContrast ? panel.BackColor : Color.Gold);
+        int hostChanges = 0;
+        int panelChanges = 0;
+        int gridChanges = 0;
+        host.VisualStylesModeChanged += (sender, e) => hostChanges++;
+        panel.VisualStylesModeChanged += (sender, e) => panelChanges++;
+        grid.VisualStylesModeChanged += (sender, e) => gridChanges++;
+
+        root.VisualStylesMode = VisualStylesMode.Net11;
+        Assert.Equal(VisualStylesMode.Net11, host.EffectiveMode);
+        Assert.Equal(VisualStylesMode.Net11, panel.EffectiveMode);
+        Assert.Equal(VisualStylesMode.Classic, grid.EffectiveMode);
+        Assert.Equal(1, hostChanges);
+        Assert.Equal(1, panelChanges);
+        Assert.Equal(0, gridChanges);
+        AssertHostedLayout(group, host, panel, grid);
+        AssertControlBackground(panel, DisplayInformation.HighContrast ? panel.BackColor : Color.Gold);
+
+        page.BackColor = Color.MistyRose;
+        page.ForeColor = Color.DarkRed;
+        Assert.Equal(Color.DarkRed, group.ForeColor);
+        Assert.Equal(Color.MistyRose, panel.BackColor);
+        Assert.Equal(Color.Navy, panel.ForeColor);
+
+        if (createHandles)
+        {
+            host.RecreateTestHandle();
+            Assert.Equal(group.Handle, (IntPtr)PInvoke.GetParent(host));
+            Assert.Equal(host.Handle, (IntPtr)PInvoke.GetParent(panel));
+            Assert.Equal(VisualStylesMode.Net11, host.EffectiveMode);
+            Assert.Equal(VisualStylesMode.Net11, panel.EffectiveMode);
+            Assert.Equal(VisualStylesMode.Classic, grid.EffectiveMode);
+            AssertHostedLayout(group, host, panel, grid);
+            AssertControlBackground(panel, DisplayInformation.HighContrast ? panel.BackColor : Color.Gold);
+        }
+
+        SystemVisualSettings normal = Application.SystemVisualSettings;
+        SystemVisualSettings highContrast = WithHighContrast(normal, enabled: true);
+        SetHighContrast(root, normal, highContrast);
+        Assert.Equal(VisualStylesMode.Classic, host.EffectiveMode);
+        Assert.Equal(VisualStylesMode.Classic, panel.EffectiveMode);
+        Assert.Equal(VisualStylesMode.Classic, grid.EffectiveMode);
+        Assert.Equal(2, hostChanges);
+        Assert.Equal(2, panelChanges);
+        Assert.Equal(0, gridChanges);
+        AssertHostedLayout(group, host, panel, grid);
+        AssertControlBackground(panel, DisplayInformation.HighContrast ? panel.BackColor : Color.Gold);
+        Assert.Equal(createHandles, host.IsHandleCreated);
+        Assert.Equal(createHandles, panel.IsHandleCreated);
+    }
+
+    private static void AssertHostedLayout(ProbeGroupBox group, ProbeUserControl host, ProbePanel panel, ProbeGrid grid)
+    {
+        Assert.True(group.DisplayRectangle.Width > 0);
+        Assert.True(group.DisplayRectangle.Height > 0);
+        Assert.Equal(group.DisplayRectangle, host.Bounds);
+        Assert.Equal(host.ClientRectangle, panel.Bounds);
+        Assert.Equal(panel.ClientRectangle, grid.Bounds);
+    }
+
     // Scenario: nested controls follow effective rendering changes while a composite and an explicit branch remain independent.
     [WinFormsTheory]
     [InlineData(false, true, 96)]
@@ -795,6 +905,24 @@ public class VisualStylesInheritanceTests
     ///  Exposes the effective mode of a tab page.
     /// </summary>
     private sealed class ProbeTabPage : TabPage
+    {
+        public VisualStylesMode EffectiveMode => EffectiveVisualStylesMode;
+    }
+
+    /// <summary>
+    ///  Exposes the effective mode and handle recreation of a hosted user control.
+    /// </summary>
+    private sealed class ProbeUserControl : UserControl
+    {
+        public VisualStylesMode EffectiveMode => EffectiveVisualStylesMode;
+
+        public void RecreateTestHandle() => RecreateHandle();
+    }
+
+    /// <summary>
+    ///  Exposes the effective mode of a hosted panel.
+    /// </summary>
+    private sealed class ProbePanel : Panel
     {
         public VisualStylesMode EffectiveMode => EffectiveVisualStylesMode;
     }
