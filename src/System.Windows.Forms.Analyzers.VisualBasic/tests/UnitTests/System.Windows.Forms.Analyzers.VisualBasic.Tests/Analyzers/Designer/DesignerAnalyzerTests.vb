@@ -1,9 +1,11 @@
 ﻿' Licensed to the .NET Foundation under one or more agreements.
 ' The .NET Foundation licenses this file to you under the MIT license.
 
+Imports System.IO
 Imports System.Windows.Forms.Analyzers.Tests
 Imports System.Windows.Forms.VisualBasic.Analyzers.Designer
 Imports Microsoft.CodeAnalysis.Testing
+Imports Microsoft.CodeAnalysis.VisualBasic
 Imports Xunit
 
 ''' <summary>
@@ -274,6 +276,128 @@ End Namespace
         Await AnalyzerTestFactory.CreateVisualBasicAnalyzerTest(
             Of DesignerFileStructureAnalyzer)(testCase).
             RunAsync(TestContext.Current.CancellationToken)
+    End Function
+
+    ' Scenario: Guardrail diagnostics are emitted only for a matching designer file, regardless of suffix casing.
+    <Theory>
+    <InlineData("Form1.Designer.vb", True)>
+    <InlineData("Form1.dEsIgNeR.vB", True)>
+    <InlineData("Form1.generated.vb", False)>
+    <InlineData("Form1.Designer.generated.vb", False)>
+    Public Async Function DesignerPair_FileNameControlsDiagnostic(path As String, expected As Boolean) As Task
+        Dim token As String = If(expected, "{|#0:If|}", "If")
+        Dim designerSource As String = $"
+Namespace Test
+    Partial Class Form1
+        Private Sub InitializeComponent()
+            {token} DesignMode Then
+            End If
+        End Sub
+    End Class
+End Namespace
+"
+        Dim testCase As New AnalyzerTestCase(
+            ReferenceAssemblies.Net.Net90Windows,
+            New AnalyzerTestSource("Form1.vb", MainSource),
+            New AnalyzerTestSource(path, designerSource))
+
+        If expected Then
+            testCase.ExpectedDiagnostics.Add(
+                New DiagnosticResult("WFO3000", Microsoft.CodeAnalysis.DiagnosticSeverity.Error).
+                    WithLocation(0).
+                    WithArguments("If statement"))
+        End If
+
+        Await AnalyzerTestFactory.CreateVisualBasicAnalyzerTest(Of InitializeComponentAnalyzer)(testCase).
+            RunAsync(TestContext.Current.CancellationToken)
+    End Function
+
+    ' Scenario: Analyzer configuration changes the severity of a diagnostic for a valid designer pair.
+    <Theory>
+    <InlineData("warning", Microsoft.CodeAnalysis.DiagnosticSeverity.Warning)>
+    <InlineData("error", Microsoft.CodeAnalysis.DiagnosticSeverity.Error)>
+    Public Async Function DesignerPair_DiagnosticSeverityFollowsConfiguration(
+        severity As String, expected As Microsoft.CodeAnalysis.DiagnosticSeverity) As Task
+        Dim testCase As AnalyzerTestCase = CreateTestCase(
+            "
+Namespace Test
+    Partial Class Form1
+        Private Sub InitializeComponent()
+            {|#0:If|} DesignMode Then
+            End If
+        End Sub
+    End Class
+End Namespace
+")
+        testCase.AnalyzerConfigFiles.Add(
+            ("/.globalconfig", $"is_global = true{vbLf}dotnet_diagnostic.WFO3000.severity = {severity}{vbLf}"))
+        testCase.ExpectedDiagnostics.Add(
+            New DiagnosticResult("WFO3000", expected).WithLocation(0).WithArguments("If statement"))
+
+        Await AnalyzerTestFactory.CreateVisualBasicAnalyzerTest(Of InitializeComponentAnalyzer)(testCase).
+            RunAsync(TestContext.Current.CancellationToken)
+    End Function
+
+    ' Scenario: Shipped VB form and control-library templates remain valid designer pairs with project imports.
+    <Theory>
+    <InlineData("WinFormsApplication-VisualBasic", "Form1")>
+    <InlineData("WinFormsControlLibrary-VisualBasic", "UserControl1")>
+    Public Async Function ProjectTemplate_DesignerPairHasNoDiagnostics(template As String, typeName As String) As Task
+        Dim folder As String = Path.Combine(
+            CurrentReferences.RepoRootPath, "pkg", "Microsoft.Dotnet.WinForms.ProjectTemplates", "content", template)
+        Dim mainName As String = $"{typeName}.vb"
+        Dim designerName As String = $"{typeName}.Designer.vb"
+        Dim designerSource As String = File.ReadAllText(Path.Combine(folder, designerName))
+        Dim testCase As New AnalyzerTestCase(
+            ReferenceAssemblies.Net.Net90Windows,
+            New AnalyzerTestSource(mainName, File.ReadAllText(Path.Combine(folder, mainName))),
+            New AnalyzerTestSource(designerName, designerSource))
+        Dim globalImports As GlobalImport() = {
+            GlobalImport.Parse("System.Data"),
+            GlobalImport.Parse("System.Drawing"),
+            GlobalImport.Parse("System.Windows.Forms")
+        }
+
+        Dim initializerTest = AnalyzerTestFactory.CreateVisualBasicAnalyzerTest(Of InitializeComponentAnalyzer)(testCase)
+        initializerTest.SolutionTransforms.Add(
+            Function(solution, projectId) solution.WithProjectCompilationOptions(
+                projectId,
+                DirectCast(solution.GetProject(projectId).CompilationOptions, VisualBasicCompilationOptions).
+                    WithGlobalImports(globalImports)))
+        Await initializerTest.RunAsync(TestContext.Current.CancellationToken)
+
+        Dim structureTest = AnalyzerTestFactory.CreateVisualBasicAnalyzerTest(Of DesignerFileStructureAnalyzer)(testCase)
+        structureTest.SolutionTransforms.Add(
+            Function(solution, projectId) solution.WithProjectCompilationOptions(
+                projectId,
+                DirectCast(solution.GetProject(projectId).CompilationOptions, VisualBasicCompilationOptions).
+                    WithGlobalImports(globalImports)))
+        Await structureTest.RunAsync(TestContext.Current.CancellationToken)
+
+        Dim eventTest = AnalyzerTestFactory.CreateVisualBasicAnalyzerTest(Of DesignerEventAnalyzer)(testCase)
+        eventTest.SolutionTransforms.Add(
+            Function(solution, projectId) solution.WithProjectCompilationOptions(
+                projectId,
+                DirectCast(solution.GetProject(projectId).CompilationOptions, VisualBasicCompilationOptions).
+                    WithGlobalImports(globalImports)))
+        Await eventTest.RunAsync(TestContext.Current.CancellationToken)
+
+        Const initialization As String = "components = New System.ComponentModel.Container()"
+        Dim insertionIndex As Integer = designerSource.IndexOf(initialization, StringComparison.Ordinal)
+        Assert.True(insertionIndex >= 0)
+        testCase.Sources(1) = New AnalyzerTestSource(
+            designerName, designerSource.Insert(insertionIndex, "{|#0:If|} DesignMode Then" & vbLf & "End If" & vbLf))
+        testCase.ExpectedDiagnostics.Add(
+            New DiagnosticResult("WFO3000", Microsoft.CodeAnalysis.DiagnosticSeverity.Error).
+                WithLocation(0).
+                WithArguments("If statement"))
+        Dim sentinelTest = AnalyzerTestFactory.CreateVisualBasicAnalyzerTest(Of InitializeComponentAnalyzer)(testCase)
+        sentinelTest.SolutionTransforms.Add(
+            Function(solution, projectId) solution.WithProjectCompilationOptions(
+                projectId,
+                DirectCast(solution.GetProject(projectId).CompilationOptions, VisualBasicCompilationOptions).
+                    WithGlobalImports(globalImports)))
+        Await sentinelTest.RunAsync(TestContext.Current.CancellationToken)
     End Function
 
     <Fact>
