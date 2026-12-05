@@ -15,6 +15,92 @@ namespace System.Windows.Forms.Tests;
 
 public class UserControlTests
 {
+    // Scenario: a hosted user control tracks native focus without becoming a top-level window.
+    [WinFormsFact]
+    public void UserControl_HostedChild_TracksNativeFocus()
+    {
+        using Form host = new();
+        using SubUserControl control = new();
+        using Button child = new();
+        host.Controls.Add(control);
+        control.Controls.Add(child);
+        host.CreateControl(ignoreVisible: true);
+        Assert.True(child.IsHandleCreated);
+        Assert.False(control.GetTopLevel());
+        Assert.False(child.CanFocus);
+        Assert.False(child.Focus());
+        PInvoke.SetFocus(child);
+        Assert.True(child.Focused);
+        Assert.True(control.ContainsFocus);
+        Assert.Same(control, host.ActiveControl);
+        Assert.Same(child, control.ActiveControl);
+    }
+
+    // Scenario: validation cancellation controls whether native focus moves between hosted children.
+    [WinFormsTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void UserControl_ActiveControlChange_ValidatesPreviousChild(bool cancel)
+    {
+        using Control parent = new();
+        using UserControl control = new();
+        using Button first = new();
+        using Button second = new();
+        parent.Controls.Add(control);
+        control.Controls.Add(first);
+        control.Controls.Add(second);
+        parent.CreateControl();
+        Assert.False(PInvoke.IsWindowVisible(first));
+        int validatingCount = 0;
+        int validatedCount = 0;
+        first.Validating += (sender, e) =>
+        {
+            validatingCount++;
+            e.Cancel = cancel;
+        };
+        first.Validated += (sender, e) => validatedCount++;
+        control.ActiveControl = first;
+        PInvoke.SetFocus(first);
+        Assert.True(first.Focused);
+        control.ActiveControl = second;
+
+        Assert.Equal(1, validatingCount);
+        Assert.Equal(cancel ? 0 : 1, validatedCount);
+        Assert.Same(cancel ? first : second, control.ActiveControl);
+        Assert.True((cancel ? first : second).Focused);
+    }
+
+    // Scenario: recreation raises Load again only when a created hosted control is logically visible.
+    [WinFormsTheory]
+    [InlineData(false, 1)]
+    [InlineData(true, 2)]
+    public void UserControl_CreateAndRecreateHandle_LoadFollowsVisibility(bool visible, int expectedLoadCount)
+    {
+        using Control host = new() { Visible = visible };
+        using SubUserControl control = new();
+        host.Controls.Add(control);
+        int loadCount = 0;
+        int createdCount = 0;
+        int destroyedCount = 0;
+        control.Load += (sender, e) => loadCount++;
+        control.HandleCreated += (sender, e) => createdCount++;
+        control.HandleDestroyed += (sender, e) => destroyedCount++;
+
+        host.CreateControl(ignoreVisible: true);
+        Assert.Equal(1, loadCount);
+        Assert.Equal(1, createdCount);
+        Assert.Equal(0, destroyedCount);
+        Assert.Equal(visible, control.Visible);
+        Assert.False(PInvoke.IsWindowVisible(control));
+        control.RecreateHandle();
+        Assert.Equal(expectedLoadCount, loadCount);
+        Assert.Equal(2, createdCount);
+        Assert.Equal(1, destroyedCount);
+        Assert.True(control.IsHandleCreated);
+        Assert.False(control.GetTopLevel());
+        Assert.Equal(host.Handle, (IntPtr)PInvoke.GetParent(control));
+    }
+
     [WinFormsFact]
     public void UserControl_Ctor_Default()
     {
@@ -1875,6 +1961,8 @@ public class UserControlTests
         public new void OnMouseDown(MouseEventArgs e) => base.OnMouseDown(e);
 
         public new void OnResize(EventArgs e) => base.OnResize(e);
+
+        public new void RecreateHandle() => base.RecreateHandle();
 
         public new void SetStyle(ControlStyles flag, bool value) => base.SetStyle(flag, value);
 
