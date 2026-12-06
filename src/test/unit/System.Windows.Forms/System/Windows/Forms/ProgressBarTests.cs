@@ -5,7 +5,10 @@
 
 using System.ComponentModel;
 using System.Drawing;
+using System.Reflection;
 using System.Windows.Forms.TestUtilities;
+using Microsoft.DotNet.RemoteExecutor;
+using Microsoft.Win32;
 using Moq;
 using Point = System.Drawing.Point;
 using Size = System.Drawing.Size;
@@ -2165,6 +2168,205 @@ public class ProgressBarTests
         Assert.True(control.IsHandleCreated);
     }
 
+    [WinFormsFact]
+    public void ProgressBar_RecreateHandle_WithAmbientBackColorInLightMode_SendsAmbientBackColor()
+    {
+        using Form parent = new()
+        {
+            BackColor = Color.OrangeRed
+        };
+        using SubProgressBar progressBar = new();
+        parent.Controls.Add(progressBar);
+
+        parent.CreateControl();
+        Assert.NotEqual(IntPtr.Zero, progressBar.Handle);
+        Assert.Equal(parent.BackColor, progressBar.BackColor);
+
+        progressBar.ResetBkColorTracking();
+        progressBar.RecreateHandle();
+
+        Assert.True(progressBar.SetBkColorMessageCount > 0);
+        Assert.Equal(ColorTranslator.ToWin32(progressBar.BackColor), progressBar.LastSetBkColorMessage);
+    }
+
+    [WinFormsFact]
+    public void ProgressBar_StyleSwitch_WithCustomBackColorInLightMode_SendsCustomBackColor()
+    {
+        using Form parent = new();
+        using SubProgressBar progressBar = new()
+        {
+            BackColor = Color.White,
+            Style = ProgressBarStyle.Blocks
+        };
+        parent.Controls.Add(progressBar);
+
+        parent.CreateControl();
+        Assert.NotEqual(IntPtr.Zero, progressBar.Handle);
+
+        progressBar.ResetColorTracking();
+        progressBar.Style = ProgressBarStyle.Continuous;
+
+        Assert.True(progressBar.SetBkColorMessageCount > 0);
+        Assert.Equal(ColorTranslator.ToWin32(progressBar.BackColor), progressBar.LastSetBkColorMessage);
+    }
+
+    [WinFormsFact]
+    public void ProgressBar_StyleSwitch_WithCustomForeColorInLightMode_SendsCustomForeColor()
+    {
+        using Form parent = new();
+        using SubProgressBar progressBar = new()
+        {
+            ForeColor = Color.LimeGreen,
+            Style = ProgressBarStyle.Blocks
+        };
+        parent.Controls.Add(progressBar);
+
+        parent.CreateControl();
+        Assert.NotEqual(IntPtr.Zero, progressBar.Handle);
+
+        progressBar.ResetColorTracking();
+        progressBar.Style = ProgressBarStyle.Continuous;
+
+        Assert.True(progressBar.SetBarColorMessageCount > 0);
+        Assert.Equal(ColorTranslator.ToWin32(progressBar.ForeColor), progressBar.LastSetBarColorMessage);
+    }
+
+    [WinFormsTheory]
+    [InlineData(UserPreferenceCategory.Color, true)]
+    [InlineData(UserPreferenceCategory.General, true)]
+    [InlineData(UserPreferenceCategory.Accessibility, true)]
+    [InlineData(UserPreferenceCategory.VisualStyle, true)]
+    [InlineData(UserPreferenceCategory.Keyboard, false)]
+    public void ProgressBar_UserPreferenceChanged_UpdatesColorsForRelevantCategories(
+        UserPreferenceCategory category, bool updatesColors)
+    {
+        using SubProgressBar control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        control.ResetColorTracking();
+
+        RaiseUserPreferenceChanged(control, category);
+
+        Assert.Equal(updatesColors, control.SetBkColorMessageCount > 0);
+        Assert.Equal(updatesColors, control.SetBarColorMessageCount > 0);
+    }
+
+    [WinFormsFact]
+    public void ProgressBar_DarkMode_RecreationAndPreferenceChanges_KeepThemeAndColorsConsistent()
+    {
+        using RemoteInvokeHandle invoker = RemoteExecutor.Invoke(() =>
+        {
+            if (SystemInformation.HighContrast)
+            {
+                return;
+            }
+
+            Application.EnableVisualStyles();
+            if (!Application.RenderWithVisualStyles)
+            {
+                return;
+            }
+
+            SystemColorMode originalMode = Application.ColorMode;
+            try
+            {
+                Application.SetColorMode(SystemColorMode.Classic);
+                using Form parent = new();
+                using SubProgressBar control = new();
+                parent.Controls.Add(control);
+                parent.CreateControl();
+                Assert.NotEqual(IntPtr.Zero, control.Handle);
+                Assert.True(IsProgressBarThemed(control));
+
+                Application.SetColorMode(SystemColorMode.Dark);
+                RaiseUserPreferenceChanged(control, UserPreferenceCategory.Color);
+                Assert.False(IsProgressBarThemed(control));
+                Assert.Equal(ColorTranslator.ToWin32(SystemColors.ControlText), control.LastSetBkColorMessage);
+                Assert.Equal(ColorTranslator.ToWin32(SystemColors.Highlight), control.LastSetBarColorMessage);
+
+                using SubProgressBar darkControl = new();
+                Assert.NotEqual(IntPtr.Zero, darkControl.Handle);
+                Assert.False(IsProgressBarThemed(darkControl));
+                Assert.Equal(ColorTranslator.ToWin32(SystemColors.ControlText), darkControl.LastSetBkColorMessage);
+                Assert.Equal(ColorTranslator.ToWin32(SystemColors.Highlight), darkControl.LastSetBarColorMessage);
+
+                darkControl.BackColor = Color.OrangeRed;
+                darkControl.ForeColor = Color.LimeGreen;
+                darkControl.RecreateHandle();
+                Assert.False(IsProgressBarThemed(darkControl));
+                Assert.Equal(ColorTranslator.ToWin32(darkControl.BackColor), darkControl.LastSetBkColorMessage);
+                Assert.Equal(ColorTranslator.ToWin32(darkControl.ForeColor), darkControl.LastSetBarColorMessage);
+
+                int handlesCreated = 0;
+                control.HandleCreated += (sender, e) => handlesCreated++;
+                foreach (ProgressBarStyle style in Enum.GetValues<ProgressBarStyle>())
+                {
+                    control.Style = style;
+                    Assert.False(IsProgressBarThemed(control));
+                }
+
+                Assert.Equal(2, handlesCreated);
+                parent.RightToLeft = RightToLeft.Yes;
+                Assert.Equal(3, handlesCreated);
+                Assert.False(IsProgressBarThemed(control));
+
+                control.RightToLeft = RightToLeft.No;
+                Assert.Equal(4, handlesCreated);
+                Assert.False(IsProgressBarThemed(control));
+
+                control.RightToLeft = RightToLeft.Yes;
+                Assert.Equal(5, handlesCreated);
+                Assert.False(IsProgressBarThemed(control));
+
+                control.RightToLeftLayout = true;
+                Assert.Equal(6, handlesCreated);
+                Assert.False(IsProgressBarThemed(control));
+
+                control.RecreateHandle();
+                Assert.Equal(7, handlesCreated);
+                Assert.False(IsProgressBarThemed(control));
+
+                foreach (UserPreferenceCategory category in new[]
+                {
+                    UserPreferenceCategory.Accessibility,
+                    UserPreferenceCategory.VisualStyle
+                })
+                {
+                    Application.SetColorMode(SystemColorMode.Classic);
+                    control.ResetColorTracking();
+                    RaiseUserPreferenceChanged(control, category);
+                    Assert.True(IsProgressBarThemed(control));
+                    Assert.Equal(ColorTranslator.ToWin32(control.BackColor), control.LastSetBkColorMessage);
+                    Assert.Equal(ColorTranslator.ToWin32(SystemColors.Highlight), control.LastSetBarColorMessage);
+
+                    Application.SetColorMode(SystemColorMode.Dark);
+                    control.ResetColorTracking();
+                    RaiseUserPreferenceChanged(control, category);
+                    Assert.False(IsProgressBarThemed(control));
+                    Assert.Equal(ColorTranslator.ToWin32(SystemColors.ControlText), control.LastSetBkColorMessage);
+                    Assert.Equal(ColorTranslator.ToWin32(SystemColors.Highlight), control.LastSetBarColorMessage);
+                }
+            }
+            finally
+            {
+                Application.SetColorMode(originalMode);
+            }
+        });
+    }
+
+    private static void RaiseUserPreferenceChanged(ProgressBar control, UserPreferenceCategory category)
+    {
+        MethodInfo handler = typeof(ProgressBar).GetMethod(
+            "UserPreferenceChangedHandler", BindingFlags.Instance | BindingFlags.NonPublic);
+        handler.Invoke(control, [null, new UserPreferenceChangedEventArgs(category)]);
+    }
+
+    private static bool IsProgressBarThemed(ProgressBar control)
+    {
+        using PInvoke.OpenThemeDataScope theme = new(control.HWND, "PROGRESS");
+
+        return !theme.IsNull;
+    }
+
     [WinFormsTheory]
     [NewAndDefaultData<EventArgs>]
     public void ProgressBar_OnHandleDestroyed_Invoke_CallsHandleDestroyed(EventArgs eventArgs)
@@ -2641,6 +2843,8 @@ public class ProgressBarTests
 
         public new void CreateHandle() => base.CreateHandle();
 
+        public new void RecreateHandle() => base.RecreateHandle();
+
         public new AutoSizeMode GetAutoSizeMode() => base.GetAutoSizeMode();
 
         public new bool GetStyle(ControlStyles flag) => base.GetStyle(flag);
@@ -2674,5 +2878,42 @@ public class ProgressBarTests
         public new void OnRightToLeftLayoutChanged(EventArgs e) => base.OnRightToLeftLayoutChanged(e);
 
         public new void SetStyle(ControlStyles flag, bool value) => base.SetStyle(flag, value);
+
+        public int? LastSetBkColorMessage { get; private set; }
+
+        public int? LastSetBarColorMessage { get; private set; }
+
+        public int SetBkColorMessageCount { get; private set; }
+
+        public int SetBarColorMessageCount { get; private set; }
+
+        public void ResetColorTracking()
+        {
+            LastSetBkColorMessage = null;
+            LastSetBarColorMessage = null;
+            SetBkColorMessageCount = 0;
+            SetBarColorMessageCount = 0;
+        }
+
+        public void ResetBkColorTracking()
+        {
+            ResetColorTracking();
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == (int)PInvoke.PBM_SETBKCOLOR)
+            {
+                SetBkColorMessageCount++;
+                LastSetBkColorMessage = unchecked((int)m.LParam);
+            }
+            else if (m.Msg == (int)PInvoke.PBM_SETBARCOLOR)
+            {
+                SetBarColorMessageCount++;
+                LastSetBarColorMessage = unchecked((int)m.LParam);
+            }
+
+            base.WndProc(ref m);
+        }
     }
 }
