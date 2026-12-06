@@ -320,6 +320,7 @@ ImmSetOpenStatus
 IMN_*
 IMPLTYPEFLAGS
 IMultipleViewProvider
+INFINITE
 InitCommonControls
 InitCommonControlsEx
 INITCOMMONCONTROLSEX_ICC
@@ -689,6 +690,7 @@ VARKIND
 VIRTUAL_KEY
 VkKeyScan
 WA_*
+WaitForSingleObject
 WaitMessage
 WC_BUTTON
 WC_COMBOBOX

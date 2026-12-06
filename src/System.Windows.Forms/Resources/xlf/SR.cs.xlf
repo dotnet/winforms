@@ -277,6 +277,16 @@
         <target state="translated">Typ cílového pole není kompatibilní s typem položek v kolekci.</target>
         <note />
       </trans-unit>
+      <trans-unit id="AssertDialogCaption">
+        <source>Assertion Failed: Retry=Debug, Cancel=Terminate</source>
+        <target state="new">Assertion Failed: Retry=Debug, Cancel=Terminate</target>
+        <note>Caption of the native message box shown for a failed Debug.Assert or Trace.Assert. Retry and Cancel are the standard Win32 message box button names; translate them exactly as the operating system labels those buttons in the target language.</note>
+      </trans-unit>
+      <trans-unit id="AssertDialogInstructions">
+        <source>Click Retry to debug the application, or Cancel to terminate it. The application cannot continue past a failed assertion without a debugger.</source>
+        <target state="new">Click Retry to debug the application, or Cancel to terminate it. The application cannot continue past a failed assertion without a debugger.</target>
+        <note>Shown in the native message box for a failed Debug.Assert or Trace.Assert. Retry and Cancel are the standard Win32 message box button names; translate them exactly as the operating system labels those buttons in the target language.</note>
+      </trans-unit>
       <trans-unit id="AutoCompleteFailure">
         <source>autoComplete cannot be initialized with given custom source.</source>
         <target state="translated">Funkci autoComplete nelze s daným vlastním zdrojem inicializovat.</target>
