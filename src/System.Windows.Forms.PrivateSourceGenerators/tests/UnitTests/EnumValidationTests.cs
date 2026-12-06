@@ -409,9 +409,11 @@ namespace Paint
             }
             """;
 
-        VerifyGeneratedMethodLines(source, "People.Names", string.Join("\r\n", expectedLines));
+        // The emitted lines are inspected in the same compilation that is emitted and executed below.
+        (byte[] image, string[] validatorBody) = CompileWithGeneratedValidator(source);
+        Assert.Equal(expectedLines, validatorBody);
 
-        ProbeInCollectibleContext(CompileWithGeneratedValidator(source));
+        ProbeInCollectibleContext(image);
     }
 
     private static void ProbeInCollectibleContext(byte[] image)
@@ -461,7 +463,7 @@ namespace Paint
         }
     }
 
-    private static byte[] CompileWithGeneratedValidator(string source)
+    private static (byte[] Image, string[] ValidatorBody) CompileWithGeneratedValidator(string source)
     {
         SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -484,13 +486,26 @@ namespace Paint
             .RunGeneratorsAndUpdateCompilation(compilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> generatorDiagnostics, TestContext.Current.CancellationToken);
         Assert.Empty(generatorDiagnostics);
 
+        const string BodyStart = "int intValue = (int)enumToValidate;";
+        const string BodyEnd = "ReportEnumValidationError(parameterName, intValue, typeof(People.Names));";
+        string[] validatorLines = outputCompilation.SyntaxTrees
+            .Select(tree => tree.ToString())
+            .Single(text => text.Contains("public static void Validate(People.Names enumToValidate", StringComparison.Ordinal))
+            .Split("\r\n")
+            .Select(line => line.Trim())
+            .ToArray();
+        int start = Array.IndexOf(validatorLines, BodyStart);
+        int end = Array.IndexOf(validatorLines, BodyEnd);
+        Assert.True(start >= 0 && end > start, string.Join(Environment.NewLine, validatorLines));
+        string[] validatorBody = validatorLines[(start + 1)..end];
+
         using MemoryStream stream = new();
         Microsoft.CodeAnalysis.Emit.EmitResult result = outputCompilation.Emit(stream, cancellationToken: TestContext.Current.CancellationToken);
         Assert.True(
             result.Success,
             string.Join(Environment.NewLine, result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)));
 
-        return stream.ToArray();
+        return (stream.ToArray(), validatorBody);
     }
 
     private static void VerifyGeneratedMethodLines(string source, string expectedEnumName, string expectedBody)
