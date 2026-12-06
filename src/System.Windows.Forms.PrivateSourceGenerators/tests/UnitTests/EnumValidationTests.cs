@@ -3,7 +3,11 @@
 
 using System.Collections;
 using System.Collections.Immutable;
+using System.ComponentModel;
+using System.Globalization;
 using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.Loader;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
@@ -311,6 +315,202 @@ namespace Paint
         IEnumerator enumerator = validationInfos.GetEnumerator();
         OperationCanceledException exception = Assert.Throws<OperationCanceledException>(() => enumerator.MoveNext());
         Assert.Equal(cancellationTokenSource.Token, exception.CancellationToken);
+    }
+
+    // Scenario: For a non-flags enum, the generated validator collapses adjacent declared values into ranges
+    // (including negative, aliased and constant-expression members) and, when compiled and run, accepts exactly
+    // the values the enum declares while rejecting every gap or out-of-range value.
+    [Theory]
+    [InlineData("A, B, C, D", new[] { "if (intValue >= 0 && intValue <= 3) return;" })]
+    [InlineData(
+        "A = 1, B = 7, C = 6, D = 9, E = 15",
+        new[] { "if (intValue == 1) return;", "if (intValue >= 6 && intValue <= 7) return;", "if (intValue == 9) return;", "if (intValue == 15) return;" })]
+    [InlineData(
+        "A = -5, B = -4, C = -3, D = -1, E = 0, F = 1, G = 3",
+        new[] { "if (intValue >= -5 && intValue <= -3) return;", "if (intValue >= -1 && intValue <= 1) return;", "if (intValue == 3) return;" })]
+    [InlineData("A = -2, B, C, D = 10, E", new[] { "if (intValue >= -2 && intValue <= 0) return;", "if (intValue >= 10 && intValue <= 11) return;" })]
+    [InlineData("A = 2, B = A, C = 3, D = C + 2, E = 5", new[] { "if (intValue >= 2 && intValue <= 3) return;", "if (intValue == 5) return;" })]
+    [InlineData(
+        "A = Constants.Base, B = Constants.Base - 3, C = -Constants.Base, D = Constants.Base * 2",
+        new[] { "if (intValue == -4) return;", "if (intValue == 1) return;", "if (intValue == 4) return;", "if (intValue == 8) return;" })]
+    [InlineData(
+        "Min = int.MinValue, NextToMin = int.MinValue + 1, Max = int.MaxValue",
+        new[] { "if (intValue >= -2147483648 && intValue <= -2147483647) return;", "if (intValue == 2147483647) return;" })]
+    public void NonFlagsEnum_GeneratedValidatorAcceptsOnlyDeclaredValues(string members, string[] expectedLines)
+    {
+        VerifyNonFlagsValidator(members, expectedLines);
+    }
+
+    // Scenario: When generation runs under a culture whose negative sign is not an ASCII hyphen, negative members are
+    // still emitted as valid C# literals, so the generated validator compiles and accepts exactly the declared values.
+    [Fact]
+    public void NegativeValues_CultureWithNonAsciiNegativeSign_EmitsInvariantLiterals()
+    {
+        CultureInfo originalCulture = CultureInfo.CurrentCulture;
+        CultureInfo culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        culture.NumberFormat.NegativeSign = "\u2212";
+        CultureInfo.CurrentCulture = culture;
+        try
+        {
+            VerifyNonFlagsValidator(
+                "A = -3, B, C = -10",
+                ["if (intValue == -10) return;", "if (intValue >= -3 && intValue <= -2) return;"]);
+
+            VerifyGeneratedMethodLines(
+                """
+                namespace Paint
+                {
+                    [System.Flags]
+                    enum Colours
+                    {
+                        Red = 1,
+                        Sign = int.MinValue
+                    }
+
+                    class C
+                    {
+                        void M(Colours value)
+                        {
+                            SourceGenerated.EnumValidator.Validate(value);
+                        }
+                    }
+                }
+                """,
+                "Paint.Colours",
+                "if ((intValue & -2147483647) == intValue) return;");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
+    }
+
+    private static void VerifyNonFlagsValidator(string members, string[] expectedLines)
+    {
+        string source = $$"""
+            namespace People
+            {
+                static class Constants
+                {
+                    public const int Base = 4;
+                }
+
+                enum Names
+                {
+                    {{members}}
+                }
+
+                class C
+                {
+                    void M(Names value)
+                    {
+                        SourceGenerated.EnumValidator.Validate(value);
+                    }
+                }
+            }
+            """;
+
+        VerifyGeneratedMethodLines(source, "People.Names", string.Join("\r\n", expectedLines));
+
+        // The compiled validator is loaded into a collectible context and unloaded before any assertion is reported,
+        // so the in-memory assembly (which has no file location) is never seen by other tests enumerating loaded
+        // assemblies, even when a probe fails.
+        (WeakReference loadContext, string failure) = ProbeInCollectibleContext(CompileWithGeneratedValidator(source));
+        for (int i = 0; loadContext.IsAlive && i < 10; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+
+        Assert.Null(failure);
+        Assert.False(loadContext.IsAlive);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static (WeakReference LoadContext, string Failure) ProbeInCollectibleContext(byte[] image)
+    {
+        AssemblyLoadContext loadContext = new(nameof(ProbeInCollectibleContext), isCollectible: true);
+        string failure = null;
+        try
+        {
+            using MemoryStream stream = new(image);
+            AssertValidatorAcceptsOnlyDeclaredValues(loadContext.LoadFromStream(stream));
+        }
+        catch (Exception ex)
+        {
+            failure = ex.ToString();
+        }
+        finally
+        {
+            loadContext.Unload();
+        }
+
+        return (new WeakReference(loadContext), failure);
+    }
+
+    private static void AssertValidatorAcceptsOnlyDeclaredValues(Assembly assembly)
+    {
+        Type enumType = assembly.GetType("People.Names", throwOnError: true)!;
+        MethodInfo validate = assembly.GetType("SourceGenerated.EnumValidator", throwOnError: true)!
+            .GetMethod("Validate", BindingFlags.Public | BindingFlags.Static, [enumType, typeof(string)])!;
+
+        HashSet<int> declared = [.. Enum.GetValues(enumType).Cast<object>().Select(Convert.ToInt32)];
+        HashSet<int> probes = [0, int.MinValue, int.MaxValue];
+        foreach (int value in declared)
+        {
+            probes.Add(value);
+            probes.Add(unchecked(value - 1));
+            probes.Add(unchecked(value + 1));
+        }
+
+        foreach (int probe in probes)
+        {
+            object enumValue = Enum.ToObject(enumType, probe);
+            if (declared.Contains(probe))
+            {
+                validate.Invoke(null, [enumValue, "candidate"]);
+            }
+            else
+            {
+                TargetInvocationException exception = Assert.Throws<TargetInvocationException>(
+                    () => validate.Invoke(null, [enumValue, "candidate"]));
+                InvalidEnumArgumentException invalid = Assert.IsType<InvalidEnumArgumentException>(exception.InnerException);
+                Assert.Equal("candidate", invalid.ParamName);
+                Assert.Equal(new InvalidEnumArgumentException("candidate", probe, enumType).Message, invalid.Message);
+            }
+        }
+    }
+
+    private static byte[] CompileWithGeneratedValidator(string source)
+    {
+        SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source, cancellationToken: TestContext.Current.CancellationToken);
+
+        HashSet<string> locations = [typeof(InvalidEnumArgumentException).Assembly.Location];
+        foreach (Assembly loaded in AppDomain.CurrentDomain.GetAssemblies())
+        {
+            if (!loaded.IsDynamic && !string.IsNullOrEmpty(loaded.Location))
+            {
+                locations.Add(loaded.Location);
+            }
+        }
+
+        CSharpCompilation compilation = CSharpCompilation.Create(
+            $"EnumValidation_{Guid.NewGuid():N}",
+            [syntaxTree],
+            locations.Select(location => MetadataReference.CreateFromFile(location)),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+        CSharpGeneratorDriver.Create(new EnumValidationGenerator().AsSourceGenerator())
+            .RunGeneratorsAndUpdateCompilation(compilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> generatorDiagnostics, TestContext.Current.CancellationToken);
+        Assert.Empty(generatorDiagnostics);
+
+        using MemoryStream stream = new();
+        Microsoft.CodeAnalysis.Emit.EmitResult result = outputCompilation.Emit(stream, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.True(
+            result.Success,
+            string.Join(Environment.NewLine, result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)));
+
+        return stream.ToArray();
     }
 
     private static void VerifyGeneratedMethodLines(string source, string expectedEnumName, string expectedBody)
