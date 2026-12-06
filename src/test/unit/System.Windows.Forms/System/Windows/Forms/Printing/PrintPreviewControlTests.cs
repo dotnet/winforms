@@ -550,15 +550,18 @@ public class PrintPreviewControlTests
     [WinFormsFact]
     public void PrintPreviewControl_PrintingException_ShowsErrorUntilPreviewInvalidated()
     {
-        // An exception thrown by the document while generating the preview propagates, leaves no
-        // cached pages, and the error state is cleared when the preview is invalidated.
-        using PrintPreviewControl control = new() { Size = new Size(200, 200) };
+        // An exception thrown by the document while generating the preview propagates and leaves no
+        // cached pages. Repainting then shows the printing-error message without retrying the
+        // document, until invalidating the preview clears the error and regenerates it.
+        using PrintPreviewControl control = new() { Size = new Size(200, 200), ForeColor = Color.Red };
         control.CreateControl();
 
         using PrintDocument document = new();
         bool fail = true;
+        int beginPrintCount = 0;
         document.BeginPrint += (sender, e) =>
         {
+            beginPrintCount++;
             if (fail)
             {
                 throw new InvalidOperationException();
@@ -572,13 +575,28 @@ public class PrintPreviewControlTests
         Assert.Throws<InvalidOperationException>(() => control.TestAccessor.Dynamic.CalculatePageInfo());
         Assert.True(control.TestAccessor.Dynamic._exceptionPrinting);
         Assert.Null(control.TestAccessor.Dynamic._pageInfo);
+        Assert.Equal(1, beginPrintCount);
 
+        // The document would now succeed, but painting in the error state must not schedule a retry.
         fail = false;
+        using Bitmap errorBitmap = Render(control);
+        Application.DoEvents();
+        Assert.Equal(1, beginPrintCount);
+        Assert.True(control.TestAccessor.Dynamic._exceptionPrinting);
+        Assert.Null(control.TestAccessor.Dynamic._pageInfo);
+        Assert.True(ContainsRedPixel(errorBitmap));
+
         control.InvalidatePreview();
         Assert.False(control.TestAccessor.Dynamic._exceptionPrinting);
 
-        control.TestAccessor.Dynamic.CalculatePageInfo();
+        GeneratePreview(control);
+        Assert.Equal(2, beginPrintCount);
         Assert.Empty((PreviewPageInfo[])control.TestAccessor.Dynamic._pageInfo);
+
+        // Without pages the control shows its "no pages" message, which differs from the error message.
+        using Bitmap noPagesBitmap = Render(control);
+        Assert.True(ContainsRedPixel(noPagesBitmap));
+        Assert.False(BitmapsEqual(errorBitmap, noPagesBitmap));
     }
 
     [Fact]
@@ -669,5 +687,44 @@ public class PrintPreviewControlTests
     {
         Render(control).Dispose();
         Application.DoEvents();
+    }
+
+    // Text is antialiased, so look for a predominantly red pixel rather than an exact match.
+    private static bool ContainsRedPixel(Bitmap bitmap)
+    {
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                Color pixel = bitmap.GetPixel(x, y);
+                if (pixel.R > 128 && pixel.G < 128 && pixel.B < 128)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool BitmapsEqual(Bitmap first, Bitmap second)
+    {
+        if (first.Size != second.Size)
+        {
+            return false;
+        }
+
+        for (int y = 0; y < first.Height; y++)
+        {
+            for (int x = 0; x < first.Width; x++)
+            {
+                if (first.GetPixel(x, y) != second.GetPixel(x, y))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 }
