@@ -434,15 +434,17 @@ public class TaskDialogButtonTests
             button.AllowCloseDialog = !cancel;
         };
 
-        TaskDialogButton result = ShowDialog(page, _ =>
+        TaskDialogButton result = ShowDialog(page, dialog =>
         {
             button.PerformClick();
             Assert.Equal(1, clickCount);
             Assert.False(button.AllowCloseDialog);
             Assert.NotNull(page.BoundDialog);
+            Assert.False(HasPendingResult(dialog));
 
             cancel = false;
             button.PerformClick();
+            Assert.True(HasPendingResult(dialog));
         });
 
         Assert.Same(button, result);
@@ -950,7 +952,7 @@ public class TaskDialogButtonTests
                         bool hasResult = true;
                         try
                         {
-                            hasResult = dialog.TestAccessor.Dynamic._resultButton is not null;
+                            hasResult = HasPendingResult(dialog);
                         }
                         catch (Exception ex)
                         {
@@ -985,6 +987,12 @@ public class TaskDialogButtonTests
         Assert.Null(page.BoundDialog);
         return result;
     }
+
+    /// <summary>
+    ///  Returns whether the dialog has committed a result button that it will return once the
+    ///  native dialog closes.
+    /// </summary>
+    private static bool HasPendingResult(TaskDialog dialog) => dialog.TestAccessor.Dynamic._resultButton is not null;
 
     /// <summary>
     ///  Ends a dialog that a test expected not to be shown, without depending on the button
