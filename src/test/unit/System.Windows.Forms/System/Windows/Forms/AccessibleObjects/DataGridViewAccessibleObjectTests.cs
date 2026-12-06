@@ -352,25 +352,33 @@ public class DataGridViewAccessibleObjectTests
         Assert.False(dataGridView.IsHandleCreated);
     }
 
+    // Scenario: an empty grid does not expose the Table pattern.
     [WinFormsFact]
     public void DataGridViewAccessibleObject_TablePattern_IsNotSupported_IfDGVIsEmpty()
     {
         using DataGridView dataGridView = new();
         AccessibleObject accessibilityObject = dataGridView.AccessibilityObject;
 
-        Assert.False(accessibilityObject.IsPatternSupported((UIA_PATTERN_ID)UIA_PROPERTY_ID.UIA_IsTablePatternAvailablePropertyId));
+        Assert.False(accessibilityObject.IsPatternSupported(UIA_PATTERN_ID.UIA_TablePatternId));
         Assert.False(dataGridView.IsHandleCreated);
     }
 
+    // Scenario: a grid retains its Table pattern when one of its columns is hidden.
     [WinFormsFact]
-    public void DataGridViewAccessibleObject_TablePattern_IsNotSupported_IfColumnHidden()
+    public void DataGridViewAccessibleObject_TablePattern_IsSupported_IfColumnHidden()
     {
-        using DataGridView dataGridView = new();
+        using DataGridView dataGridView = new() { AllowUserToAddRows = false };
         dataGridView.Columns.Add(new DataGridViewTextBoxColumn());
-        dataGridView.Columns[0].Visible = false;
+        dataGridView.Columns.Add(new DataGridViewTextBoxColumn());
+        dataGridView.Rows.Add();
         AccessibleObject accessibilityObject = dataGridView.AccessibilityObject;
 
-        Assert.False(accessibilityObject.IsPatternSupported((UIA_PATTERN_ID)UIA_PROPERTY_ID.UIA_IsTablePatternAvailablePropertyId));
+        Assert.True(accessibilityObject.IsPatternSupported(UIA_PATTERN_ID.UIA_TablePatternId));
+        Assert.Equal(2, accessibilityObject.ColumnCount);
+        dataGridView.Columns[0].Visible = false;
+        Assert.True(accessibilityObject.IsPatternSupported(UIA_PATTERN_ID.UIA_TablePatternId));
+        Assert.Equal(1, accessibilityObject.RowCount);
+        Assert.Equal(1, accessibilityObject.ColumnCount);
         Assert.False(dataGridView.IsHandleCreated);
     }
 
