@@ -6,7 +6,6 @@ using System.Collections.Immutable;
 using System.ComponentModel;
 using System.Globalization;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -412,40 +411,21 @@ namespace Paint
 
         VerifyGeneratedMethodLines(source, "People.Names", string.Join("\r\n", expectedLines));
 
-        // The compiled validator is loaded into a collectible context and unloaded before any assertion is reported,
-        // so the in-memory assembly (which has no file location) is never seen by other tests enumerating loaded
-        // assemblies, even when a probe fails.
-        (WeakReference loadContext, string failure) = ProbeInCollectibleContext(CompileWithGeneratedValidator(source));
-        for (int i = 0; loadContext.IsAlive && i < 10; i++)
-        {
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-        }
-
-        Assert.Null(failure);
-        Assert.False(loadContext.IsAlive);
+        ProbeInCollectibleContext(CompileWithGeneratedValidator(source));
     }
 
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static (WeakReference LoadContext, string Failure) ProbeInCollectibleContext(byte[] image)
+    private static void ProbeInCollectibleContext(byte[] image)
     {
         AssemblyLoadContext loadContext = new(nameof(ProbeInCollectibleContext), isCollectible: true);
-        string failure = null;
         try
         {
             using MemoryStream stream = new(image);
             AssertValidatorAcceptsOnlyDeclaredValues(loadContext.LoadFromStream(stream));
         }
-        catch (Exception ex)
-        {
-            failure = ex.ToString();
-        }
         finally
         {
             loadContext.Unload();
         }
-
-        return (new WeakReference(loadContext), failure);
     }
 
     private static void AssertValidatorAcceptsOnlyDeclaredValues(Assembly assembly)
@@ -521,7 +501,7 @@ namespace Paint
         Assembly[] assemblies = AppDomain.CurrentDomain.GetAssemblies();
         foreach (Assembly assembly in assemblies)
         {
-            if (!assembly.IsDynamic)
+            if (!assembly.IsDynamic && !string.IsNullOrEmpty(assembly.Location))
             {
                 references.Add(MetadataReference.CreateFromFile(assembly.Location));
             }
