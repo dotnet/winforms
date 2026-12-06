@@ -491,8 +491,8 @@ public class TaskDialogRadioButtonTests
 
     // Scenario: A radio button notification that reaches the shown dialog with an ID that does not belong
     // to the page is ignored safely: no exception is reported, no event is raised, and the checked state is
-    // unchanged. A notification for a valid ID still switches the checked button. The notifications are
-    // dispatched to the managed callback directly because the native dialog does not forward unknown IDs.
+    // unchanged. Unknown-ID notifications are dispatched to the managed callback directly because the native
+    // dialog does not forward unknown IDs; a native click on a valid ID still switches the checked button.
     [WinFormsFact]
     public void TaskDialog_RadioButtonClickedNotification_UnknownID_KeepsCheckedState()
     {
@@ -514,7 +514,6 @@ public class TaskDialogRadioButtonTests
             List<HRESULT> unknownIDResults = [];
             List<string> eventsAfterUnknownIDs = null!;
             bool[] statesAfterUnknownIDs = null!;
-            HRESULT validIDResult = default;
             page.Created += (_, _) =>
             {
                 try
@@ -531,7 +530,9 @@ public class TaskDialogRadioButtonTests
                     eventsAfterUnknownIDs = [.. events];
                     statesAfterUnknownIDs = GetCheckedStates(page);
 
-                    validIDResult = SendRadioButtonClickedNotification(dialog, second.RadioButtonID);
+                    // Positive control: a real native click notification for a known ID still updates the
+                    // selection, keeping the native and managed state in sync.
+                    dialog.ClickRadioButton(second.RadioButtonID);
                 }
                 catch (Exception ex)
                 {
@@ -550,7 +551,6 @@ public class TaskDialogRadioButtonTests
             Assert.All(unknownIDResults, result => Assert.Equal(HRESULT.S_OK, result));
             Assert.Empty(eventsAfterUnknownIDs);
             Assert.Equal([true, false], statesAfterUnknownIDs);
-            Assert.Equal(HRESULT.S_OK, validIDResult);
             Assert.Equal(["First:False:True", "Second:False:True"], events);
             Assert.Equal([false, true], GetCheckedStates(page));
         });
@@ -595,13 +595,13 @@ public class TaskDialogRadioButtonTests
                 }
             };
 
-            HRESULT result = default;
             page.Created += (_, _) =>
             {
                 TaskDialog dialog = page.BoundDialog!;
                 try
                 {
-                    result = SendRadioButtonClickedNotification(dialog, second.RadioButtonID);
+                    // The native dialog raises the radio-clicked notification for this message, as for a user click.
+                    dialog.ClickRadioButton(second.RadioButtonID);
                 }
                 catch (Exception ex)
                 {
@@ -616,7 +616,6 @@ public class TaskDialogRadioButtonTests
             TaskDialog.ShowDialog(page);
 
             Assert.Empty(threadExceptions);
-            Assert.Equal(HRESULT.S_OK, result);
             Assert.IsType<InvalidOperationException>(setCheckedException);
             Assert.IsType<InvalidOperationException>(navigateException);
             Assert.Equal(["First:False,True,False", "Second:False,True,False"], events);
