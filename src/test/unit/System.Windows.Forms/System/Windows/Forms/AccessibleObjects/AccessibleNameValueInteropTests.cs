@@ -30,7 +30,7 @@ public unsafe class AccessibleNameValueInteropTests
     {
         // A screen reader host using the interop interface must see the server's exact BSTR text, including
         // non-BMP characters and embedded nulls, for both the name and the value.
-        NativeNameValueServer server = new() { Name = text, Value = text + "|value" };
+        using NativeNameValueServer server = new() { Name = text, Value = text + "|value" };
         ManagedAccessible client = CreateManagedClient(server, out object rcw);
         try
         {
@@ -49,7 +49,7 @@ public unsafe class AccessibleNameValueInteropTests
     {
         // Setting the name or value through the interop interface must hand the server a BSTR whose length and
         // characters match the caller's string exactly.
-        NativeNameValueServer server = new();
+        using NativeNameValueServer server = new();
         ManagedAccessible client = CreateManagedClient(server, out object rcw);
         try
         {
@@ -75,7 +75,7 @@ public unsafe class AccessibleNameValueInteropTests
         // For both the name and the value, a null BSTR from the server is reported as null while an empty BSTR is
         // reported as an empty string; in the other direction, null and empty managed strings reach the server as
         // null and empty BSTRs.
-        NativeNameValueServer server = new() { Name = null, Value = null };
+        using NativeNameValueServer server = new() { Name = null, Value = null };
         ManagedAccessible client = CreateManagedClient(server, out object rcw);
         try
         {
@@ -120,7 +120,7 @@ public unsafe class AccessibleNameValueInteropTests
     {
         // Servers report "no name" or "no value" with S_FALSE and a null BSTR; that is a success code, so the
         // interop interface must return null rather than throw.
-        NativeNameValueServer server = new() { Name = null, Value = null, GetResult = HRESULT.S_FALSE };
+        using NativeNameValueServer server = new() { Name = null, Value = null, GetResult = HRESULT.S_FALSE };
         ManagedAccessible client = CreateManagedClient(server, out object rcw);
         try
         {
@@ -149,7 +149,7 @@ public unsafe class AccessibleNameValueInteropTests
         // Each name/value accessor forwards the caller's child identifier as a VARIANT. Integers arrive as VT_I4
         // and leaving out the optional argument entirely sends VT_ERROR/DISP_E_PARAMNOTFOUND.
         VARENUM expectedType = omitted ? VARENUM.VT_ERROR : VARENUM.VT_I4;
-        NativeNameValueServer server = new() { Name = "name", Value = "value" };
+        using NativeNameValueServer server = new() { Name = "name", Value = "value" };
         ManagedAccessible client = CreateManagedClient(server, out object rcw);
         try
         {
@@ -207,7 +207,7 @@ public unsafe class AccessibleNameValueInteropTests
     {
         // Unsupported setters and invalid children are reported by the server as failure HRESULTs. The interop
         // interface must surface each as the runtime's standard exception carrying that exact HRESULT.
-        NativeNameValueServer server = new()
+        using NativeNameValueServer server = new()
         {
             Name = "unused",
             Value = "unused",
@@ -434,7 +434,7 @@ public unsafe class AccessibleNameValueInteropTests
         Thread.CurrentThread.GetApartmentState().Should().Be(ApartmentState.MTA);
         const string Text = "MTA \u540d\u524d \U0001F600\0end";
 
-        NativeNameValueServer nativeServer = new() { Name = Text, Value = null };
+        using NativeNameValueServer nativeServer = new() { Name = Text, Value = null };
         ManagedAccessible managedClient = CreateManagedClient(nativeServer, out object rcw);
         try
         {
