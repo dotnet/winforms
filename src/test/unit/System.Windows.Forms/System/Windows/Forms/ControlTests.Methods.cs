@@ -5301,13 +5301,13 @@ public partial class ControlTests
 
         ownerThread.SetApartmentState(ApartmentState.STA);
         ownerThread.Start();
-        Control control = await created.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
         List<string> calls = [];
         int nestedThread = 0;
         int result;
         try
         {
+            Control control = await created.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             Task<int> worker = Task.Run(
                 () => control.Invoke(() =>
                 {
@@ -5327,7 +5327,12 @@ public partial class ControlTests
         }
         finally
         {
-            control.BeginInvoke(Application.ExitThread);
+            // Stop the owner thread's message loop even if it finishes starting only after the wait above failed.
+            _ = created.Task.ContinueWith(
+                static task => task.Result.BeginInvoke(Application.ExitThread),
+                CancellationToken.None,
+                TaskContinuationOptions.OnlyOnRanToCompletion | TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
         }
 
         Assert.True(ownerThread.Join(TimeSpan.FromSeconds(10)));
