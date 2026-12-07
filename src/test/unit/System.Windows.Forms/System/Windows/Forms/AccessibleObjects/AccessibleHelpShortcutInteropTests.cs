@@ -39,7 +39,7 @@ public unsafe class AccessibleHelpShortcutInteropTests
     {
         // A screen reader host using the interop interface must see the server's exact help and keyboard shortcut
         // BSTRs, including non-BMP characters and embedded nulls.
-        NativeHelpServer server = new() { Help = text, KeyboardShortcut = text + "|key" };
+        using NativeHelpServer server = new() { Help = text, KeyboardShortcut = text + "|key" };
         ManagedAccessible client = CreateManagedClient(server, out object rcw);
         try
         {
@@ -61,7 +61,7 @@ public unsafe class AccessibleHelpShortcutInteropTests
     {
         // The help topic call returns the topic as its result and the help file through an out BSTR. Both must
         // reach the managed caller unchanged, with a null file staying null and an empty file staying empty.
-        NativeHelpServer server = new() { HelpFile = helpFile, HelpTopic = topic };
+        using NativeHelpServer server = new() { HelpFile = helpFile, HelpTopic = topic };
         ManagedAccessible client = CreateManagedClient(server, out object rcw);
         try
         {
@@ -81,7 +81,7 @@ public unsafe class AccessibleHelpShortcutInteropTests
     {
         // A null BSTR from the server is reported as null while an empty BSTR is reported as an empty string, for
         // both the help text and the keyboard shortcut.
-        NativeHelpServer server = new() { Help = null, KeyboardShortcut = null };
+        using NativeHelpServer server = new() { Help = null, KeyboardShortcut = null };
         ManagedAccessible client = CreateManagedClient(server, out object rcw);
         try
         {
@@ -106,7 +106,7 @@ public unsafe class AccessibleHelpShortcutInteropTests
     {
         // Servers report missing help, help topics and shortcuts with S_FALSE and null BSTRs. S_FALSE is a success
         // code, so the interop interface must return the server's outputs instead of throwing.
-        NativeHelpServer server = new()
+        using NativeHelpServer server = new()
         {
             Help = null,
             KeyboardShortcut = null,
@@ -146,7 +146,7 @@ public unsafe class AccessibleHelpShortcutInteropTests
         // Each help accessor forwards the caller's child identifier as a VARIANT. Integers arrive as VT_I4 and
         // leaving out the optional argument entirely sends VT_ERROR/DISP_E_PARAMNOTFOUND.
         VARENUM expectedType = omitted ? VARENUM.VT_ERROR : VARENUM.VT_I4;
-        NativeHelpServer server = new() { Help = "help", KeyboardShortcut = "Alt+H", HelpFile = "app.chm", HelpTopic = 7 };
+        using NativeHelpServer server = new() { Help = "help", KeyboardShortcut = "Alt+H", HelpFile = "app.chm", HelpTopic = 7 };
         ManagedAccessible client = CreateManagedClient(server, out object rcw);
         try
         {
@@ -183,7 +183,7 @@ public unsafe class AccessibleHelpShortcutInteropTests
     {
         // Servers without help support or with an invalid child report failure HRESULTs. The interop interface must
         // surface each as the runtime's standard exception carrying that exact HRESULT.
-        NativeHelpServer server = new()
+        using NativeHelpServer server = new()
         {
             Help = "unused",
             KeyboardShortcut = "unused",
@@ -425,7 +425,7 @@ public unsafe class AccessibleHelpShortcutInteropTests
         const string Text = "MTA \u5e2e\u52a9 \U0001F600\0end";
         const string Shortcut = "Ctrl+\u00c4 \U0001F600";
 
-        NativeHelpServer nativeServer = new() { Help = Text, KeyboardShortcut = Shortcut, HelpFile = Text, HelpTopic = 9 };
+        using NativeHelpServer nativeServer = new() { Help = Text, KeyboardShortcut = Shortcut, HelpFile = Text, HelpTopic = 9 };
         ManagedAccessible managedClient = CreateManagedClient(nativeServer, out object rcw);
         try
         {
