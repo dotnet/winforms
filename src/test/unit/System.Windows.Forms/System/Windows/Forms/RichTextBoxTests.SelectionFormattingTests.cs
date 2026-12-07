@@ -517,6 +517,32 @@ public partial class RichTextBoxTests
             protectedCallCount.Should().Be(1);
         }
 
+        // Malformed RTF assigned to protected text is rejected before the control is asked to change it, so it
+        // reports the load error instead of a protected edit and leaves the content and selection unchanged.
+        [WinFormsFact]
+        public void RichTextBox_SelectedRtf_SetMalformedBodyOnProtectedSelection_ThrowsWithoutRaisingProtected()
+        {
+            using Form form = new();
+            using RichTextBox control = new() { Text = TwoWords };
+            form.Controls.Add(control);
+            form.CreateControl();
+            control.Select(0, 5);
+            control.SelectionProtected = true;
+            int protectedCallCount = 0;
+            control.Protected += (sender, e) => protectedCallCount++;
+            string originalRtf = control.Rtf!;
+            control.Select(0, 5);
+
+            Action act = () => control.SelectedRtf = "{\\rtf1 {\\b Unterminated";
+
+            act.Should().Throw<InvalidOperationException>();
+            control.Text.Should().Be(TwoWords);
+            control.Rtf.Should().Be(originalRtf);
+            control.SelectionStart.Should().Be(0);
+            control.SelectionLength.Should().Be(5);
+            protectedCallCount.Should().Be(0);
+        }
+
         // A read-only control still rejects malformed RTF assigned in code without keeping any inserted text.
         [WinFormsFact]
         public void RichTextBox_SelectedRtf_SetMalformedBodyAtInsertionPointWhenReadOnly_ThrowsAndPreservesContent()
