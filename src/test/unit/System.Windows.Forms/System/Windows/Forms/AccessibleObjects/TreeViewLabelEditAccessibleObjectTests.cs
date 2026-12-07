@@ -144,10 +144,10 @@ public class TreeViewLabelEditAccessibleObjectTests
 
         Assert.True(labelEdit.IsHandleCreated);
 
-        labelEdit.TestAccessor.Dynamic._isReleasing = true;
-        labelEdit.TestAccessor.Dynamic.OnHandleChange();
+        labelEdit.TestAccessor().Dynamic._isReleasing = true;
+        labelEdit.TestAccessor().Dynamic.OnHandleChange();
 
-        Assert.False((bool)labelEdit.TestAccessor.Dynamic._winEventHooksInstalled);
+        Assert.False((bool)labelEdit.TestAccessor().Dynamic._winEventHooksInstalled);
     }
 
     [WinFormsFact]
@@ -160,16 +160,16 @@ public class TreeViewLabelEditAccessibleObjectTests
         labelEdit.AssignHandle(treeView.Handle);
 
         // Simulate installed hooks.
-        labelEdit.TestAccessor.Dynamic._winEventHooksInstalled = true;
+        labelEdit.TestAccessor().Dynamic._winEventHooksInstalled = true;
 
         // Simulate handle already destroyed.
         labelEdit.ReleaseHandle();
 
-        labelEdit.TestAccessor.Dynamic._isReleasing = false;
-        labelEdit.TestAccessor.Dynamic.OnHandleChange();
+        labelEdit.TestAccessor().Dynamic._isReleasing = false;
+        labelEdit.TestAccessor().Dynamic.OnHandleChange();
 
-        Assert.False((bool)labelEdit.TestAccessor.Dynamic._winEventHooksInstalled);
-        Assert.Null(labelEdit.TestAccessor.Dynamic._winEventProcCallback);
+        Assert.False((bool)labelEdit.TestAccessor().Dynamic._winEventHooksInstalled);
+        Assert.Null(labelEdit.TestAccessor().Dynamic._winEventProcCallback);
     }
 
     [WinFormsFact]
@@ -182,12 +182,12 @@ public class TreeViewLabelEditAccessibleObjectTests
         labelEdit.AssignHandle(treeView.Handle);
 
         // Simulate hooks installed
-        labelEdit.TestAccessor.Dynamic._winEventHooksInstalled = true;
+        labelEdit.TestAccessor().Dynamic._winEventHooksInstalled = true;
 
         labelEdit.ReleaseHandle();
 
-        Assert.False((bool)labelEdit.TestAccessor.Dynamic._winEventHooksInstalled);
-        Assert.Null(labelEdit.TestAccessor.Dynamic._winEventProcCallback);
+        Assert.False((bool)labelEdit.TestAccessor().Dynamic._winEventHooksInstalled);
+        Assert.Null(labelEdit.TestAccessor().Dynamic._winEventProcCallback);
     }
 
     [WinFormsFact]
@@ -221,11 +221,11 @@ public class TreeViewLabelEditAccessibleObjectTests
         {
             labelEdit.AssignHandle(treeView.Handle);
             Assert.True(labelEdit.IsHandleCreated);
-            Assert.False((bool)labelEdit.TestAccessor.Dynamic._isReleasing);
+            Assert.False((bool)labelEdit.TestAccessor().Dynamic._isReleasing);
 
             // Simulate hooks installed (UiaClientsAreListening() returns false in tests,
             // so we set the flag manually to replicate the real-world state).
-            labelEdit.TestAccessor.Dynamic._winEventHooksInstalled = true;
+            labelEdit.TestAccessor().Dynamic._winEventHooksInstalled = true;
 
             // Force GC to simulate the delegate becoming eligible for collection
             // while the hooks are still logically registered.
@@ -237,9 +237,9 @@ public class TreeViewLabelEditAccessibleObjectTests
             // After release both cleanup obligations must be fulfilled:
             // hooks unregistered (_winEventHooksInstalled=false) and delegate reference
             // dropped (_winEventProcCallback=null) so GC can collect it safely.
-            Assert.False((bool)labelEdit.TestAccessor.Dynamic._winEventHooksInstalled);
-            Assert.Null(labelEdit.TestAccessor.Dynamic._winEventProcCallback);
-            Assert.False((bool)labelEdit.TestAccessor.Dynamic._isReleasing);
+            Assert.False((bool)labelEdit.TestAccessor().Dynamic._winEventHooksInstalled);
+            Assert.Null(labelEdit.TestAccessor().Dynamic._winEventProcCallback);
+            Assert.False((bool)labelEdit.TestAccessor().Dynamic._isReleasing);
             Assert.False(labelEdit.IsHandleCreated);
 
             // Force GC again to ensure no outstanding finalizers from this cycle
@@ -259,15 +259,15 @@ public class TreeViewLabelEditAccessibleObjectTests
         labelEdit.AssignHandle(treeView.Handle);
 
         // Simulate hooks installed.
-        labelEdit.TestAccessor.Dynamic._winEventHooksInstalled = true;
+        labelEdit.TestAccessor().Dynamic._winEventHooksInstalled = true;
 
         // Release the handle; this must uninstall hooks and null the callback.
         labelEdit.ReleaseHandle();
-        Assert.False((bool)labelEdit.TestAccessor.Dynamic._winEventHooksInstalled);
+        Assert.False((bool)labelEdit.TestAccessor().Dynamic._winEventHooksInstalled);
 
         // Invoke the callback directly as if the OS delivered a late event after teardown.
         // The _winEventHooksInstalled == false guard must make this a no-op without throwing.
-        labelEdit.TestAccessor.Dynamic.WinEventProcCallback(
+        labelEdit.TestAccessor().Dynamic.WinEventProcCallback(
             default(HWINEVENTHOOK),
             (uint)AccessibleEvents.ValueChange,
             (HWND)treeView.Handle,
@@ -277,8 +277,8 @@ public class TreeViewLabelEditAccessibleObjectTests
             0u);
 
         // State must remain consistent: no hooks, no callback reference.
-        Assert.False((bool)labelEdit.TestAccessor.Dynamic._winEventHooksInstalled);
-        Assert.Null(labelEdit.TestAccessor.Dynamic._winEventProcCallback);
+        Assert.False((bool)labelEdit.TestAccessor().Dynamic._winEventHooksInstalled);
+        Assert.Null(labelEdit.TestAccessor().Dynamic._winEventProcCallback);
     }
 
     private TreeView CreateTreeViewAndStartEditing()
