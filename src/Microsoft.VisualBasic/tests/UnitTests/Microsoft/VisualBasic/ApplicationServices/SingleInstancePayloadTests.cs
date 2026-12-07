@@ -463,7 +463,8 @@ public class SingleInstancePayloadTests
 
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
-        using CancellationTokenSource timeout = new(s_completionTimeout);
+        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(s_completionTimeout);
         while (!condition())
         {
             await Task.Delay(10, timeout.Token);
