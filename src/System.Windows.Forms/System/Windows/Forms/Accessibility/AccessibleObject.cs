@@ -2324,7 +2324,7 @@ public unsafe partial class AccessibleObject :
     {
         get
         {
-            VARIANT result = default;
+            using VARIANT result = default;
             ((UIA.IAccessible.Interface)this).get_accSelection(&result);
             return result.ToObject();
         }
