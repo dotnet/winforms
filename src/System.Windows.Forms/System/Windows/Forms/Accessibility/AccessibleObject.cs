@@ -2160,6 +2160,11 @@ public unsafe partial class AccessibleObject :
 
     HRESULT UIA.IAccessible.Interface.get_accKeyboardShortcut(VARIANT varChild, BSTR* pszKeyboardShortcut)
     {
+        if (pszKeyboardShortcut is null)
+        {
+            return HRESULT.E_POINTER;
+        }
+
         if (IsClientObject)
         {
             if (IsValidSelfChildID(varChild) || IsValidSelfChildIDAdditionalCheck(varChild))
