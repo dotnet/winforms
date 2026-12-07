@@ -14,6 +14,13 @@ public class KioskModeManagerKeyboardTests
 {
     private const int RepeatFlag = 1 << 30;
 
+    private static readonly Keys[] s_modifierKeys =
+    [
+        Keys.ShiftKey, Keys.LShiftKey, Keys.RShiftKey,
+        Keys.ControlKey, Keys.LControlKey, Keys.RControlKey,
+        Keys.Menu, Keys.LMenu, Keys.RMenu
+    ];
+
     private Rectangle _originalBounds;
 
     // Scenario: with default settings, pressing F11 in the managed form enters fullscreen
@@ -364,7 +371,7 @@ public class KioskModeManagerKeyboardTests
         foreach (nint hwnd in new[] { otherForm.Handle, otherTextBox.Handle, ownedForm.Handle, 0 })
         {
             Message message = CreateKeyDown(hwnd, Keys.F11);
-            Assert.False(filter.PreFilterMessage(ref message));
+            Assert.False(PreFilter(filter, ref message));
             Assert.False(manager.FullScreen);
         }
 
@@ -373,7 +380,7 @@ public class KioskModeManagerKeyboardTests
         foreach (nint hwnd in new[] { otherForm.Handle, otherTextBox.Handle, ownedForm.Handle, 0 })
         {
             Message message = CreateKeyDown(hwnd, Keys.Escape);
-            Assert.False(filter.PreFilterMessage(ref message));
+            Assert.False(PreFilter(filter, ref message));
             Assert.True(manager.FullScreen);
         }
     }
@@ -419,7 +426,7 @@ public class KioskModeManagerKeyboardTests
         Assert.DoesNotContain(filter, GetCurrentThreadMessageFilters());
 
         Message message = CreateKeyDown(form.Handle, Keys.F11);
-        Assert.False(filter.PreFilterMessage(ref message));
+        Assert.False(PreFilter(filter, ref message));
         Assert.False(manager.FullScreen);
     }
 
@@ -457,11 +464,11 @@ public class KioskModeManagerKeyboardTests
         IMessageFilter filter = manager.TestAccessor.Dynamic._messageFilter;
 
         Message message = CreateKeyDown(form.Handle, Keys.F11);
-        filter.PreFilterMessage(ref message);
+        PreFilter(filter, ref message);
         Assert.True(manager.FullScreen);
 
         message = CreateKeyDown(form.Handle, Keys.Escape);
-        filter.PreFilterMessage(ref message);
+        PreFilter(filter, ref message);
         AssertRestored(manager, form);
     }
 
@@ -533,11 +540,11 @@ public class KioskModeManagerKeyboardTests
             IMessageFilter filter = manager.TestAccessor.Dynamic._messageFilter;
 
             Message message = CreateKeyDown(nativeChild.Handle, Keys.F11);
-            filter.PreFilterMessage(ref message);
+            PreFilter(filter, ref message);
             Assert.True(manager.FullScreen);
 
             message = CreateKeyDown(nativeChild.Handle, Keys.Escape);
-            filter.PreFilterMessage(ref message);
+            PreFilter(filter, ref message);
             AssertRestored(manager, form);
         }
         finally
@@ -581,9 +588,46 @@ public class KioskModeManagerKeyboardTests
         => Message.Create(hwnd, (int)PInvokeCore.WM_KEYDOWN, (nint)key, lParam);
 
     private static bool ProcessKeyDown(KioskModeManager manager, nint hwnd, Keys key, nint lParam = 0)
-        => manager.TestAccessor.Dynamic.ProcessMessage(CreateKeyDown(hwnd, key, lParam));
+        => WithoutModifierKeys(() => (bool)manager.TestAccessor.Dynamic.ProcessMessage(CreateKeyDown(hwnd, key, lParam)));
 
     private static bool ProcessMessage(KioskModeManager manager, nint hwnd, uint msg, Keys key)
-        => manager.TestAccessor.Dynamic.ProcessMessage(Message.Create(hwnd, (int)msg, (nint)key, 0));
+        => WithoutModifierKeys(() => (bool)manager.TestAccessor.Dynamic.ProcessMessage(Message.Create(hwnd, (int)msg, (nint)key, 0)));
+
+    private static bool PreFilter(IMessageFilter filter, ref Message message)
+    {
+        Message m = message;
+        bool result = WithoutModifierKeys(() => filter.PreFilterMessage(ref m));
+        message = m;
+        return result;
+    }
+
+    // Message processing combines the message key with Control.ModifierKeys, which reads this
+    // thread's keyboard state. Clear the modifiers for the call so that a key held down on the
+    // machine running the tests cannot change the result, then restore the original state.
+    private static unsafe T WithoutModifierKeys<T>(Func<T> action)
+    {
+        byte[] originalState = new byte[256];
+        byte[] clearedState = new byte[256];
+        fixed (byte* original = originalState)
+        fixed (byte* cleared = clearedState)
+        {
+            Assert.True(PInvoke.GetKeyboardState(original));
+            originalState.CopyTo(clearedState, 0);
+            foreach (Keys key in s_modifierKeys)
+            {
+                clearedState[(int)key] = 0;
+            }
+
+            Assert.True(PInvoke.SetKeyboardState(cleared));
+            try
+            {
+                return action();
+            }
+            finally
+            {
+                PInvoke.SetKeyboardState(original);
+            }
+        }
+    }
 }
 #endif
