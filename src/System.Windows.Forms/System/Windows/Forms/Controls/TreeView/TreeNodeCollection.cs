@@ -100,6 +100,9 @@ public class TreeNodeCollection : IList
         value._parent = _owner;
         value._index = index;
         _owner._children[index] = value;
+
+        // The replacement may change which node is the first match for a cached key.
+        _lastAccessedIndex = -1;
     }
 
     object? IList.this[int index]

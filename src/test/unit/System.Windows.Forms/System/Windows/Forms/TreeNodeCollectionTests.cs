@@ -307,6 +307,32 @@ public class TreeNodeCollectionTests
         Assert.Same(gamma, nodes["GAMMA"]);
     }
 
+    [WinFormsFact]
+    public void TreeNodeCollection_Item_SetWithoutTreeViewAfterKeyedLookup_ReturnsNewFirstMatch()
+    {
+        // Replacing a detached slot after a keyed lookup must not reuse the cached match: a node with the
+        // same name placed earlier in the collection becomes the first match for lookup and removal.
+        TreeNode alpha = new("Alpha") { Name = "alpha" };
+        TreeNode beta = new("Beta") { Name = "beta" };
+        TreeNode parent = new("parent", [alpha, beta]);
+        TreeNodeCollection nodes = parent.Nodes;
+
+        Assert.Equal(1, nodes.IndexOfKey("beta"));
+
+        TreeNode replacement = new("Replacement") { Name = "beta" };
+        nodes[0] = replacement;
+
+        Assert.Equal(0, nodes.IndexOfKey("beta"));
+        Assert.Same(replacement, nodes["beta"]);
+
+        nodes.RemoveByKey("beta");
+
+        Assert.Equal([beta], nodes.Cast<TreeNode>());
+        Assert.Null(replacement.Parent);
+        Assert.Null(alpha.Parent);
+        Assert.Same(parent, beta.Parent);
+    }
+
     [WinFormsTheory]
     [InlineData(-5, 0)]
     [InlineData(0, 0)]
