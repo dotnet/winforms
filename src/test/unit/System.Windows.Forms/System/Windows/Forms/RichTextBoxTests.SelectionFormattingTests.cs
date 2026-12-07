@@ -650,6 +650,38 @@ public partial class RichTextBoxTests
             control.Text.Should().Be("Replacement");
         }
 
+        // A SelectionChanged handler runs after the file's RTF has been checked but before it is loaded. If the
+        // handler changes the bytes behind the stream, the control still loads the RTF that was checked, so the
+        // change can neither slip malformed RTF past the check nor load different content.
+        [WinFormsTheory]
+        [InlineData("{\\rtf1 Replacement ")]
+        [InlineData("{\\rtf1 Substituted}")]
+        public void RichTextBox_LoadFile_SelectionChangedHandlerChangesStreamBytes_LoadsCheckedRtf(string changedRtf)
+        {
+            using Form form = new();
+            using RichTextBox control = CreateFormattedDocument(form);
+            control.Select(3, 6);
+            byte[] bytes = Encoding.ASCII.GetBytes("{\\rtf1 Replacement}");
+            byte[] changedBytes = Encoding.ASCII.GetBytes(changedRtf);
+            changedBytes.Length.Should().Be(bytes.Length);
+            using MemoryStream stream = new(bytes);
+            bool changed = false;
+            control.SelectionChanged += (sender, e) =>
+            {
+                if (!changed)
+                {
+                    changed = true;
+                    changedBytes.CopyTo(bytes, 0);
+                }
+            };
+
+            control.LoadFile(stream, RichTextBoxStreamType.RichText);
+
+            changed.Should().BeTrue();
+            control.Text.Should().Be("Replacement");
+            stream.Position.Should().Be(bytes.Length);
+        }
+
         // A file stream that reads the control's Rtf whenever the native reader asks for more of the file must not
         // cut the file short: well-formed RTF longer than one read is still loaded in full.
         [WinFormsFact]
@@ -662,7 +694,7 @@ public partial class RichTextBoxTests
 
             control.LoadFile(stream, RichTextBoxStreamType.RichText);
 
-            // The validation pass and the load itself each continue reading past the start at least once.
+            // The RTF is checked in several reads, so Rtf is read more than once while more of the stream is needed.
             stream.RtfReadCount.Should().BeGreaterThanOrEqualTo(2);
             control.Text.Should().Be(body);
         }

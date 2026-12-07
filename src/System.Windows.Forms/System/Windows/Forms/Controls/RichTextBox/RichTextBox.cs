@@ -2927,10 +2927,19 @@ public partial class RichTextBox : TextBoxBase
         }
 
         using MemoryStream stream = new(encodedBytes);
-        StreamIn(stream, flags);
+        StreamIn(stream, flags, isPrivateStream: true);
     }
 
-    private void StreamIn(Stream data, uint flags)
+    /// <summary>
+    ///  Loads <paramref name="data"/> into this control.
+    /// </summary>
+    /// <param name="data">The stream to load.</param>
+    /// <param name="flags">The EM_STREAMIN format flags.</param>
+    /// <param name="isPrivateStream">
+    ///  <see langword="true"/> if no other code can reach <paramref name="data"/>, so checked RTF can be read from it
+    ///  again without keeping a copy.
+    /// </param>
+    private void StreamIn(Stream data, uint flags, bool isPrivateStream = false)
     {
         // Creating the handle can stream cached content into the control, so it has to happen before the edit
         // stream below is set up.
@@ -2939,6 +2948,7 @@ public partial class RichTextBox : TextBoxBase
         // Code run while streaming, such as a SelectionChanged handler or the stream itself, can start another
         // load or save, so give the stream of any operation already in progress back when done.
         Stream? previousEditStream = _editStream;
+        MemoryStream? validatedRtf = null;
 
         try
         {
@@ -2982,10 +2992,28 @@ public partial class RichTextBox : TextBoxBase
                 cookieVal |= RTF;
 
                 // The native reader reports malformed RTF only after it has already replaced content, so reject
-                // such RTF before this control is changed.
-                if (IsRtfRejected(data, cookieVal, flags))
+                // such RTF before this control is changed. Load only the bytes that were checked: code that runs
+                // before the load, such as a SelectionChanged handler, could change a stream other code can reach,
+                // so keep a copy of what such a stream returned.
+                if (!isPrivateStream)
+                {
+                    validatedRtf = new MemoryStream();
+                    _editStream = new RecordingStream(data, validatedRtf);
+                }
+
+                if (IsRtfRejected(cookieVal, flags))
                 {
                     throw new InvalidOperationException(SR.LoadTextError);
+                }
+
+                if (validatedRtf is null)
+                {
+                    data.Position = streamStart;
+                }
+                else
+                {
+                    validatedRtf.Position = 0;
+                    _editStream = validatedRtf;
                 }
             }
             else
@@ -3038,12 +3066,13 @@ public partial class RichTextBox : TextBoxBase
         finally
         {
             _editStream = previousEditStream;
+            validatedRtf?.Dispose();
         }
     }
 
     /// <summary>
-    ///  Loads the RTF from <paramref name="data"/> into a private Rich Edit window and reports whether the native
-    ///  reader rejects it. The stream position is restored afterwards.
+    ///  Loads the RTF from the current edit stream into a private Rich Edit window and reports whether the native
+    ///  reader rejects it.
     /// </summary>
     /// <remarks>
     ///  <para>
@@ -3055,9 +3084,8 @@ public partial class RichTextBox : TextBoxBase
     ///   validation window per line mode for reuse.
     ///  </para>
     /// </remarks>
-    private unsafe bool IsRtfRejected(Stream data, int cookieVal, uint flags)
+    private unsafe bool IsRtfRejected(int cookieVal, uint flags)
     {
-        long streamStart = data.Position;
         bool multiline = (WindowStyle & (WINDOW_STYLE)PInvoke.ES_MULTILINE) != 0;
         ref HWND cachedWindow = ref multiline ? ref s_multilineRtfValidationWindow : ref s_singleLineRtfValidationWindow;
 
@@ -3126,8 +3154,6 @@ public partial class RichTextBox : TextBoxBase
             {
                 PInvoke.DestroyWindow(validationWindow);
             }
-
-            data.Position = streamStart;
         }
     }
 
