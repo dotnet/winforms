@@ -2,6 +2,14 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Drawing;
+using System.Drawing.Imaging;
+using System.Runtime.CompilerServices;
+using System.Text;
+using Windows.Win32.System.Com.StructuredStorage;
+using Windows.Win32.System.Ole;
+using Windows.Win32.System.SystemServices;
+using Windows.Win32.UI.Controls.RichEdit;
+using Com = Windows.Win32.System.Com;
 
 namespace System.Windows.Forms.Tests;
 
@@ -15,6 +23,9 @@ public partial class RichTextBoxTests
         private const string ThreeParagraphs = "First\nSecond\nThird";
         private const int SecondParagraphStart = 6;
         private const int ThirdParagraphStart = 13;
+
+        // A well-formed embedded object whose object data isn't valid hexadecimal.
+        private const string BadObjectDataRtf = "{\\rtf1 A{\\object\\objemb{\\*\\objdata ZZZZ}}B}";
 
         // Applying a font to the first word changes only that word, and a selection spanning both
         // differently-named fonts reports no single font.
@@ -336,29 +347,387 @@ public partial class RichTextBoxTests
             control.SelectedText.Should().Be("World");
         }
 
-        public static TheoryData<string> MalformedRtfBodyData =>
+        private static readonly string[] s_malformedRtfBodies =
         [
             // A bare header with no document body.
             "{\\rtf",
             // A group that is never closed.
-            "{\\rtf1 {\\b Unterminated"
+            "{\\rtf1 {\\b Unterminated",
+            // An unclosed group that also starts a new centered paragraph of protected text.
+            "{\\rtf1\\pard\\qc {\\protect Locked\\par Next",
+            BadObjectDataRtf
         ];
 
-        // RTF that passes the header check but that the native reader rejects is reported as an error from both
-        // Rtf and SelectedRtf rather than being accepted silently. The native reader may already have replaced
-        // some content by then, so only the reported failure is asserted here.
+        public static TheoryData<string> MalformedRtfBodyData => [.. s_malformedRtfBodies];
+
+        public static TheoryData<string, int, int> MalformedRtfBodyWithSelectionData
+        {
+            get
+            {
+                TheoryData<string, int, int> data = [];
+                foreach (string value in s_malformedRtfBodies)
+                {
+                    // Replace a whole paragraph's text.
+                    data.Add(value, SecondParagraphStart, 6);
+                    // Replace a range that spans a paragraph break and a formatting change.
+                    data.Add(value, 3, 6);
+                    // Replace only the break between two differently aligned paragraphs.
+                    data.Add(value, SecondParagraphStart - 1, 1);
+                    // Insert at the start of the document.
+                    data.Add(value, 0, 0);
+                    // Append at the end of the document.
+                    data.Add(value, ThreeParagraphs.Length, 0);
+                }
+
+                return data;
+            }
+        }
+
+        // Builds a document with character and paragraph formatting, and parents it to a form so that
+        // protected-text notifications are delivered.
+        private static RichTextBox CreateFormattedDocument(Form form)
+        {
+            RichTextBox control = new() { Text = ThreeParagraphs };
+            form.Controls.Add(control);
+            form.CreateControl();
+            control.Select(0, 5);
+            control.SelectionColor = Color.Red;
+            control.Select(SecondParagraphStart, 6);
+            control.SelectionAlignment = HorizontalAlignment.Center;
+            return control;
+        }
+
+        // RTF that passes the header check but that the native reader rejects must not replace the document:
+        // the error is reported and the prior text, formatting, selection and modified state are all kept,
+        // without raising change notifications.
         [WinFormsTheory]
         [MemberData(nameof(MalformedRtfBodyData))]
-        public void RichTextBox_RtfAndSelectedRtf_SetMalformedBody_ThrowsInvalidOperationException(string value)
+        public void RichTextBox_Rtf_SetMalformedBodyWithExistingContent_ThrowsAndPreservesContent(string value)
         {
+            using Form form = new();
+            using RichTextBox control = CreateFormattedDocument(form);
+            string originalRtf = control.Rtf!;
+            control.Select(3, 6);
+            control.Modified = false;
+            int protectedCallCount = 0;
+            control.Protected += (sender, e) => protectedCallCount++;
+            int textChangedCallCount = 0;
+            control.TextChanged += (sender, e) => textChangedCallCount++;
+            int selectionChangedCallCount = 0;
+            control.SelectionChanged += (sender, e) => selectionChangedCallCount++;
+
+            Action act = () => control.Rtf = value;
+
+            act.Should().Throw<InvalidOperationException>();
+            control.Rtf.Should().Be(originalRtf);
+            control.Text.Should().Be(ThreeParagraphs);
+            control.SelectionStart.Should().Be(3);
+            control.SelectionLength.Should().Be(6);
+            control.Modified.Should().BeFalse();
+            protectedCallCount.Should().Be(0);
+            textChangedCallCount.Should().Be(0);
+            selectionChangedCallCount.Should().Be(0);
+        }
+
+        // RTF that passes the header check but that the native reader rejects must not replace or insert into
+        // the selection: the error is reported and the prior text, character and paragraph formatting, selection
+        // and modified state are all kept, without raising change notifications. This holds whether the selection
+        // replaces text, spans paragraphs, covers only a paragraph break, or is an insertion point at either end
+        // of the document.
+        [WinFormsTheory]
+        [MemberData(nameof(MalformedRtfBodyWithSelectionData))]
+        public void RichTextBox_SelectedRtf_SetMalformedBodyWithSelection_ThrowsAndPreservesContentAndSelection(string value, int start, int length)
+        {
+            using Form form = new();
+            using RichTextBox control = CreateFormattedDocument(form);
+            string originalRtf = control.Rtf!;
+            control.Select(start, length);
+            control.Modified = false;
+            int protectedCallCount = 0;
+            control.Protected += (sender, e) => protectedCallCount++;
+            int textChangedCallCount = 0;
+            control.TextChanged += (sender, e) => textChangedCallCount++;
+            int selectionChangedCallCount = 0;
+            control.SelectionChanged += (sender, e) => selectionChangedCallCount++;
+
+            Action act = () => control.SelectedRtf = value;
+
+            act.Should().Throw<InvalidOperationException>();
+            control.Rtf.Should().Be(originalRtf);
+            control.Text.Should().Be(ThreeParagraphs);
+            control.SelectionStart.Should().Be(start);
+            control.SelectionLength.Should().Be(length);
+            control.Modified.Should().BeFalse();
+            protectedCallCount.Should().Be(0);
+            textChangedCallCount.Should().Be(0);
+            selectionChangedCallCount.Should().Be(0);
+        }
+
+        // A rejected RTF load leaves the undo history alone, so undo still reverses the last successful edit.
+        [WinFormsFact]
+        public void RichTextBox_Undo_AfterMalformedSelectedRtf_ReversesLastSuccessfulEdit()
+        {
+            using Form form = new();
+            using RichTextBox control = CreateFormattedDocument(form);
+            string originalRtf = control.Rtf!;
+            control.Select(SecondParagraphStart, 6);
+            control.SelectedRtf = "{\\rtf1 Middle}";
+            control.Text.Should().Be("First\nMiddle\nThird");
+            control.Select(0, 5);
+
+            Action act = () => control.SelectedRtf = "{\\rtf1 {\\b Unterminated";
+
+            act.Should().Throw<InvalidOperationException>();
+            control.Text.Should().Be("First\nMiddle\nThird");
+            control.CanUndo.Should().BeTrue();
+            control.Undo();
+            control.Text.Should().Be(ThreeParagraphs);
+            control.Rtf.Should().Be(originalRtf);
+        }
+
+        // An earlier formatting change that was blocked by protected text must not hide a later malformed RTF
+        // load into unprotected text: the load is still reported and the content is kept.
+        [WinFormsFact]
+        public void RichTextBox_SelectedRtf_SetMalformedBodyAfterBlockedProtectedEdit_ThrowsAndPreservesContent()
+        {
+            using Form form = new();
             using RichTextBox control = new() { Text = TwoWords };
-            Action setRtf = () => control.Rtf = value;
-            setRtf.Should().Throw<InvalidOperationException>();
+            form.Controls.Add(control);
+            form.CreateControl();
+            int protectedCallCount = 0;
+            control.Protected += (sender, e) => protectedCallCount++;
+            control.Select(0, 5);
+            control.SelectionProtected = true;
+            control.Select(0, 5);
+            control.SelectionColor = Color.Red;
+            protectedCallCount.Should().Be(1);
+            string originalRtf = control.Rtf!;
+            control.Select(6, 5);
+
+            Action act = () => control.SelectedRtf = "{\\rtf1 {\\b Unterminated";
+
+            act.Should().Throw<InvalidOperationException>();
+            control.Text.Should().Be(TwoWords);
+            control.Rtf.Should().Be(originalRtf);
+            control.SelectionStart.Should().Be(6);
+            control.SelectionLength.Should().Be(5);
+            protectedCallCount.Should().Be(1);
+        }
+
+        // A read-only control still rejects malformed RTF assigned in code without keeping any inserted text.
+        [WinFormsFact]
+        public void RichTextBox_SelectedRtf_SetMalformedBodyAtInsertionPointWhenReadOnly_ThrowsAndPreservesContent()
+        {
+            using Form form = new();
+            using RichTextBox control = CreateFormattedDocument(form);
+            control.ReadOnly = true;
+            string originalRtf = control.Rtf!;
+            control.Select(ThreeParagraphs.Length, 0);
+
+            Action act = () => control.SelectedRtf = "{\\rtf1 {\\b Unterminated";
+
+            act.Should().Throw<InvalidOperationException>();
+            control.Rtf.Should().Be(originalRtf);
+            control.SelectionStart.Should().Be(ThreeParagraphs.Length);
+            control.SelectionLength.Should().Be(0);
+        }
+
+        // After a malformed RTF load is rejected, valid RTF can still be loaded into the same selection.
+        [WinFormsFact]
+        public void RichTextBox_SelectedRtf_SetValidAfterMalformedBody_ReplacesSelection()
+        {
+            using Form form = new();
+            using RichTextBox control = CreateFormattedDocument(form);
+            control.Select(SecondParagraphStart, 6);
+            Action act = () => control.SelectedRtf = "{\\rtf1 {\\b Unterminated";
+            act.Should().Throw<InvalidOperationException>();
+
+            control.SelectedRtf = "{\\rtf1 Middle}";
+
+            control.Text.Should().Be("First\nMiddle\nThird");
+        }
+
+        // Loading a malformed RTF file is rejected the same way as assigning malformed RTF, so the document
+        // that was already loaded is kept.
+        [WinFormsFact]
+        public void RichTextBox_LoadFile_MalformedRtfStream_ThrowsAndPreservesContent()
+        {
+            using Form form = new();
+            using RichTextBox control = CreateFormattedDocument(form);
+            string originalRtf = control.Rtf!;
+            using MemoryStream stream = new(Encoding.ASCII.GetBytes("{\\rtf1 {\\b Unterminated"));
+
+            Action act = () => control.LoadFile(stream, RichTextBoxStreamType.RichText);
+
+            act.Should().Throw<InvalidOperationException>();
+            control.Rtf.Should().Be(originalRtf);
+            control.Text.Should().Be(ThreeParagraphs);
+        }
+
+        // Loading a whole document first clears the selection. A SelectionChanged handler that reads Rtf at
+        // that point must not stop the file's content from being loaded.
+        [WinFormsTheory]
+        [InlineData(RichTextBoxStreamType.RichText)]
+        [InlineData(RichTextBoxStreamType.UnicodePlainText)]
+        public void RichTextBox_LoadFile_SelectionChangedHandlerReadsRtf_LoadsStreamContent(RichTextBoxStreamType fileType)
+        {
+            using Form form = new();
+            using RichTextBox control = CreateFormattedDocument(form);
+            control.Select(3, 6);
+            int selectionChangedCallCount = 0;
+            control.SelectionChanged += (sender, e) =>
+            {
+                selectionChangedCallCount++;
+                control.Rtf.Should().NotBeNullOrEmpty();
+            };
+
+            using MemoryStream stream = new(fileType == RichTextBoxStreamType.RichText
+                ? Encoding.ASCII.GetBytes("{\\rtf1 Replacement}")
+                : Encoding.Unicode.GetBytes("Replacement"));
+
+            control.LoadFile(stream, fileType);
+
+            selectionChangedCallCount.Should().BeGreaterThan(0);
+            control.Text.Should().Be("Replacement");
+        }
+
+        // Well-formed RTF that embeds a picture is still loaded into the selection.
+        [WinFormsFact]
+        public void RichTextBox_SelectedRtf_SetValidBodyWithPicture_InsertsPicture()
+        {
+            using Form form = new();
+            using RichTextBox control = CreateFormattedDocument(form);
+            using MemoryStream png = new();
+            using (Bitmap bitmap = new(1, 1))
+            {
+                bitmap.Save(png, ImageFormat.Png);
+            }
+
+            control.Select(SecondParagraphStart, 6);
+
+            control.SelectedRtf = $"{{\\rtf1 {{\\pict\\pngblip\\picw1\\pich1\\picwgoal15\\pichgoal15 {Convert.ToHexString(png.ToArray())}}}}}";
+
+            control.Text.Should().StartWith("First\n").And.EndWith("\nThird");
+            control.Text.Length.Should().Be(ThreeParagraphs.Length - 6 + 1);
+            control.Rtf.Should().Contain("\\pict");
+        }
+
+        // Checking RTF before it is loaded must not keep a disposed control alive.
+        [WinFormsFact]
+        public void RichTextBox_Rtf_SetAndDispose_ControlCanBeCollected()
+        {
+            WeakReference control = SetRtfAndDispose();
+
+            for (int i = 0; i < 5 && control.IsAlive; i++)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
+
+            control.IsAlive.Should().BeFalse();
+
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            static WeakReference SetRtfAndDispose()
+            {
+                using RichTextBox control = new();
+                control.CreateControl();
+                control.Rtf = "{\\rtf1 Hello}";
+                return new WeakReference(control);
+            }
+        }
+
+        // A derived control whose callback refuses to store embedded objects still loads the text around an
+        // object with unreadable data. Its callback is called once for each load, as before.
+        [WinFormsFact]
+        public void RichTextBox_Rtf_SetBadObjectDataWithStorageDenyingCallback_LoadsSurroundingText()
+        {
+            using StorageDenyingRichTextBox control = new() { Text = TwoWords };
+            control.CreateControl();
+
+            control.Rtf = BadObjectDataRtf;
+
+            control.Text.Should().Be("AB");
+            control.Callback.GetNewStorageCallCount.Should().Be(1);
 
             control.Text = TwoWords;
             control.Select(6, 5);
-            Action setSelectedRtf = () => control.SelectedRtf = value;
-            setSelectedRtf.Should().Throw<InvalidOperationException>();
+            control.SelectedRtf = BadObjectDataRtf;
+
+            control.Text.Should().Be("Hello AB");
+            control.Callback.GetNewStorageCallCount.Should().Be(2);
+        }
+
+        // Malformed RTF is still rejected without changing content when a derived control supplies its own
+        // callback.
+        [WinFormsFact]
+        public void RichTextBox_Rtf_SetMalformedBodyWithStorageDenyingCallback_ThrowsAndPreservesContent()
+        {
+            using StorageDenyingRichTextBox control = new() { Text = TwoWords };
+            control.CreateControl();
+            string originalRtf = control.Rtf!;
+
+            Action act = () => control.Rtf = "{\\rtf1 {\\b Unterminated";
+
+            act.Should().Throw<InvalidOperationException>();
+            control.Rtf.Should().Be(originalRtf);
+            control.Text.Should().Be(TwoWords);
+        }
+
+        private sealed class StorageDenyingRichTextBox : RichTextBox
+        {
+            public StorageDenyingOleCallback Callback { get; } = new();
+
+            protected override object CreateRichEditOleCallback() => Callback;
+        }
+
+        private sealed unsafe class StorageDenyingOleCallback : IRichEditOleCallback.Interface, Com.IManagedWrapper<IRichEditOleCallback>
+        {
+            public int GetNewStorageCallCount { get; private set; }
+
+            public HRESULT GetNewStorage(IStorage** lplpstg)
+            {
+                GetNewStorageCallCount++;
+                *lplpstg = null;
+                return HRESULT.E_FAIL;
+            }
+
+            public HRESULT GetInPlaceContext(
+                IOleInPlaceFrame** lplpFrame,
+                IOleInPlaceUIWindow** lplpDoc,
+                OLEINPLACEFRAMEINFO* lpFrameInfo) => HRESULT.E_NOTIMPL;
+
+            public HRESULT ShowContainerUI(BOOL fShow) => HRESULT.S_OK;
+
+            public HRESULT QueryInsertObject(Guid* lpclsid, IStorage* lpstg, int cp) => HRESULT.S_OK;
+
+            public HRESULT DeleteObject(IOleObject* lpoleobj) => HRESULT.S_OK;
+
+            public HRESULT QueryAcceptData(
+                Com.IDataObject* lpdataobj,
+                ushort* lpcfFormat,
+                RECO_FLAGS reco,
+                BOOL fReally,
+                HGLOBAL hMetaPict) => HRESULT.E_NOTIMPL;
+
+            public HRESULT ContextSensitiveHelp(BOOL fEnterMode) => HRESULT.E_NOTIMPL;
+
+            public HRESULT GetClipboardData(CHARRANGE* lpchrg, uint reco, Com.IDataObject** lplpdataobj) => HRESULT.E_NOTIMPL;
+
+            public HRESULT GetDragDropEffect(BOOL fDrag, MODIFIERKEYS_FLAGS grfKeyState, DROPEFFECT* pdwEffect)
+            {
+                *pdwEffect = DROPEFFECT.DROPEFFECT_NONE;
+                return HRESULT.S_OK;
+            }
+
+            public HRESULT GetContextMenu(
+                RICH_EDIT_GET_CONTEXT_MENU_SEL_TYPE seltype,
+                IOleObject* lpoleobj,
+                CHARRANGE* lpchrg,
+                HMENU* hmenu)
+            {
+                *hmenu = HMENU.Null;
+                return HRESULT.S_OK;
+            }
         }
 
         // A selection that is only partly protected is not reported as protected.

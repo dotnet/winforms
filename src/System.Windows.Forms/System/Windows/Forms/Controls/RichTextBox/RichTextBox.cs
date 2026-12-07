@@ -74,6 +74,12 @@ public partial class RichTextBox : TextBoxBase
     private short _curSelType;
     private object? _oleCallback;
 
+    // Private windows used to validate RTF before it is loaded into a control on this thread.
+    [ThreadStatic]
+    private static HWND s_singleLineRtfValidationWindow;
+    [ThreadStatic]
+    private static HWND s_multilineRtfValidationWindow;
+
     private static int[]? s_shortcutsToDisable;
     private static int s_richEditMajorVersion = 3;
 
@@ -2928,17 +2934,18 @@ public partial class RichTextBox : TextBoxBase
 
     private void StreamIn(Stream data, uint flags)
     {
-        // Clear out the selection only if we are replacing all the text.
-        if ((flags & PInvoke.SFF_SELECTION) == 0)
-        {
-            CHARRANGE range = default;
-            PInvokeCore.SendMessage(this, PInvokeCore.EM_EXSETSEL, 0, ref range);
-        }
+        // Creating the handle can stream cached content into the control, so it has to happen before the edit
+        // stream below is set up.
+        _ = Handle;
 
         try
         {
             _editStream = data;
             Debug.Assert(data is not null, "StreamIn passed a null stream");
+
+            int cookieVal = (flags & PInvoke.SF_UNICODE) != 0
+                ? INPUT | UNICODE
+                : INPUT | ANSI;
 
             // If SF_RTF is requested then check for the RTF tag at the start
             // of the file. We don't load if the tag is not there.
@@ -2969,26 +2976,33 @@ public partial class RichTextBox : TextBoxBase
 
                 // put us back at the start of the file
                 _editStream.Position = streamStart;
-            }
 
-            int cookieVal = 0;
-
-            // set up structure to do stream operation
-            EDITSTREAM es = default;
-
-            cookieVal = (flags & PInvoke.SF_UNICODE) != 0
-                ? INPUT | UNICODE
-                : INPUT | ANSI;
-
-            if ((flags & PInvoke.SF_RTF) != 0)
-            {
                 cookieVal |= RTF;
+
+                // The native reader reports malformed RTF only after it has already replaced content, so reject
+                // such RTF before this control is changed.
+                if (IsRtfRejected(data, cookieVal, flags))
+                {
+                    throw new InvalidOperationException(SR.LoadTextError);
+                }
             }
             else
             {
                 cookieVal |= TEXTLF;
             }
 
+            // Clear out the selection only if we are replacing all the text.
+            if ((flags & PInvoke.SFF_SELECTION) == 0)
+            {
+                CHARRANGE range = default;
+                PInvokeCore.SendMessage(this, PInvokeCore.EM_EXSETSEL, 0, ref range);
+
+                // A SelectionChanged handler can stream content out, which replaces and releases the edit stream.
+                _editStream = data;
+            }
+
+            // set up structure to do stream operation
+            EDITSTREAM es = default;
             es.dwCookie = (UIntPtr)cookieVal;
             EDITSTREAMCALLBACK callback = EditStreamProc;
             es.pfnCallback = Marshal.GetFunctionPointerForDelegate(callback);
@@ -3026,6 +3040,99 @@ public partial class RichTextBox : TextBoxBase
         {
             // release any storage space held.
             _editStream = null;
+        }
+    }
+
+    /// <summary>
+    ///  Loads the RTF from <paramref name="data"/> into a private Rich Edit window and reports whether the native
+    ///  reader rejects it. The stream position is restored afterwards.
+    /// </summary>
+    /// <remarks>
+    ///  <para>
+    ///   Validation never calls a callback from <see cref="CreateRichEditOleCallback"/>, so a derived callback isn't
+    ///   called twice for one load. With the default callback, validation applies the same embedded object policy
+    ///   as this control. With a derived callback, validation stores no embedded objects, which is the most
+    ///   permissive policy. Malformed embedded object data that the derived callback provides storage for is
+    ///   therefore found only by the live load, which can already have replaced content. Each thread keeps one
+    ///   validation window per line mode for reuse.
+    ///  </para>
+    /// </remarks>
+    private unsafe bool IsRtfRejected(Stream data, int cookieVal, uint flags)
+    {
+        long streamStart = data.Position;
+        bool multiline = (WindowStyle & (WINDOW_STYLE)PInvoke.ES_MULTILINE) != 0;
+        ref HWND cachedWindow = ref multiline ? ref s_multilineRtfValidationWindow : ref s_singleLineRtfValidationWindow;
+
+        // Take the cached window, so a load that starts during this validation creates its own window.
+        HWND validationWindow = cachedWindow;
+        cachedWindow = default;
+
+        if (validationWindow.IsNull)
+        {
+            validationWindow = PInvoke.CreateWindowEx(
+                dwExStyle: default,
+                PInvoke.MSFTEDIT_CLASS,
+                lpWindowName: null,
+                multiline ? (WINDOW_STYLE)PInvoke.ES_MULTILINE : default,
+                X: 0,
+                Y: 0,
+                nWidth: 0,
+                nHeight: 0,
+                HWND.HWND_MESSAGE,
+                hMenu: default,
+                hInstance: default,
+                lpParam: null);
+
+            if (validationWindow.IsNull)
+            {
+                throw new Win32Exception();
+            }
+
+            // Match this control's unlimited programmatic text length. Validation is never undone.
+            PInvokeCore.SendMessage(validationWindow, PInvokeCore.EM_SETUNDOLIMIT);
+            PInvokeCore.SendMessage(validationWindow, PInvokeCore.EM_EXLIMITTEXT, 0, int.MaxValue);
+        }
+
+        try
+        {
+            // Embedded objects are only read when the callback provides storage for them, so use the default
+            // object policy when this control uses it. A new callback keeps validation away from the live
+            // callback's state.
+            if (_oleCallback is OleCallback)
+            {
+                using var oleCallback = ComHelpers.GetComScope<IRichEditOleCallback>(new OleCallback(this));
+                PInvokeCore.SendMessage(validationWindow, PInvokeCore.EM_SETOLECALLBACK, 0, (nint)oleCallback);
+            }
+
+            EDITSTREAM es = default;
+            es.dwCookie = (UIntPtr)cookieVal;
+            EDITSTREAMCALLBACK callback = EditStreamProc;
+            es.pfnCallback = Marshal.GetFunctionPointerForDelegate(callback);
+
+            PInvokeCore.SendMessage(validationWindow, PInvokeCore.EM_STREAMIN, (WPARAM)(flags & ~PInvoke.SFF_SELECTION), ref es);
+            GC.KeepAlive(callback);
+
+            return es.dwError != 0;
+        }
+        finally
+        {
+            // Release the validated content and this control's callback, then keep the window for the next
+            // validation on this thread.
+            PInvokeCore.SendMessage(validationWindow, PInvokeCore.WM_SETTEXT, 0, string.Empty);
+            PInvokeCore.SendMessage(validationWindow, PInvokeCore.EM_SETOLECALLBACK);
+            if (cachedWindow.IsNull)
+            {
+                cachedWindow = validationWindow;
+            }
+            else
+            {
+                PInvoke.DestroyWindow(validationWindow);
+            }
+
+            // Code called while reading the stream can stream content out of this control, which replaces the
+            // shared edit stream.
+            data.Position = streamStart;
+            _editStream = data;
         }
     }
 
