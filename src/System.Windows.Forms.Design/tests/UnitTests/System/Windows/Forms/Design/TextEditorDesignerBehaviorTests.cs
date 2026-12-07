@@ -218,6 +218,10 @@ public class TextEditorDesignerBehaviorTests
         {
             object? result = editor.EditValue(null, provider.Object, text.GetValue(textBox));
             Assert.Equal(expected, result);
+            _ = textBox.Handle;
+            textBox.Select(1, 2);
+            Assert.Equal(1, textBox.SelectionStart);
+            Assert.Equal(2, textBox.SelectionLength);
             text.SetValue(textBox, result);
             Assert.Equal(expected, textBox.Text);
             Assert.Equal(0, textBox.SelectionStart);
