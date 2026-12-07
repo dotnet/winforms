@@ -388,6 +388,12 @@ public class WindowsFormsApplicationBaseSingleInstanceTests
         }
     }
 
+    // Shown without activation so a primary launch never takes keyboard focus from the user.
+    private sealed class NonActivatingForm : Form
+    {
+        protected override bool ShowWithoutActivation => true;
+    }
+
     // Runs one launch of the application on a dedicated STA thread.
     private sealed class AppInstance : IDisposable
     {
@@ -444,7 +450,7 @@ public class WindowsFormsApplicationBaseSingleInstanceTests
 
         private Form CreateMainForm()
         {
-            Form form = new()
+            Form form = new NonActivatingForm()
             {
                 ShowInTaskbar = false,
                 StartPosition = FormStartPosition.Manual,
