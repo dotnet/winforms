@@ -774,15 +774,23 @@ public class KioskModeManagerTests
         ISupportInitialize supportInitialize = manager;
         Rectangle screenBounds = Screen.FromRectangle(form.Bounds).Bounds;
 
+        List<(bool FullScreen, FormBorderStyle BorderStyle, Rectangle Bounds)> observed = [];
+        manager.FullScreenChanged += (sender, e)
+            => observed.Add((manager.FullScreen, form.FormBorderStyle, form.Bounds));
+
+        // A fullscreen request made during initialization stays pending and is not
+        // reported as a transition until EndInit actually applies it.
         supportInitialize.BeginInit();
         manager.ContainerControl = form;
         manager.FullScreen = true;
 
         Assert.Equal(FormBorderStyle.FixedDialog, form.FormBorderStyle);
         Assert.Equal(FormWindowState.Normal, form.WindowState);
+        Assert.Empty(observed);
 
         supportInitialize.EndInit();
 
+        Assert.Equal([(true, FormBorderStyle.None, screenBounds)], observed);
         Assert.True(manager.FullScreen);
         Assert.Equal(FormBorderStyle.None, form.FormBorderStyle);
         Assert.Equal(FormWindowState.Normal, form.WindowState);
@@ -876,6 +884,329 @@ public class KioskModeManagerTests
         Assert.False(manager.TestAccessor.Dynamic._isCursorHidden);
         Assert.True(timer.Enabled);
         Assert.Equal(1, timer.Interval);
+    }
+
+    [WinFormsTheory]
+    [InlineData(FormWindowState.Maximized)]
+    [InlineData(FormWindowState.Minimized)]
+    public void KioskModeManager_ToggleFullScreen_NonNormalWindowState_RestoresWindowState(FormWindowState windowState)
+    {
+        // A form that is maximized or minimized before entering fullscreen is shown in the
+        // normal state while fullscreen and gets its original window state, border and
+        // bounds back when fullscreen is left.
+        Rectangle originalBounds = new(10, 20, 300, 200);
+        using Form form = new()
+        {
+            Bounds = originalBounds,
+            FormBorderStyle = FormBorderStyle.Sizable,
+            WindowState = windowState
+        };
+        using KioskModeManager manager = new()
+        {
+            ContainerControl = form
+        };
+        Rectangle screenBounds = Screen.FromRectangle(originalBounds).Bounds;
+
+        manager.ToggleFullScreen();
+
+        Assert.True(manager.FullScreen);
+        Assert.Equal(FormWindowState.Normal, form.WindowState);
+        Assert.Equal(FormBorderStyle.None, form.FormBorderStyle);
+        Assert.Equal(screenBounds, form.Bounds);
+
+        manager.ToggleFullScreen();
+
+        Assert.False(manager.FullScreen);
+        Assert.Equal(windowState, form.WindowState);
+        Assert.Equal(FormBorderStyle.Sizable, form.FormBorderStyle);
+        Assert.Equal(originalBounds, form.Bounds);
+    }
+
+    [WinFormsTheory]
+    [InlineData(FormWindowState.Maximized)]
+    [InlineData(FormWindowState.Minimized)]
+    public void KioskModeManager_ToggleFullScreen_ShownNonNormalWindowState_RestoresWindowStateAndRestoreBounds(
+        FormWindowState windowState)
+    {
+        // For a visible maximized or minimized window, fullscreen covers the screen that
+        // holds the window's normal bounds, and leaving fullscreen restores the window
+        // state together with the normal bounds Windows uses when the window is restored.
+        using Form form = new()
+        {
+            Bounds = new Rectangle(10, 20, 300, 200),
+            FormBorderStyle = FormBorderStyle.Sizable,
+            ShowInTaskbar = false,
+            StartPosition = FormStartPosition.Manual
+        };
+        form.Show();
+        form.WindowState = windowState;
+        Rectangle restoreBounds = form.RestoreBounds;
+        Rectangle screenBounds = Screen.FromRectangle(restoreBounds).Bounds;
+        using KioskModeManager manager = new()
+        {
+            ContainerControl = form
+        };
+
+        manager.ToggleFullScreen();
+
+        Assert.True(manager.FullScreen);
+        Assert.Equal(FormWindowState.Normal, form.WindowState);
+        Assert.Equal(FormBorderStyle.None, form.FormBorderStyle);
+        Assert.Equal(screenBounds, form.Bounds);
+
+        manager.ToggleFullScreen();
+
+        Assert.False(manager.FullScreen);
+        Assert.Equal(windowState, form.WindowState);
+        Assert.Equal(FormBorderStyle.Sizable, form.FormBorderStyle);
+        Assert.Equal(restoreBounds, form.RestoreBounds);
+    }
+
+    [WinFormsFact]
+    public void KioskModeManager_ToggleFullScreen_HandleCreated_AppliesAndRestoresNativeWindow()
+    {
+        // When the form already has a native window, fullscreen must remove the caption,
+        // make the window topmost and size it to the complete screen bounds (not only the
+        // working area); leaving fullscreen must restore the native caption, topmost
+        // state and bounds.
+        Rectangle originalBounds = new(10, 20, 300, 200);
+        using Form form = new()
+        {
+            Bounds = originalBounds,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            StartPosition = FormStartPosition.Manual,
+            TopMost = false
+        };
+        Assert.NotEqual(IntPtr.Zero, form.Handle);
+        Assert.Equal(originalBounds, GetNativeBounds(form));
+        using KioskModeManager manager = new()
+        {
+            ContainerControl = form,
+            TopMostInFullScreen = true
+        };
+        Rectangle screenBounds = Screen.FromRectangle(originalBounds).Bounds;
+
+        manager.ToggleFullScreen();
+
+        Assert.True(manager.FullScreen);
+        Assert.Equal(screenBounds, GetNativeBounds(form));
+        Assert.Equal((WINDOW_STYLE)0, GetNativeStyle(form) & WINDOW_STYLE.WS_CAPTION);
+        Assert.True(GetNativeExtendedStyle(form).HasFlag(WINDOW_EX_STYLE.WS_EX_TOPMOST));
+
+        manager.ToggleFullScreen();
+
+        Assert.False(manager.FullScreen);
+        Assert.Equal(originalBounds, GetNativeBounds(form));
+        Assert.Equal(WINDOW_STYLE.WS_CAPTION, GetNativeStyle(form) & WINDOW_STYLE.WS_CAPTION);
+        Assert.False(GetNativeExtendedStyle(form).HasFlag(WINDOW_EX_STYLE.WS_EX_TOPMOST));
+
+        static Rectangle GetNativeBounds(Form form)
+        {
+            Assert.True(PInvokeCore.GetWindowRect(form, out RECT bounds));
+            return bounds;
+        }
+
+        static WINDOW_STYLE GetNativeStyle(Form form)
+            => unchecked((WINDOW_STYLE)(long)PInvokeCore.GetWindowLong(form, WINDOW_LONG_PTR_INDEX.GWL_STYLE));
+
+        static WINDOW_EX_STYLE GetNativeExtendedStyle(Form form)
+            => unchecked((WINDOW_EX_STYLE)(long)PInvokeCore.GetWindowLong(form, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE));
+    }
+
+    [WinFormsFact]
+    public void KioskModeManager_ToggleFullScreen_SecondCycle_RestoresStateCapturedAtSecondEntry()
+    {
+        // Every entry into fullscreen captures the form's state at that moment, so changes
+        // made between two fullscreen sessions are what the second exit restores.
+        using Form form = new()
+        {
+            Bounds = new Rectangle(10, 20, 300, 200),
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            TopMost = false
+        };
+        using KioskModeManager manager = new()
+        {
+            ContainerControl = form
+        };
+
+        manager.ToggleFullScreen();
+        manager.ToggleFullScreen();
+
+        Rectangle updatedBounds = new(30, 40, 400, 250);
+        form.Bounds = updatedBounds;
+        form.FormBorderStyle = FormBorderStyle.Sizable;
+        form.TopMost = true;
+
+        manager.ToggleFullScreen();
+
+        Assert.True(manager.FullScreen);
+        Assert.Equal(FormBorderStyle.None, form.FormBorderStyle);
+        Assert.False(form.TopMost);
+
+        manager.ToggleFullScreen();
+
+        Assert.False(manager.FullScreen);
+        Assert.Equal(updatedBounds, form.Bounds);
+        Assert.Equal(FormBorderStyle.Sizable, form.FormBorderStyle);
+        Assert.True(form.TopMost);
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void KioskModeManager_TopMostInFullScreen_SetWhileFullScreen_UpdatesFormAndRestoresOriginalValue(
+        bool formTopMost)
+    {
+        // Changing the setting while fullscreen applies immediately to the fullscreen form,
+        // while leaving fullscreen still restores the TopMost value the form had before.
+        using Form form = new()
+        {
+            TopMost = formTopMost
+        };
+        using KioskModeManager manager = new()
+        {
+            ContainerControl = form,
+            FullScreen = true
+        };
+        Assert.False(form.TopMost);
+
+        manager.TopMostInFullScreen = true;
+        Assert.True(form.TopMost);
+
+        manager.TopMostInFullScreen = false;
+        Assert.False(form.TopMost);
+
+        manager.TopMostInFullScreen = true;
+        manager.FullScreen = false;
+
+        Assert.True(manager.TopMostInFullScreen);
+        Assert.Equal(formTopMost, form.TopMost);
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void KioskModeManager_TopMostInFullScreen_SetWhileNotFullScreen_DoesNotChangeForm(bool formTopMost)
+    {
+        // Outside fullscreen the setting is only stored: it is applied the next time
+        // fullscreen is entered and never changes the form after fullscreen is left.
+        using Form form = new()
+        {
+            TopMost = formTopMost
+        };
+        using KioskModeManager manager = new()
+        {
+            ContainerControl = form
+        };
+
+        manager.TopMostInFullScreen = !formTopMost;
+        Assert.Equal(formTopMost, form.TopMost);
+
+        manager.FullScreen = true;
+        Assert.Equal(!formTopMost, form.TopMost);
+
+        manager.FullScreen = false;
+        Assert.Equal(formTopMost, form.TopMost);
+
+        manager.TopMostInFullScreen = formTopMost;
+        manager.TopMostInFullScreen = !formTopMost;
+        Assert.Equal(formTopMost, form.TopMost);
+    }
+
+    [WinFormsTheory]
+    [InlineData(FormWindowState.Normal)]
+    [InlineData(FormWindowState.Maximized)]
+    [InlineData(FormWindowState.Minimized)]
+    public void KioskModeManager_FullScreenChanged_RaisedAfterFormStateIsApplied(FormWindowState windowState)
+    {
+        // FullScreenChanged handlers observe the completed transition: the form is already
+        // fullscreen when entering is reported and already fully restored, including its
+        // original window state, when leaving is reported.
+        Rectangle originalBounds = new(10, 20, 300, 200);
+        using Form form = new()
+        {
+            Bounds = originalBounds,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            TopMost = false,
+            WindowState = windowState
+        };
+        using KioskModeManager manager = new()
+        {
+            ContainerControl = form,
+            TopMostInFullScreen = true
+        };
+        Rectangle screenBounds = Screen.FromRectangle(originalBounds).Bounds;
+        List<(bool FullScreen, FormBorderStyle BorderStyle, FormWindowState WindowState, Rectangle Bounds, bool TopMost)> observed = [];
+        manager.FullScreenChanged += (sender, e)
+            => observed.Add((manager.FullScreen, form.FormBorderStyle, form.WindowState, form.Bounds, form.TopMost));
+
+        manager.ToggleFullScreen();
+        manager.ToggleFullScreen();
+
+        Assert.Equal(
+            new (bool, FormBorderStyle, FormWindowState, Rectangle, bool)[]
+            {
+                (true, FormBorderStyle.None, FormWindowState.Normal, screenBounds, true),
+                (false, FormBorderStyle.FixedDialog, windowState, originalBounds, false)
+            },
+            observed);
+    }
+
+    [WinFormsFact]
+    public void KioskModeManager_FullScreen_SetWithoutForm_RaisesFullScreenChangedWhenApplied()
+    {
+        // Requesting fullscreen before a form is available only records the request; the
+        // change is reported once, when the request is actually applied to a form.
+        Rectangle originalBounds = new(10, 20, 300, 200);
+        using Form form = new()
+        {
+            Bounds = originalBounds,
+            FormBorderStyle = FormBorderStyle.FixedDialog
+        };
+        using KioskModeManager manager = new();
+        Rectangle screenBounds = Screen.FromRectangle(originalBounds).Bounds;
+        List<(bool FullScreen, FormBorderStyle BorderStyle, Rectangle Bounds)> observed = [];
+        manager.FullScreenChanged += (sender, e)
+            => observed.Add((manager.FullScreen, form.FormBorderStyle, form.Bounds));
+
+        manager.FullScreen = true;
+
+        Assert.True(manager.FullScreen);
+        Assert.Empty(observed);
+
+        manager.ContainerControl = form;
+
+        Assert.True(manager.FullScreen);
+        Assert.Equal([(true, FormBorderStyle.None, screenBounds)], observed);
+    }
+
+    [WinFormsFact]
+    public void KioskModeManager_FullScreen_CancelPendingRequestOrExitWhenNotFullScreen_DoesNothing()
+    {
+        // A pending request cancelled before a form is available is never reported or
+        // applied, and leaving fullscreen when not fullscreen leaves the form untouched.
+        Rectangle originalBounds = new(10, 20, 300, 200);
+        using Form form = new()
+        {
+            Bounds = originalBounds,
+            FormBorderStyle = FormBorderStyle.FixedDialog
+        };
+        using KioskModeManager manager = new();
+        int callCount = 0;
+        manager.FullScreenChanged += (sender, e) => callCount++;
+
+        manager.FullScreen = true;
+        manager.FullScreen = false;
+        manager.ContainerControl = form;
+
+        Assert.False(manager.FullScreen);
+        Assert.Equal(0, callCount);
+        Assert.Equal(FormBorderStyle.FixedDialog, form.FormBorderStyle);
+
+        manager.FullScreen = false;
+
+        Assert.False(manager.FullScreen);
+        Assert.Equal(0, callCount);
+        Assert.Equal(FormBorderStyle.FixedDialog, form.FormBorderStyle);
+        Assert.Equal(originalBounds, form.Bounds);
     }
 
     private class SubKioskModeManager : KioskModeManager
