@@ -226,6 +226,66 @@ public class ThreadContextTests
         });
     }
 
+    [WinFormsFact]
+    public void ThreadContext_CurrentForm_RestoresAfterNestedDialogsWhenMainFormChanges()
+    {
+        RunOnStaThread(() =>
+        {
+            using Form mainForm = new();
+            using Form replacementMainForm = new();
+            using Form outerDialog = new();
+            using Form innerDialog = new();
+            using ApplicationContext context = new(mainForm);
+
+            Form currentFormAfterMainFormChange = null;
+            Form currentFormInInnerDialog = null;
+            Form currentFormAfterInnerDialog = null;
+            Form currentFormAfterOuterDialog = null;
+
+            innerDialog.Shown += (_, _) =>
+            {
+                currentFormInInnerDialog = GetThreadContextCurrentForm();
+                innerDialog.DialogResult = DialogResult.OK;
+            };
+
+            outerDialog.Shown += (_, _) =>
+            {
+                try
+                {
+                    context.MainForm = replacementMainForm;
+                    currentFormAfterMainFormChange = GetThreadContextCurrentForm();
+
+                    innerDialog.ShowDialog(outerDialog);
+                    currentFormAfterInnerDialog = GetThreadContextCurrentForm();
+                }
+                finally
+                {
+                    outerDialog.DialogResult = DialogResult.OK;
+                }
+            };
+
+            mainForm.Shown += (_, _) =>
+            {
+                try
+                {
+                    outerDialog.ShowDialog(mainForm);
+                    currentFormAfterOuterDialog = GetThreadContextCurrentForm();
+                }
+                finally
+                {
+                    context.ExitThread();
+                }
+            };
+
+            Application.Run(context);
+
+            Assert.Same(outerDialog, currentFormAfterMainFormChange);
+            Assert.Same(innerDialog, currentFormInInnerDialog);
+            Assert.Same(outerDialog, currentFormAfterInnerDialog);
+            Assert.Same(replacementMainForm, currentFormAfterOuterDialog);
+        });
+    }
+
     private static void RunOnStaThread(Action action)
     {
         Exception exception = null;
