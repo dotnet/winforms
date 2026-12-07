@@ -5281,19 +5281,34 @@ public partial class ControlTests
     }
 
     // Scenario: Invoke called from a delegate that is already running on the owning thread runs the nested delegate
-    // inline instead of waiting for the blocked message loop.
+    // inline instead of waiting for the blocked message loop. The control is owned by a separate background UI
+    // thread so that, if the nested call ever waited, only that thread would block and this test would time out.
     [WinFormsFact]
     public async Task Control_Invoke_NestedInvokeOnOwningThread_RunsInline()
     {
-        using Control control = new();
-        Assert.NotEqual(IntPtr.Zero, control.Handle);
-        int ownerThread = Environment.CurrentManagedThreadId;
+        TaskCompletionSource<Control> created = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Thread ownerThread = new(() =>
+        {
+            Control owned = new();
+            _ = owned.Handle;
+            created.SetResult(owned);
+            Application.Run();
+            owned.Dispose();
+        })
+        {
+            IsBackground = true
+        };
+
+        ownerThread.SetApartmentState(ApartmentState.STA);
+        ownerThread.Start();
+        Control control = await created.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
         List<string> calls = [];
         int nestedThread = 0;
-
-        int result = await WaitForInvokeWorkerAsync(
-            control,
-            Task.Run(
+        int result;
+        try
+        {
+            Task<int> worker = Task.Run(
                 () => control.Invoke(() =>
                 {
                     calls.Add("outer start");
@@ -5306,11 +5321,19 @@ public partial class ControlTests
                     calls.Add("outer end");
                     return nestedResult * 2;
                 }),
-                TestContext.Current.CancellationToken));
+                TestContext.Current.CancellationToken);
 
+            result = await worker.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            control.BeginInvoke(Application.ExitThread);
+        }
+
+        Assert.True(ownerThread.Join(TimeSpan.FromSeconds(10)));
         Assert.Equal(42, result);
         Assert.Equal(["outer start", "nested", "outer end"], calls);
-        Assert.Equal(ownerThread, nestedThread);
+        Assert.Equal(ownerThread.ManagedThreadId, nestedThread);
     }
 
     // Scenario: many workers that start invoking on a control at the same time, including its first queued call,
@@ -5327,6 +5350,7 @@ public partial class ControlTests
         int ownerThread = Environment.CurrentManagedThreadId;
         int callbackCount = 0;
         int wrongThreadCount = 0;
+        int startedTogetherCount = 0;
         using Barrier start = new(WorkerCount);
 
         Task<int[]>[] workers = new Task<int[]>[WorkerCount];
@@ -5336,7 +5360,11 @@ public partial class ControlTests
             workers[worker] = Task.Factory.StartNew(
                 () =>
                 {
-                    start.SignalAndWait(TimeSpan.FromSeconds(10));
+                    if (start.SignalAndWait(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken))
+                    {
+                        Interlocked.Increment(ref startedTogetherCount);
+                    }
+
                     int[] results = new int[CallsPerWorker];
                     for (int call = 0; call < CallsPerWorker; call++)
                     {
@@ -5367,6 +5395,7 @@ public partial class ControlTests
             Assert.Equal(Enumerable.Range(worker * CallsPerWorker, CallsPerWorker), results[worker]);
         }
 
+        Assert.Equal(WorkerCount, startedTogetherCount);
         Assert.Equal(WorkerCount * CallsPerWorker, callbackCount);
         Assert.Equal(0, wrongThreadCount);
         Assert.Equal(0, exceptions.Count);
