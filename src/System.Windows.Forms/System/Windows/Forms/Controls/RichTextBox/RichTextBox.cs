@@ -2926,10 +2926,8 @@ public partial class RichTextBox : TextBoxBase
             encodedBytes = (CodePagesEncodingProvider.Instance.GetEncoding(0) ?? Encoding.UTF8).GetBytes(str);
         }
 
-        _editStream = new MemoryStream(encodedBytes.Length);
-        _editStream.Write(encodedBytes, 0, encodedBytes.Length);
-        _editStream.Position = 0;
-        StreamIn(_editStream, flags);
+        using MemoryStream stream = new(encodedBytes);
+        StreamIn(stream, flags);
     }
 
     private void StreamIn(Stream data, uint flags)
@@ -2937,6 +2935,10 @@ public partial class RichTextBox : TextBoxBase
         // Creating the handle can stream cached content into the control, so it has to happen before the edit
         // stream below is set up.
         _ = Handle;
+
+        // Code run while streaming, such as a SelectionChanged handler or the stream itself, can start another
+        // load or save, so give the stream of any operation already in progress back when done.
+        Stream? previousEditStream = _editStream;
 
         try
         {
@@ -2996,9 +2998,6 @@ public partial class RichTextBox : TextBoxBase
             {
                 CHARRANGE range = default;
                 PInvokeCore.SendMessage(this, PInvokeCore.EM_EXSETSEL, 0, ref range);
-
-                // A SelectionChanged handler can stream content out, which replaces and releases the edit stream.
-                _editStream = data;
             }
 
             // set up structure to do stream operation
@@ -3038,8 +3037,7 @@ public partial class RichTextBox : TextBoxBase
         }
         finally
         {
-            // release any storage space held.
-            _editStream = null;
+            _editStream = previousEditStream;
         }
     }
 
@@ -3129,10 +3127,7 @@ public partial class RichTextBox : TextBoxBase
                 PInvoke.DestroyWindow(validationWindow);
             }
 
-            // Code called while reading the stream can stream content out of this control, which replaces the
-            // shared edit stream.
             data.Position = streamStart;
-            _editStream = data;
         }
     }
 
@@ -3174,6 +3169,9 @@ public partial class RichTextBox : TextBoxBase
 
     private void StreamOut(Stream data, uint flags, bool includeCrLfs)
     {
+        // Give the stream of a load or save that this one was started from back when done.
+        Stream? previousEditStream = _editStream;
+
         // set up the EDITSTREAM structure for the callback.
         _editStream = data;
 
@@ -3216,8 +3214,7 @@ public partial class RichTextBox : TextBoxBase
         }
         finally
         {
-            // release any storage space held.
-            _editStream = null;
+            _editStream = previousEditStream;
         }
     }
 

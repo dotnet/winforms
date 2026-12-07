@@ -620,6 +620,53 @@ public partial class RichTextBoxTests
             control.Text.Should().Be("Replacement");
         }
 
+        // A SelectionChanged handler that assigns SelectedRtf while a whole document is being loaded must not stop
+        // the file's content from being loaded.
+        [WinFormsTheory]
+        [InlineData(RichTextBoxStreamType.RichText)]
+        [InlineData(RichTextBoxStreamType.UnicodePlainText)]
+        public void RichTextBox_LoadFile_SelectionChangedHandlerSetsSelectedRtf_LoadsStreamContent(RichTextBoxStreamType fileType)
+        {
+            using Form form = new();
+            using RichTextBox control = CreateFormattedDocument(form);
+            control.Select(3, 6);
+            bool assigned = false;
+            control.SelectionChanged += (sender, e) =>
+            {
+                if (!assigned)
+                {
+                    assigned = true;
+                    control.SelectedRtf = "{\\rtf1 Inserted}";
+                }
+            };
+
+            using MemoryStream stream = new(fileType == RichTextBoxStreamType.RichText
+                ? Encoding.ASCII.GetBytes("{\\rtf1 Replacement}")
+                : Encoding.Unicode.GetBytes("Replacement"));
+
+            control.LoadFile(stream, fileType);
+
+            assigned.Should().BeTrue();
+            control.Text.Should().Be("Replacement");
+        }
+
+        // A file stream that reads the control's Rtf whenever the native reader asks for more of the file must not
+        // cut the file short: well-formed RTF longer than one read is still loaded in full.
+        [WinFormsFact]
+        public void RichTextBox_LoadFile_StreamReadsControlRtfWhileLoading_LoadsWholeStream()
+        {
+            using Form form = new();
+            using RichTextBox control = CreateFormattedDocument(form);
+            string body = new('a', 20_000);
+            using RtfReadingStream stream = new(control, Encoding.ASCII.GetBytes($"{{\\rtf1 {{\\b {body}}}}}"));
+
+            control.LoadFile(stream, RichTextBoxStreamType.RichText);
+
+            // The validation pass and the load itself each continue reading past the start at least once.
+            stream.RtfReadCount.Should().BeGreaterThanOrEqualTo(2);
+            control.Text.Should().Be(body);
+        }
+
         // Well-formed RTF that embeds a picture is still loaded into the selection.
         [WinFormsFact]
         public void RichTextBox_SelectedRtf_SetValidBodyWithPicture_InsertsPicture()
@@ -700,6 +747,34 @@ public partial class RichTextBoxTests
             act.Should().Throw<InvalidOperationException>();
             control.Rtf.Should().Be(originalRtf);
             control.Text.Should().Be(TwoWords);
+        }
+
+        // Reads the owning control's Rtf on every read that continues past the start of the stream, so that the
+        // reads happen while the native reader still needs more of the stream.
+        private sealed class RtfReadingStream(RichTextBox control, byte[] buffer) : MemoryStream(buffer)
+        {
+            public int RtfReadCount { get; private set; }
+
+            public override int Read(byte[] buffer, int offset, int count)
+            {
+                ReadRtf();
+                return base.Read(buffer, offset, count);
+            }
+
+            public override int Read(Span<byte> buffer)
+            {
+                ReadRtf();
+                return base.Read(buffer);
+            }
+
+            private void ReadRtf()
+            {
+                if (Position > 0)
+                {
+                    RtfReadCount++;
+                    control.Rtf.Should().NotBeNullOrEmpty();
+                }
+            }
         }
 
         private sealed class StorageDenyingRichTextBox : RichTextBox

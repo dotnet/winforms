@@ -9387,8 +9387,9 @@ public partial class RichTextBoxTests
         };
 
         using MemoryStream stream = new();
+        // Saving before the handle exists must still write the text that was set, as it does once the handle is created.
         control.SaveFile(stream, RichTextBoxStreamType.PlainText);
-        Assert.Empty(Encoding.ASCII.GetString(stream.ToArray()));
+        Assert.Equal("Hello World", Encoding.ASCII.GetString(stream.ToArray()));
         Assert.True(control.IsHandleCreated);
     }
 
@@ -9456,8 +9457,9 @@ public partial class RichTextBoxTests
         };
 
         using MemoryStream stream = new();
-        control.SaveFile(stream, RichTextBoxStreamType.PlainText);
-        Assert.Empty(Encoding.Unicode.GetString(stream.ToArray()));
+        // Saving before the handle exists must still write the text that was set, as it does once the handle is created.
+        control.SaveFile(stream, RichTextBoxStreamType.UnicodePlainText);
+        Assert.Equal("Hello World", Encoding.Unicode.GetString(stream.ToArray()));
         Assert.True(control.IsHandleCreated);
     }
 
@@ -9526,8 +9528,11 @@ public partial class RichTextBoxTests
         };
 
         using MemoryStream stream = new();
+        // Saving before the handle exists must still write the text that was set, as it does once the handle is created.
         control.SaveFile(stream, RichTextBoxStreamType.RichText);
-        Assert.Empty(Encoding.ASCII.GetString(stream.ToArray()));
+        string text = Encoding.ASCII.GetString(stream.ToArray());
+        Assert.StartsWith("{\\rtf", text);
+        Assert.Contains("Hello World", text);
         Assert.True(control.IsHandleCreated);
     }
 
@@ -9598,8 +9603,9 @@ public partial class RichTextBoxTests
         };
 
         using MemoryStream stream = new();
+        // Saving before the handle exists must still write the text that was set, as it does once the handle is created.
         control.SaveFile(stream, RichTextBoxStreamType.TextTextOleObjs);
-        Assert.Empty(Encoding.ASCII.GetString(stream.ToArray()));
+        Assert.Equal("Hello World", Encoding.ASCII.GetString(stream.ToArray()));
         Assert.True(control.IsHandleCreated);
     }
 
@@ -9657,8 +9663,11 @@ public partial class RichTextBoxTests
         };
 
         using MemoryStream stream = new();
+        // Saving before the handle exists must still write the text that was set, as it does once the handle is created.
         control.SaveFile(stream, RichTextBoxStreamType.RichNoOleObjs);
-        Assert.Empty(Encoding.ASCII.GetString(stream.ToArray()));
+        string text = Encoding.ASCII.GetString(stream.ToArray());
+        Assert.StartsWith("{\\rtf", text);
+        Assert.Contains("Hello World", text);
         Assert.True(control.IsHandleCreated);
     }
 
