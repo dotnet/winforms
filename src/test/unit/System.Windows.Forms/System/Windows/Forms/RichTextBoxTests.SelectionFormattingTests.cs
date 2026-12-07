@@ -667,6 +667,55 @@ public partial class RichTextBoxTests
             control.Text.Should().Be(body);
         }
 
+        // Loading RTF into another RichTextBox on the same thread while this control's RTF is still being checked
+        // checks the nested RTF while the outer check is in progress. Neither load may affect the other, and both
+        // controls must still accept or reject RTF correctly afterwards.
+        [WinFormsTheory]
+        [InlineData("{\\rtf1 Nested}", false, "Nested")]
+        [InlineData("{\\rtf1 {\\b Unterminated", true, "Other")]
+        public void RichTextBox_LoadFile_StreamLoadsAnotherControlWhileLoading_LoadsBothControls(
+            string nestedRtf,
+            bool nestedRejected,
+            string expectedNestedText)
+        {
+            using Form form = new();
+            using RichTextBox control = CreateFormattedDocument(form);
+
+            // Loading RTF first leaves a checking window cached on this thread for the outer load to use.
+            using RichTextBox other = new() { Rtf = "{\\rtf1 Other}" };
+            string body = new('a', 20_000);
+            bool rejected = false;
+            string? textDuringNestedLoad = null;
+            using NestedLoadingStream stream = new(
+                Encoding.ASCII.GetBytes($"{{\\rtf1 {{\\b {body}}}}}"),
+                () =>
+                {
+                    textDuringNestedLoad = control.Text;
+                    try
+                    {
+                        other.Rtf = nestedRtf;
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        rejected = true;
+                    }
+                });
+
+            control.LoadFile(stream, RichTextBoxStreamType.RichText);
+
+            stream.Loaded.Should().BeTrue();
+            textDuringNestedLoad.Should().Be(ThreeParagraphs);
+            rejected.Should().Be(nestedRejected);
+            control.Text.Should().Be(body);
+            other.Text.Should().Be(expectedNestedText);
+
+            Action setMalformed = () => control.Rtf = "{\\rtf1 {\\b Unterminated";
+            setMalformed.Should().Throw<InvalidOperationException>();
+            control.Text.Should().Be(body);
+            other.Rtf = "{\\rtf1 Later}";
+            other.Text.Should().Be("Later");
+        }
+
         // Well-formed RTF that embeds a picture is still loaded into the selection.
         [WinFormsFact]
         public void RichTextBox_SelectedRtf_SetValidBodyWithPicture_InsertsPicture()
@@ -773,6 +822,34 @@ public partial class RichTextBoxTests
                 {
                     RtfReadCount++;
                     control.Rtf.Should().NotBeNullOrEmpty();
+                }
+            }
+        }
+
+        private sealed class NestedLoadingStream(byte[] buffer, Action load) : MemoryStream(buffer)
+        {
+            public bool Loaded { get; private set; }
+
+            public override int Read(byte[] buffer, int offset, int count)
+            {
+                LoadOnce();
+                return base.Read(buffer, offset, count);
+            }
+
+            public override int Read(Span<byte> buffer)
+            {
+                LoadOnce();
+                return base.Read(buffer);
+            }
+
+            // The header check and the first chunk read from the start, so the first read past it is made by the
+            // check of the whole RTF, before anything is loaded into the control.
+            private void LoadOnce()
+            {
+                if (Position > 0 && !Loaded)
+                {
+                    Loaded = true;
+                    load();
                 }
             }
         }
