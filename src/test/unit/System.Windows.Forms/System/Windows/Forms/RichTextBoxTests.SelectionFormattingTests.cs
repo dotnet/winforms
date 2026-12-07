@@ -306,21 +306,24 @@ public partial class RichTextBoxTests
         ];
 
         // Assigning text without an RTF header is rejected before it reaches the native control, so the
-        // existing formatted document is left untouched.
+        // existing formatted document and the selection are left untouched.
         [WinFormsTheory]
         [MemberData(nameof(MissingRtfHeaderData))]
-        public void RichTextBox_Rtf_SetValueWithoutRtfHeaderWithExistingContent_ThrowsAndPreservesContent(string value)
+        public void RichTextBox_Rtf_SetValueWithoutRtfHeaderWithExistingContent_ThrowsAndPreservesContentAndSelection(string value)
         {
             using RichTextBox control = new() { Text = TwoWords };
             control.Select(0, 5);
             control.SelectionColor = Color.Red;
             string originalRtf = control.Rtf!;
+            control.Select(6, 5);
 
             Action act = () => control.Rtf = value;
 
             act.Should().Throw<ArgumentException>();
             control.Text.Should().Be(TwoWords);
             control.Rtf.Should().Be(originalRtf);
+            control.SelectionStart.Should().Be(6);
+            control.SelectionLength.Should().Be(5);
             control.Select(0, 5);
             control.SelectionColor.ToArgb().Should().Be(Color.Red.ToArgb());
         }
