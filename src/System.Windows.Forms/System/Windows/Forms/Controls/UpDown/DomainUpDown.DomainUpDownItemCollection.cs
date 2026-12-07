@@ -110,7 +110,7 @@ public partial class DomainUpDown
             if (_owner.Sorted)
             {
                 _owner.SortDomainItems();
-                if (selectedItem is not null)
+                if (selectedItem is not null && !_owner.UserEdit)
                 {
                     for (int i = 0; i < Count; i++)
                     {

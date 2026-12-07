@@ -153,6 +153,32 @@ public class DomainUpDownItemCollectionTests
         Assert.Equal("delta", control.Text);
     }
 
+    [WinFormsFact]
+    public void Insert_SortedTextChangedCallback_PreservesUserEdit()
+    {
+        // Sorting callbacks can edit the text; restoring the old selection must not overwrite that edit.
+        using DomainUpDown control = new() { Sorted = true };
+        control.Items.AddRange(new[] { "bravo", "delta", "foxtrot" });
+        control.SelectedIndex = 1;
+        bool edited = false;
+        control.TextChanged += (_, _) =>
+        {
+            if (!edited)
+            {
+                edited = true;
+                control.Text = "unmatched";
+            }
+        };
+
+        control.Items.Insert(0, "alpha");
+
+        Assert.True(edited);
+        Assert.Equal("unmatched", control.Text);
+        Assert.Equal(-1, control.SelectedIndex);
+        Assert.Null(control.SelectedItem);
+        Assert.False(control.IsHandleCreated);
+    }
+
     /// <summary>
     ///  Provides distinct equal entries with independently sortable display text.
     /// </summary>
