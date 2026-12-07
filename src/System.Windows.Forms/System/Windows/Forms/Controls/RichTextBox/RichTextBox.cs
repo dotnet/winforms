@@ -3076,12 +3076,11 @@ public partial class RichTextBox : TextBoxBase
     /// </summary>
     /// <remarks>
     ///  <para>
-    ///   Validation never calls a callback from <see cref="CreateRichEditOleCallback"/>, so a derived callback isn't
-    ///   called twice for one load. With the default callback, validation applies the same embedded object policy
-    ///   as this control. With a derived callback, validation stores no embedded objects, which is the most
-    ///   permissive policy. Malformed embedded object data that the derived callback provides storage for is
-    ///   therefore found only by the live load, which can already have replaced content. Each thread keeps one
-    ///   validation window per line mode for reuse.
+    ///   The live load reads an embedded object's data whenever this control's callback provides storage for it,
+    ///   and fails on malformed data. Validation reads the data of every embedded object, unless this control has
+    ///   no callback, so malformed object data is rejected whatever the callback's policy. Validation refuses to
+    ///   insert the objects, so they aren't created, and it never calls a callback from
+    ///   <see cref="CreateRichEditOleCallback"/>. Each thread keeps one validation window per line mode for reuse.
     ///  </para>
     /// </remarks>
     private unsafe bool IsRtfRejected(int cookieVal, uint flags)
@@ -3121,12 +3120,12 @@ public partial class RichTextBox : TextBoxBase
 
         try
         {
-            // Embedded objects are only read when the callback provides storage for them, so use the default
-            // object policy when this control uses it. A new callback keeps validation away from the live
-            // callback's state.
-            if (_oleCallback is OleCallback)
+            // A new callback keeps validation away from the live callback's state.
+            OleCallback? validationCallback = null;
+            if (_oleCallback is not null)
             {
-                using var oleCallback = ComHelpers.GetComScope<IRichEditOleCallback>(new OleCallback(this));
+                validationCallback = new OleCallback(this, isValidating: true);
+                using var oleCallback = ComHelpers.GetComScope<IRichEditOleCallback>(validationCallback);
                 PInvokeCore.SendMessage(validationWindow, PInvokeCore.EM_SETOLECALLBACK, 0, (nint)oleCallback);
             }
 
@@ -3138,7 +3137,8 @@ public partial class RichTextBox : TextBoxBase
             PInvokeCore.SendMessage(validationWindow, PInvokeCore.EM_STREAMIN, (WPARAM)(flags & ~PInvoke.SFF_SELECTION), ref es);
             GC.KeepAlive(callback);
 
-            return es.dwError != 0;
+            // An object whose data couldn't be stored was skipped unread, so it can't be shown to be readable.
+            return es.dwError != 0 || validationCallback?.StorageFailed == true;
         }
         finally
         {

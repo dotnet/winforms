@@ -3,7 +3,9 @@
 
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text;
 using Windows.Win32.System.Com.StructuredStorage;
 using Windows.Win32.System.Ole;
@@ -793,33 +795,12 @@ public partial class RichTextBoxTests
             }
         }
 
-        // A derived control whose callback refuses to store embedded objects still loads the text around an
-        // object with unreadable data. Its callback is called once for each load, as before.
-        [WinFormsFact]
-        public void RichTextBox_Rtf_SetBadObjectDataWithStorageDenyingCallback_LoadsSurroundingText()
-        {
-            using StorageDenyingRichTextBox control = new() { Text = TwoWords };
-            control.CreateControl();
-
-            control.Rtf = BadObjectDataRtf;
-
-            control.Text.Should().Be("AB");
-            control.Callback.GetNewStorageCallCount.Should().Be(1);
-
-            control.Text = TwoWords;
-            control.Select(6, 5);
-            control.SelectedRtf = BadObjectDataRtf;
-
-            control.Text.Should().Be("Hello AB");
-            control.Callback.GetNewStorageCallCount.Should().Be(2);
-        }
-
         // Malformed RTF is still rejected without changing content when a derived control supplies its own
         // callback.
         [WinFormsFact]
         public void RichTextBox_Rtf_SetMalformedBodyWithStorageDenyingCallback_ThrowsAndPreservesContent()
         {
-            using StorageDenyingRichTextBox control = new() { Text = TwoWords };
+            using DerivedCallbackRichTextBox control = new(providesStorage: false) { Text = TwoWords };
             control.CreateControl();
             string originalRtf = control.Rtf!;
 
@@ -828,6 +809,259 @@ public partial class RichTextBoxTests
             act.Should().Throw<InvalidOperationException>();
             control.Rtf.Should().Be(originalRtf);
             control.Text.Should().Be(TwoWords);
+        }
+
+        // Unreadable object data fails the load of a derived control whose callback stores embedded objects, and
+        // would only be skipped by one whose callback doesn't. The check can't ask the callback without calling it
+        // twice for one load, so such RTF is rejected before the control is changed, whatever the callback's
+        // policy. The document, selection, modified state and undo history stay as they were, whether the RTF is
+        // set, set into the selection or read from a caller's stream, and the callback is never called.
+        [WinFormsTheory]
+        [InlineData(true, true)]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        [InlineData(false, false)]
+        public void RichTextBox_Rtf_SetBadObjectDataWithDerivedCallback_ThrowsAndPreservesContent(bool providesStorage, bool modified)
+        {
+            using DerivedCallbackRichTextBox control = new(providesStorage) { Text = TwoWords };
+            control.CreateControl();
+            control.Select(0, 5);
+            using Font font = new("Times New Roman", 14f, FontStyle.Bold);
+            control.SelectionFont = font;
+            string originalRtf = control.Rtf!;
+            bool canUndo = control.CanUndo;
+            control.Select(6, 5);
+            control.Modified = modified;
+
+            Action setRtf = () => control.Rtf = BadObjectDataRtf;
+            Action setSelectedRtf = () => control.SelectedRtf = BadObjectDataRtf;
+            Action loadFile = () =>
+            {
+                using MemoryStream stream = new(Encoding.ASCII.GetBytes(BadObjectDataRtf));
+                control.LoadFile(stream, RichTextBoxStreamType.RichText);
+            };
+
+            foreach (Action act in new[] { setRtf, setSelectedRtf, loadFile })
+            {
+                act.Should().Throw<InvalidOperationException>();
+                control.Rtf.Should().Be(originalRtf);
+                control.Text.Should().Be(TwoWords);
+                control.SelectionStart.Should().Be(6);
+                control.SelectionLength.Should().Be(5);
+                control.Modified.Should().Be(modified);
+                control.CanUndo.Should().Be(canUndo);
+            }
+
+            control.Callback.GetNewStorageCallCount.Should().Be(0);
+            control.Callback.QueryInsertObjectCallCount.Should().Be(0);
+        }
+
+        // Valid embedded object data loads through a derived control's callback, which alone decides whether the
+        // object is stored and inserted. Only the load itself calls the callback, once for storage and, when the
+        // object is stored, twice to ask whether to insert it.
+        [WinFormsTheory]
+        [BoolData]
+        public void RichTextBox_Rtf_SetEmbeddedObjectWithDerivedCallback_AppliesCallbackPolicy(bool providesStorage)
+        {
+            using DerivedCallbackRichTextBox control = new(providesStorage) { Text = TwoWords };
+            control.CreateControl();
+
+            control.Rtf = EmbeddedStaticObjectRtf();
+
+            control.Text.Should().Be(providesStorage ? "X Y" : "XY");
+            GetEmbeddedObjectClassIds(control).Should().Equal(providesStorage ? [s_staticDibClassId] : []);
+            control.Callback.GetNewStorageCallCount.Should().Be(1);
+            control.Callback.QueryInsertObjectCallCount.Should().Be(providesStorage ? 2 : 0);
+        }
+
+        // The callback used to check RTF provides storage for every embedded object, even for a control that
+        // doesn't allow objects, so that all object data is read. It refuses to insert any object, so checking
+        // never creates one. A control's own callback follows the control's object policy and inserts objects.
+        [WinFormsTheory]
+        [BoolData]
+        public unsafe void RichTextBox_OleCallback_Validating_StoresButNeverInsertsObjects(bool isValidating)
+        {
+            using RichTextBox control = new();
+            Type callbackType = typeof(RichTextBox).GetNestedType("OleCallback", BindingFlags.NonPublic)!;
+            var callback = (IRichEditOleCallback.Interface)Activator.CreateInstance(
+                callbackType,
+                BindingFlags.NonPublic | BindingFlags.Instance,
+                binder: null,
+                [control, isValidating],
+                culture: null)!;
+
+            IStorage* storage = null;
+            HRESULT result = callback.GetNewStorage(&storage);
+
+            if (isValidating)
+            {
+                result.Should().Be(HRESULT.S_OK);
+                ((nint)storage).Should().NotBe(0);
+                storage->Release();
+            }
+            else
+            {
+                result.Should().Be(HRESULT.E_FAIL);
+                ((nint)storage).Should().Be(0);
+            }
+
+            Guid classId = s_staticDibClassId;
+            callback.QueryInsertObject(&classId, null, 0).Should().Be(isValidating ? HRESULT.S_FALSE : HRESULT.S_OK);
+        }
+
+        // Loading valid object data first checks the RTF in a private window. That check must not create the
+        // object, so while the private window holds the loaded RTF, it holds no object. The object is created only
+        // by the load into the control. The stream's reads after the object show the private window mid-load.
+        [WinFormsFact]
+        public void RichTextBox_LoadFile_EmbeddedObject_CheckDoesNotCreateObject()
+        {
+            using RichTextBox control = new() { Text = TwoWords };
+            control.CreateControl();
+            string rtf = EmbeddedStaticObjectRtf().Replace("Y}", $"Y{new string('Z', 100_000)}}}", StringComparison.Ordinal);
+            using ValidationObservingStream stream = new(Encoding.ASCII.GetBytes(rtf));
+
+            control.LoadFile(stream, RichTextBoxStreamType.RichText);
+
+            GetEmbeddedObjectClassIds(control).Should().Equal(s_staticDibClassId);
+            stream.LoadingValidationWindowReadCount.Should().BeGreaterThan(0);
+            stream.MaxValidationObjectCount.Should().Be(0);
+        }
+
+        // Embedded object data that the default callback can store is loaded as a real embedded object into the
+        // whole document and into a selection. Each load is checked in a reused per-thread window first, and that
+        // window must neither keep the object nor keep a disposed control alive.
+        [WinFormsFact]
+        public void RichTextBox_Rtf_SetEmbeddedObject_LoadsObjectAndControlCanBeCollected()
+        {
+            WeakReference control = LoadObjectsAndDispose();
+
+            for (int i = 0; i < 5 && control.IsAlive; i++)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
+
+            control.IsAlive.Should().BeFalse();
+
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            static WeakReference LoadObjectsAndDispose()
+            {
+                using RichTextBox control = new() { Text = TwoWords };
+                control.CreateControl();
+
+                control.Rtf = EmbeddedStaticObjectRtf();
+
+                control.Text.Should().Be("X Y");
+                GetEmbeddedObjectClassIds(control).Should().Equal(s_staticDibClassId);
+
+                control.Select(2, 1);
+                control.SelectedRtf = EmbeddedStaticObjectRtf();
+
+                control.Text.Should().Be("X X Y");
+                GetEmbeddedObjectClassIds(control).Should().Equal(s_staticDibClassId, s_staticDibClassId);
+
+                using RichTextBox other = new();
+                other.CreateControl();
+                other.Rtf = "{\\rtf1 Plain}";
+                GetEmbeddedObjectClassIds(other).Should().BeEmpty();
+
+                return new WeakReference(control);
+            }
+        }
+
+        // The class ID of a static picture object, which needs no registered server to be loaded.
+        private static readonly Guid s_staticDibClassId = new("00000316-0000-0000-c000-000000000046");
+
+        // RTF that embeds a static OLE 1 object holding a 1x1 bitmap between "X" and "Y". The object reads as a space in Text. The object data is a
+        // version, the static object format, the "DIB" class name, the size in HIMETRIC, and the bitmap.
+        private static string EmbeddedStaticObjectRtf()
+        {
+            using MemoryStream data = new();
+            using (BinaryWriter writer = new(data))
+            {
+                writer.Write(0x0501);
+                writer.Write(3);
+                writer.Write(4);
+                writer.Write("DIB\0"u8);
+                writer.Write(26);
+                writer.Write(26);
+
+                byte[] bitmap = new byte[44];
+                BitConverter.TryWriteBytes(bitmap.AsSpan(0), 40);
+                BitConverter.TryWriteBytes(bitmap.AsSpan(4), 1);
+                BitConverter.TryWriteBytes(bitmap.AsSpan(8), 1);
+                BitConverter.TryWriteBytes(bitmap.AsSpan(12), (short)1);
+                BitConverter.TryWriteBytes(bitmap.AsSpan(14), (short)24);
+                writer.Write(bitmap.Length);
+                writer.Write(bitmap);
+            }
+
+            return $"{{\\rtf1 X{{\\object\\objemb\\objw15\\objh15{{\\*\\objdata {Convert.ToHexString(data.ToArray())}}}}}Y}}";
+        }
+
+        private static unsafe Guid[] GetEmbeddedObjectClassIds(RichTextBox control)
+        {
+            using ComScope<IRichEditOle> richEditOle = new(null);
+            PInvokeCore.SendMessage(control, PInvokeCore.EM_GETOLEINTERFACE, 0, (nint)(void**)richEditOle);
+            Guid[] classIds = new Guid[richEditOle.Value->GetObjectCount()];
+            for (int i = 0; i < classIds.Length; i++)
+            {
+                REOBJECT reObject = new() { cbStruct = (uint)sizeof(REOBJECT) };
+                richEditOle.Value->GetObject(i, &reObject, RICH_EDIT_GET_OBJECT_FLAGS.REO_GETOBJ_NO_INTERFACES);
+                classIds[i] = reObject.clsid;
+            }
+
+            return classIds;
+        }
+
+        // On every read that continues past the start of the stream, finds this thread's private Rich Edit windows
+        // that hold loaded text, which only a window checking the RTF does mid-load, and records their objects.
+        private sealed class ValidationObservingStream(byte[] buffer) : MemoryStream(buffer)
+        {
+            private static readonly HWND s_messageOnlyParent = (HWND)(-3);
+
+            public int LoadingValidationWindowReadCount { get; private set; }
+
+            public int MaxValidationObjectCount { get; private set; }
+
+            public override int Read(byte[] buffer, int offset, int count)
+            {
+                Observe();
+                return base.Read(buffer, offset, count);
+            }
+
+            public override int Read(Span<byte> buffer)
+            {
+                Observe();
+                return base.Read(buffer);
+            }
+
+            private unsafe void Observe()
+            {
+                if (Position == 0)
+                {
+                    return;
+                }
+
+                uint threadId = PInvokeCore.GetCurrentThreadId();
+                HWND window = default;
+                while (!(window = FindWindowExW(s_messageOnlyParent, window, "RICHEDIT50W", null)).IsNull)
+                {
+                    if (PInvokeCore.GetWindowThreadProcessId(window, null) != threadId
+                        || PInvokeCore.SendMessage(window, PInvokeCore.WM_GETTEXTLENGTH) == 0)
+                    {
+                        continue;
+                    }
+
+                    LoadingValidationWindowReadCount++;
+                    using ComScope<IRichEditOle> richEditOle = new(null);
+                    PInvokeCore.SendMessage(window, PInvokeCore.EM_GETOLEINTERFACE, 0, (nint)(void**)richEditOle);
+                    MaxValidationObjectCount = Math.Max(MaxValidationObjectCount, richEditOle.Value->GetObjectCount());
+                }
+            }
+
+            [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+            private static extern HWND FindWindowExW(HWND hWndParent, HWND hWndChildAfter, string lpszClass, string? lpszWindow);
         }
 
         // Reads the owning control's Rtf on every read that continues past the start of the stream, so that the
@@ -886,22 +1120,38 @@ public partial class RichTextBoxTests
             }
         }
 
-        private sealed class StorageDenyingRichTextBox : RichTextBox
+        private sealed class DerivedCallbackRichTextBox(bool providesStorage) : RichTextBox
         {
-            public StorageDenyingOleCallback Callback { get; } = new();
+            public CountingOleCallback Callback { get; } = new(providesStorage);
 
             protected override object CreateRichEditOleCallback() => Callback;
         }
 
-        private sealed unsafe class StorageDenyingOleCallback : IRichEditOleCallback.Interface, Com.IManagedWrapper<IRichEditOleCallback>
+        private sealed unsafe class CountingOleCallback(bool providesStorage)
+            : IRichEditOleCallback.Interface, Com.IManagedWrapper<IRichEditOleCallback>
         {
             public int GetNewStorageCallCount { get; private set; }
+
+            public int QueryInsertObjectCallCount { get; private set; }
 
             public HRESULT GetNewStorage(IStorage** lplpstg)
             {
                 GetNewStorageCallCount++;
                 *lplpstg = null;
-                return HRESULT.E_FAIL;
+                if (!providesStorage)
+                {
+                    return HRESULT.E_FAIL;
+                }
+
+                using ComScope<ILockBytes> lockBytes = new(null);
+                HRESULT hr = PInvoke.CreateILockBytesOnHGlobal(default, fDeleteOnRelease: true, lockBytes);
+                return hr.Failed
+                    ? hr
+                    : PInvoke.StgCreateDocfileOnILockBytes(
+                        lockBytes,
+                        Com.STGM.STGM_SHARE_EXCLUSIVE | Com.STGM.STGM_CREATE | Com.STGM.STGM_READWRITE,
+                        0,
+                        lplpstg);
             }
 
             public HRESULT GetInPlaceContext(
@@ -911,7 +1161,11 @@ public partial class RichTextBoxTests
 
             public HRESULT ShowContainerUI(BOOL fShow) => HRESULT.S_OK;
 
-            public HRESULT QueryInsertObject(Guid* lpclsid, IStorage* lpstg, int cp) => HRESULT.S_OK;
+            public HRESULT QueryInsertObject(Guid* lpclsid, IStorage* lpstg, int cp)
+            {
+                QueryInsertObjectCallCount++;
+                return HRESULT.S_OK;
+            }
 
             public HRESULT DeleteObject(IOleObject* lpoleobj) => HRESULT.S_OK;
 
