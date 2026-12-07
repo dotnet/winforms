@@ -114,7 +114,7 @@ public class DomainUpDownItemCollectionTests
     [InlineData(true)]
     public void Insert_AfterClear_DoesNotReadStaleSelection(bool sorted)
     {
-        // Inherited Clear can leave a stale selection index; insertion must still accept a valid new entry.
+        // Inherited Clear can leave a stale selection index; insertion must still allow navigation to the new entry.
         using DomainUpDown control = new() { Sorted = sorted };
         control.Items.AddRange(new[] { "first", "second", "third" });
         control.SelectedIndex = 1;
@@ -124,5 +124,47 @@ public class DomainUpDownItemCollectionTests
 
         Assert.Single(control.Items);
         Assert.Equal("inserted", control.Items[0]);
+        control.UpButton();
+        Assert.Equal(0, control.SelectedIndex);
+        Assert.Equal("inserted", control.SelectedItem);
+        Assert.Equal("inserted", control.Text);
+    }
+
+    [WinFormsTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Insert_SortedDistinctEqualItems_PreservesSelectedReference(int insertionIndex)
+    {
+        // Equal objects with different display text must not substitute for the selected reference during sorting.
+        using DomainUpDown control = new() { Sorted = true };
+        EqualItem first = new("bravo");
+        EqualItem selected = new("delta");
+        control.Items.AddRange(new[] { first, selected });
+        control.SelectedIndex = 1;
+
+        control.Items.Insert(insertionIndex, "alpha");
+
+        Assert.Equal(3, control.Items.Count);
+        Assert.Same(first, control.Items[1]);
+        Assert.Same(selected, control.Items[2]);
+        Assert.Equal(2, control.SelectedIndex);
+        Assert.Same(selected, control.SelectedItem);
+        Assert.Equal("delta", control.Text);
+    }
+
+    /// <summary>
+    ///  Provides distinct equal entries with independently sortable display text.
+    /// </summary>
+    private sealed class EqualItem(string text)
+    {
+        /// <inheritdoc/>
+        public override bool Equals(object? obj) => obj is EqualItem;
+
+        /// <inheritdoc/>
+        public override int GetHashCode() => 0;
+
+        /// <inheritdoc/>
+        public override string ToString() => text;
     }
 }
