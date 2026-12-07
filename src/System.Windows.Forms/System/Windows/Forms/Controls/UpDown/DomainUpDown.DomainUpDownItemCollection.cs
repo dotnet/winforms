@@ -101,10 +101,23 @@ public partial class DomainUpDown
         /// </summary>
         public override void Insert(int index, object? item)
         {
+            int selectedIndex = _owner.SelectedIndex;
+            object? selectedItem = _owner.Sorted && selectedIndex >= 0 && selectedIndex < Count
+                ? this[selectedIndex]
+                : null;
             base.Insert(index, item);
             if (_owner.Sorted)
             {
                 _owner.SortDomainItems();
+                if (selectedItem is not null)
+                {
+                    _owner.SelectedItem = selectedItem;
+                }
+            }
+            else if (index <= _owner._domainIndex)
+            {
+                // Preserve the selected entry and any user-edited text without reselecting it.
+                _owner._domainIndex++;
             }
         }
     }
