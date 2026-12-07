@@ -13,7 +13,7 @@ namespace System.Windows.Forms.Tests;
 /// </summary>
 public class BackgroundImagePaintingTests
 {
-    public static IEnumerable<object?[]> Paint_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle?, VisualStylesMode, ImageLayout, bool>> Paint_TestData()
     {
         FlatStyle?[] flatStyles = [null, FlatStyle.Standard, FlatStyle.Popup, FlatStyle.Flat];
         foreach (FlatStyle? flatStyle in flatStyles)
@@ -22,8 +22,8 @@ public class BackgroundImagePaintingTests
             {
                 foreach (ImageLayout layout in Enum.GetValues<ImageLayout>())
                 {
-                    yield return [flatStyle, mode, layout, false];
-                    yield return [flatStyle, mode, layout, true];
+                    yield return new TheoryDataRow<FlatStyle?, VisualStylesMode, ImageLayout, bool>(flatStyle, mode, layout, false);
+                    yield return new TheoryDataRow<FlatStyle?, VisualStylesMode, ImageLayout, bool>(flatStyle, mode, layout, true);
                 }
             }
         }
