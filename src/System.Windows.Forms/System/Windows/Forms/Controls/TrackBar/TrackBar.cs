@@ -779,13 +779,13 @@ public partial class TrackBar : Control, ISupportInitialize
             return;
         }
 
-        int drawnTickFrequency = _tickFrequency;
+        long drawnTickFrequency = _tickFrequency;
         // Divide by 2 because otherwise the ticks appear as a solid line.
         int maxTickCount = (Orientation == Orientation.Horizontal ? Size.Width : Size.Height) / 2;
-        uint range = (uint)(_maximum - _minimum);
+        long range = (long)_maximum - _minimum;
         if (range > maxTickCount && maxTickCount != 0)
         {
-            int calculatedTickFrequency = (int)(range / maxTickCount);
+            long calculatedTickFrequency = range / maxTickCount;
             if (calculatedTickFrequency > drawnTickFrequency)
             {
                 drawnTickFrequency = calculatedTickFrequency;

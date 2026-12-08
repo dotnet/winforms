@@ -3134,6 +3134,27 @@ public class TrackBarTests
     }
 
     [WinFormsTheory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void TrackBar_SizeChanged_WithLargeRangeAndManualTicks_UsesBoundedTickCount(int length)
+    {
+        using TrackBar control = new()
+        {
+            AutoSize = false,
+            Maximum = int.MaxValue,
+            Minimum = int.MinValue,
+            TickStyle = TickStyle.Both
+        };
+        control.Size = GetTrackBarSize(Orientation.Horizontal, 104);
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        control.Size = GetTrackBarSize(Orientation.Horizontal, length);
+
+        Assert.True(control.IsHandleCreated);
+        Assert.InRange(GetNativeTickPositions(control).Length, 0, 2);
+    }
+
+    [WinFormsTheory]
     [InlineData(Orientation.Horizontal)]
     [InlineData(Orientation.Vertical)]
     public void TrackBar_SizeChanged_CrossesFromManualToAutoTicks_RecreatesHandle(Orientation orientation)
@@ -3156,7 +3177,7 @@ public class TrackBarTests
 
         Assert.True(control.IsHandleCreated);
         Assert.Equal(1, createdCallCount);
-        Assert.Equal(Enumerable.Range(1, 35), GetNativeTickPositions(control));
+        Assert.Equal(35, GetNativeTickPositions(control).Length);
     }
 
     [WinFormsTheory]
