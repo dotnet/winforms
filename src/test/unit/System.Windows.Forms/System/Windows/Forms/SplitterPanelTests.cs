@@ -1363,4 +1363,250 @@ public class SplitterPanelTests
         // With the old code Panel2.Height grows because the splitter is moved in the wrong direction.
         Assert.Equal(originalPanel2Height, splitContainer.Panel2.Height);
     }
+
+    [WinFormsTheory]
+    [InlineData(Orientation.Vertical, false)]
+    [InlineData(Orientation.Vertical, true)]
+    [InlineData(Orientation.Horizontal, false)]
+    [InlineData(Orientation.Horizontal, true)]
+    public void SplitContainer_Panel2MinSize_CollapsedPanel_RestoringPreservesSplitterDistance_WhenMinimumFits(
+        Orientation orientation,
+        bool collapsePanel1)
+    {
+        using Form form = new() { Size = new Size(300, 300) };
+        using SplitContainer splitContainer = new()
+        {
+            Orientation = orientation,
+            Dock = DockStyle.Fill
+        };
+
+        form.Controls.Add(splitContainer);
+        form.Show();
+
+        int originalSplitterDistance = splitContainer.SplitterDistance;
+        int containerSize = orientation == Orientation.Vertical
+            ? splitContainer.Width
+            : splitContainer.Height;
+        int restoredPanel2Size = containerSize - originalSplitterDistance - splitContainer.SplitterWidth;
+        Assert.True(restoredPanel2Size >= 50);
+
+        splitContainer.Panel1Collapsed = collapsePanel1;
+        splitContainer.Panel2Collapsed = !collapsePanel1;
+
+        splitContainer.Panel2MinSize = 50;
+
+        Assert.Equal(originalSplitterDistance, splitContainer.SplitterDistance);
+
+        splitContainer.Panel1Collapsed = false;
+        splitContainer.Panel2Collapsed = false;
+
+        int panel2Size = orientation == Orientation.Vertical
+            ? splitContainer.Panel2.Width
+            : splitContainer.Panel2.Height;
+
+        Assert.Equal(originalSplitterDistance, splitContainer.SplitterDistance);
+        Assert.True(panel2Size >= splitContainer.Panel2MinSize);
+    }
+
+    [WinFormsTheory]
+    [InlineData(Orientation.Vertical, false)]
+    [InlineData(Orientation.Vertical, true)]
+    [InlineData(Orientation.Horizontal, false)]
+    [InlineData(Orientation.Horizontal, true)]
+    public void SplitContainer_Panel2MinSize_CollapsedPanel_RestoringEnforcesMinimum(
+        Orientation orientation,
+        bool collapsePanel1)
+    {
+        using Form form = new() { Size = new Size(300, 300) };
+        using SplitContainer splitContainer = new()
+        {
+            Orientation = orientation,
+            Dock = DockStyle.Fill
+        };
+
+        form.Controls.Add(splitContainer);
+        form.Show();
+
+        int containerSize = orientation == Orientation.Vertical
+            ? splitContainer.Width
+            : splitContainer.Height;
+        int originalSplitterDistance = splitContainer.SplitterDistance;
+        int restoredPanel2Size = containerSize - originalSplitterDistance - splitContainer.SplitterWidth;
+        // One pixel distinguishes the actual splitter width from the zero-width collapsed estimate.
+        int panel2MinSize = restoredPanel2Size + 1;
+        Assert.True(panel2MinSize <= containerSize - splitContainer.Panel1MinSize - splitContainer.SplitterWidth);
+
+        splitContainer.Panel1Collapsed = collapsePanel1;
+        splitContainer.Panel2Collapsed = !collapsePanel1;
+
+        splitContainer.Panel2MinSize = panel2MinSize;
+
+        int expectedSplitterDistance = containerSize - panel2MinSize - splitContainer.SplitterWidth;
+        Assert.Equal(expectedSplitterDistance, splitContainer.SplitterDistance);
+
+        splitContainer.Panel1Collapsed = false;
+        splitContainer.Panel2Collapsed = false;
+
+        int panel2Size = orientation == Orientation.Vertical
+            ? splitContainer.Panel2.Width
+            : splitContainer.Panel2.Height;
+
+        Assert.Equal(panel2MinSize, panel2Size);
+    }
+
+    [WinFormsTheory]
+    [InlineData(Orientation.Vertical, false, false)]
+    [InlineData(Orientation.Vertical, false, true)]
+    [InlineData(Orientation.Vertical, true, false)]
+    [InlineData(Orientation.Vertical, true, true)]
+    [InlineData(Orientation.Horizontal, false, false)]
+    [InlineData(Orientation.Horizontal, false, true)]
+    [InlineData(Orientation.Horizontal, true, false)]
+    [InlineData(Orientation.Horizontal, true, true)]
+    public void SplitContainer_Panel2MinSize_FixedPanel2_CollapsedMinChangeThenResize_PreservesPanel2Size(
+        Orientation orientation,
+        bool collapsePanel1,
+        bool setFixedPanelWhileCollapsed)
+    {
+        using Form form = new() { Size = new Size(300, 300) };
+        using SplitContainer splitContainer = new()
+        {
+            Orientation = orientation,
+            Dock = DockStyle.Fill
+        };
+
+        form.Controls.Add(splitContainer);
+        form.Show();
+
+        int originalPanel2Size = orientation == Orientation.Vertical
+            ? splitContainer.Panel2.Width
+            : splitContainer.Panel2.Height;
+
+        if (!setFixedPanelWhileCollapsed)
+        {
+            splitContainer.FixedPanel = FixedPanel.Panel2;
+        }
+
+        splitContainer.Panel1Collapsed = collapsePanel1;
+        splitContainer.Panel2Collapsed = !collapsePanel1;
+
+        if (setFixedPanelWhileCollapsed)
+        {
+            splitContainer.FixedPanel = FixedPanel.Panel2;
+        }
+
+        int containerSize = orientation == Orientation.Vertical
+            ? splitContainer.Width
+            : splitContainer.Height;
+        int panel2MinSize = originalPanel2Size + 10;
+        Assert.True(panel2MinSize <= containerSize - splitContainer.Panel1MinSize - splitContainer.SplitterWidth);
+
+        splitContainer.Panel2MinSize = panel2MinSize;
+        splitContainer.Panel1Collapsed = false;
+        splitContainer.Panel2Collapsed = false;
+
+        int restoredPanel2Size = orientation == Orientation.Vertical
+            ? splitContainer.Panel2.Width
+            : splitContainer.Panel2.Height;
+        Assert.Equal(panel2MinSize, restoredPanel2Size);
+
+        Size largerClientSize = form.ClientSize;
+        if (orientation == Orientation.Vertical)
+        {
+            largerClientSize.Width += 30;
+        }
+        else
+        {
+            largerClientSize.Height += 30;
+        }
+
+        form.ClientSize = largerClientSize;
+
+        int resizedPanel2Size = orientation == Orientation.Vertical
+            ? splitContainer.Panel2.Width
+            : splitContainer.Panel2.Height;
+        Assert.Equal(restoredPanel2Size, resizedPanel2Size);
+    }
+
+    [WinFormsTheory]
+    [InlineData(Orientation.Vertical, false)]
+    [InlineData(Orientation.Vertical, true)]
+    [InlineData(Orientation.Horizontal, false)]
+    [InlineData(Orientation.Horizontal, true)]
+    public void SplitContainer_FixedPanel2_SetWhileCollapsed_Resize_PreservesPanel2Size(
+        Orientation orientation,
+        bool collapsePanel1)
+    {
+        using Form form = new() { Size = new Size(300, 300) };
+        using SplitContainer splitContainer = new()
+        {
+            Orientation = orientation,
+            Dock = DockStyle.Fill
+        };
+
+        form.Controls.Add(splitContainer);
+        form.Show();
+
+        int originalPanel2Size = orientation == Orientation.Vertical
+            ? splitContainer.Panel2.Width
+            : splitContainer.Panel2.Height;
+        int originalSplitterDistance = splitContainer.SplitterDistance;
+
+        splitContainer.Panel1Collapsed = collapsePanel1;
+        splitContainer.Panel2Collapsed = !collapsePanel1;
+        splitContainer.FixedPanel = FixedPanel.Panel2;
+        splitContainer.Panel1Collapsed = false;
+        splitContainer.Panel2Collapsed = false;
+
+        Assert.Equal(originalSplitterDistance, splitContainer.SplitterDistance);
+
+        int restoredPanel2Size = orientation == Orientation.Vertical
+            ? splitContainer.Panel2.Width
+            : splitContainer.Panel2.Height;
+        Assert.Equal(originalPanel2Size, restoredPanel2Size);
+
+        Size largerClientSize = form.ClientSize;
+        if (orientation == Orientation.Vertical)
+        {
+            largerClientSize.Width += 30;
+        }
+        else
+        {
+            largerClientSize.Height += 30;
+        }
+
+        form.ClientSize = largerClientSize;
+
+        int resizedPanel2Size = orientation == Orientation.Vertical
+            ? splitContainer.Panel2.Width
+            : splitContainer.Panel2.Height;
+        Assert.Equal(originalPanel2Size, resizedPanel2Size);
+    }
+
+    [WinFormsFact]
+    public void SplitContainer_Panel2MinSize_Horizontal_SplitterDistance_Updates_WhenPanel2HeightIsBelowMinimum()
+    {
+        using Form form = new() { Size = new Size(600, 300) };
+        using SplitContainer splitContainer = new()
+        {
+            Orientation = Orientation.Horizontal,
+            Dock = DockStyle.Fill
+        };
+
+        form.Controls.Add(splitContainer);
+        form.Show();
+
+        int containerHeight = splitContainer.Height;
+        splitContainer.SplitterDistance = containerHeight * 2 / 3;
+
+        int panel2Height = splitContainer.Panel2.Height;
+        int panel2MinSize = panel2Height + 20;
+        Assert.True(panel2MinSize <= containerHeight - splitContainer.Panel1MinSize - splitContainer.SplitterWidth);
+
+        splitContainer.Panel2MinSize = panel2MinSize;
+
+        int expectedSplitterDistance = containerHeight - panel2MinSize - splitContainer.SplitterWidth;
+        Assert.Equal(expectedSplitterDistance, splitContainer.SplitterDistance);
+        Assert.Equal(panel2MinSize, splitContainer.Panel2.Height);
+    }
 }
