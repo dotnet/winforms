@@ -562,7 +562,7 @@ public class KioskModeManager : Component, ISupportInitialize
         bool applied = false;
         try
         {
-            if (_useNativeTransition && targetForm.IsHandleCreated && targetForm.Visible && targetForm.TopLevel)
+            if (_useNativeTransition && targetForm.IsHandleCreated && targetForm.Visible && targetForm.TopLevel && targetForm.WindowState == FormWindowState.Normal)
             {
                 using Control.SuspendLayoutScope scope = new(targetForm);
                 targetForm.SetKioskWindowState(_savedBorderStyle, _savedWindowState, _savedTopMost, _savedWindowBounds);
