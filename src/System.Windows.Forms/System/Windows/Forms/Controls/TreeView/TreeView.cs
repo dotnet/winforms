@@ -1878,6 +1878,23 @@ public partial class TreeView : Control
             PInvokeCore.SetWindowLong(this, WINDOW_LONG_PTR_INDEX.GWL_STYLE, style);
         }
 
+        if (Application.IsDarkModeEnabled && DarkModeRequestState is true)
+        {
+            HWND toolTipHandle = (HWND)PInvokeCore.SendMessage(
+                this,
+                PInvoke.TVM_GETTOOLTIPS,
+                (WPARAM)0,
+                (LPARAM)0);
+
+            if (!toolTipHandle.IsNull)
+            {
+                _ = PInvoke.SetWindowTheme(
+                    toolTipHandle,
+                    $"{DarkModeIdentifier}_{ExplorerThemeIdentifier}",
+                    null);
+            }
+        }
+
         Color c = BackColor;
 
         if (c != SystemColors.Window || Application.IsDarkModeEnabled)
@@ -2722,7 +2739,13 @@ public partial class TreeView : Control
                 if (_drawMode == TreeViewDrawMode.OwnerDrawText)
                 {
                     nmtvcd->clrText = nmtvcd->clrTextBk;
-                    m.ResultInternal = (LRESULT)(nint)(PInvoke.CDRF_NEWFONT | PInvoke.CDRF_NOTIFYPOSTPAINT);
+
+                    bool hasPaintArea = nmtvcd->nmcd.rc.right > nmtvcd->nmcd.rc.left &&
+                        nmtvcd->nmcd.rc.bottom > nmtvcd->nmcd.rc.top;
+
+                    m.ResultInternal = (LRESULT)(nint)(hasPaintArea
+                        ? PInvoke.CDRF_NEWFONT | PInvoke.CDRF_NOTIFYPOSTPAINT
+                        : PInvoke.CDRF_NEWFONT);
                     return;
                 }
                 else if (_drawMode == TreeViewDrawMode.OwnerDrawAll)
@@ -2782,12 +2805,16 @@ public partial class TreeView : Control
                 if (renderinfo is not null && renderinfo.Font is not null)
                 {
                     // Mess with the DC directly...
-                    PInvokeCore.SelectObject(nmtvcd->nmcd.hdc, renderinfo.FontHandle);
+                    Debug.Assert(node._propBag is not null);
+                    if (node._propBag is not null)
+                    {
+                        PInvokeCore.SelectObject(nmtvcd->nmcd.hdc, node._propBag.FontHandle);
 
-                    // There is a problem in winctl that clips node fonts if the fontSize
-                    // is larger than the treeView font size. The behavior is much better in comctl 5 and above.
-                    m.ResultInternal = (LRESULT)(nint)PInvoke.CDRF_NEWFONT;
-                    return;
+                        // There is a problem in winctl that clips node fonts if the fontSize
+                        // is larger than the treeView font size. The behavior is much better in comctl 5 and above.
+                        m.ResultInternal = (LRESULT)(nint)PInvoke.CDRF_NEWFONT;
+                        return;
+                    }
                 }
 
                 // fall through and do the default drawing work
@@ -3155,6 +3182,17 @@ public partial class TreeView : Control
                 if (_treeViewState[TREEVIEWSTATE_stopResizeWindowMsgs])
                 {
                     DefWndProc(ref m);
+                }
+                else
+                {
+                    base.WndProc(ref m);
+                }
+
+                break;
+            case PInvokeCore.WM_CTLCOLOREDIT:
+                if (_labelEdit is not null && (HWND)m.LParamInternal == _labelEdit.HWND)
+                {
+                    m.ResultInternal = (LRESULT)(nint)InitializeDCForWmCtlColor((HDC)(nint)m.WParamInternal, m.MsgInternal);
                 }
                 else
                 {

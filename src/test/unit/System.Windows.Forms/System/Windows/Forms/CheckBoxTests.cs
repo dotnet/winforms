@@ -5,6 +5,7 @@
 
 using System.ComponentModel;
 using System.Drawing;
+using System.Reflection;
 using System.Windows.Forms.TestUtilities;
 using Windows.Win32.System.Variant;
 using Windows.Win32.UI.Accessibility;
@@ -486,6 +487,987 @@ public class CheckBoxTests : AbstractButtonBaseTests
         Assert.NotNull(checkBoxSndAdptr);
     }
 
+    public static TheoryData<FlatStyle> ModernButtonFlatStyles => new()
+    {
+        FlatStyle.Standard,
+        FlatStyle.Flat,
+        FlatStyle.Popup
+    };
+
+    [WinFormsTheory]
+    [MemberData(nameof(ModernButtonFlatStyles))]
+    public void CheckBox_AppearanceButton_ModernVisualStyles_PaintsWithoutThrow(FlatStyle flatStyle)
+    {
+        using CheckBox box = new()
+        {
+            Appearance = Appearance.Button,
+            FlatStyle = flatStyle,
+            Size = new Size(120, 40),
+            Checked = true
+        };
+
+        box.VisualStylesMode = VisualStylesMode.Net11;
+
+        ButtonInternal.ButtonBaseAdapter adapter = flatStyle switch
+        {
+            FlatStyle.Standard => box.CreateStandardAdapter(),
+            FlatStyle.Popup => box.CreatePopupAdapter(),
+            _ => box.CreateFlatAdapter()
+        };
+
+        using Bitmap bitmap = new(box.Width, box.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        PaintEventArgs e = new(graphics, new Rectangle(Point.Empty, box.Size));
+
+        // Appearance.Button under modern visual styles is delegated to the shared modern button renderer.
+        Exception exception = Record.Exception(() =>
+        {
+            adapter.PaintUp(e, CheckState.Checked);
+            adapter.PaintOver(e, CheckState.Checked);
+            adapter.PaintDown(e, CheckState.Checked);
+        });
+
+        Assert.Null(exception);
+    }
+
+    [WinFormsTheory]
+    [MemberData(nameof(ModernButtonFlatStyles))]
+    public void CheckBox_AppearanceNormal_ModernVisualStyles_UsesModernAdapter(FlatStyle flatStyle)
+    {
+        using CheckBox box = new()
+        {
+            Appearance = Appearance.Normal,
+            FlatStyle = flatStyle,
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+
+        ButtonInternal.ButtonBaseAdapter adapter = flatStyle switch
+        {
+            FlatStyle.Standard => box.CreateStandardAdapter(),
+            FlatStyle.Popup => box.CreatePopupAdapter(),
+            _ => box.CreateFlatAdapter()
+        };
+
+        Assert.IsType<ButtonInternal.CheckBoxModernAdapter>(adapter);
+    }
+
+    [WinFormsFact]
+    public void CheckBox_AppearanceChanged_RecreatesModernAdapter()
+    {
+        using CheckBox box = new()
+        {
+            Appearance = Appearance.Button,
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+
+        Assert.IsNotType<ButtonInternal.CheckBoxModernAdapter>(box.Adapter);
+
+        box.Appearance = Appearance.Normal;
+
+        Assert.IsType<ButtonInternal.CheckBoxModernAdapter>(box.Adapter);
+    }
+
+    [WinFormsTheory]
+    [InlineData(CheckState.Unchecked, false)]
+    [InlineData(CheckState.Checked, true)]
+    [InlineData(CheckState.Indeterminate, true)]
+    public void CheckBox_ModernGlyph_UsesExplicitBackColorWithoutTintingCheckedGlyph(CheckState checkState, bool expectedAccent)
+    {
+        if (SystemInformation.HighContrast)
+        {
+            return;
+        }
+
+        Color accentColor = Application.SystemVisualSettings.AccentColor;
+        Color backgroundColor = Color.FromArgb(
+            accentColor.R ^ 0xFF,
+            accentColor.G ^ 0xFF,
+            accentColor.B ^ 0xFF);
+
+        using Panel parent = new() { BackColor = Color.White };
+        using CheckBox box = new()
+        {
+            BackColor = backgroundColor,
+            UseVisualStyleBackColor = true,
+            CheckState = checkState,
+            Size = new Size(40, 24),
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        parent.Controls.Add(box);
+
+        using Bitmap bitmap = new(box.Width, box.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        PaintEventArgs e = new(graphics, box.ClientRectangle);
+
+        box.CreateStandardAdapter().PaintUp(e, checkState);
+
+        Color backgroundPixel = bitmap.GetPixel(box.Width - 2, box.Height / 2);
+        Assert.Equal(backgroundColor.ToArgb(), backgroundPixel.ToArgb());
+        Assert.Equal(
+            expectedAccent,
+            CountPixels(bitmap, accentColor) > 0);
+    }
+
+    [WinFormsFact]
+    public void CheckBox_ModernGlyph_UsesExplicitBackColorWhenVisualStyleBackgroundDisabled()
+    {
+        using Panel parent = new() { BackColor = Color.White };
+        using CheckBox box = new()
+        {
+            BackColor = Color.Aqua,
+            CheckState = CheckState.Unchecked,
+            Text = string.Empty,
+            Size = new Size(40, 24),
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+
+        parent.Controls.Add(box);
+
+        using Bitmap bitmap = new(box.Width, box.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        PaintEventArgs e = new(graphics, box.ClientRectangle);
+
+        box.CreateStandardAdapter().PaintUp(e, box.CheckState);
+
+        Color backgroundPixel = bitmap.GetPixel(box.Width - 2, box.Height / 2);
+        Assert.Equal(Color.Aqua.ToArgb(), backgroundPixel.ToArgb());
+    }
+
+    [WinFormsFact]
+    public void CheckBox_ModernGlyph_InheritedOpaqueBackColor_DoesNotPaintParentBackgroundImage()
+    {
+        using Bitmap backgroundImage = new(1, 1);
+        backgroundImage.SetPixel(0, 0, Color.Blue);
+        using GroupBox parent = new()
+        {
+            BackgroundImage = backgroundImage,
+            Size = new Size(80, 50),
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        using CheckBox box = new()
+        {
+            Location = new Point(20, 20),
+            Size = new Size(40, 24),
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        parent.Controls.Add(box);
+
+        using Bitmap bitmap = new(box.Width, box.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        PaintEventArgs e = new(graphics, box.ClientRectangle);
+
+        box.CreateStandardAdapter().PaintUp(e, box.CheckState);
+
+        Assert.Equal(parent.BackColor.ToArgb(), bitmap.GetPixel(box.Width - 2, box.Height / 2).ToArgb());
+    }
+
+    [WinFormsFact]
+    public void CheckBox_ModernGlyph_UsesTranslucentBackColorWhenVisualStyleBackgroundEnabled()
+    {
+        Color parentBackColor = Color.White;
+        Color translucentBackColor = Color.FromArgb(128, Color.Aqua);
+
+        using Panel parent = new() { BackColor = parentBackColor };
+        using CheckBox box = new()
+        {
+            BackColor = translucentBackColor,
+            UseVisualStyleBackColor = true,
+            CheckState = CheckState.Unchecked,
+            Text = string.Empty,
+            Size = new Size(40, 24),
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+
+        parent.Controls.Add(box);
+
+        using Bitmap bitmap = new(box.Width, box.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.Clear(parentBackColor);
+        PaintEventArgs e = new(graphics, box.ClientRectangle);
+
+        box.CreateStandardAdapter().PaintUp(e, box.CheckState);
+
+        Color backgroundPixel = bitmap.GetPixel(box.Width - 2, box.Height / 2);
+        Color expected = BlendColors(parentBackColor, translucentBackColor);
+        Assert.InRange(Math.Abs(backgroundPixel.R - expected.R), 0, 1);
+        Assert.InRange(Math.Abs(backgroundPixel.G - expected.G), 0, 1);
+        Assert.InRange(Math.Abs(backgroundPixel.B - expected.B), 0, 1);
+    }
+
+    [WinFormsFact]
+    public void CheckBox_ModernGlyph_DefaultCheckedColorUsesWindowsAccent()
+    {
+        if (SystemInformation.HighContrast)
+        {
+            return;
+        }
+
+        using CheckBox box = new() { VisualStylesMode = VisualStylesMode.Net11 };
+        Rendering.CheckBox.AnimatedCheckGlyphRenderer renderer = box.CheckGlyphRenderer;
+        renderer.NotifyCheckStateChanged(CheckState.Checked);
+        using Bitmap bitmap = new(24, 24);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+
+        renderer.DrawGlyph(
+            graphics,
+            new Rectangle(4, 4, 16, 16),
+            FlatStyle.Standard,
+            enabled: true,
+            hovered: false,
+            focused: false,
+            customOnColor: null,
+            customBorderColor: null);
+
+        Assert.True(CountPixels(bitmap, Application.SystemVisualSettings.AccentColor) > 0);
+    }
+
+    [WinFormsFact]
+    public void CheckBox_ModernGlyph_TransparentBackColor_CheckedUsesWindowsAccent()
+    {
+        if (SystemInformation.HighContrast)
+        {
+            return;
+        }
+
+        using Panel parent = new() { BackColor = Color.White };
+        using CheckBox box = new()
+        {
+            BackColor = Color.Transparent,
+            CheckState = CheckState.Checked,
+            Size = new Size(40, 24),
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        parent.Controls.Add(box);
+
+        using Bitmap bitmap = new(box.Width, box.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        PaintEventArgs e = new(graphics, box.ClientRectangle);
+
+        box.CreateStandardAdapter().PaintUp(e, box.CheckState);
+
+        Assert.True(CountPixels(bitmap, Application.SystemVisualSettings.AccentColor) > 0);
+    }
+
+    [WinFormsTheory]
+    [InlineData(0xFF, 0xB9, 0x00, 0, 0, 0)]
+    [InlineData(0x00, 0x66, 0xCC, 255, 255, 255)]
+    [InlineData(0x4D, 0x4D, 0x4D, 255, 255, 255)]
+    public void CheckBox_ModernGlyph_AccentUsesReadableCheckmark(
+        int accentR,
+        int accentG,
+        int accentB,
+        int expectedR,
+        int expectedG,
+        int expectedB)
+    {
+        if (SystemInformation.HighContrast)
+        {
+            return;
+        }
+
+        using CheckBox box = new() { VisualStylesMode = VisualStylesMode.Net11 };
+        Rendering.CheckBox.AnimatedCheckGlyphRenderer renderer = box.CheckGlyphRenderer;
+        renderer.NotifyCheckStateChanged(CheckState.Checked);
+        using Bitmap bitmap = new(24, 24);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        Color accent = Color.FromArgb(accentR, accentG, accentB);
+
+        renderer.DrawGlyph(
+            graphics,
+            new Rectangle(4, 4, 16, 16),
+            FlatStyle.Standard,
+            enabled: true,
+            hovered: false,
+            focused: false,
+            customOnColor: accent,
+            customBorderColor: null);
+
+        Assert.True(CountPixels(bitmap, Color.FromArgb(expectedR, expectedG, expectedB)) > 0);
+    }
+
+    [WinFormsFact]
+    public void CheckBox_ModernGlyph_AccentCacheCanBeInvalidated()
+    {
+        if (SystemInformation.HighContrast)
+        {
+            return;
+        }
+
+        using CheckBox box = new() { VisualStylesMode = VisualStylesMode.Net11 };
+        Rendering.CheckBox.AnimatedCheckGlyphRenderer renderer = box.CheckGlyphRenderer;
+        renderer.NotifyCheckStateChanged(CheckState.Checked);
+        using Bitmap bitmap = new(24, 24);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+
+        renderer.DrawGlyph(
+            graphics,
+            new Rectangle(4, 4, 16, 16),
+            FlatStyle.Standard,
+            enabled: true,
+            hovered: false,
+            focused: false,
+            customOnColor: null,
+            customBorderColor: null);
+
+        Assert.True(renderer.IsAccentColorCached);
+
+        renderer.InvalidateAccentColor();
+
+        Assert.False(renderer.IsAccentColorCached);
+    }
+
+    [Fact]
+    public void AnimatedControlRenderer_InteractionShade_BlendsEightPercentTowardsContrast()
+    {
+        Color color = Color.FromArgb(40, 80, 120);
+        Color expectedTarget = Rendering.Button.PopupButtonColorMath.TowardsContrast(color, 0.08f);
+        Color expected = Rendering.Button.PopupButtonColorMath.Blend(color, expectedTarget, 0.5f);
+
+        Color actual = Rendering.Animation.AnimatedControlRenderer.ApplyInteractionShade(color, 0.5f);
+
+        Assert.Equal(expected, actual);
+    }
+
+    [WinFormsFact]
+    public void CheckBox_ModernGlyph_InteractionChange_AnimatesFromCurrentShade()
+    {
+        using SystemVisualSettingsTestScope settingsScope = new(clientAreaAnimationEnabled: true);
+        using CheckBox box = new() { VisualStylesMode = VisualStylesMode.Net11 };
+        Rendering.CheckBox.AnimatedCheckGlyphRenderer renderer = box.CheckGlyphRenderer;
+        renderer.SetInteractionState(hovered: false, focused: false);
+        renderer.SetInteractionState(hovered: true, focused: false);
+        renderer.AnimationProc(0.5f);
+        float beforeReverse = renderer.TestAccessor.Dynamic._interactionCurrent;
+
+        renderer.SetInteractionState(hovered: false, focused: false);
+
+        Assert.True(renderer.IsRunning);
+        Assert.Equal(beforeReverse, (float)renderer.TestAccessor.Dynamic._interactionStart);
+        Assert.Equal(0f, (float)renderer.TestAccessor.Dynamic._interactionTarget);
+    }
+
+    [WinFormsFact]
+    public void CheckBox_ModernGlyph_EndAnimation_StopsAndSettles()
+    {
+        using SystemVisualSettingsTestScope settingsScope = new(clientAreaAnimationEnabled: true);
+        using CheckBox box = new() { VisualStylesMode = VisualStylesMode.Net11 };
+        Assert.NotEqual(IntPtr.Zero, box.Handle);
+
+        Rendering.CheckBox.AnimatedCheckGlyphRenderer renderer = box.CheckGlyphRenderer;
+        renderer.NotifyCheckStateChanged(CheckState.Unchecked);
+        renderer.NotifyCheckStateChanged(CheckState.Checked);
+        Assert.True(renderer.IsRunning);
+
+        renderer.EndAnimation();
+
+        Assert.False(renderer.IsRunning);
+    }
+
+    [WinFormsTheory]
+    [InlineData(ContentAlignment.MiddleLeft, RightToLeft.No, false)]
+    [InlineData(ContentAlignment.TopLeft, RightToLeft.No, false)]
+    [InlineData(ContentAlignment.BottomLeft, RightToLeft.No, false)]
+    [InlineData(ContentAlignment.MiddleCenter, RightToLeft.No, false)]
+    [InlineData(ContentAlignment.TopCenter, RightToLeft.No, false)]
+    [InlineData(ContentAlignment.MiddleRight, RightToLeft.No, true)]
+    [InlineData(ContentAlignment.TopRight, RightToLeft.No, true)]
+    [InlineData(ContentAlignment.BottomRight, RightToLeft.No, true)]
+    [InlineData(ContentAlignment.MiddleLeft, RightToLeft.Yes, true)]
+    [InlineData(ContentAlignment.MiddleRight, RightToLeft.Yes, false)]
+    public void CheckBox_ToggleSwitch_CheckAlign_PositionsSwitch(
+        ContentAlignment checkAlign,
+        RightToLeft rightToLeft,
+        bool switchOnRight)
+    {
+        using CheckBox box = new()
+        {
+            Appearance = Appearance.ToggleSwitch,
+            Text = "x",
+            CheckAlign = checkAlign,
+            RightToLeft = rightToLeft,
+            Checked = true,
+            Size = new Size(180, 30),
+            BackColor = Color.White
+        };
+
+        box.VisualStylesMode = VisualStylesMode.Net11;
+        box.CreateControl();
+
+        using Bitmap bitmap = new(box.Width, box.Height);
+
+        // The modern toggle switch is owner-painted from CheckBox.OnPaint via the animated renderer.
+        Exception exception = Record.Exception(() => box.DrawToBitmap(bitmap, new Rectangle(Point.Empty, box.Size)));
+        Assert.Null(exception);
+
+        Rendering.CheckBox.ToggleSwitchMetrics metrics = Rendering.CheckBox.ToggleSwitchMetrics.Create(box);
+        Rectangle switchBounds = Rendering.CheckBox.AnimatedToggleSwitchRenderer.GetSwitchBounds(
+            box,
+            box.RtlTranslatedCheckAlign,
+            metrics);
+        Rectangle contentBounds = Rendering.CheckBox.ToggleSwitchMetrics.GetContentBounds(box);
+
+        int edgeTolerance = Math.Max(1, (metrics.BorderThickness / 2) + 1);
+        if (switchOnRight)
+        {
+            Assert.InRange(
+                switchBounds.Right,
+                contentBounds.Right - edgeTolerance,
+                contentBounds.Right);
+        }
+        else
+        {
+            Assert.InRange(
+                switchBounds.Left,
+                contentBounds.Left,
+                contentBounds.Left + edgeTolerance);
+        }
+    }
+
+    [WinFormsFact]
+    public void CheckBox_ToggleSwitch_RtlLongText_AutoSizeFalse_TextBounds_DoNotOverlapSwitch()
+    {
+        using CheckBox box = new()
+        {
+            Appearance = Appearance.ToggleSwitch,
+            AutoSize = false,
+            RightToLeft = RightToLeft.Yes,
+            CheckAlign = ContentAlignment.MiddleLeft,
+            Text = "This is a very long toggle-switch label to verify RTL clipping does not overlap the switch glyph.",
+            Size = new Size(160, 30)
+        };
+
+        box.VisualStylesMode = VisualStylesMode.Net11;
+        box.CreateControl();
+
+        Rendering.CheckBox.ToggleSwitchMetrics metrics = Rendering.CheckBox.ToggleSwitchMetrics.Create(box);
+        Rectangle switchBounds = Rendering.CheckBox.AnimatedToggleSwitchRenderer.GetSwitchBounds(
+            box,
+            box.RtlTranslatedCheckAlign,
+            metrics);
+        Rectangle textBounds = Rendering.CheckBox.AnimatedToggleSwitchRenderer.GetTextBounds(
+            box,
+            box.RtlTranslatedCheckAlign,
+            metrics);
+        Rectangle overlap = Rectangle.Intersect(switchBounds, textBounds);
+
+        Assert.True(overlap.IsEmpty);
+    }
+
+    [WinFormsFact]
+    public void CheckBox_ToggleSwitch_NarrowWidth_TextBoundsCanCollapseWithoutThrowing()
+    {
+        using CheckBox box = new()
+        {
+            Appearance = Appearance.ToggleSwitch,
+            AutoSize = false,
+            Text = "Narrow control text",
+            Size = new Size(8, 30),
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        using Bitmap bitmap = new(box.Width, box.Height);
+
+        Exception exception = Record.Exception(
+            () => box.DrawToBitmap(bitmap, new Rectangle(Point.Empty, box.Size)));
+
+        Assert.Null(exception);
+
+        Rendering.CheckBox.ToggleSwitchMetrics metrics = Rendering.CheckBox.ToggleSwitchMetrics.Create(box);
+        Rectangle textBounds = Rendering.CheckBox.AnimatedToggleSwitchRenderer.GetTextBounds(
+            box,
+            box.RtlTranslatedCheckAlign,
+            metrics);
+
+        Assert.InRange(textBounds.Width, 0, 1);
+    }
+
+    [WinFormsTheory]
+    [InlineData(96)]
+    [InlineData(120)]
+    [InlineData(144)]
+    public void CheckBox_ToggleSwitch_GetPreferredSize_ScalesWithDeviceDpi(int deviceDpi)
+    {
+        using SubCheckBox box = new()
+        {
+            Appearance = Appearance.ToggleSwitch,
+            Text = string.Empty,
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        box.DeviceDpiInternal = deviceDpi;
+
+        Size preferredSize = box.GetPreferredSizeCore(Size.Empty);
+        Rendering.CheckBox.ToggleSwitchMetrics metrics = Rendering.CheckBox.ToggleSwitchMetrics.Create(box);
+        int expectedHeight = Math.Max(
+            box.LogicalToDeviceUnits(13),
+            (int)(box.Font.Height * 0.9f));
+
+        Assert.Equal(expectedHeight, metrics.SwitchHeight);
+        Assert.Equal(2 * expectedHeight, metrics.SwitchWidth);
+        Assert.True(metrics.HoverThumbDiameter > metrics.ThumbDiameter);
+        Assert.Equal(metrics.GetPreferredSize(box), preferredSize);
+    }
+
+    [WinFormsTheory]
+    [InlineData(96, 0f, 0f)]
+    [InlineData(96, 1f, 0f)]
+    [InlineData(96, 0f, 1f)]
+    [InlineData(96, 1f, 1f)]
+    [InlineData(120, 0f, 0f)]
+    [InlineData(120, 1f, 0f)]
+    [InlineData(120, 0f, 1f)]
+    [InlineData(120, 1f, 1f)]
+    [InlineData(144, 0f, 0f)]
+    [InlineData(144, 1f, 0f)]
+    [InlineData(144, 0f, 1f)]
+    [InlineData(144, 1f, 1f)]
+    [InlineData(192, 0f, 0f)]
+    [InlineData(192, 1f, 0f)]
+    [InlineData(192, 0f, 1f)]
+    [InlineData(192, 1f, 1f)]
+    public void CheckBox_ToggleSwitch_ThumbBounds_LeaveScaledHorizontalGap(
+        int deviceDpi,
+        float position,
+        float hoverAmount)
+    {
+        using CheckBox box = new()
+        {
+            Appearance = Appearance.ToggleSwitch,
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        box.DeviceDpiInternal = deviceDpi;
+        Rendering.CheckBox.ToggleSwitchMetrics metrics = Rendering.CheckBox.ToggleSwitchMetrics.Create(box);
+        Rectangle switchBounds = new(10, 10, metrics.SwitchWidth, metrics.SwitchHeight);
+
+        RectangleF thumbBounds = Rendering.CheckBox.AnimatedToggleSwitchRenderer.GetThumbBounds(
+            box,
+            switchBounds,
+            metrics,
+            position,
+            hoverAmount);
+
+        float borderInset = metrics.BorderThickness / 2f;
+        float actualGap = position == 0f
+            ? thumbBounds.Left - switchBounds.Left - borderInset
+            : switchBounds.Right - borderInset - thumbBounds.Right;
+
+        Assert.Equal(box.LogicalToDeviceUnits(1), actualGap);
+        Assert.Equal(hoverAmount == 0f ? metrics.ThumbDiameter : metrics.HoverThumbDiameter, thumbBounds.Width);
+        Assert.Equal(thumbBounds.Width, thumbBounds.Height);
+        Assert.Equal(switchBounds.Top + (switchBounds.Height / 2f), thumbBounds.Top + (thumbBounds.Height / 2f));
+        Assert.True(switchBounds.Contains(Rectangle.Ceiling(thumbBounds)));
+    }
+
+    [WinFormsTheory]
+    [InlineData(96, 0f)]
+    [InlineData(96, 0.5f)]
+    [InlineData(96, 1f)]
+    [InlineData(144, 0f)]
+    [InlineData(144, 0.5f)]
+    [InlineData(144, 1f)]
+    [InlineData(192, 0f)]
+    [InlineData(192, 0.5f)]
+    [InlineData(192, 1f)]
+    public void CheckBox_ToggleSwitch_ThumbBounds_TravelPreservesGapThroughoutAnimation(int deviceDpi, float hoverAmount)
+    {
+        using CheckBox box = new()
+        {
+            Appearance = Appearance.ToggleSwitch,
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        box.DeviceDpiInternal = deviceDpi;
+        Rendering.CheckBox.ToggleSwitchMetrics metrics = Rendering.CheckBox.ToggleSwitchMetrics.Create(box);
+        Rectangle switchBounds = new(10, 10, metrics.SwitchWidth, metrics.SwitchHeight);
+        float diameter = metrics.ThumbDiameter + ((metrics.HoverThumbDiameter - metrics.ThumbDiameter) * hoverAmount);
+        float inset = (metrics.BorderThickness / 2f) + box.LogicalToDeviceUnits(1);
+        float expectedLeft = switchBounds.Left + inset;
+        float expectedRight = switchBounds.Right - inset;
+        float expectedTravel = expectedRight - expectedLeft - diameter;
+        float[] positions = [0f, 0.25f, 0.5f, 0.75f, 1f];
+
+        foreach (float position in positions)
+        {
+            RectangleF thumbBounds = Rendering.CheckBox.AnimatedToggleSwitchRenderer.GetThumbBounds(
+                box,
+                switchBounds,
+                metrics,
+                position,
+                hoverAmount);
+
+            Assert.Equal(expectedLeft + (expectedTravel * position), thumbBounds.Left);
+            Assert.Equal(diameter, thumbBounds.Width);
+            Assert.Equal(diameter, thumbBounds.Height);
+            Assert.InRange(thumbBounds.Left, expectedLeft, expectedRight - diameter);
+            Assert.InRange(thumbBounds.Right, expectedLeft + diameter, expectedRight);
+            Assert.Equal(switchBounds.Top + (switchBounds.Height / 2f), thumbBounds.Top + (diameter / 2f));
+            Assert.True(switchBounds.Contains(Rectangle.Ceiling(thumbBounds)));
+        }
+
+        RectangleF uncheckedBounds = Rendering.CheckBox.AnimatedToggleSwitchRenderer.GetThumbBounds(
+            box, switchBounds, metrics, position: 0f, hoverAmount: hoverAmount);
+        RectangleF checkedBounds = Rendering.CheckBox.AnimatedToggleSwitchRenderer.GetThumbBounds(
+            box, switchBounds, metrics, position: 1f, hoverAmount: hoverAmount);
+
+        Assert.Equal(expectedTravel, checkedBounds.Left - uncheckedBounds.Left);
+        Assert.Equal(expectedRight, checkedBounds.Right);
+    }
+
+    public static IEnumerable<object[]> CheckBox_ToggleSwitch_RendererGeometry_TestData()
+    {
+        int[] deviceDpis = [96, 144, 192];
+        RightToLeft[] directions = [RightToLeft.No, RightToLeft.Yes];
+        Size[] sizes = [new(100, 60), new(1, 1), new(8, 8), new(1, 30), new(30, 1)];
+        bool[] states = [false, true];
+
+        foreach (int deviceDpi in deviceDpis)
+        {
+            foreach (RightToLeft direction in directions)
+            {
+                foreach (Size size in sizes)
+                {
+                    foreach (bool isChecked in states)
+                    {
+                        foreach (bool hovered in states)
+                        {
+                            yield return [deviceDpi, direction, size, isChecked, hovered];
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    [WinFormsTheory]
+    [MemberData(nameof(CheckBox_ToggleSwitch_RendererGeometry_TestData))]
+    public void CheckBox_ToggleSwitch_RendererGeometry_PreservesEndpointsWhenClipped(
+        int deviceDpi,
+        RightToLeft rightToLeft,
+        Size size,
+        bool isChecked,
+        bool hovered)
+    {
+        using SystemVisualSettingsTestScope settingsScope = new(
+            clientAreaAnimationEnabled: false,
+            highContrastEnabled: false);
+        using CheckBox box = new()
+        {
+            Appearance = Appearance.ToggleSwitch,
+            VisualStylesMode = VisualStylesMode.Net11,
+            RightToLeft = rightToLeft,
+            CheckAlign = ContentAlignment.MiddleLeft,
+            Checked = isChecked,
+            Size = size,
+            Text = string.Empty
+        };
+        box.DeviceDpiInternal = deviceDpi;
+        Rendering.CheckBox.AnimatedToggleSwitchRenderer renderer =
+            box.TestAccessor.Dynamic.ToggleSwitchRenderer;
+        if (hovered)
+        {
+            box.TestAccessor.Dynamic.OnMouseEnter(EventArgs.Empty);
+        }
+
+        renderer.SynchronizeState();
+        using Bitmap bitmap = new(box.Width, box.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+
+        renderer.RenderControl(graphics);
+
+        float position = renderer.TestAccessor.Dynamic._positionCurrent;
+        float hoverAmount = renderer.TestAccessor.Dynamic._hoverCurrent;
+        Assert.Equal(isChecked ? 1f : 0f, position);
+        Assert.Equal(hovered ? 1f : 0f, hoverAmount);
+        Rendering.CheckBox.ToggleSwitchMetrics metrics = Rendering.CheckBox.ToggleSwitchMetrics.Create(box);
+        Rectangle switchBounds = Rendering.CheckBox.AnimatedToggleSwitchRenderer.GetSwitchBounds(
+            box, box.RtlTranslatedCheckAlign, metrics);
+        RectangleF thumbBounds = Rendering.CheckBox.AnimatedToggleSwitchRenderer.GetThumbBounds(
+            box, switchBounds, metrics, position, hoverAmount);
+        float borderInset = metrics.BorderThickness / 2f;
+        float actualGap = isChecked
+            ? switchBounds.Right - borderInset - thumbBounds.Right
+            : thumbBounds.Left - switchBounds.Left - borderInset;
+
+        Assert.Equal(box.LogicalToDeviceUnits(1), actualGap);
+        Assert.Equal(hovered ? metrics.HoverThumbDiameter : metrics.ThumbDiameter, thumbBounds.Width);
+        Assert.True(switchBounds.Contains(Rectangle.Ceiling(thumbBounds)));
+        Assert.Equal(metrics.SwitchWidth, switchBounds.Width);
+        Assert.Equal(metrics.SwitchHeight, switchBounds.Height);
+        int edgeInset = Math.Max(1, (metrics.BorderThickness / 2) + 1);
+        int maximumSwitchX = Math.Max(0, box.ClientRectangle.Width - metrics.SwitchWidth);
+        if (rightToLeft == RightToLeft.Yes)
+        {
+            Assert.InRange(switchBounds.Left, Math.Max(0, maximumSwitchX - edgeInset), maximumSwitchX);
+        }
+        else
+        {
+            Assert.InRange(switchBounds.Left, 0, Math.Min(edgeInset, maximumSwitchX));
+        }
+    }
+
+    [WinFormsFact]
+    public void CheckBox_ToggleSwitch_CheckedTrackUsesContrastAdjustedWindowsAccent()
+    {
+        if (SystemInformation.HighContrast)
+        {
+            return;
+        }
+
+        using CheckBox box = new()
+        {
+            Appearance = Appearance.ToggleSwitch,
+            BackColor = Color.White,
+            Checked = true,
+            Size = new Size(60, 24),
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        Rendering.CheckBox.AnimatedToggleSwitchRenderer renderer =
+            box.TestAccessor.Dynamic.ToggleSwitchRenderer;
+        renderer.SynchronizeState();
+        using Bitmap bitmap = new(box.Width, box.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+
+        renderer.RenderControl(graphics);
+
+        Color expectedTrackColor = Rendering.CheckBox.AnimatedToggleSwitchRenderer.GetCheckedTrackColor(
+            Application.SystemVisualSettings.AccentColor,
+            Application.IsDarkModeEnabled);
+
+        Assert.True(CountPixels(bitmap, expectedTrackColor) > 0);
+    }
+
+    [Theory]
+    [InlineData(false, 0x4D, 0x4D, 0x4D, true)]
+    [InlineData(false, 0xFF, 0xD8, 0x00, false)]
+    [InlineData(true, 0x20, 0x20, 0x20, false)]
+    [InlineData(true, 0xFF, 0xD8, 0x00, true)]
+    public void CheckBox_ToggleSwitch_CheckedTrackMaintainsThumbContrast(
+        bool darkMode,
+        int red,
+        int green,
+        int blue,
+        bool unchanged)
+    {
+        Color accentColor = Color.FromArgb(red, green, blue);
+
+        Color trackColor = Rendering.CheckBox.AnimatedToggleSwitchRenderer.GetCheckedTrackColor(
+            accentColor,
+            darkMode);
+        Color focusedTrackColor = Rendering.Animation.AnimatedControlRenderer.ApplyInteractionShade(
+            trackColor,
+            1f);
+        Color thumbColor = darkMode ? Color.Black : Color.White;
+        float contrastRatio = Rendering.Button.PopupButtonColorMath.GetContrastRatio(
+            thumbColor,
+            trackColor);
+
+        Assert.Equal(unchanged, trackColor == accentColor);
+        Assert.True(contrastRatio >= 3f);
+        Assert.True(
+            Rendering.Button.PopupButtonColorMath.GetContrastRatio(
+                thumbColor,
+                focusedTrackColor) >= 3f);
+    }
+
+    [Theory]
+    [InlineData(false, false, 0x5D, 0x5D, 0x5D)]
+    [InlineData(false, true, 0xFF, 0xFF, 0xFF)]
+    [InlineData(true, false, 0xCF, 0xCE, 0xCD)]
+    [InlineData(true, true, 0x00, 0x00, 0x00)]
+    public void CheckBox_ToggleSwitch_CircleUsesModeAndStateColor(
+        bool darkMode,
+        bool isChecked,
+        int expectedRed,
+        int expectedGreen,
+        int expectedBlue)
+    {
+        Color expected = Color.FromArgb(expectedRed, expectedGreen, expectedBlue);
+
+        Assert.Equal(
+            expected,
+            Rendering.CheckBox.AnimatedToggleSwitchRenderer.GetCircleColor(
+                darkMode,
+                isChecked ? 1f : 0f,
+                interactionAmount: 0f));
+    }
+
+    [Fact]
+    public void CheckBox_ToggleSwitch_LightModeUncheckedTrackMatchesWindowsColors()
+    {
+        Assert.Equal(
+            Color.WhiteSmoke,
+            Rendering.CheckBox.AnimatedToggleSwitchRenderer.GetUncheckedTrackColor(darkMode: false));
+        Assert.Equal(
+            Color.FromArgb(0x89, 0x89, 0x89),
+            Rendering.CheckBox.AnimatedToggleSwitchRenderer.GetUncheckedBorderColor(darkMode: false));
+    }
+
+    [WinFormsFact]
+    public void CheckBox_ToggleSwitch_HoverAndFocusAnimateWithoutChangingPreferredSize()
+    {
+        using SystemVisualSettingsTestScope settingsScope = new(clientAreaAnimationEnabled: true);
+        using CheckBox box = new()
+        {
+            Appearance = Appearance.ToggleSwitch,
+            Text = "Toggle",
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        Rendering.CheckBox.AnimatedToggleSwitchRenderer renderer =
+            box.TestAccessor.Dynamic.ToggleSwitchRenderer;
+        renderer.SynchronizeState();
+        renderer.SetInteractionState(hovered: false, focused: false);
+        Size preferredSize = box.GetPreferredSize(Size.Empty);
+
+        renderer.SetInteractionState(hovered: true, focused: false);
+        renderer.EndAnimation();
+
+        Assert.Equal(1f, (float)renderer.TestAccessor.Dynamic._hoverCurrent);
+        Assert.Equal(preferredSize, box.GetPreferredSize(Size.Empty));
+
+        renderer.SetInteractionState(hovered: false, focused: true);
+
+        Assert.True(renderer.IsRunning);
+        Assert.Equal(0f, (float)renderer.TestAccessor.Dynamic._hoverTarget);
+        Assert.Equal(1f, (float)renderer.TestAccessor.Dynamic._focusTarget);
+        Assert.Equal(preferredSize, box.GetPreferredSize(Size.Empty));
+    }
+
+    [WinFormsFact]
+    public void CheckBox_ToggleSwitch_SynchronizeState_SettlesInteractionChannels()
+    {
+        using SystemVisualSettingsTestScope settingsScope = new(clientAreaAnimationEnabled: true);
+        using CheckBox box = new()
+        {
+            Appearance = Appearance.ToggleSwitch,
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        Rendering.CheckBox.AnimatedToggleSwitchRenderer renderer =
+            box.TestAccessor.Dynamic.ToggleSwitchRenderer;
+        renderer.SynchronizeState();
+        renderer.SetInteractionState(hovered: true, focused: true);
+        renderer.AnimationProc(0.5f);
+
+        renderer.SynchronizeState();
+
+        Assert.False(renderer.IsRunning);
+        Assert.Equal(
+            (float)renderer.TestAccessor.Dynamic._hoverTarget,
+            (float)renderer.TestAccessor.Dynamic._hoverCurrent);
+        Assert.Equal(
+            (float)renderer.TestAccessor.Dynamic._focusTarget,
+            (float)renderer.TestAccessor.Dynamic._focusCurrent);
+    }
+
+    [WinFormsFact]
+    public void CheckBox_ToggleSwitch_OnAnimationEnded_StopsAnimation()
+    {
+        using SystemVisualSettingsTestScope settingsScope = new(clientAreaAnimationEnabled: true);
+        using CheckBox box = new()
+        {
+            Appearance = Appearance.ToggleSwitch,
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        Assert.NotEqual(IntPtr.Zero, box.Handle);
+
+        box.Checked = true;
+        var renderer = (Rendering.CheckBox.AnimatedToggleSwitchRenderer)box.TestAccessor.Dynamic._toggleSwitchRenderer;
+        Assert.True(renderer.IsRunning);
+
+        typeof(Rendering.CheckBox.AnimatedToggleSwitchRenderer)
+            .GetMethod("OnAnimationEnded", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(renderer, null);
+
+        Assert.False(renderer.IsRunning);
+    }
+
+    [WinFormsFact]
+    public void CheckBox_ToggleSwitch_RapidStateChange_PreservesThumbPosition()
+    {
+        using SystemVisualSettingsTestScope settingsScope = new(clientAreaAnimationEnabled: true);
+        using CheckBox box = new()
+        {
+            Appearance = Appearance.ToggleSwitch,
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        Assert.NotEqual(IntPtr.Zero, box.Handle);
+
+        Rendering.CheckBox.AnimatedToggleSwitchRenderer renderer =
+            box.TestAccessor.Dynamic.ToggleSwitchRenderer;
+        renderer.SynchronizeState();
+        box.Checked = true;
+        renderer.AnimationProc(0.5f);
+        float positionBeforeReverse = renderer.TestAccessor.Dynamic._positionCurrent;
+
+        box.Checked = false;
+        float positionAfterReverse = renderer.TestAccessor.Dynamic._positionCurrent;
+
+        Assert.Equal(positionBeforeReverse, positionAfterReverse);
+    }
+
+    [WinFormsFact]
+    public void CheckBox_ToggleSwitch_ThreeStateChange_UpdatesOwnerDraw()
+    {
+        using SubCheckBox box = new()
+        {
+            Appearance = Appearance.ToggleSwitch,
+            FlatStyle = FlatStyle.System,
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        Assert.NotEqual(IntPtr.Zero, box.Handle);
+        Assert.True(box.GetStyle(ControlStyles.UserPaint));
+
+        box.ThreeState = true;
+
+        Assert.False(box.GetStyle(ControlStyles.UserPaint));
+    }
+
+    [WinFormsFact]
+    public void CheckBox_ToggleSwitch_FlatStyleSystem_DrawToBitmap_DoesNotThrow()
+    {
+        using CheckBox box = new()
+        {
+            Appearance = Appearance.ToggleSwitch,
+            FlatStyle = FlatStyle.System,
+            VisualStylesMode = VisualStylesMode.Net11,
+            Text = "Toggle",
+            Size = new Size(120, 30)
+        };
+        using Bitmap bitmap = new(box.Width, box.Height);
+
+        Exception exception = Record.Exception(
+            () => box.DrawToBitmap(bitmap, new Rectangle(Point.Empty, box.Size)));
+
+        Assert.Null(exception);
+    }
+
+    private static int CountPixels(Bitmap bitmap, Color color)
+    {
+        int argb = color.ToArgb();
+        int count = 0;
+
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                if (bitmap.GetPixel(x, y).ToArgb() == argb)
+                {
+                    count++;
+                }
+            }
+        }
+
+        return count;
+    }
+
+    private static Color BlendColors(Color background, Color overlay)
+    {
+        int alpha = overlay.A;
+        int inverseAlpha = byte.MaxValue - alpha;
+
+        int red = ((overlay.R * alpha) + (background.R * inverseAlpha) + 127) / 255;
+        int green = ((overlay.G * alpha) + (background.G * inverseAlpha) + 127) / 255;
+        int blue = ((overlay.B * alpha) + (background.B * inverseAlpha) + 127) / 255;
+
+        return Color.FromArgb(red, green, blue);
+    }
+
     [WinFormsFact]
     public void CheckBox_GetAutoSizeMode_Invoke_ReturnsExpected()
     {
@@ -787,7 +1769,27 @@ public class CheckBoxTests : AbstractButtonBaseTests
 
     [WinFormsTheory]
     [MemberData(nameof(Appearance_FlatStyle_TestData))]
-    public void CheckBox_OverChangeRectangle_Get(Appearance appearance, FlatStyle flatStyle) => base.ButtonBase_OverChangeRectangle_Get(appearance, flatStyle);
+    public void CheckBox_OverChangeRectangle_Get(
+        Appearance appearance,
+        FlatStyle flatStyle)
+    {
+        if (appearance == Appearance.Normal
+            && flatStyle == FlatStyle.System)
+        {
+            using SubCheckBox control = (SubCheckBox)CreateButton();
+            control.Appearance = appearance;
+            control.FlatStyle = flatStyle;
+
+            Assert.Equal(
+                control.ClientRectangle,
+                control.OverChangeRectangle);
+            return;
+        }
+
+        base.ButtonBase_OverChangeRectangle_Get(
+            appearance,
+            flatStyle);
+    }
 
     [WinFormsTheory]
     [MemberData(nameof(Appearance_FlatStyle_TestData))]
@@ -874,10 +1876,10 @@ public class CheckBoxTests : AbstractButtonBaseTests
     }
 
     [WinFormsTheory]
-    [InlineData(Appearance.Button, FlatStyle.Standard,  "Test", 12, 8, 100, 20)]
-    [InlineData(Appearance.Normal, FlatStyle.System,    "Test", 12, 8, 100, 20)]
-    [InlineData(Appearance.Normal, FlatStyle.Flat,      "Test", 12, 8, 100, 20)]
-    [InlineData(Appearance.Normal, FlatStyle.Standard,  "Test", 12, 8, 100, 20)]
+    [InlineData(Appearance.Button, FlatStyle.Standard, "Test", 12, 8, 100, 20)]
+    [InlineData(Appearance.Normal, FlatStyle.System, "Test", 12, 8, 100, 20)]
+    [InlineData(Appearance.Normal, FlatStyle.Flat, "Test", 12, 8, 100, 20)]
+    [InlineData(Appearance.Normal, FlatStyle.Standard, "Test", 12, 8, 100, 20)]
     public void CheckBox_GetPreferredSizeCore_VariousStyles_ReturnsExpected(
         Appearance appearance, FlatStyle flatStyle, string text, int fontSize, int padding, int width, int height)
     {

@@ -97,6 +97,7 @@ public partial class Form : ContainerControl
     private static readonly BitVector32.Section s_formStateExWindowBoundsWidthIsClientSize = BitVector32.CreateSection(1, s_formStateExSettingAutoScale);
     private static readonly BitVector32.Section s_formStateExWindowBoundsHeightIsClientSize = BitVector32.CreateSection(1, s_formStateExWindowBoundsWidthIsClientSize);
     private static readonly BitVector32.Section s_formStateExWindowClosing = BitVector32.CreateSection(1, s_formStateExWindowBoundsHeightIsClientSize);
+    private static readonly BitVector32.Section s_formStateExInCloseEventDispatch = BitVector32.CreateSection(1, s_formStateExWindowClosing);
 
     private const int SizeGripSize = 16;
 
@@ -137,6 +138,9 @@ public partial class Form : ContainerControl
     private static readonly int s_propFormCaptionTextColor = PropertyStore.CreateKey();
     private static readonly int s_propFormCaptionBackColor = PropertyStore.CreateKey();
     private static readonly int s_propFormScreenCaptureMode = PropertyStore.CreateKey();
+#if NET11_0_OR_GREATER
+    private static readonly int s_propFormAppearanceCloaked = PropertyStore.CreateKey();
+#endif
 
     // Form per instance members
     // Note: Do not add anything to this list unless absolutely necessary.
@@ -3184,6 +3188,12 @@ public partial class Form : ContainerControl
             return false;
         }
 
+        // The window close path already handles the events for this dialog.
+        if (IsClosing)
+        {
+            return true;
+        }
+
         try
         {
             FormClosingEventArgs e = new(_closeReason, false);
@@ -3800,6 +3810,12 @@ public partial class Form : ContainerControl
     private void CallShownEvent()
     {
         OnShown(EventArgs.Empty);
+#if NET11_0_OR_GREATER
+        // Primary deferred-reveal trigger: OnShown is a guaranteed one-shot for a shown top-level
+        // form and runs before the first natural WM_PAINT, so revealing here shows the fully painted
+        // window tree at once rather than mid-paint.
+        RevealDeferredAppearance();
+#endif
     }
 
     /// <summary>
@@ -4209,6 +4225,10 @@ public partial class Form : ContainerControl
         {
             SetScreenCaptureModeInternal(FormScreenCaptureMode);
         }
+
+#if NET11_0_OR_GREATER
+        CloakForDeferredAppearanceIfNeeded();
+#endif
     }
 
     /// <summary>
@@ -4219,6 +4239,9 @@ public partial class Form : ContainerControl
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     protected override void OnHandleDestroyed(EventArgs e)
     {
+#if NET11_0_OR_GREATER
+        ClearDeferredAppearanceCloakState();
+#endif
         base.OnHandleDestroyed(e);
         _formStateEx[s_formStateExUseMdiChildProc] = 0;
 
@@ -4589,8 +4612,39 @@ public partial class Form : ContainerControl
         SizeF currentAutoScaleDimensions = GetCurrentAutoScaleDimensions(fontwrapper.Handle);
         SizeF autoScaleFactor = GetCurrentAutoScaleFactor(currentAutoScaleDimensions, AutoScaleDimensions);
 
-        desiredSize.Width = (int)(Size.Width * autoScaleFactor.Width);
-        desiredSize.Height = (int)(Size.Height * autoScaleFactor.Height);
+        // We should not include the window adornments (non-client area) in the autoScaleFactor calculation,
+        // because Windows scales them linearly by DPI ratio. We need to:
+        // 1. Get the non-client area size at both old and new DPI
+        // 2. Subtract old non-client area from current Size to get client area
+        // 3. Scale client area by autoScaleFactor
+        // 4. Add new non-client area to get the final desired size
+        CreateParams cp = CreateParams;
+        RECT adornmentsAtOldDpi = default;
+        RECT adornmentsAtNewDpi = default;
+
+        WINDOW_STYLE style = (WINDOW_STYLE)cp.Style;
+        WINDOW_EX_STYLE exStyle = (WINDOW_EX_STYLE)cp.ExStyle;
+
+        if (OsVersion.IsWindows10_1703OrGreater())
+        {
+            PInvoke.AdjustWindowRectExForDpi(ref adornmentsAtOldDpi, style, false, exStyle, (uint)deviceDpiOld);
+            PInvoke.AdjustWindowRectExForDpi(ref adornmentsAtNewDpi, style, false, exStyle, (uint)deviceDpiNew);
+        }
+        else
+        {
+            PInvoke.AdjustWindowRectEx(ref adornmentsAtOldDpi, style, false, exStyle);
+            adornmentsAtNewDpi = adornmentsAtOldDpi;
+        }
+
+        // Calculate client area at old DPI
+        int clientWidth = Size.Width - adornmentsAtOldDpi.Width;
+        int clientHeight = Size.Height - adornmentsAtOldDpi.Height;
+
+        // Scale client area by autoScaleFactor and add new DPI's non-client area.
+        // Use Math.Round to minimize rounding errors during DPI transitions.
+        desiredSize.Width = (int)Math.Round(clientWidth * autoScaleFactor.Width) + adornmentsAtNewDpi.Width;
+        desiredSize.Height = (int)Math.Round(clientHeight * autoScaleFactor.Height) + adornmentsAtNewDpi.Height;
+
         Debug.WriteLine($"AutoScaleFactor computed for new DPI = {autoScaleFactor.Width} - {autoScaleFactor.Height}");
 
         // Notify Windows that the top-level window size should be based on AutoScaleMode value.
@@ -4965,6 +5019,14 @@ public partial class Form : ContainerControl
     {
         if (TopLevel && IsHandleCreated)
         {
+            // Re-apply the dark-mode title bar flag. DWM window attributes are not preserved
+            // across handle recreation, so DWMWA_USE_IMMERSIVE_DARK_MODE must be restored
+            // here alongside the other DWM attributes.
+            if (Application.ColorModeSet && DarkModeRequestState is true)
+            {
+                SetFormImmersiveDarkModeInternal(Application.IsDarkModeEnabled);
+            }
+
             if (Properties.TryGetValue(s_propFormBorderColor, out Color? formBorderColor))
             {
                 SetFormAttributeColorInternal(DWMWINDOWATTRIBUTE.DWMWA_BORDER_COLOR, formBorderColor.Value);
@@ -4985,6 +5047,16 @@ public partial class Form : ContainerControl
                 SetFormCornerPreferenceInternal(cornerPreference.Value);
             }
         }
+    }
+
+    private unsafe void SetFormImmersiveDarkModeInternal(bool isDarkMode)
+    {
+        BOOL isDark = isDarkMode;
+        PInvoke.DwmSetWindowAttribute(
+            HWND,
+            DWMWINDOWATTRIBUTE.DWMWA_USE_IMMERSIVE_DARK_MODE,
+            &isDark,
+            (uint)sizeof(BOOL));
     }
 
     /// <summary>
@@ -5703,8 +5775,10 @@ public partial class Form : ContainerControl
         CalledOnLoad = false;
         CalledMakeVisible = false;
 
-        // for modal dialogs make sure we reset close reason.
+        // Reset the close state for each modal run.
         CloseReason = CloseReason.None;
+        IsClosing = false;
+        CalledClosing = false;
 
         HWND captureHwnd = PInvoke.GetCapture();
         if (!captureHwnd.IsNull)
@@ -6674,6 +6748,13 @@ public partial class Form : ContainerControl
     /// </summary>
     private void WmClose(ref Message m)
     {
+        // A closed handler can call Close again before the committed close disposes the handle.
+        // A modal close can instead belong to a new ShowDialog run nested in that handler.
+        if (m.MsgInternal == PInvokeCore.WM_CLOSE && !Modal && _formStateEx[s_formStateExInCloseEventDispatch] != 0)
+        {
+            return;
+        }
+
         FormClosingEventArgs e = new(CloseReason, false);
 
         // Pass 1 (WM_CLOSE & WM_QUERYENDSESSION)... Closing
@@ -6737,10 +6818,20 @@ public partial class Form : ContainerControl
                 {
                     for (int i = ownedForms.Count - 1; i >= 0; i--)
                     {
+                        Form ownedForm = ownedForms[i];
                         FormClosingEventArgs cfe = new(CloseReason.FormOwnerClosing, e.Cancel);
 
+                        // The modal loop normally raises the legacy Closing event. Raise it here
+                        // so it can still cancel the close before the owner commits it.
+                        if (ownedForm.Modal)
+                        {
+#pragma warning disable WFDEV004 // Type or member is obsolete - compat
+                            ownedForm.OnClosing(cfe);
+#pragma warning restore WFDEV004
+                        }
+
                         // Call OnFormClosing on the child forms.
-                        ownedForms[i].OnFormClosing(cfe);
+                        ownedForm.OnFormClosing(cfe);
                         if (cfe.Cancel)
                         {
                             // Set the cancel flag for the Owner form
@@ -6784,44 +6875,59 @@ public partial class Form : ContainerControl
             if (!e.Cancel)
             {
                 IsClosing = true;
-
-                if (IsMdiContainer)
+                int previousCloseEventDispatch = _formStateEx[s_formStateExInCloseEventDispatch];
+                _formStateEx[s_formStateExInCloseEventDispatch] = 1;
+                try
                 {
-                    fc = new FormClosedEventArgs(CloseReason.MdiFormClosing);
-                    foreach (Form mdiChild in MdiChildren)
+                    if (IsMdiContainer)
                     {
-                        if (mdiChild.IsHandleCreated)
+                        fc = new FormClosedEventArgs(CloseReason.MdiFormClosing);
+                        foreach (Form mdiChild in MdiChildren)
                         {
-                            mdiChild.IsTopMdiWindowClosing = IsClosing;
+                            if (mdiChild.IsHandleCreated)
+                            {
+                                mdiChild.IsTopMdiWindowClosing = IsClosing;
 #pragma warning disable WFDEV004 // Type or member is obsolete - compat
-                            mdiChild.OnClosed(fc);
+                                mdiChild.OnClosed(fc);
 #pragma warning restore WFDEV004
-                            mdiChild.OnFormClosed(fc);
+                                mdiChild.OnFormClosed(fc);
+                            }
                         }
                     }
-                }
 
-                // Call OnClosed/OnFormClosed on all the forms that current form owns.
-                if (Properties.TryGetValue(s_propOwnedForms, out List<Form>? ownedForms))
-                {
-                    for (int i = ownedForms.Count - 1; i >= 0; i--)
+                    // Call OnClosed/OnFormClosed on all the forms that current form owns.
+                    if (Properties.TryGetValue(s_propOwnedForms, out List<Form>? ownedForms))
                     {
-                        fc = new FormClosedEventArgs(CloseReason.FormOwnerClosing);
-                        // Call OnClosed and OnFormClosed on the child forms.
+                        for (int i = ownedForms.Count - 1; i >= 0; i--)
+                        {
+                            Form ownedForm = ownedForms[i];
+                            if (ownedForm.Modal)
+                            {
+                                // The modal message loop will exit after the owner disposes the dialog.
+                                ownedForm.IsClosing = true;
+                            }
+
+                            fc = new FormClosedEventArgs(CloseReason.FormOwnerClosing);
+                            // Call OnClosed and OnFormClosed on the child forms.
 #pragma warning disable WFDEV004 // Type or member is obsolete - compat
-                        ownedForms[i].OnClosed(fc);
+                            ownedForm.OnClosed(fc);
 #pragma warning restore WFDEV004
-                        ownedForms[i].OnFormClosed(fc);
+                            ownedForm.OnFormClosed(fc);
+                        }
                     }
-                }
 
-                fc = new FormClosedEventArgs(CloseReason);
+                    fc = new FormClosedEventArgs(CloseReason);
 #pragma warning disable WFDEV004 // Type or member is obsolete - compat
-                OnClosed(fc);
+                    OnClosed(fc);
 #pragma warning restore WFDEV004
-                OnFormClosed(fc);
+                    OnFormClosed(fc);
 
-                Dispose();
+                    Dispose();
+                }
+                finally
+                {
+                    _formStateEx[s_formStateExInCloseEventDispatch] = previousCloseEventDispatch;
+                }
             }
         }
     }
@@ -7174,6 +7280,15 @@ public partial class Form : ContainerControl
                 break;
             case PInvokeCore.WM_ERASEBKGND:
                 WmEraseBkgnd(ref m);
+                break;
+            case PInvokeCore.WM_PAINT:
+                base.WndProc(ref m);
+#if NET11_0_OR_GREATER
+                // Fallback deferred-reveal trigger. RevealDeferredAppearance is idempotent and forces
+                // a full-tree paint before uncloaking, so even if OnShown was delayed the window is
+                // never revealed mid-paint and never stays stuck cloaked.
+                RevealDeferredAppearance();
+#endif
                 break;
 
             case PInvokeCore.WM_NCDESTROY:

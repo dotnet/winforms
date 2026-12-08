@@ -48,6 +48,7 @@ public partial class NumericUpDown : UpDownBase, ISupportInitialize
     // Internal storage of the current value
     private decimal _currentValue = DefaultValue;
     private bool _currentValueChanged;
+    private bool _restoringValueText;
 
     // Event handler for the onValueChanged event
     private EventHandler? _onValueChanged;
@@ -214,17 +215,23 @@ public partial class NumericUpDown : UpDownBase, ISupportInitialize
         }
     }
 
-    [Browsable(false)]
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    [Browsable(true)]
+    [EditorBrowsable(EditorBrowsableState.Always)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
     public new Padding Padding
     {
         get => base.Padding;
         set => base.Padding = value;
     }
 
-    [Browsable(false)]
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    private new bool ShouldSerializePadding()
+        => Padding != DefaultPadding;
+
+    private void ResetPadding()
+        => Padding = DefaultPadding;
+
+    [Browsable(true)]
+    [EditorBrowsable(EditorBrowsableState.Always)]
     public new event EventHandler? PaddingChanged
     {
         add => base.PaddingChanged += value;
@@ -322,6 +329,20 @@ public partial class NumericUpDown : UpDownBase, ISupportInitialize
                     OnValueChanged(EventArgs.Empty);
                     _currentValueChanged = true;
                     UpdateEditText();
+                }
+            }
+            else if (!_restoringValueText && string.IsNullOrEmpty(Text))
+            {
+                // Restore a cleared display, but do not repeat restoration if a TextChanged handler clears it again.
+                _restoringValueText = true;
+                try
+                {
+                    _currentValueChanged = true;
+                    UpdateEditText();
+                }
+                finally
+                {
+                    _restoringValueText = false;
                 }
             }
         }
@@ -822,7 +843,7 @@ public partial class NumericUpDown : UpDownBase, ISupportInitialize
         }
 
         // Call AdjustWindowRect to add space for the borders
-        int width = SizeFromClientSizeInternal(new(textWidth, height)).Width + _upDownButtons.Width;
+        int width = GetPreferredWidth(textWidth, height);
         return new Size(width, height) + Padding.Size;
     }
 

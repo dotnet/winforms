@@ -14,6 +14,234 @@ namespace System.Windows.Forms.Tests;
 public class UpDownBaseTests
 {
     [WinFormsFact]
+    public void UpDownBase_ModernFocusColor_UsesWindowsAccentColor()
+    {
+        using SubUpDownBase control = new();
+
+        Color expected = SystemInformation.HighContrast
+            ? SystemColors.Highlight
+            : Application.SystemVisualSettings.AccentColor;
+        Color actual = typeof(UpDownBase).TestAccessor.Dynamic.ModernFocusColor;
+
+        actual.ToArgb().Should().Be(expected.ToArgb());
+    }
+
+    [WinFormsFact]
+    public void UpDownBase_ModernVisualStylesMode_FocusTransitionReversesFromCurrentBlend()
+    {
+        using SystemVisualSettingsTestScope settingsScope = new(clientAreaAnimationEnabled: true);
+        using SubUpDownBase control = new()
+        {
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        control.CreateControl();
+
+        if (!control.UseSideBySideButtons)
+        {
+            return;
+        }
+
+        dynamic accessor = ((UpDownBase)control).TestAccessor.Dynamic;
+        accessor.SetModernFocusState(true);
+        Rendering.Animation.AnimatedFocusIndicatorRenderer renderer =
+            accessor._focusIndicatorRenderer;
+
+        if (!SystemInformation.UIEffectsEnabled)
+        {
+            renderer.FocusAmount.Should().Be(1f);
+            renderer.IsRunning.Should().BeFalse();
+            accessor.SetModernFocusState(false);
+            renderer.FocusAmount.Should().Be(0f);
+            return;
+        }
+
+        renderer.IsRunning.Should().BeTrue();
+        renderer.AnimationProc(0.5f);
+        renderer.FocusAmount.Should().BeApproximately(0.75f, 0.001f);
+
+        accessor.SetModernFocusState(false);
+        renderer.AnimationProc(0.5f);
+
+        renderer.FocusAmount.Should().BeApproximately(0.1875f, 0.001f);
+        renderer.EndAnimation();
+        renderer.IsRunning.Should().BeFalse();
+        renderer.FocusAmount.Should().Be(0f);
+    }
+
+    [WinFormsFact]
+    public void UpDownBase_VisualStylesModeChanged_RepositionsChildControls()
+    {
+        using SubUpDownBase control = new();
+        control.CreateControl();
+        Rectangle editBounds = control.TextBox.Bounds;
+        Rectangle buttonsBounds = control.UpDownButtonsInternal.Bounds;
+
+        control.VisualStylesMode = control.VisualStylesMode == VisualStylesMode.Net11
+            ? VisualStylesMode.Disabled
+            : VisualStylesMode.Net11;
+
+        Assert.NotEqual(editBounds, control.TextBox.Bounds);
+        Assert.NotEqual(buttonsBounds, control.UpDownButtonsInternal.Bounds);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false, false, false)]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(true, true, true)]
+    public void UpDownBase_DoubleBuffered_VisualStylesModeChanged_PreservesExplicitValue(bool value, bool createHandle, bool inherited)
+    {
+        using Control parent = new() { VisualStylesMode = VisualStylesMode.Disabled };
+        using SubUpDownBase control = new()
+        {
+            VisualStylesMode = inherited ? VisualStylesMode.Inherit : VisualStylesMode.Disabled
+        };
+        parent.Controls.Add(control);
+
+        if (createHandle)
+        {
+            parent.CreateControl();
+        }
+
+        control.IsHandleCreated.Should().Be(createHandle);
+        control.DoubleBuffered = value;
+        Control styleOwner = inherited ? parent : control;
+
+        for (int i = 0; i < 2; i++)
+        {
+            styleOwner.VisualStylesMode = VisualStylesMode.Net11;
+
+            control.UseSideBySideButtons.Should().BeTrue();
+            control.DoubleBuffered.Should().BeTrue();
+            control.GetStyle(ControlStyles.OptimizedDoubleBuffer).Should().Be(value);
+            control.GetStyle(ControlStyles.AllPaintingInWmPaint).Should().Be(value);
+            control.IsHandleCreated.Should().Be(createHandle);
+
+            if (createHandle)
+            {
+                int handleCreatedCount = 0;
+                EventHandler handler = (sender, e) => handleCreatedCount++;
+                control.HandleCreated += handler;
+                control.BorderStyle = control.BorderStyle == BorderStyle.Fixed3D
+                    ? BorderStyle.FixedSingle
+                    : BorderStyle.Fixed3D;
+                control.HandleCreated -= handler;
+
+                handleCreatedCount.Should().Be(1);
+                control.DoubleBuffered.Should().BeTrue();
+                control.GetStyle(ControlStyles.OptimizedDoubleBuffer).Should().Be(value);
+            }
+
+            styleOwner.VisualStylesMode = VisualStylesMode.Disabled;
+
+            control.DoubleBuffered.Should().Be(value);
+            control.GetStyle(ControlStyles.OptimizedDoubleBuffer).Should().Be(value);
+            control.GetStyle(ControlStyles.AllPaintingInWmPaint).Should().Be(value);
+            control.IsHandleCreated.Should().Be(createHandle);
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(false, false, false)]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(true, true, true)]
+    public void UpDownBase_DoubleBuffered_SetInModernMode_PreservesUpdatedValue(bool value, bool createHandle, bool inherited)
+    {
+        using Control parent = new() { VisualStylesMode = VisualStylesMode.Disabled };
+        using SubUpDownBase control = new()
+        {
+            VisualStylesMode = inherited ? VisualStylesMode.Inherit : VisualStylesMode.Disabled,
+            DoubleBuffered = !value
+        };
+        parent.Controls.Add(control);
+
+        if (createHandle)
+        {
+            parent.CreateControl();
+        }
+
+        Control styleOwner = inherited ? parent : control;
+        styleOwner.VisualStylesMode = VisualStylesMode.Net11;
+        control.UseSideBySideButtons.Should().BeTrue();
+        int invalidatedCount = 0;
+        int styleChangedCount = 0;
+        int handleCreatedCount = 0;
+        control.Invalidated += (sender, e) => invalidatedCount++;
+        control.StyleChanged += (sender, e) => styleChangedCount++;
+        control.HandleCreated += (sender, e) => handleCreatedCount++;
+
+        control.DoubleBuffered = value;
+        control.DoubleBuffered = value;
+
+        control.DoubleBuffered.Should().BeTrue();
+        control.GetStyle(ControlStyles.OptimizedDoubleBuffer).Should().Be(value);
+        control.GetStyle(ControlStyles.AllPaintingInWmPaint).Should().BeTrue();
+        control.IsHandleCreated.Should().Be(createHandle);
+        invalidatedCount.Should().Be(0);
+        styleChangedCount.Should().Be(0);
+        handleCreatedCount.Should().Be(0);
+
+        styleOwner.VisualStylesMode = VisualStylesMode.Disabled;
+
+        control.DoubleBuffered.Should().Be(value);
+        control.IsHandleCreated.Should().Be(createHandle);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UpDownBase_ModernVisualStylesMode_Paint_UsesMemoryDeviceContext(bool numeric)
+    {
+        using Form form = new();
+        using UpDownBase control = numeric ? new NumericUpDown() : new DomainUpDown();
+        control.VisualStylesMode = VisualStylesMode.Net11;
+        form.Controls.Add(control);
+        form.Show();
+        control.UseSideBySideButtons.Should().BeTrue();
+
+        List<OBJ_TYPE> paintDeviceContexts = [];
+        control.Paint += (sender, e) =>
+        {
+            IntPtr hdc = e.Graphics.GetHdc();
+            try
+            {
+                paintDeviceContexts.Add((OBJ_TYPE)PInvokeCore.GetObjectType((HDC)hdc));
+            }
+            finally
+            {
+                e.Graphics.ReleaseHdc(hdc);
+            }
+        };
+
+        control.Focus().Should().BeTrue();
+        control.Refresh();
+
+        foreach (UpDownBase.ButtonID button in new[] { UpDownBase.ButtonID.Up, UpDownBase.ButtonID.Down })
+        {
+            Rectangle bounds = control.UpDownButtonsInternal.GetButtonRectangle(button);
+            MouseEventArgs eventArgs = new(MouseButtons.Left, 1, bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2, 0);
+            dynamic buttons = control.UpDownButtonsInternal.TestAccessor.Dynamic;
+            buttons.OnMouseMove(eventArgs);
+            buttons.OnMouseDown(eventArgs);
+            control.Refresh();
+            buttons.OnMouseUp(eventArgs);
+            control.Refresh();
+        }
+
+        paintDeviceContexts.Should().NotBeEmpty();
+        paintDeviceContexts.Should().OnlyContain(type => type == OBJ_TYPE.OBJ_MEMDC);
+    }
+
+    [WinFormsFact]
     public void UpDownBase_Ctor_Default()
     {
         using SubUpDownBase control = new();
@@ -1762,6 +1990,93 @@ public class UpDownBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
+    [WinFormsTheory]
+    [InlineData(false, false, false)]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(true, true, true)]
+    public void UpDownBase_Font_SetAfterParentFontChange_PreservesWidthAndLocation(bool numeric, bool nested, bool resetParentFont)
+    {
+        using Font parentFont = new(Control.DefaultFont.FontFamily, Control.DefaultFont.Size * 2);
+        using Font controlFont = new(Control.DefaultFont.FontFamily, Control.DefaultFont.Size + 4);
+        using Form form = new()
+        {
+            AutoScaleMode = AutoScaleMode.Font
+        };
+        using Panel panel = new();
+        using UpDownBase control = numeric ? new NumericUpDown() : new DomainUpDown();
+        form.Controls.Add(panel);
+        (nested ? panel.Controls : form.Controls).Add(control);
+        control.Location = new Point(40, 50);
+        control.Width = 120;
+        Assert.NotEqual(IntPtr.Zero, form.Handle);
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        form.Font = parentFont;
+        if (resetParentFont)
+        {
+            form.ResetFont();
+        }
+
+        Rectangle bounds = control.Bounds;
+
+        for (int i = 0; i < 2; i++)
+        {
+            control.Font = controlFont;
+            control.Location.Should().Be(bounds.Location);
+            control.Width.Should().Be(bounds.Width);
+            control.Height.Should().Be(control.PreferredHeight);
+
+            control.ResetFont();
+            control.Bounds.Should().Be(bounds);
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void UpDownBase_Font_ResetParentWithExplicitFont_RestoresLocation(bool numeric, bool nested)
+    {
+        using Font parentFont = new(Control.DefaultFont.FontFamily, Control.DefaultFont.Size * 2);
+        using Font controlFont = new(Control.DefaultFont.FontFamily, Control.DefaultFont.Size + 4);
+        using Form form = new()
+        {
+            AutoScaleMode = AutoScaleMode.Font
+        };
+        using Panel panel = new();
+        using UpDownBase control = numeric ? new NumericUpDown() : new DomainUpDown();
+        form.Controls.Add(panel);
+        (nested ? panel.Controls : form.Controls).Add(control);
+        control.Location = new Point(40, 50);
+        control.Width = 120;
+        Assert.NotEqual(IntPtr.Zero, form.Handle);
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        Point location = control.Location;
+        int width = control.Width;
+
+        form.Font = parentFont;
+        Point scaledLocation = control.Location;
+        scaledLocation.Should().NotBe(location);
+
+        control.Font = controlFont;
+        control.Location.Should().Be(scaledLocation);
+
+        form.ResetFont();
+        control.Location.Should().Be(location);
+        control.Width.Should().Be(width);
+        control.Font.Should().BeSameAs(controlFont);
+
+        control.ResetFont();
+        control.Location.Should().Be(location);
+        control.Width.Should().Be(width);
+    }
+
     public static IEnumerable<object[]> OnFontChanged_TestData()
     {
         foreach (BorderStyle borderStyle in Enum.GetValues(typeof(BorderStyle)))
@@ -2348,6 +2663,53 @@ public class UpDownBaseTests
 
         using SubUpDownBase control = new();
         Assert.Throws<ArgumentNullException>(() => control.OnPaint(null));
+    }
+
+    [WinFormsTheory]
+    [NewAndDefaultData<EventArgs>]
+    public void UpDownBase_OnParentFontChanged_Invoke_UpdatesDefaultButtonsWidthAndHeightAndCallsFontChanged(EventArgs eventArgs)
+    {
+        using SubUpDownBase control = new();
+        control._defaultButtonsWidth = -1;
+        control.Height = control.PreferredHeight + 10;
+
+        int fontChangedCallCount = 0;
+        control.FontChanged += (sender, e) =>
+        {
+            Assert.Same(control, sender);
+            Assert.Same(eventArgs, e);
+            fontChangedCallCount++;
+        };
+
+        control.OnParentFontChanged(eventArgs);
+
+        Assert.Equal(ScaleHelper.ScaleToDpi(16, control.DeviceDpi), control._defaultButtonsWidth);
+        Assert.Equal(control.PreferredHeight, control.Height);
+        Assert.Equal(1, fontChangedCallCount);
+        Assert.False(control.IsHandleCreated);
+    }
+
+    [WinFormsTheory]
+    [NewAndDefaultData<EventArgs>]
+    public void UpDownBase_OnParentFontChanged_InvokeWithLocalFont_UpdatesDefaultButtonsWidthAndHeight(EventArgs eventArgs)
+    {
+        using SubUpDownBase control = new()
+        {
+            Font = SystemFonts.MenuFont
+        };
+
+        control._defaultButtonsWidth = -1;
+        control.Height = control.PreferredHeight + 10;
+
+        int fontChangedCallCount = 0;
+        control.FontChanged += (sender, e) => fontChangedCallCount++;
+
+        control.OnParentFontChanged(eventArgs);
+
+        Assert.Equal(ScaleHelper.ScaleToDpi(16, control.DeviceDpi), control._defaultButtonsWidth);
+        Assert.Equal(control.PreferredHeight, control.Height);
+        Assert.Equal(0, fontChangedCallCount);
+        Assert.False(control.IsHandleCreated);
     }
 
     public static IEnumerable<object[]> OnTextBoxKeyDown_TestData()
@@ -3043,6 +3405,343 @@ public class UpDownBaseTests
         actualButtonsToolTipText.Should().BeEmpty();
     }
 
+    [WinFormsFact]
+    public void UpDownBase_ModernVisualStylesMode_LaysOutButtonsSideBySide()
+    {
+        using SubUpDownBase upDownBase = new();
+        upDownBase.VisualStylesMode = VisualStylesMode.Net11;
+        upDownBase.Size = new Size(120, upDownBase.PreferredHeight);
+        upDownBase.CreateControl();
+
+        // Skip when the environment forces Classic (for example High Contrast), since the modern
+        // side-by-side layout only applies under an effective modern mode.
+        if (!upDownBase.UseSideBySideButtons)
+        {
+            return;
+        }
+
+        Rectangle editBounds = upDownBase._upDownEdit.Bounds;
+        Rectangle buttonsBounds = upDownBase._upDownButtons.Bounds;
+
+        // The modern button band contains two buttons and only the shared inter-button gap.
+        buttonsBounds.Width.Should().Be(
+            (upDownBase._defaultButtonsWidth * 2) + upDownBase.ModernButtonGroupSpacing);
+
+        // Edit and buttons are laid out horizontally (side by side), not stacked, and do not overlap.
+        buttonsBounds.Left.Should().BeGreaterThanOrEqualTo(editBounds.Right);
+        buttonsBounds.Height.Should().BeGreaterThan(0);
+        editBounds.Width.Should().BeGreaterThan(0);
+    }
+
+    [WinFormsFact]
+    public void UpDownBase_ModernVisualStylesMode_UsesSmallInsetAndRejectsExplicitSmallHeight()
+    {
+        using SubUpDownBase upDownBase = new()
+        {
+            VisualStylesMode = VisualStylesMode.Net11,
+            Size = new Size(120, 9)
+        };
+        upDownBase.CreateControl();
+
+        if (!upDownBase.UseSideBySideButtons)
+        {
+            return;
+        }
+
+        int inset = upDownBase.LogicalToDeviceUnits(4);
+        upDownBase._upDownEdit.Left.Should().Be(inset);
+        upDownBase._upDownEdit.Top.Should().Be(inset);
+        upDownBase._upDownEdit.Height.Should().Be(Math.Max(0, upDownBase.PreferredHeight - (2 * inset)));
+        upDownBase.Height.Should().Be(upDownBase.PreferredHeight);
+    }
+
+    [WinFormsTheory]
+    [InlineData(VisualStylesMode.Net11)]
+    [InlineData(VisualStylesMode.Latest)]
+    public void UpDownBase_ModernVisualStylesMode_ExplicitHeightReturnsPreferredHeight(
+        VisualStylesMode visualStylesMode)
+    {
+        using SubUpDownBase upDownBase = new()
+        {
+            AutoSize = false,
+            VisualStylesMode = visualStylesMode
+        };
+
+        upDownBase.Height = upDownBase.PreferredHeight + 10;
+
+        upDownBase.Height.Should().Be(upDownBase.PreferredHeight);
+    }
+
+    [WinFormsTheory]
+    [InlineData(VisualStylesMode.Net11)]
+    [InlineData(VisualStylesMode.Latest)]
+    public void UpDownBase_ModernVisualStylesMode_FontChangeUpdatesHeight(
+        VisualStylesMode visualStylesMode)
+    {
+        using SubUpDownBase upDownBase = new()
+        {
+            AutoSize = false,
+            VisualStylesMode = visualStylesMode
+        };
+
+        if (!upDownBase.UseSideBySideButtons)
+        {
+            return;
+        }
+
+        int originalHeight = upDownBase.Height;
+        using Font font = new(upDownBase.Font.FontFamily, upDownBase.Font.Size + 10);
+
+        upDownBase.Font = font;
+
+        upDownBase.Height.Should().Be(upDownBase.PreferredHeight);
+        upDownBase.Height.Should().BeGreaterThan(originalHeight);
+    }
+
+    [WinFormsTheory]
+    [InlineData(RightToLeft.No)]
+    [InlineData(RightToLeft.Yes)]
+    public void UpDownBase_ModernVisualStylesMode_PreservesButtonOrderForRightToLeft(RightToLeft rightToLeft)
+    {
+        using SubUpDownBase upDownBase = new()
+        {
+            VisualStylesMode = VisualStylesMode.Net11,
+            RightToLeft = rightToLeft,
+            Size = new Size(120, 40)
+        };
+        upDownBase.CreateControl();
+
+        if (!upDownBase.UseSideBySideButtons)
+        {
+            return;
+        }
+
+        Rectangle upBounds = upDownBase._upDownButtons.GetButtonRectangle(UpDownBase.ButtonID.Up);
+        Rectangle downBounds = upDownBase._upDownButtons.GetButtonRectangle(UpDownBase.ButtonID.Down);
+        if (rightToLeft == RightToLeft.Yes)
+        {
+            upBounds.Left.Should().BeLessThan(downBounds.Left);
+        }
+        else
+        {
+            upBounds.Left.Should().BeGreaterThan(downBounds.Left);
+        }
+
+        upBounds.IntersectsWith(downBounds).Should().BeFalse();
+        Rectangle leftBounds = upBounds.Left < downBounds.Left ? upBounds : downBounds;
+        Rectangle rightBounds = upBounds.Left < downBounds.Left ? downBounds : upBounds;
+        (rightBounds.Left - leftBounds.Right).Should().Be(upDownBase.ModernButtonGroupSpacing);
+    }
+
+    [WinFormsFact]
+    public void UpDownBase_ModernVisualStylesMode_LayoutHonorsPadding()
+    {
+        using SubUpDownBase upDownBase = new()
+        {
+            Padding = new Padding(5, 4, 7, 6),
+            Size = new Size(160, 60),
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        upDownBase.CreateControl();
+
+        if (!upDownBase.UseSideBySideButtons)
+        {
+            return;
+        }
+
+        int inset = upDownBase.LogicalToDeviceUnits(4);
+        upDownBase._upDownEdit.Left.Should().BeGreaterThanOrEqualTo(upDownBase.Padding.Left + inset);
+        upDownBase._upDownEdit.Top.Should().BeGreaterThanOrEqualTo(upDownBase.Padding.Top + inset);
+        upDownBase._upDownButtons.Right.Should().BeLessThanOrEqualTo(
+            upDownBase.ClientSize.Width - upDownBase.Padding.Right - inset);
+        upDownBase._upDownButtons.Bottom.Should().BeLessThanOrEqualTo(
+            upDownBase.ClientSize.Height - upDownBase.Padding.Bottom - inset);
+    }
+
+    [WinFormsFact]
+    public void UpDownBase_ModernVisualStylesMode_LeftAlignedLayoutHonorsAsymmetricPadding()
+    {
+        using SubUpDownBase upDownBase = new()
+        {
+            Padding = new Padding(5, 4, 20, 6),
+            Size = new Size(160, 60),
+            UpDownAlign = LeftRightAlignment.Left,
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        upDownBase.CreateControl();
+
+        if (!upDownBase.UseSideBySideButtons)
+        {
+            return;
+        }
+
+        int inset = upDownBase.LogicalToDeviceUnits(4);
+        upDownBase._upDownButtons.Left.Should().BeGreaterThanOrEqualTo(upDownBase.Padding.Left + inset);
+        upDownBase._upDownEdit.Right.Should().BeLessThanOrEqualTo(
+            upDownBase.ClientSize.Width - upDownBase.Padding.Right - inset);
+    }
+
+    [WinFormsFact]
+    public void UpDownBase_ClassicVisualStylesMode_LeftAlignedLayoutHonorsAsymmetricPadding()
+    {
+        using SubUpDownBase upDownBase = new()
+        {
+            Padding = new Padding(5, 4, 20, 6),
+            Size = new Size(160, 40),
+            UpDownAlign = LeftRightAlignment.Left,
+            VisualStylesMode = VisualStylesMode.Classic
+        };
+        upDownBase.CreateControl();
+
+        upDownBase._upDownButtons.Left.Should().BeGreaterThanOrEqualTo(upDownBase.Padding.Left);
+        upDownBase._upDownEdit.Right.Should().BeLessThanOrEqualTo(
+            upDownBase.ClientSize.Width - upDownBase.Padding.Right);
+    }
+
+    [WinFormsFact]
+    public void UpDownBase_ModernVisualStylesMode_AutoSizeIncludesVerticalPadding()
+    {
+        using SubUpDownBase upDownBase = new()
+        {
+            AutoSize = true,
+            Padding = new Padding(0, 4, 0, 6),
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+
+        upDownBase.Height.Should().Be(upDownBase.PreferredHeight + upDownBase.Padding.Vertical);
+    }
+
+    [WinFormsFact]
+    public void UpDownBase_ModernVisualStylesMode_PreferredHeightMatchesSingleLineTextBox()
+    {
+        using TextBox textBox = new()
+        {
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        using SubUpDownBase upDownBase = new()
+        {
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+
+        if (!upDownBase.UseSideBySideButtons)
+        {
+            return;
+        }
+
+        upDownBase.PreferredHeight.Should().Be(textBox.PreferredHeight);
+        upDownBase.Height.Should().Be(textBox.PreferredHeight);
+    }
+
+    [WinFormsTheory]
+    [InlineData(96)]
+    [InlineData(144)]
+    [InlineData(192)]
+    public void UpDownBase_ModernVisualStylesMode_ScalesInsetAndPreferredHeight(int deviceDpi)
+    {
+        using IDisposable dpiScope = ScaleHelper.EnterDpiAwarenessScope(DPI_AWARENESS_CONTEXT.DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        if (!ScaleHelper.IsThreadPerMonitorV2Aware)
+        {
+            return;
+        }
+
+        using SubUpDownBase upDownBase = new()
+        {
+            AutoSize = true
+        };
+        upDownBase.DeviceDpiInternal = deviceDpi;
+        upDownBase.RescaleConstantsForDpi(96, deviceDpi);
+        upDownBase.VisualStylesMode = VisualStylesMode.Net11;
+
+        if (!upDownBase.UseSideBySideButtons)
+        {
+            return;
+        }
+
+        int inset = ScaleHelper.ScaleToDpi(4, deviceDpi);
+        int minimumHeight = ScaleHelper.ScaleToDpi(14, deviceDpi)
+            + ScaleHelper.ScaleToDpi(1, deviceDpi)
+            + ScaleHelper.ScaleToDpi(2, deviceDpi);
+        upDownBase.PreferredHeight.Should().BeGreaterThanOrEqualTo(minimumHeight);
+        upDownBase.GetModernButtonGroupWidth().Should().Be(
+            (upDownBase._defaultButtonsWidth * 2) + ScaleHelper.ScaleToDpi(2, deviceDpi));
+        upDownBase.LogicalToDeviceUnits(4).Should().Be(inset);
+    }
+
+    [WinFormsTheory]
+    [InlineData(9)]
+    [InlineData(11)]
+    public void UpDownBase_ModernVisualStylesMode_PreferredHeightLeavesRoomForRoundedChrome(float fontSize)
+    {
+        using SubUpDownBase upDownBase = new()
+        {
+            VisualStylesMode = VisualStylesMode.Net11,
+            AutoSize = true,
+            Font = new Font(Control.DefaultFont.FontFamily, fontSize)
+        };
+
+        if (!upDownBase.UseSideBySideButtons)
+        {
+            return;
+        }
+
+        using TextBox textBox = new()
+        {
+            VisualStylesMode = VisualStylesMode.Net11,
+            Font = new Font(Control.DefaultFont.FontFamily, fontSize)
+        };
+
+        upDownBase.PreferredHeight.Should().Be(textBox.PreferredHeight);
+    }
+
+    [WinFormsFact]
+    public void UpDownBase_ModernVisualStylesMode_DrawToBitmap_DoesNotThrow()
+    {
+        using SubUpDownBase upDownBase = new();
+        upDownBase.VisualStylesMode = VisualStylesMode.Net11;
+        upDownBase.Size = new Size(120, 30);
+        upDownBase.CreateControl();
+
+        using Bitmap bitmap = new(upDownBase.Width, upDownBase.Height);
+        Action drawToBitmap = () => upDownBase.DrawToBitmap(bitmap, new Rectangle(Point.Empty, upDownBase.Size));
+
+        drawToBitmap.Should().NotThrow();
+    }
+
+    [WinFormsTheory]
+    [InlineData(0, 20)]
+    [InlineData(20, 0)]
+    public void UpDownButtons_ModernVisualStylesMode_OnPaintWithEmptyBounds_DoesNotThrow(
+        int width,
+        int height)
+    {
+        using SubUpDownBase upDownBase = new()
+        {
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+
+        if (!upDownBase.UseSideBySideButtons)
+        {
+            return;
+        }
+
+        using SubUpDownButtons buttons = new(upDownBase)
+        {
+            Size = new Size(width, height)
+        };
+        using Bitmap bitmap = new(1, 1);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using PaintEventArgs eventArgs = new(graphics, Rectangle.Empty);
+
+        Action paint = () => buttons.OnPaint(eventArgs);
+
+        paint.Should().NotThrow();
+    }
+
+    private sealed class SubUpDownButtons(UpDownBase parent) : UpDownBase.UpDownButtons(parent)
+    {
+        public new void OnPaint(PaintEventArgs e) => base.OnPaint(e);
+    }
+
     private class CustomValidateUpDownBase : UpDownBase
     {
         public new bool ChangingText
@@ -3218,6 +3917,8 @@ public class UpDownBaseTests
         public new void OnMouseWheel(MouseEventArgs e) => base.OnMouseWheel(e);
 
         public new void OnPaint(PaintEventArgs e) => base.OnPaint(e);
+
+        public new void OnParentFontChanged(EventArgs e) => base.OnParentFontChanged(e);
 
         public new void OnTextBoxKeyDown(object source, KeyEventArgs e) => base.OnTextBoxKeyDown(source, e);
 

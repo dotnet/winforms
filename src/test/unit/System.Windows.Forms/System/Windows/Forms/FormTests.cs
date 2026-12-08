@@ -6,6 +6,7 @@
 using System.ComponentModel;
 using System.Drawing;
 using Moq;
+using Windows.Win32.Graphics.Dwm;
 
 namespace System.Windows.Forms.Tests;
 
@@ -1886,6 +1887,124 @@ public partial class FormTests
         Assert.Equal(expectedDialogResult, form.DialogResult);
     }
 
+    [WinFormsFact]
+    public void Form_RecreateHandle_ReappliesImmersiveDarkModeTitleBar()
+    {
+        // Regression for https://github.com/dotnet/winforms/issues/12582
+        // Avoid Application.SetColorMode — can hang in NotifySystemEventsOfColorChange
+        // after a form has created the SystemEvents broadcast window.
+
+        if (SystemInformation.HighContrast)
+        {
+            return;
+        }
+
+        var applicationAccessor = typeof(Application).TestAccessor.Dynamic;
+        SystemColorMode? previousColorMode = applicationAccessor.s_colorMode;
+
+        try
+        {
+            applicationAccessor.s_colorMode = SystemColorMode.Dark;
+            Assert.True(Application.ColorModeSet);
+            Assert.True(Application.IsDarkModeEnabled);
+
+            using Form form = new();
+            form.TestAccessor.Dynamic.DarkModeRequestState = true;
+
+            form.Show();
+            Assert.True(form.IsHandleCreated);
+
+            Assert.True(
+                TryGetUseImmersiveDarkMode(form.HWND, out bool darkBefore) && darkBefore,
+                "Expected immersive dark mode when the form is first shown.");
+
+            IntPtr handleBefore = form.Handle;
+
+            form.RightToLeft = RightToLeft.Yes;
+
+            Assert.True(form.IsHandleCreated);
+            Assert.NotEqual(handleBefore, form.Handle);
+
+            Assert.True(
+                TryGetUseImmersiveDarkMode(form.HWND, out bool darkAfter) && darkAfter,
+                "Expected immersive dark mode restored after handle recreation.");
+
+            form.Close();
+        }
+        finally
+        {
+            applicationAccessor.s_colorMode = previousColorMode;
+        }
+    }
+
+    [WinFormsFact]
+    public void Form_ShowInTaskbar_Change_ReappliesImmersiveDarkModeTitleBar()
+    {
+        // Regression for https://github.com/dotnet/winforms/issues/12992
+        // Same root cause as #12582: handle recreation must re-apply
+        // DWMWA_USE_IMMERSIVE_DARK_MODE via Form.SetFormTitleProperties.
+        // Avoid Application.SetColorMode — can hang in NotifySystemEventsOfColorChange.
+
+        if (SystemInformation.HighContrast)
+        {
+            return;
+        }
+
+        var applicationAccessor = typeof(Application).TestAccessor.Dynamic;
+        SystemColorMode? previousColorMode = applicationAccessor.s_colorMode;
+
+        try
+        {
+            applicationAccessor.s_colorMode = SystemColorMode.Dark;
+            Assert.True(Application.ColorModeSet);
+            Assert.True(Application.IsDarkModeEnabled);
+
+            using Form form = new()
+            {
+                ShowInTaskbar = true,
+            };
+            form.TestAccessor.Dynamic.DarkModeRequestState = true;
+
+            form.Show();
+            Assert.True(form.IsHandleCreated);
+
+            Assert.True(
+                TryGetUseImmersiveDarkMode(form.HWND, out bool darkBefore) && darkBefore,
+                "Expected immersive dark mode when the form is first shown.");
+
+            IntPtr handleBefore = form.Handle;
+
+            // Repro path from #12992 (toggle force recreate, same as product UI).
+            form.ShowInTaskbar = false;
+
+            Assert.True(form.IsHandleCreated);
+            Assert.NotEqual(handleBefore, form.Handle);
+
+            Assert.True(
+                TryGetUseImmersiveDarkMode(form.HWND, out bool darkAfter) && darkAfter,
+                "Expected immersive dark mode restored after ShowInTaskbar forces handle recreation.");
+
+            form.Close();
+        }
+        finally
+        {
+            applicationAccessor.s_colorMode = previousColorMode;
+        }
+    }
+
+    private static unsafe bool TryGetUseImmersiveDarkMode(HWND hwnd, out bool isDark)
+    {
+        BOOL value = false;
+        HRESULT hr = PInvoke.DwmGetWindowAttribute(
+            hwnd,
+            DWMWINDOWATTRIBUTE.DWMWA_USE_IMMERSIVE_DARK_MODE,
+            &value,
+            (uint)sizeof(BOOL));
+
+        isDark = value;
+        return hr.Succeeded;
+    }
+
     public static IEnumerable<object[]> Visible_Set_TestData()
     {
         foreach (DialogResult dialogResult in Enum.GetValues(typeof(DialogResult)))
@@ -2656,6 +2775,171 @@ public partial class FormTests
         Assert.False(child.IsHandleCreated);
     }
 
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void Form_ShowDialog_CloseOwner_RaisesFormClosedOnce(bool cancelInFormClosing, bool cancelInLegacyClosing)
+    {
+        // Regression test for https://github.com/dotnet/winforms/issues/2451.
+        using Form owner = new();
+        using Form dialog = new();
+        List<CloseReason> closingReasons = [];
+        List<(Form, CloseReason)> closedEvents = [];
+        bool remainedVisibleAfterFirstClose = false;
+        int legacyClosingCount = 0;
+        int legacyClosedCount = 0;
+        bool cancelFirstClose = cancelInFormClosing || cancelInLegacyClosing;
+
+#pragma warning disable WFDEV004 // Type or member is obsolete - compat
+        dialog.Closing += (_, e) =>
+        {
+            legacyClosingCount++;
+            if (cancelInLegacyClosing && legacyClosingCount == 1)
+            {
+                e.Cancel = true;
+            }
+        };
+        dialog.Closed += (_, _) => legacyClosedCount++;
+#pragma warning restore WFDEV004
+        dialog.FormClosing += (_, e) =>
+        {
+            closingReasons.Add(e.CloseReason);
+            if (cancelInFormClosing && closingReasons.Count == 1)
+            {
+                e.Cancel = true;
+            }
+        };
+        dialog.FormClosed += (_, e) => closedEvents.Add((dialog, e.CloseReason));
+        owner.FormClosed += (_, e) => closedEvents.Add((owner, e.CloseReason));
+        dialog.Shown += (_, _) => dialog.BeginInvoke((Action)(() =>
+        {
+            owner.Close();
+            if (cancelFirstClose)
+            {
+                remainedVisibleAfterFirstClose = owner.Visible && dialog.Visible;
+                owner.Close();
+            }
+        }));
+
+        owner.Show();
+
+        Assert.Equal(DialogResult.Cancel, dialog.ShowDialog(owner));
+        Assert.Equal(cancelFirstClose, remainedVisibleAfterFirstClose);
+        Assert.Equal(cancelFirstClose ? 2 : 1, closingReasons.Count);
+        Assert.All(closingReasons, reason => Assert.Equal(CloseReason.FormOwnerClosing, reason));
+        Assert.Equal(new[] { (dialog, CloseReason.FormOwnerClosing), (owner, CloseReason.UserClosing) }, closedEvents);
+        Assert.Equal(closingReasons.Count, legacyClosingCount);
+        Assert.Equal(1, legacyClosedCount);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false, 0)]
+    [InlineData(true, 0)]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    public void Form_ShowDialog_CloseOwnerAgainInFormClosed_RaisesFormClosedOnce(bool closeFromDialog, int otherOwnedFormsCount)
+    {
+        using Form owner = new();
+        using Form dialog = new();
+        Form[] otherOwnedForms = new Form[otherOwnedFormsCount];
+        List<(Form, CloseReason)> closedEvents = [];
+        bool reenteredClose = false;
+
+        dialog.FormClosed += (_, e) => closedEvents.Add((dialog, e.CloseReason));
+        owner.FormClosed += (_, e) => closedEvents.Add((owner, e.CloseReason));
+        Form reenteringForm = closeFromDialog ? dialog : owner;
+        reenteringForm.FormClosed += (_, _) =>
+        {
+            if (!reenteredClose)
+            {
+                reenteredClose = true;
+                owner.Close();
+            }
+        };
+        dialog.Shown += (_, _) => dialog.BeginInvoke((Action)owner.Close);
+
+        try
+        {
+            owner.Show();
+            for (int i = 0; i < otherOwnedForms.Length; i++)
+            {
+                Form ownedForm = new();
+                otherOwnedForms[i] = ownedForm;
+                ownedForm.FormClosed += (_, e) => closedEvents.Add((ownedForm, e.CloseReason));
+                ownedForm.Show(owner);
+            }
+
+            Assert.Equal(DialogResult.Cancel, dialog.ShowDialog(owner));
+            Assert.True(reenteredClose);
+            List<(Form, CloseReason)> expectedClosedEvents = [(dialog, CloseReason.FormOwnerClosing)];
+            for (int i = otherOwnedForms.Length - 1; i >= 0; i--)
+            {
+                expectedClosedEvents.Add((otherOwnedForms[i], CloseReason.FormOwnerClosing));
+            }
+
+            expectedClosedEvents.Add((owner, CloseReason.UserClosing));
+            Assert.Equal(expectedClosedEvents, closedEvents);
+            Assert.True(owner.IsDisposed);
+            Assert.True(dialog.IsDisposed);
+            Assert.All(otherOwnedForms, form => Assert.True(form.IsDisposed));
+        }
+        finally
+        {
+            foreach (Form ownedForm in otherOwnedForms)
+            {
+                ownedForm?.Dispose();
+            }
+        }
+    }
+
+    [WinFormsFact]
+    public void Form_ShowDialog_CloseDialogAndOwner_ResetsClosingStateForNextRun()
+    {
+        using Form owner = new();
+        using ReusableDialogForOwnerClose dialog = new();
+        EventHandler closeBoth = (_, _) => dialog.BeginInvoke((Action)(() =>
+        {
+            dialog.Close();
+            owner.Close();
+        }));
+
+        dialog.Shown += closeBoth;
+        owner.Show();
+        dialog.DelayDisposal = true;
+        try
+        {
+            Assert.Equal(DialogResult.Cancel, dialog.ShowDialog(owner));
+        }
+        finally
+        {
+            dialog.DelayDisposal = false;
+        }
+
+        List<CloseReason> closingReasons = [];
+        dialog.FormClosing += (_, e) => closingReasons.Add(e.CloseReason);
+        dialog.Shown -= closeBoth;
+        dialog.Shown += (_, _) => dialog.BeginInvoke((Action)(() => dialog.DialogResult = DialogResult.OK));
+        using Form nextOwner = new();
+        nextOwner.Show();
+
+        Assert.Equal(DialogResult.OK, dialog.ShowDialog(nextOwner));
+        Assert.Equal([CloseReason.None], closingReasons);
+    }
+
+    private sealed partial class ReusableDialogForOwnerClose : Form
+    {
+        public bool DelayDisposal { get; set; }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (!disposing || !DelayDisposal)
+            {
+                base.Dispose(disposing);
+            }
+        }
+    }
+
     [WinFormsFact]
     public async Task Form_ShowAsync_GeneralTaskTests()
     {
@@ -2748,6 +3032,145 @@ public partial class FormTests
         Assert.True((BOOL)message.ResultInternal);
     }
 
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Form_QueryEndSession_WhileClosing_PreservesCancellation(bool cancelQuery)
+    {
+        using SubForm form = new();
+        bool querying = false;
+        int closingCount = 0;
+        int closedCount = 0;
+        form.FormClosing += (_, e) =>
+        {
+            closingCount++;
+            if (querying)
+            {
+                e.Cancel = cancelQuery;
+            }
+        };
+        form.FormClosed += (_, _) =>
+        {
+            closedCount++;
+            querying = true;
+            var message = Message.Create(HWND.Null, PInvokeCore.WM_QUERYENDSESSION, wparam: default, lparam: default);
+            form.WndProc(ref message);
+            Assert.Equal(!cancelQuery, (bool)(BOOL)message.ResultInternal);
+            querying = false;
+            message = Message.Create(HWND.Null, PInvokeCore.WM_ENDSESSION, wparam: default, lparam: default);
+            form.WndProc(ref message);
+        };
+
+        form.Show();
+        form.Close();
+
+        Assert.Equal(2, closingCount);
+        Assert.Equal(1, closedCount);
+        Assert.True(form.IsDisposed);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Form_WmClose_ClosedHandlerThrows_CanRetry(bool useLegacyClosed)
+    {
+        using SubForm form = new();
+        int callbackCount = 0;
+        void ThrowOnce()
+        {
+            if (++callbackCount == 1)
+            {
+                throw new InvalidOperationException();
+            }
+        }
+
+        if (useLegacyClosed)
+        {
+#pragma warning disable WFDEV004 // Type or member is obsolete - compat
+            form.Closed += (_, _) => ThrowOnce();
+#pragma warning restore WFDEV004
+        }
+        else
+        {
+            form.FormClosed += (_, _) => ThrowOnce();
+        }
+
+        form.Show();
+        var message = Message.Create(HWND.Null, PInvokeCore.WM_CLOSE, wparam: default, lparam: default);
+        Assert.Throws<InvalidOperationException>(() => form.WndProc(ref message));
+        Assert.False(form.IsDisposed);
+        Assert.True(form.IsHandleCreated);
+
+        form.Close();
+
+        Assert.Equal(2, callbackCount);
+        Assert.True(form.IsDisposed);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Form_Close_ReopenInClosedHandlerAsDialog_CanClose(bool useLegacyClosed)
+    {
+        using Form form = new();
+        using global::System.Windows.Forms.Timer timer = new() { Interval = 50 };
+        bool reopened = false;
+        int closedCount = 0;
+        int ticks = 0;
+        DialogResult result = DialogResult.None;
+        timer.Tick += (_, _) =>
+        {
+            ticks++;
+            if (ticks == 1)
+            {
+                form.Close();
+            }
+            else if (ticks == 3)
+            {
+                // Stop a broken close guard from hanging the test, but still fail the first-tick assertion.
+                form.DialogResult = DialogResult.Cancel;
+            }
+        };
+        void ReopenAsDialog()
+        {
+            closedCount++;
+            if (!reopened)
+            {
+                reopened = true;
+                form.Hide();
+                timer.Start();
+                try
+                {
+                    result = form.ShowDialog();
+                }
+                finally
+                {
+                    timer.Stop();
+                }
+            }
+        }
+
+        if (useLegacyClosed)
+        {
+#pragma warning disable WFDEV004 // Type or member is obsolete - compat
+            form.Closed += (_, _) => ReopenAsDialog();
+#pragma warning restore WFDEV004
+        }
+        else
+        {
+            form.FormClosed += (_, _) => ReopenAsDialog();
+        }
+
+        form.Show();
+        form.Close();
+
+        Assert.True(reopened);
+        Assert.Equal(1, ticks);
+        Assert.Equal(DialogResult.Cancel, result);
+        Assert.Equal(2, closedCount);
+        Assert.True(form.IsDisposed);
+    }
+
     [WinFormsFact]
     public void Form_DoesNot_DisposeUserIcon()
     {
@@ -2793,7 +3216,7 @@ public partial class FormTests
         }
     }
 
-    public class SubForm : Form
+    public partial class SubForm : Form
     {
         public new const int ScrollStateAutoScrolling = ScrollableControl.ScrollStateAutoScrolling;
 
