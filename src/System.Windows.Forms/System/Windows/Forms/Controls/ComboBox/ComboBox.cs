@@ -3531,6 +3531,12 @@ public partial class ComboBox : ListControl
         }
         else if (DrawMode == DrawMode.OwnerDrawVariable)
         {
+            if (UsesModernComboAdapter && DropDownStyle != ComboBoxStyle.Simple)
+            {
+                // MeasureItem handlers can size rows from the selection field's updated height.
+                ApplyModernComboLayout();
+            }
+
             using Graphics graphics = CreateGraphicsInternal();
             for (int i = 0; i < Items.Count; i++)
             {

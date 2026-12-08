@@ -361,6 +361,56 @@ public class ComboBoxTests
     }
 
     [WinFormsTheory]
+    [InlineData(ComboBoxStyle.DropDown, FlatStyle.Standard)]
+    [InlineData(ComboBoxStyle.DropDown, FlatStyle.Flat)]
+    [InlineData(ComboBoxStyle.DropDown, FlatStyle.Popup)]
+    [InlineData(ComboBoxStyle.DropDownList, FlatStyle.Standard)]
+    [InlineData(ComboBoxStyle.DropDownList, FlatStyle.Flat)]
+    [InlineData(ComboBoxStyle.DropDownList, FlatStyle.Popup)]
+    public void ComboBox_ModernVisualStyles_DefaultItemHeight_RemeasuresVariableItemsAfterLayout(
+        ComboBoxStyle dropDownStyle,
+        FlatStyle flatStyle)
+    {
+        using SystemVisualSettingsTestScope settingsScope = new(
+            clientAreaAnimationEnabled: false,
+            highContrastEnabled: false);
+        using ComboBox control = new()
+        {
+            DrawMode = DrawMode.OwnerDrawVariable,
+            DropDownStyle = dropDownStyle,
+            FlatStyle = flatStyle,
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        control.Items.AddRange(["First", "Second"]);
+        control.CreateControl();
+        int defaultItemHeight = control.ItemHeight;
+        int expectedHeight = control.Height;
+        List<int> measuredHeights = [];
+        control.MeasureItem += (sender, e) =>
+        {
+            measuredHeights.Add(control.Height);
+            e.ItemHeight = control.Height;
+        };
+        control.ItemHeight = 50;
+        Assert.True(control.Height > expectedHeight);
+        measuredHeights.Clear();
+        IntPtr handle = control.Handle;
+
+        control.ItemHeight = defaultItemHeight;
+
+        Assert.Equal(handle, control.Handle);
+        Assert.Equal(expectedHeight, control.Height);
+        Assert.Equal(expectedHeight, control.PreferredHeight);
+        Assert.Equal(control.Items.Count, measuredHeights.Count);
+        Assert.All(measuredHeights, height => Assert.Equal(expectedHeight, height));
+        for (int i = 0; i < control.Items.Count; i++)
+        {
+            Assert.Equal(expectedHeight, control.GetItemHeight(i));
+            Assert.Equal(expectedHeight, (int)PInvokeCore.SendMessage(control, PInvoke.CB_GETITEMHEIGHT, (WPARAM)i));
+        }
+    }
+
+    [WinFormsTheory]
     [InlineData(ComboBoxStyle.DropDown, false)]
     [InlineData(ComboBoxStyle.DropDown, true)]
     [InlineData(ComboBoxStyle.DropDownList, false)]
