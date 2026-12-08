@@ -53,6 +53,9 @@ public partial class TextBoxBaseTests
     [InlineData(typeof(MaskedTextBox), 144)]
     public void TextBoxBase_ModernVisualStyles_SingleLineReservesBottomEdge(Type controlType, int dpi)
     {
+        using SystemVisualSettingsTestScope settingsScope = new(
+            clientAreaAnimationEnabled: false,
+            highContrastEnabled: false);
         using TextBoxBase control = (TextBoxBase)Activator.CreateInstance(controlType);
         control.VisualStylesMode = VisualStylesMode.Net11;
         _ = control.Handle;
@@ -70,8 +73,39 @@ public partial class TextBoxBaseTests
     [WinFormsTheory]
     [InlineData(typeof(TextBox))]
     [InlineData(typeof(MaskedTextBox))]
+    public void TextBoxBase_ModernVisualStyles_ConstrainedHeightPreservesSingleLineTextMetrics(Type controlType)
+    {
+        using SystemVisualSettingsTestScope settingsScope = new(
+            clientAreaAnimationEnabled: false,
+            highContrastEnabled: false);
+        using TextBoxBase control = (TextBoxBase)Activator.CreateInstance(controlType);
+        control.AutoSize = false;
+        control.BorderStyle = BorderStyle.Fixed3D;
+        control.VisualStylesMode = VisualStylesMode.Net11;
+        _ = control.Handle;
+        control.DeviceDpiInternal = 120;
+
+        int minimumClientHeight = control.Font.Height + ScaleHelper.ScaleToDpi(3, 120);
+        int minimumVisiblePadding = ScaleHelper.ScaleToDpi(ModernControlVisualStyles.BorderThickness, 120);
+        control.Height = minimumClientHeight + 2 * minimumVisiblePadding;
+        control.TestAccessor.Dynamic.RecalculateVisualStylesClientArea();
+
+        Rectangle client = control.TestAccessor.Dynamic.GetNativeClientRectangle();
+        int bottomPadding = control.Height - client.Bottom;
+
+        Assert.Equal(minimumClientHeight, client.Height);
+        Assert.Equal(minimumVisiblePadding, bottomPadding);
+        Assert.True(bottomPadding < ScaleHelper.ScaleToDpi(ModernControlVisualStyles.Fixed3DBorderPadding, 120));
+    }
+
+    [WinFormsTheory]
+    [InlineData(typeof(TextBox))]
+    [InlineData(typeof(MaskedTextBox))]
     public void TextBoxBase_ModernVisualStyles_FocusedBottomEdgeSurvivesClientRepaint(Type controlType)
     {
+        using SystemVisualSettingsTestScope settingsScope = new(
+            clientAreaAnimationEnabled: false,
+            highContrastEnabled: false);
         using TextBoxBase control = (TextBoxBase)Activator.CreateInstance(controlType);
         control.VisualStylesMode = VisualStylesMode.Net11;
         Color focusColor = TextBoxBase.GetVisualStylesFocusColor(Application.SystemVisualSettings.HighContrastEnabled);
