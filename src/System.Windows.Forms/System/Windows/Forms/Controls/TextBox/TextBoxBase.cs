@@ -2575,12 +2575,17 @@ public abstract partial class TextBoxBase : Control
                             BorderStyle.FixedSingle => ScaleVisualStylesMetric(ModernControlVisualStyles.BorderThickness),
                             _ => ScaleVisualStylesMetric(ModernControlVisualStyles.InternalChromeInset + ModernControlVisualStyles.BorderThickness)
                         };
-                        int minimumBottomPadding = BorderStyle == BorderStyle.None
-                            ? 0
-                            : ScaleVisualStylesMetric(ModernControlVisualStyles.BorderThickness);
+                        bool preserveRoundedBottom = BorderStyle == BorderStyle.Fixed3D && !ReservesNativeNonClientArea;
+                        int minimumBottomPadding = BorderStyle switch
+                        {
+                            BorderStyle.None => 0,
+                            BorderStyle.Fixed3D when preserveRoundedBottom
+                                => ScaleVisualStylesMetric(ModernControlVisualStyles.Fixed3DBorderPadding),
+                            _ => ScaleVisualStylesMetric(ModernControlVisualStyles.BorderThickness)
+                        };
 
-                        // Bias the recovery toward the bottom inset first so baseline-driven single-line
-                        // text sits slightly lower, while still preserving the minimum client height.
+                        // Keep the rounded lower edge outside the native client area, where a client
+                        // repaint could otherwise erase part of the focus indicator.
                         int availableBottomReduction = Math.Max(0, padding.Bottom - minimumBottomPadding);
                         int bottomReduction = Math.Min(overflow, availableBottomReduction);
                         padding.Bottom -= bottomReduction;
@@ -2597,7 +2602,10 @@ public abstract partial class TextBoxBase : Control
                                 ? 0
                                 : ScaleVisualStylesMetric(ModernControlVisualStyles.BorderThickness);
 
-                            int availableBottomVisualReduction = Math.Max(0, padding.Bottom - minimumVisibleVerticalPadding);
+                            int minimumBottomVisualPadding = preserveRoundedBottom
+                                ? minimumBottomPadding
+                                : minimumVisibleVerticalPadding;
+                            int availableBottomVisualReduction = Math.Max(0, padding.Bottom - minimumBottomVisualPadding);
                             bottomReduction = Math.Min(overflow, availableBottomVisualReduction);
                             padding.Bottom -= bottomReduction;
                             overflow -= bottomReduction;
@@ -2605,6 +2613,14 @@ public abstract partial class TextBoxBase : Control
                             int availableTopVisualReduction = Math.Max(0, padding.Top - minimumVisibleVerticalPadding);
                             topReduction = Math.Min(overflow, availableTopVisualReduction);
                             padding.Top -= topReduction;
+                            overflow -= topReduction;
+
+                            if (overflow > 0 && preserveRoundedBottom)
+                            {
+                                availableBottomVisualReduction = Math.Max(0, padding.Bottom - minimumVisibleVerticalPadding);
+                                bottomReduction = Math.Min(overflow, availableBottomVisualReduction);
+                                padding.Bottom -= bottomReduction;
+                            }
                         }
                     }
                 }
