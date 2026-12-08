@@ -303,10 +303,10 @@ public class MenuStripTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> MdiWindowListItem_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripMenuItem>> MdiWindowListItem_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ToolStripMenuItem() };
+        yield return new(null);
+        yield return new(new ToolStripMenuItem());
     }
 
     [WinFormsTheory]
@@ -435,13 +435,13 @@ public class MenuStripTests
         Assert.NotSame(control.AccessibilityObject, instance);
     }
 
-    public static IEnumerable<object[]> CreateDefaultItem_Button_TestData()
+    public static IEnumerable<TheoryDataRow<string, Image, EventHandler>> CreateDefaultItem_Button_TestData()
     {
         EventHandler onClick = (sender, e) => { };
 
-        yield return new object[] { null, null, null };
-        yield return new object[] { string.Empty, new Bitmap(10, 10), onClick };
-        yield return new object[] { "text", new Bitmap(10, 10), onClick };
+        yield return new(null, null, null);
+        yield return new(string.Empty, new Bitmap(10, 10), onClick);
+        yield return new("text", new Bitmap(10, 10), onClick);
     }
 
     [WinFormsTheory]
@@ -454,12 +454,12 @@ public class MenuStripTests
         Assert.Same(image, item.Image);
     }
 
-    public static IEnumerable<object[]> CreateDefaultItem_Separator_TestData()
+    public static IEnumerable<TheoryDataRow<Image, EventHandler>> CreateDefaultItem_Separator_TestData()
     {
         EventHandler onClick = (sender, e) => { };
 
-        yield return new object[] { null, null };
-        yield return new object[] { new Bitmap(10, 10), onClick };
+        yield return new(null, null);
+        yield return new(new Bitmap(10, 10), onClick);
     }
 
     [WinFormsTheory]

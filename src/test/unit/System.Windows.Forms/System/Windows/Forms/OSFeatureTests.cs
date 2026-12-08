@@ -39,12 +39,12 @@ public class OSFeatureTests
         Assert.Same(feature, OSFeature.Themes);
     }
 
-    public static IEnumerable<object[]> GetVersionPresent_TestData()
+    public static IEnumerable<TheoryDataRow<object, Version>> GetVersionPresent_TestData()
     {
-        yield return new object[] { OSFeature.LayeredWindows, new Version(0, 0, 0, 0) };
-        yield return new object[] { OSFeature.Themes, new Version(0, 0, 0, 0) };
-        yield return new object[] { new(), null };
-        yield return new object[] { null, null };
+        yield return new(OSFeature.LayeredWindows, new Version(0, 0, 0, 0));
+        yield return new(OSFeature.Themes, new Version(0, 0, 0, 0));
+        yield return new(new(), null);
+        yield return new(null, null);
     }
 
     [Theory]
@@ -57,21 +57,21 @@ public class OSFeatureTests
         Assert.Equal(expected, OSFeature.Feature.GetVersionPresent(feature));
     }
 
-    public static IEnumerable<object[]> IsPresent_TestData()
+    public static IEnumerable<TheoryDataRow<SystemParameter, bool>> IsPresent_TestData()
     {
-        yield return new object[] { SystemParameter.DropShadow, true };
-        yield return new object[] { SystemParameter.FlatMenu, true };
-        yield return new object[] { SystemParameter.FontSmoothingContrastMetric, true };
-        yield return new object[] { SystemParameter.FontSmoothingTypeMetric, true };
-        yield return new object[] { SystemParameter.MenuFadeEnabled, true };
-        yield return new object[] { SystemParameter.SelectionFade, true };
-        yield return new object[] { SystemParameter.ToolTipAnimationMetric, true };
-        yield return new object[] { SystemParameter.UIEffects, true };
-        yield return new object[] { SystemParameter.CaretWidthMetric, true };
-        yield return new object[] { SystemParameter.VerticalFocusThicknessMetric, true };
-        yield return new object[] { SystemParameter.HorizontalFocusThicknessMetric, true };
-        yield return new object[] { SystemParameter.DropShadow - 1, false };
-        yield return new object[] { SystemParameter.HorizontalFocusThicknessMetric + 1, false };
+        yield return new(SystemParameter.DropShadow, true);
+        yield return new(SystemParameter.FlatMenu, true);
+        yield return new(SystemParameter.FontSmoothingContrastMetric, true);
+        yield return new(SystemParameter.FontSmoothingTypeMetric, true);
+        yield return new(SystemParameter.MenuFadeEnabled, true);
+        yield return new(SystemParameter.SelectionFade, true);
+        yield return new(SystemParameter.ToolTipAnimationMetric, true);
+        yield return new(SystemParameter.UIEffects, true);
+        yield return new(SystemParameter.CaretWidthMetric, true);
+        yield return new(SystemParameter.VerticalFocusThicknessMetric, true);
+        yield return new(SystemParameter.HorizontalFocusThicknessMetric, true);
+        yield return new(SystemParameter.DropShadow - 1, false);
+        yield return new(SystemParameter.HorizontalFocusThicknessMetric + 1, false);
     }
 
     [Theory]

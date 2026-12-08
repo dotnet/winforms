@@ -8,10 +8,10 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class TreeViewEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_TreeNode_TestData()
+    public static IEnumerable<TheoryDataRow<TreeNode>> Ctor_TreeNode_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new TreeNode() };
+        yield return new(null);
+        yield return new(new TreeNode());
     }
 
     [Theory]
@@ -23,10 +23,10 @@ public class TreeViewEventArgsTests
         Assert.Equal(TreeViewAction.Unknown, e.Action);
     }
 
-    public static IEnumerable<object[]> Ctor_TreeNode_TreeViewAction_TestData()
+    public static IEnumerable<TheoryDataRow<TreeNode, TreeViewAction>> Ctor_TreeNode_TreeViewAction_TestData()
     {
-        yield return new object[] { null, TreeViewAction.Unknown - 1 };
-        yield return new object[] { new TreeNode(), TreeViewAction.ByKeyboard };
+        yield return new(null, TreeViewAction.Unknown - 1);
+        yield return new(new TreeNode(), TreeViewAction.ByKeyboard);
     }
 
     [Theory]

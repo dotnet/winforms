@@ -11,11 +11,11 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class FeatureSupportTests
 {
-    public static IEnumerable<object[]> IsPresent_DefaultMinimumVersion_TestData()
+    public static IEnumerable<TheoryDataRow<Version, object, bool>> IsPresent_DefaultMinimumVersion_TestData()
     {
-        yield return new object[] { null, new(), false };
-        yield return new object[] { new Version(0, 0, 0, 0), new(), true };
-        yield return new object[] { new Version(1, 2, 3, 4), new(), true };
+        yield return new(null, new(), false);
+        yield return new(new Version(0, 0, 0, 0), new(), true);
+        yield return new(new Version(1, 2, 3, 4), new(), true);
     }
 
     [Theory]
@@ -35,17 +35,17 @@ public class FeatureSupportTests
         Assert.Equal(expected, featureSupport.Object.IsPresent(feature));
     }
 
-    public static IEnumerable<object[]> IsPresent_CustomMinimumVersion_TestData()
+    public static IEnumerable<TheoryDataRow<Version, object, Version, bool>> IsPresent_CustomMinimumVersion_TestData()
     {
-        yield return new object[] { null, new(), new Version(1, 2, 3, 4), false };
-        yield return new object[] { null, new(), null, false };
-        yield return new object[] { new Version(0, 0, 0, 0), new(), new Version(0, 0, 0, 0), true };
-        yield return new object[] { new Version(0, 0, 0, 0), new(), new Version(1, 2, 3, 4), false };
-        yield return new object[] { new Version(0, 0, 0, 0), new(), null, true };
-        yield return new object[] { new Version(1, 2, 3, 4), new(), new Version(1, 2, 3, 4), true };
-        yield return new object[] { new Version(1, 2, 3, 4), new(), new Version(1, 2, 3, 4), true };
-        yield return new object[] { new Version(1, 2, 3, 4), new(), new Version(2, 3, 4, 5), false };
-        yield return new object[] { new Version(1, 2, 3, 4), new(), null, true };
+        yield return new(null, new(), new Version(1, 2, 3, 4), false);
+        yield return new(null, new(), null, false);
+        yield return new(new Version(0, 0, 0, 0), new(), new Version(0, 0, 0, 0), true);
+        yield return new(new Version(0, 0, 0, 0), new(), new Version(1, 2, 3, 4), false);
+        yield return new(new Version(0, 0, 0, 0), new(), null, true);
+        yield return new(new Version(1, 2, 3, 4), new(), new Version(1, 2, 3, 4), true);
+        yield return new(new Version(1, 2, 3, 4), new(), new Version(1, 2, 3, 4), true);
+        yield return new(new Version(1, 2, 3, 4), new(), new Version(2, 3, 4, 5), false);
+        yield return new(new Version(1, 2, 3, 4), new(), null, true);
     }
 
     [Theory]
@@ -62,22 +62,22 @@ public class FeatureSupportTests
         Assert.Equal(expected, featureSupport.Object.IsPresent(feature, minimumVersion));
     }
 
-    public static IEnumerable<object[]> GetVersionPresent_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, Version>> GetVersionPresent_TestData()
     {
         foreach (string invalidType in new string[] { null, string.Empty, "NoSuchType" })
         {
-            yield return new object[] { invalidType, null, null };
-            yield return new object[] { invalidType, string.Empty, null };
-            yield return new object[] { invalidType, "NoSuchField", null };
+            yield return new(invalidType, null, null);
+            yield return new(invalidType, string.Empty, null);
+            yield return new(invalidType, "NoSuchField", null);
         }
 
-        yield return new object[] { typeof(NonIFeatureSupportClass).AssemblyQualifiedName, nameof(NonIFeatureSupportClass.s_field), null };
+        yield return new(typeof(NonIFeatureSupportClass).AssemblyQualifiedName, nameof(NonIFeatureSupportClass.s_field), null);
 
-        yield return new object[] { typeof(IFeatureSupportClass).FullName, nameof(IFeatureSupportClass.s_field), null };
-        yield return new object[] { typeof(IFeatureSupportClass).AssemblyQualifiedName, "NoSuchField", null };
-        yield return new object[] { typeof(IFeatureSupportClass).AssemblyQualifiedName, "_privateField", null };
-        yield return new object[] { typeof(IFeatureSupportClass).AssemblyQualifiedName, "s_privateField", null };
-        yield return new object[] { typeof(IFeatureSupportClass).AssemblyQualifiedName, nameof(IFeatureSupportClass.s_field), new Version(1, 2, 3, 4) };
+        yield return new(typeof(IFeatureSupportClass).FullName, nameof(IFeatureSupportClass.s_field), null);
+        yield return new(typeof(IFeatureSupportClass).AssemblyQualifiedName, "NoSuchField", null);
+        yield return new(typeof(IFeatureSupportClass).AssemblyQualifiedName, "_privateField", null);
+        yield return new(typeof(IFeatureSupportClass).AssemblyQualifiedName, "s_privateField", null);
+        yield return new(typeof(IFeatureSupportClass).AssemblyQualifiedName, nameof(IFeatureSupportClass.s_field), new Version(1, 2, 3, 4));
     }
 
     [Theory]
@@ -95,23 +95,23 @@ public class FeatureSupportTests
         Assert.Throws<TargetException>(() => FeatureSupport.GetVersionPresent(featureClassType.AssemblyQualifiedName, featureConstName));
     }
 
-    public static IEnumerable<object[]> IsPresent_DefaultMinimumVersionClassName_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, bool>> IsPresent_DefaultMinimumVersionClassName_TestData()
     {
         foreach (string invalidType in new string[] { null, string.Empty, "NoSuchType" })
         {
-            yield return new object[] { invalidType, null, false };
-            yield return new object[] { invalidType, string.Empty, false };
-            yield return new object[] { invalidType, "NoSuchField", false };
+            yield return new(invalidType, null, false);
+            yield return new(invalidType, string.Empty, false);
+            yield return new(invalidType, "NoSuchField", false);
         }
 
-        yield return new object[] { typeof(NonIFeatureSupportClass).AssemblyQualifiedName, nameof(NonIFeatureSupportClass.s_field), false };
+        yield return new(typeof(NonIFeatureSupportClass).AssemblyQualifiedName, nameof(NonIFeatureSupportClass.s_field), false);
 
-        yield return new object[] { typeof(IFeatureSupportClass).FullName, nameof(IFeatureSupportClass.s_field), false };
-        yield return new object[] { typeof(IFeatureSupportClass).AssemblyQualifiedName, "NoSuchField", false };
-        yield return new object[] { typeof(IFeatureSupportClass).AssemblyQualifiedName, "_privateField", false };
-        yield return new object[] { typeof(IFeatureSupportClass).AssemblyQualifiedName, "s_privateField", false };
-        yield return new object[] { typeof(IFeatureSupportClass).AssemblyQualifiedName, nameof(IFeatureSupportClass.s_zeroVersionField), true };
-        yield return new object[] { typeof(IFeatureSupportClass).AssemblyQualifiedName, nameof(IFeatureSupportClass.s_nonZeroVersionField), true };
+        yield return new(typeof(IFeatureSupportClass).FullName, nameof(IFeatureSupportClass.s_field), false);
+        yield return new(typeof(IFeatureSupportClass).AssemblyQualifiedName, "NoSuchField", false);
+        yield return new(typeof(IFeatureSupportClass).AssemblyQualifiedName, "_privateField", false);
+        yield return new(typeof(IFeatureSupportClass).AssemblyQualifiedName, "s_privateField", false);
+        yield return new(typeof(IFeatureSupportClass).AssemblyQualifiedName, nameof(IFeatureSupportClass.s_zeroVersionField), true);
+        yield return new(typeof(IFeatureSupportClass).AssemblyQualifiedName, nameof(IFeatureSupportClass.s_nonZeroVersionField), true);
     }
 
     [Theory]
@@ -121,26 +121,26 @@ public class FeatureSupportTests
         Assert.Equal(expected, FeatureSupport.IsPresent(featureClassName, featureConstName));
     }
 
-    public static IEnumerable<object[]> IsPresent_CustomMinimumVersionClassName_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, Version, bool>> IsPresent_CustomMinimumVersionClassName_TestData()
     {
         foreach (string invalidType in new string[] { null, string.Empty, "NoSuchType" })
         {
-            yield return new object[] { invalidType, null, new Version(1, 2, 3, 4), false };
-            yield return new object[] { invalidType, string.Empty, new Version(1, 2, 3, 4), false };
-            yield return new object[] { invalidType, "NoSuchField", new Version(1, 2, 3, 4), false };
+            yield return new(invalidType, null, new Version(1, 2, 3, 4), false);
+            yield return new(invalidType, string.Empty, new Version(1, 2, 3, 4), false);
+            yield return new(invalidType, "NoSuchField", new Version(1, 2, 3, 4), false);
         }
 
-        yield return new object[] { typeof(NonIFeatureSupportClass).AssemblyQualifiedName, nameof(NonIFeatureSupportClass.s_field), new Version(1, 2, 3, 4), false };
+        yield return new(typeof(NonIFeatureSupportClass).AssemblyQualifiedName, nameof(NonIFeatureSupportClass.s_field), new Version(1, 2, 3, 4), false);
 
-        yield return new object[] { typeof(IFeatureSupportClass).FullName, nameof(IFeatureSupportClass.s_field), new Version(1, 2, 3, 4), false };
-        yield return new object[] { typeof(IFeatureSupportClass).AssemblyQualifiedName, "NoSuchField", new Version(1, 2, 3, 4), false };
-        yield return new object[] { typeof(IFeatureSupportClass).AssemblyQualifiedName, "_privateField", new Version(1, 2, 3, 4), false };
-        yield return new object[] { typeof(IFeatureSupportClass).AssemblyQualifiedName, "s_privateField", new Version(1, 2, 3, 4), false };
-        yield return new object[] { typeof(IFeatureSupportClass).AssemblyQualifiedName, nameof(IFeatureSupportClass.s_zeroVersionField), new Version(0, 0, 0, 0), true };
-        yield return new object[] { typeof(IFeatureSupportClass).AssemblyQualifiedName, nameof(IFeatureSupportClass.s_zeroVersionField), new Version(1, 2, 3, 4), false };
-        yield return new object[] { typeof(IFeatureSupportClass).AssemblyQualifiedName, nameof(IFeatureSupportClass.s_nonZeroVersionField), new Version(0, 0, 0, 0), true };
-        yield return new object[] { typeof(IFeatureSupportClass).AssemblyQualifiedName, nameof(IFeatureSupportClass.s_nonZeroVersionField), new Version(1, 2, 3, 4), true };
-        yield return new object[] { typeof(IFeatureSupportClass).AssemblyQualifiedName, nameof(IFeatureSupportClass.s_nonZeroVersionField), new Version(2, 3, 4, 5), false };
+        yield return new(typeof(IFeatureSupportClass).FullName, nameof(IFeatureSupportClass.s_field), new Version(1, 2, 3, 4), false);
+        yield return new(typeof(IFeatureSupportClass).AssemblyQualifiedName, "NoSuchField", new Version(1, 2, 3, 4), false);
+        yield return new(typeof(IFeatureSupportClass).AssemblyQualifiedName, "_privateField", new Version(1, 2, 3, 4), false);
+        yield return new(typeof(IFeatureSupportClass).AssemblyQualifiedName, "s_privateField", new Version(1, 2, 3, 4), false);
+        yield return new(typeof(IFeatureSupportClass).AssemblyQualifiedName, nameof(IFeatureSupportClass.s_zeroVersionField), new Version(0, 0, 0, 0), true);
+        yield return new(typeof(IFeatureSupportClass).AssemblyQualifiedName, nameof(IFeatureSupportClass.s_zeroVersionField), new Version(1, 2, 3, 4), false);
+        yield return new(typeof(IFeatureSupportClass).AssemblyQualifiedName, nameof(IFeatureSupportClass.s_nonZeroVersionField), new Version(0, 0, 0, 0), true);
+        yield return new(typeof(IFeatureSupportClass).AssemblyQualifiedName, nameof(IFeatureSupportClass.s_nonZeroVersionField), new Version(1, 2, 3, 4), true);
+        yield return new(typeof(IFeatureSupportClass).AssemblyQualifiedName, nameof(IFeatureSupportClass.s_nonZeroVersionField), new Version(2, 3, 4, 5), false);
     }
 
     [Theory]

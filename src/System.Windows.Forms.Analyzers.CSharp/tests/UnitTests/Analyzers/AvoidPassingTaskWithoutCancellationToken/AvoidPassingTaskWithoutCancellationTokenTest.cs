@@ -85,13 +85,13 @@ public sealed class AvoidPassingTaskWithoutCancellationTokenTests
                 
         """;
 
-    public static IEnumerable<object?[]> GetReferenceAssemblies()
+    public static IEnumerable<TheoryDataRow<ReferenceAssemblies?, string?>> GetReferenceAssemblies()
     {
-        yield return [ReferenceAssemblies.Net.Net90.AddPackages(
-            [new PackageIdentity("Microsoft.WindowsDesktop.App.Ref", "9.0.0")]), ""];
+        yield return new(ReferenceAssemblies.Net.Net90.AddPackages(
+            [new PackageIdentity("Microsoft.WindowsDesktop.App.Ref", "9.0.0")]), "");
 
         // The latest public API surface area build from this repository.
-        yield return [CurrentReferences.NetCoreAppReferences, CurrentReferences.WinFormsRefPath];
+        yield return new(CurrentReferences.NetCoreAppReferences, CurrentReferences.WinFormsRefPath);
     }
 
     [Theory]

@@ -159,11 +159,11 @@ public class PropertyTabTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> GetProperties_Attributes_TestData()
+    public static IEnumerable<TheoryDataRow<ITypeDescriptorContext, object, Attribute[]>> GetProperties_Attributes_TestData()
     {
-        yield return new object[] { null, null, null };
+        yield return new(null, null, null);
         Mock<ITypeDescriptorContext> mockContext = new(MockBehavior.Strict);
-        yield return new object[] { mockContext.Object, new(), Array.Empty<Attribute>() };
+        yield return new(mockContext.Object, new object(), Array.Empty<Attribute>());
     }
 
     [Theory]

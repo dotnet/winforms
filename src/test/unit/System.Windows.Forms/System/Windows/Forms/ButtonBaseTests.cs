@@ -177,47 +177,47 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> CreateParams_GetIsDefault_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, RightToLeft, ContentAlignment, int, int>> CreateParams_GetIsDefault_TestData()
     {
         foreach (FlatStyle flatStyle in new FlatStyle[] { FlatStyle.Flat, FlatStyle.Popup, FlatStyle.Standard })
         {
             foreach (ContentAlignment textAlign in Enum.GetValues(typeof(ContentAlignment)))
             {
-                yield return new object[] { flatStyle, RightToLeft.Yes, textAlign, 0x56010000, 0x7000 };
-                yield return new object[] { flatStyle, RightToLeft.No, textAlign, 0x56010000, 0 };
-                yield return new object[] { flatStyle, RightToLeft.Inherit, textAlign, 0x56010000, 0 };
+                yield return new(flatStyle, RightToLeft.Yes, textAlign, 0x56010000, 0x7000);
+                yield return new(flatStyle, RightToLeft.No, textAlign, 0x56010000, 0);
+                yield return new(flatStyle, RightToLeft.Inherit, textAlign, 0x56010000, 0);
             }
         }
 
-        yield return new object[] { FlatStyle.System, RightToLeft.Yes, ContentAlignment.BottomLeft, 0x56012A00, 0x6000 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Yes, ContentAlignment.BottomCenter, 0x56012B00, 0x6000 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Yes, ContentAlignment.BottomRight, 0x56012900, 0x6000 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Yes, ContentAlignment.MiddleLeft, 0x56012E00, 0x6000 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Yes, ContentAlignment.MiddleCenter, 0x56012F00, 0x6000 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Yes, ContentAlignment.MiddleRight, 0x56012D00, 0x6000 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Yes, ContentAlignment.TopLeft, 0x56012600, 0x6000 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Yes, ContentAlignment.TopCenter, 0x56012700, 0x6000 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Yes, ContentAlignment.TopRight, 0x56012500, 0x6000 };
+        yield return new(FlatStyle.System, RightToLeft.Yes, ContentAlignment.BottomLeft, 0x56012A00, 0x6000);
+        yield return new(FlatStyle.System, RightToLeft.Yes, ContentAlignment.BottomCenter, 0x56012B00, 0x6000);
+        yield return new(FlatStyle.System, RightToLeft.Yes, ContentAlignment.BottomRight, 0x56012900, 0x6000);
+        yield return new(FlatStyle.System, RightToLeft.Yes, ContentAlignment.MiddleLeft, 0x56012E00, 0x6000);
+        yield return new(FlatStyle.System, RightToLeft.Yes, ContentAlignment.MiddleCenter, 0x56012F00, 0x6000);
+        yield return new(FlatStyle.System, RightToLeft.Yes, ContentAlignment.MiddleRight, 0x56012D00, 0x6000);
+        yield return new(FlatStyle.System, RightToLeft.Yes, ContentAlignment.TopLeft, 0x56012600, 0x6000);
+        yield return new(FlatStyle.System, RightToLeft.Yes, ContentAlignment.TopCenter, 0x56012700, 0x6000);
+        yield return new(FlatStyle.System, RightToLeft.Yes, ContentAlignment.TopRight, 0x56012500, 0x6000);
 
-        yield return new object[] { FlatStyle.System, RightToLeft.No, ContentAlignment.BottomLeft, 0x56012900, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.No, ContentAlignment.BottomCenter, 0x56012B00, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.No, ContentAlignment.BottomRight, 0x56012A00, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.No, ContentAlignment.MiddleLeft, 0x56012D00, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.No, ContentAlignment.MiddleCenter, 0x56012F00, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.No, ContentAlignment.MiddleRight, 0x56012E00, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.No, ContentAlignment.TopLeft, 0x56012500, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.No, ContentAlignment.TopCenter, 0x56012700, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.No, ContentAlignment.TopRight, 0x56012600, 0 };
+        yield return new(FlatStyle.System, RightToLeft.No, ContentAlignment.BottomLeft, 0x56012900, 0);
+        yield return new(FlatStyle.System, RightToLeft.No, ContentAlignment.BottomCenter, 0x56012B00, 0);
+        yield return new(FlatStyle.System, RightToLeft.No, ContentAlignment.BottomRight, 0x56012A00, 0);
+        yield return new(FlatStyle.System, RightToLeft.No, ContentAlignment.MiddleLeft, 0x56012D00, 0);
+        yield return new(FlatStyle.System, RightToLeft.No, ContentAlignment.MiddleCenter, 0x56012F00, 0);
+        yield return new(FlatStyle.System, RightToLeft.No, ContentAlignment.MiddleRight, 0x56012E00, 0);
+        yield return new(FlatStyle.System, RightToLeft.No, ContentAlignment.TopLeft, 0x56012500, 0);
+        yield return new(FlatStyle.System, RightToLeft.No, ContentAlignment.TopCenter, 0x56012700, 0);
+        yield return new(FlatStyle.System, RightToLeft.No, ContentAlignment.TopRight, 0x56012600, 0);
 
-        yield return new object[] { FlatStyle.System, RightToLeft.Inherit, ContentAlignment.BottomLeft, 0x56012900, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Inherit, ContentAlignment.BottomCenter, 0x56012B00, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Inherit, ContentAlignment.BottomRight, 0x56012A00, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Inherit, ContentAlignment.MiddleLeft, 0x56012D00, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Inherit, ContentAlignment.MiddleCenter, 0x56012F00, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Inherit, ContentAlignment.MiddleRight, 0x56012E00, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Inherit, ContentAlignment.TopLeft, 0x56012500, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Inherit, ContentAlignment.TopCenter, 0x56012700, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Inherit, ContentAlignment.TopRight, 0x56012600, 0 };
+        yield return new(FlatStyle.System, RightToLeft.Inherit, ContentAlignment.BottomLeft, 0x56012900, 0);
+        yield return new(FlatStyle.System, RightToLeft.Inherit, ContentAlignment.BottomCenter, 0x56012B00, 0);
+        yield return new(FlatStyle.System, RightToLeft.Inherit, ContentAlignment.BottomRight, 0x56012A00, 0);
+        yield return new(FlatStyle.System, RightToLeft.Inherit, ContentAlignment.MiddleLeft, 0x56012D00, 0);
+        yield return new(FlatStyle.System, RightToLeft.Inherit, ContentAlignment.MiddleCenter, 0x56012F00, 0);
+        yield return new(FlatStyle.System, RightToLeft.Inherit, ContentAlignment.MiddleRight, 0x56012E00, 0);
+        yield return new(FlatStyle.System, RightToLeft.Inherit, ContentAlignment.TopLeft, 0x56012500, 0);
+        yield return new(FlatStyle.System, RightToLeft.Inherit, ContentAlignment.TopCenter, 0x56012700, 0);
+        yield return new(FlatStyle.System, RightToLeft.Inherit, ContentAlignment.TopRight, 0x56012600, 0);
     }
 
     [WinFormsTheory]
@@ -691,10 +691,10 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BackColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> BackColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Red, Color.Red, 2 };
-        yield return new object[] { Color.Empty, Control.DefaultBackColor, 1 };
+        yield return new(Color.Red, Color.Red, 2);
+        yield return new(Color.Empty, Control.DefaultBackColor, 1);
     }
 
     [WinFormsTheory]
@@ -810,14 +810,14 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> Enabled_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Image, bool>> Enabled_Set_TestData()
     {
         foreach (bool visible in new bool[] { true, false })
         {
             foreach (Image image in new Image[] { null, new Bitmap(10, 10) })
             {
-                yield return new object[] { visible, image, true };
-                yield return new object[] { visible, image, false };
+                yield return new(visible, image, true);
+                yield return new(visible, image, false);
             }
         }
     }
@@ -884,14 +884,14 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Enabled_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Image, bool, int, int>> Enabled_SetWithHandle_TestData()
     {
         foreach (bool visible in new bool[] { true, false })
         {
             foreach (Image image in new Image[] { null, new Bitmap(10, 10) })
             {
-                yield return new object[] { visible, image, true, 0, 2 };
-                yield return new object[] { visible, image, false, 2, 3 };
+                yield return new(visible, image, true, 0, 2);
+                yield return new(visible, image, false, 2, 3);
             }
         }
     }
@@ -1039,13 +1039,13 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Same(appearance, control.FlatAppearance);
     }
 
-    public static IEnumerable<object[]> FlatStyle_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, FlatStyle>> FlatStyle_Set_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
             foreach (FlatStyle value in Enum.GetValues(typeof(FlatStyle)))
             {
-                yield return new object[] { autoSize, value };
+                yield return new(autoSize, value);
             }
         }
     }
@@ -1077,7 +1077,7 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> FlatStyle_SetWithCustomOldValue_TestData()
+    public static IEnumerable<TheoryDataRow<bool, FlatStyle, FlatStyle>> FlatStyle_SetWithCustomOldValue_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
@@ -1085,7 +1085,7 @@ public class ButtonBaseTests : AbstractButtonBaseTests
             {
                 foreach (FlatStyle value in Enum.GetValues(typeof(FlatStyle)))
                 {
-                    yield return new object[] { autoSize, oldValue, value };
+                    yield return new(autoSize, oldValue, value);
                 }
             }
         }
@@ -1119,17 +1119,17 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> FlatStyle_SetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<bool, FlatStyle, int>> FlatStyle_SetWithParent_TestData()
     {
-        yield return new object[] { true, FlatStyle.Flat, 1 };
-        yield return new object[] { true, FlatStyle.Popup, 1 };
-        yield return new object[] { true, FlatStyle.Standard, 0 };
-        yield return new object[] { true, FlatStyle.System, 1 };
+        yield return new(true, FlatStyle.Flat, 1);
+        yield return new(true, FlatStyle.Popup, 1);
+        yield return new(true, FlatStyle.Standard, 0);
+        yield return new(true, FlatStyle.System, 1);
 
-        yield return new object[] { false, FlatStyle.Flat, 0 };
-        yield return new object[] { false, FlatStyle.Popup, 0 };
-        yield return new object[] { false, FlatStyle.Standard, 0 };
-        yield return new object[] { false, FlatStyle.System, 0 };
+        yield return new(false, FlatStyle.Flat, 0);
+        yield return new(false, FlatStyle.Popup, 0);
+        yield return new(false, FlatStyle.Standard, 0);
+        yield return new(false, FlatStyle.System, 0);
     }
 
     [WinFormsTheory]
@@ -1182,14 +1182,14 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         }
     }
 
-    public static IEnumerable<object[]> FlatStyle_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, FlatStyle, int, int>> FlatStyle_SetWithHandle_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
-            yield return new object[] { autoSize, FlatStyle.Flat, 1, 0 };
-            yield return new object[] { autoSize, FlatStyle.Popup, 1, 0 };
-            yield return new object[] { autoSize, FlatStyle.Standard, 0, 0 };
-            yield return new object[] { autoSize, FlatStyle.System, 1, 1 };
+            yield return new(autoSize, FlatStyle.Flat, 1, 0);
+            yield return new(autoSize, FlatStyle.Popup, 1, 0);
+            yield return new(autoSize, FlatStyle.Standard, 0, 0);
+            yield return new(autoSize, FlatStyle.System, 1, 1);
         }
     }
 
@@ -1231,27 +1231,27 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(expectedCreatedCallCount, createdCallCount);
     }
 
-    public static IEnumerable<object[]> FlatStyle_SetWithCustomOldValueWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, FlatStyle, int, int>> FlatStyle_SetWithCustomOldValueWithHandle_TestData()
     {
-        yield return new object[] { FlatStyle.Flat, FlatStyle.Flat, 0, 0 };
-        yield return new object[] { FlatStyle.Flat, FlatStyle.Popup, 1, 0 };
-        yield return new object[] { FlatStyle.Flat, FlatStyle.Standard, 1, 0 };
-        yield return new object[] { FlatStyle.Flat, FlatStyle.System, 1, 1 };
+        yield return new(FlatStyle.Flat, FlatStyle.Flat, 0, 0);
+        yield return new(FlatStyle.Flat, FlatStyle.Popup, 1, 0);
+        yield return new(FlatStyle.Flat, FlatStyle.Standard, 1, 0);
+        yield return new(FlatStyle.Flat, FlatStyle.System, 1, 1);
 
-        yield return new object[] { FlatStyle.Popup, FlatStyle.Flat, 1, 0 };
-        yield return new object[] { FlatStyle.Popup, FlatStyle.Popup, 0, 0 };
-        yield return new object[] { FlatStyle.Popup, FlatStyle.Standard, 1, 0 };
-        yield return new object[] { FlatStyle.Popup, FlatStyle.System, 1, 1 };
+        yield return new(FlatStyle.Popup, FlatStyle.Flat, 1, 0);
+        yield return new(FlatStyle.Popup, FlatStyle.Popup, 0, 0);
+        yield return new(FlatStyle.Popup, FlatStyle.Standard, 1, 0);
+        yield return new(FlatStyle.Popup, FlatStyle.System, 1, 1);
 
-        yield return new object[] { FlatStyle.Standard, FlatStyle.Flat, 1, 0 };
-        yield return new object[] { FlatStyle.Standard, FlatStyle.Popup, 1, 0 };
-        yield return new object[] { FlatStyle.Standard, FlatStyle.Standard, 0, 0 };
-        yield return new object[] { FlatStyle.Standard, FlatStyle.System, 1, 1 };
+        yield return new(FlatStyle.Standard, FlatStyle.Flat, 1, 0);
+        yield return new(FlatStyle.Standard, FlatStyle.Popup, 1, 0);
+        yield return new(FlatStyle.Standard, FlatStyle.Standard, 0, 0);
+        yield return new(FlatStyle.Standard, FlatStyle.System, 1, 1);
 
-        yield return new object[] { FlatStyle.System, FlatStyle.Flat, 1, 1 };
-        yield return new object[] { FlatStyle.System, FlatStyle.Popup, 1, 1 };
-        yield return new object[] { FlatStyle.System, FlatStyle.Standard, 1, 1 };
-        yield return new object[] { FlatStyle.System, FlatStyle.System, 0, 0 };
+        yield return new(FlatStyle.System, FlatStyle.Flat, 1, 1);
+        yield return new(FlatStyle.System, FlatStyle.Popup, 1, 1);
+        yield return new(FlatStyle.System, FlatStyle.Standard, 1, 1);
+        yield return new(FlatStyle.System, FlatStyle.System, 0, 0);
     }
 
     [WinFormsTheory]
@@ -1290,17 +1290,17 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(expectedCreatedCallCount, createdCallCount);
     }
 
-    public static IEnumerable<object[]> FlatStyle_SetWithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, FlatStyle, int, int, int>> FlatStyle_SetWithParentWithHandle_TestData()
     {
-        yield return new object[] { true, FlatStyle.Flat, 1, 1, 0 };
-        yield return new object[] { true, FlatStyle.Popup, 1, 1, 0 };
-        yield return new object[] { true, FlatStyle.Standard, 0, 0, 0 };
-        yield return new object[] { true, FlatStyle.System, 1, 1, 1 };
+        yield return new(true, FlatStyle.Flat, 1, 1, 0);
+        yield return new(true, FlatStyle.Popup, 1, 1, 0);
+        yield return new(true, FlatStyle.Standard, 0, 0, 0);
+        yield return new(true, FlatStyle.System, 1, 1, 1);
 
-        yield return new object[] { false, FlatStyle.Flat, 0, 1, 0 };
-        yield return new object[] { false, FlatStyle.Popup, 0, 1, 0 };
-        yield return new object[] { false, FlatStyle.Standard, 0, 0, 0 };
-        yield return new object[] { false, FlatStyle.System, 0, 1, 1 };
+        yield return new(false, FlatStyle.Flat, 0, 1, 0);
+        yield return new(false, FlatStyle.Popup, 0, 1, 0);
+        yield return new(false, FlatStyle.Standard, 0, 0, 0);
+        yield return new(false, FlatStyle.System, 0, 1, 1);
     }
 
     [WinFormsTheory]
@@ -1375,7 +1375,7 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.FlatStyle = value);
     }
 
-    public static IEnumerable<object[]> Image_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool, Image>> Image_Set_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
@@ -1383,8 +1383,8 @@ public class ButtonBaseTests : AbstractButtonBaseTests
             {
                 foreach (bool visible in new bool[] { true, false })
                 {
-                    yield return new object[] { autoSize, enabled, visible, null };
-                    yield return new object[] { autoSize, enabled, visible, new Bitmap(10, 10) };
+                    yield return new(autoSize, enabled, visible, null);
+                    yield return new(autoSize, enabled, visible, new Bitmap(10, 10));
                 }
             }
         }
@@ -1529,16 +1529,16 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Image_SetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool, Image, int>> Image_SetWithParent_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
             foreach (bool visible in new bool[] { true, false })
             {
-                yield return new object[] { true, enabled, visible, null, 0 };
-                yield return new object[] { true, enabled, visible, new Bitmap(10, 10), 1 };
-                yield return new object[] { false, enabled, visible, null, 0 };
-                yield return new object[] { false, enabled, visible, new Bitmap(10, 10), 0 };
+                yield return new(true, enabled, visible, null, 0);
+                yield return new(true, enabled, visible, new Bitmap(10, 10), 1);
+                yield return new(false, enabled, visible, null, 0);
+                yield return new(false, enabled, visible, new Bitmap(10, 10), 0);
             }
         }
     }
@@ -1591,7 +1591,7 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         }
     }
 
-    public static IEnumerable<object[]> Image_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool, Image, int>> Image_SetWithHandle_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
@@ -1599,8 +1599,8 @@ public class ButtonBaseTests : AbstractButtonBaseTests
             {
                 foreach (bool visible in new bool[] { true, false })
                 {
-                    yield return new object[] { autoSize, enabled, visible, null, 0 };
-                    yield return new object[] { autoSize, enabled, visible, new Bitmap(10, 10), 2 };
+                    yield return new(autoSize, enabled, visible, null, 0);
+                    yield return new(autoSize, enabled, visible, new Bitmap(10, 10), 2);
                 }
             }
         }
@@ -1696,16 +1696,16 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Image_SetWithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool, Image, int, int>> Image_SetWithParentWithHandle_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
             foreach (bool visible in new bool[] { true, false })
             {
-                yield return new object[] { true, enabled, visible, null, 0, 0 };
-                yield return new object[] { true, enabled, visible, new Bitmap(10, 10), 1, 2 };
-                yield return new object[] { false, enabled, visible, null, 0, 0 };
-                yield return new object[] { false, enabled, visible, new Bitmap(10, 10), 0, 2 };
+                yield return new(true, enabled, visible, null, 0, 0);
+                yield return new(true, enabled, visible, new Bitmap(10, 10), 1, 2);
+                yield return new(false, enabled, visible, null, 0, 0);
+                yield return new(false, enabled, visible, new Bitmap(10, 10), 0, 2);
             }
         }
     }
@@ -1836,13 +1836,13 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(property.ShouldSerializeValue(control));
     }
 
-    public static IEnumerable<object[]> ImageAlign_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, ContentAlignment>> ImageAlign_Set_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
             foreach (ContentAlignment value in Enum.GetValues(typeof(ContentAlignment)))
             {
-                yield return new object[] { autoSize, value };
+                yield return new(autoSize, value);
             }
         }
     }
@@ -1870,13 +1870,13 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ImageAlign_SetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<bool, ContentAlignment, int>> ImageAlign_SetWithParent_TestData()
     {
         foreach (ContentAlignment value in Enum.GetValues(typeof(ContentAlignment)))
         {
             int expectedCallCount = value == ContentAlignment.MiddleCenter ? 0 : 1;
-            yield return new object[] { true, value, expectedCallCount };
-            yield return new object[] { false, value, 0 };
+            yield return new(true, value, expectedCallCount);
+            yield return new(false, value, 0);
         }
     }
 
@@ -1926,14 +1926,14 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         }
     }
 
-    public static IEnumerable<object[]> ImageAlign_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, ContentAlignment, int>> ImageAlign_SetWithHandle_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
             foreach (ContentAlignment value in Enum.GetValues(typeof(ContentAlignment)))
             {
                 int expectedCallCount = value == ContentAlignment.MiddleCenter ? 0 : 1;
-                yield return new object[] { autoSize, value, expectedCallCount };
+                yield return new(autoSize, value, expectedCallCount);
             }
         }
     }
@@ -1974,13 +1974,13 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> ImageAlign_SetWithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, ContentAlignment, int, int>> ImageAlign_SetWithParentWithHandle_TestData()
     {
         foreach (ContentAlignment value in Enum.GetValues(typeof(ContentAlignment)))
         {
             int expectedCallCount = value == ContentAlignment.MiddleCenter ? 0 : 1;
-            yield return new object[] { true, value, expectedCallCount, expectedCallCount };
-            yield return new object[] { false, value, 0, expectedCallCount };
+            yield return new(true, value, expectedCallCount, expectedCallCount);
+            yield return new(false, value, 0, expectedCallCount);
         }
     }
 
@@ -2356,10 +2356,10 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> ImageList_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ImageList>> ImageList_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ImageList() };
+        yield return new(null);
+        yield return new(new ImageList());
     }
 
     [WinFormsTheory]
@@ -2426,10 +2426,10 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ImageList_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<ImageList, int>> ImageList_SetWithHandle_TestData()
     {
-        yield return new object[] { null, 0 };
-        yield return new object[] { new ImageList(), 1 };
+        yield return new(null, 0);
+        yield return new(new ImageList(), 1);
     }
 
     [WinFormsTheory]
@@ -2463,10 +2463,10 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> ImageList_SetWithNonNullOldValueWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<ImageList, int>> ImageList_SetWithNonNullOldValueWithHandle_TestData()
     {
-        yield return new object[] { null, 1 };
-        yield return new object[] { new ImageList(), 1 };
+        yield return new(null, 1);
+        yield return new(new ImageList(), 1);
     }
 
     [WinFormsTheory]
@@ -2706,12 +2706,12 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.ImeMode = value);
     }
 
-    public static IEnumerable<object[]> IsDefault_Set_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool>> IsDefault_Set_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
-            yield return new object[] { flatStyle, true };
-            yield return new object[] { flatStyle, false };
+            yield return new(flatStyle, true);
+            yield return new(flatStyle, false);
         }
     }
 
@@ -2738,17 +2738,17 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> IsDefault_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool, int, int, int, int>> IsDefault_SetWithHandle_TestData()
     {
-        yield return new object[] { FlatStyle.Flat, true, 1, 0, 2, 0 };
-        yield return new object[] { FlatStyle.Popup, true, 1, 0, 2, 0 };
-        yield return new object[] { FlatStyle.Standard, true, 1, 0, 2, 0 };
-        yield return new object[] { FlatStyle.System, true, 1, 1, 2, 2 };
+        yield return new(FlatStyle.Flat, true, 1, 0, 2, 0);
+        yield return new(FlatStyle.Popup, true, 1, 0, 2, 0);
+        yield return new(FlatStyle.Standard, true, 1, 0, 2, 0);
+        yield return new(FlatStyle.System, true, 1, 1, 2, 2);
 
-        yield return new object[] { FlatStyle.Flat, false, 0, 0, 1, 0 };
-        yield return new object[] { FlatStyle.Popup, false, 0, 0, 1, 0 };
-        yield return new object[] { FlatStyle.Standard, false, 0, 0, 1, 0 };
-        yield return new object[] { FlatStyle.System, false, 0, 0, 1, 1 };
+        yield return new(FlatStyle.Flat, false, 0, 0, 1, 0);
+        yield return new(FlatStyle.Popup, false, 0, 0, 1, 0);
+        yield return new(FlatStyle.Standard, false, 0, 0, 1, 0);
+        yield return new(FlatStyle.System, false, 0, 0, 1, 1);
     }
 
     [WinFormsTheory]
@@ -2791,7 +2791,7 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Parent_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, Image, Control>> Parent_Set_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
@@ -2799,8 +2799,8 @@ public class ButtonBaseTests : AbstractButtonBaseTests
             {
                 foreach (Image image in new Image[] { null, new Bitmap(10, 10) })
                 {
-                    yield return new object[] { enabled, visible, image, null };
-                    yield return new object[] { enabled, visible, image, new Control() };
+                    yield return new(enabled, visible, image, null);
+                    yield return new(enabled, visible, image, new Control());
                 }
             }
         }
@@ -3030,13 +3030,13 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Null(control.Parent);
     }
 
-    public static IEnumerable<object[]> Text_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, string, string>> Text_Set_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
-            yield return new object[] { autoSize, null, string.Empty };
-            yield return new object[] { autoSize, string.Empty, string.Empty };
-            yield return new object[] { autoSize, "text", "text" };
+            yield return new(autoSize, null, string.Empty);
+            yield return new(autoSize, string.Empty, string.Empty);
+            yield return new(autoSize, "text", "text");
         }
     }
 
@@ -3063,11 +3063,11 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Text_SetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<bool, string, string, int>> Text_SetWithParent_TestData()
     {
-        yield return new object[] { true, null, string.Empty, 0 };
-        yield return new object[] { true, string.Empty, string.Empty, 0 };
-        yield return new object[] { true, "text", "text", 1 };
+        yield return new(true, null, string.Empty, 0);
+        yield return new(true, string.Empty, string.Empty, 0);
+        yield return new(true, "text", "text", 1);
     }
 
     [WinFormsTheory]
@@ -3116,13 +3116,13 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         }
     }
 
-    public static IEnumerable<object[]> Text_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, string, string, int>> Text_SetWithHandle_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
-            yield return new object[] { autoSize, null, string.Empty, 0 };
-            yield return new object[] { autoSize, string.Empty, string.Empty, 0 };
-            yield return new object[] { autoSize, "text", "text", 1 };
+            yield return new(autoSize, null, string.Empty, 0);
+            yield return new(autoSize, string.Empty, string.Empty, 0);
+            yield return new(autoSize, "text", "text", 1);
         }
     }
 
@@ -3158,11 +3158,11 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Text_SetWithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, string, string, int>> Text_SetWithParentWithHandle_TestData()
     {
-        yield return new object[] { true, null, string.Empty, 0 };
-        yield return new object[] { true, string.Empty, string.Empty, 0 };
-        yield return new object[] { true, "text", "text", 1 };
+        yield return new(true, null, string.Empty, 0);
+        yield return new(true, string.Empty, string.Empty, 0);
+        yield return new(true, "text", "text", 1);
     }
 
     [WinFormsTheory]
@@ -3259,7 +3259,7 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> TextAlign_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, FlatStyle, ContentAlignment>> TextAlign_Set_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
@@ -3267,7 +3267,7 @@ public class ButtonBaseTests : AbstractButtonBaseTests
             {
                 foreach (ContentAlignment value in Enum.GetValues(typeof(ContentAlignment)))
                 {
-                    yield return new object[] { autoSize, flatStyle, value };
+                    yield return new(autoSize, flatStyle, value);
                 }
             }
         }
@@ -3297,15 +3297,15 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> TextAlign_SetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<bool, FlatStyle, ContentAlignment, int>> TextAlign_SetWithParent_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
             foreach (ContentAlignment value in Enum.GetValues(typeof(ContentAlignment)))
             {
                 int expectedCallCount = value == ContentAlignment.MiddleCenter ? 0 : 1;
-                yield return new object[] { true, flatStyle, value, expectedCallCount };
-                yield return new object[] { false, flatStyle, value, 0 };
+                yield return new(true, flatStyle, value, expectedCallCount);
+                yield return new(false, flatStyle, value, 0);
             }
         }
     }
@@ -3357,17 +3357,17 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         }
     }
 
-    public static IEnumerable<object[]> TextAlign_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, FlatStyle, ContentAlignment, int, int>> TextAlign_SetWithHandle_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
             foreach (ContentAlignment value in Enum.GetValues(typeof(ContentAlignment)))
             {
                 int expectedCallCount = value == ContentAlignment.MiddleCenter ? 0 : 1;
-                yield return new object[] { autoSize, FlatStyle.Flat, value, expectedCallCount, 0 };
-                yield return new object[] { autoSize, FlatStyle.Popup, value, expectedCallCount, 0 };
-                yield return new object[] { autoSize, FlatStyle.Standard, value, expectedCallCount, 0 };
-                yield return new object[] { autoSize, FlatStyle.System, value, expectedCallCount, expectedCallCount };
+                yield return new(autoSize, FlatStyle.Flat, value, expectedCallCount, 0);
+                yield return new(autoSize, FlatStyle.Popup, value, expectedCallCount, 0);
+                yield return new(autoSize, FlatStyle.Standard, value, expectedCallCount, 0);
+                yield return new(autoSize, FlatStyle.System, value, expectedCallCount, expectedCallCount);
             }
         }
     }
@@ -3409,20 +3409,20 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> TextAlign_SetWithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, FlatStyle, ContentAlignment, int, int, int>> TextAlign_SetWithParentWithHandle_TestData()
     {
         foreach (ContentAlignment value in Enum.GetValues(typeof(ContentAlignment)))
         {
             int expectedCallCount = value == ContentAlignment.MiddleCenter ? 0 : 1;
-            yield return new object[] { true, FlatStyle.Flat, value, expectedCallCount, expectedCallCount, 0 };
-            yield return new object[] { true, FlatStyle.Popup, value, expectedCallCount, expectedCallCount, 0 };
-            yield return new object[] { true, FlatStyle.Standard, value, expectedCallCount, expectedCallCount, 0 };
-            yield return new object[] { true, FlatStyle.System, value, expectedCallCount, expectedCallCount, expectedCallCount };
+            yield return new(true, FlatStyle.Flat, value, expectedCallCount, expectedCallCount, 0);
+            yield return new(true, FlatStyle.Popup, value, expectedCallCount, expectedCallCount, 0);
+            yield return new(true, FlatStyle.Standard, value, expectedCallCount, expectedCallCount, 0);
+            yield return new(true, FlatStyle.System, value, expectedCallCount, expectedCallCount, expectedCallCount);
 
-            yield return new object[] { false, FlatStyle.Flat, value, 0, expectedCallCount, 0 };
-            yield return new object[] { false, FlatStyle.Popup, value, 0, expectedCallCount, 0 };
-            yield return new object[] { false, FlatStyle.Standard, value, 0, expectedCallCount, 0 };
-            yield return new object[] { false, FlatStyle.System, value, 0, expectedCallCount, expectedCallCount };
+            yield return new(false, FlatStyle.Flat, value, 0, expectedCallCount, 0);
+            yield return new(false, FlatStyle.Popup, value, 0, expectedCallCount, 0);
+            yield return new(false, FlatStyle.Standard, value, 0, expectedCallCount, 0);
+            yield return new(false, FlatStyle.System, value, 0, expectedCallCount, expectedCallCount);
         }
     }
 
@@ -3495,13 +3495,13 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.TextAlign = value);
     }
 
-    public static IEnumerable<object[]> TextImageRelation_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, TextImageRelation>> TextImageRelation_Set_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
             foreach (TextImageRelation value in Enum.GetValues(typeof(TextImageRelation)))
             {
-                yield return new object[] { autoSize, value };
+                yield return new(autoSize, value);
             }
         }
     }
@@ -3529,19 +3529,19 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> TextImageRelation_SetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<bool, TextImageRelation, int>> TextImageRelation_SetWithParent_TestData()
     {
-        yield return new object[] { true, TextImageRelation.ImageAboveText, 1 };
-        yield return new object[] { true, TextImageRelation.ImageBeforeText, 1 };
-        yield return new object[] { true, TextImageRelation.Overlay, 0 };
-        yield return new object[] { true, TextImageRelation.TextAboveImage, 1 };
-        yield return new object[] { true, TextImageRelation.ImageBeforeText, 1 };
+        yield return new(true, TextImageRelation.ImageAboveText, 1);
+        yield return new(true, TextImageRelation.ImageBeforeText, 1);
+        yield return new(true, TextImageRelation.Overlay, 0);
+        yield return new(true, TextImageRelation.TextAboveImage, 1);
+        yield return new(true, TextImageRelation.ImageBeforeText, 1);
 
-        yield return new object[] { false, TextImageRelation.ImageAboveText, 0 };
-        yield return new object[] { false, TextImageRelation.ImageBeforeText, 0 };
-        yield return new object[] { false, TextImageRelation.Overlay, 0 };
-        yield return new object[] { false, TextImageRelation.TextAboveImage, 0 };
-        yield return new object[] { false, TextImageRelation.ImageBeforeText, 0 };
+        yield return new(false, TextImageRelation.ImageAboveText, 0);
+        yield return new(false, TextImageRelation.ImageBeforeText, 0);
+        yield return new(false, TextImageRelation.Overlay, 0);
+        yield return new(false, TextImageRelation.TextAboveImage, 0);
+        yield return new(false, TextImageRelation.ImageBeforeText, 0);
     }
 
     [WinFormsTheory]
@@ -3590,15 +3590,15 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         }
     }
 
-    public static IEnumerable<object[]> TextImageRelation_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, TextImageRelation, int>> TextImageRelation_SetWithHandle_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
-            yield return new object[] { autoSize, TextImageRelation.ImageAboveText, 1 };
-            yield return new object[] { autoSize, TextImageRelation.ImageBeforeText, 1 };
-            yield return new object[] { autoSize, TextImageRelation.Overlay, 0 };
-            yield return new object[] { autoSize, TextImageRelation.TextAboveImage, 1 };
-            yield return new object[] { autoSize, TextImageRelation.ImageBeforeText, 1 };
+            yield return new(autoSize, TextImageRelation.ImageAboveText, 1);
+            yield return new(autoSize, TextImageRelation.ImageBeforeText, 1);
+            yield return new(autoSize, TextImageRelation.Overlay, 0);
+            yield return new(autoSize, TextImageRelation.TextAboveImage, 1);
+            yield return new(autoSize, TextImageRelation.ImageBeforeText, 1);
         }
     }
 
@@ -3638,19 +3638,19 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> TextImageRelation_SetWithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, TextImageRelation, int, int>> TextImageRelation_SetWithParentWithHandle_TestData()
     {
-        yield return new object[] { true, TextImageRelation.ImageAboveText, 1, 1 };
-        yield return new object[] { true, TextImageRelation.ImageBeforeText, 1, 1 };
-        yield return new object[] { true, TextImageRelation.Overlay, 0, 0 };
-        yield return new object[] { true, TextImageRelation.TextAboveImage, 1, 1 };
-        yield return new object[] { true, TextImageRelation.ImageBeforeText, 1, 1 };
+        yield return new(true, TextImageRelation.ImageAboveText, 1, 1);
+        yield return new(true, TextImageRelation.ImageBeforeText, 1, 1);
+        yield return new(true, TextImageRelation.Overlay, 0, 0);
+        yield return new(true, TextImageRelation.TextAboveImage, 1, 1);
+        yield return new(true, TextImageRelation.ImageBeforeText, 1, 1);
 
-        yield return new object[] { false, TextImageRelation.ImageAboveText, 0, 1 };
-        yield return new object[] { false, TextImageRelation.ImageBeforeText, 0, 1 };
-        yield return new object[] { false, TextImageRelation.Overlay, 0, 0 };
-        yield return new object[] { false, TextImageRelation.TextAboveImage, 0, 1 };
-        yield return new object[] { false, TextImageRelation.ImageBeforeText, 0, 1 };
+        yield return new(false, TextImageRelation.ImageAboveText, 0, 1);
+        yield return new(false, TextImageRelation.ImageBeforeText, 0, 1);
+        yield return new(false, TextImageRelation.Overlay, 0, 0);
+        yield return new(false, TextImageRelation.TextAboveImage, 0, 1);
+        yield return new(false, TextImageRelation.ImageBeforeText, 0, 1);
     }
 
     [WinFormsTheory]
@@ -3918,12 +3918,12 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         }
     }
 
-    public static IEnumerable<object[]> UseMnemonic_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool>> UseMnemonic_Set_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
-            yield return new object[] { autoSize, true };
-            yield return new object[] { autoSize, false };
+            yield return new(autoSize, true);
+            yield return new(autoSize, false);
         }
     }
 
@@ -3956,12 +3956,12 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> UseMnemonic_SetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, int, int>> UseMnemonic_SetWithParent_TestData()
     {
-        yield return new object[] { true, true, 0, 1 };
-        yield return new object[] { true, false, 1, 2 };
-        yield return new object[] { false, true, 0, 0 };
-        yield return new object[] { false, false, 0, 0 };
+        yield return new(true, true, 0, 1);
+        yield return new(true, false, 1, 2);
+        yield return new(false, true, 0, 0);
+        yield return new(false, false, 0, 0);
     }
 
     [WinFormsTheory]
@@ -4018,12 +4018,12 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         }
     }
 
-    public static IEnumerable<object[]> UseMnemonic_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, int>> UseMnemonic_SetWithHandle_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
-            yield return new object[] { autoSize, true, 0 };
-            yield return new object[] { autoSize, false, 1 };
+            yield return new(autoSize, true, 0);
+            yield return new(autoSize, false, 1);
         }
     }
 
@@ -4072,12 +4072,12 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> UseMnemonic_SetWithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, int, int, int, int>> UseMnemonic_SetWithParentWithHandle_TestData()
     {
-        yield return new object[] { true, true, 0, 1, 0, 1 };
-        yield return new object[] { true, false, 1, 2, 1, 2 };
-        yield return new object[] { false, true, 0, 0, 0, 1 };
-        yield return new object[] { false, false, 0, 0, 1, 2 };
+        yield return new(true, true, 0, 1, 0, 1);
+        yield return new(true, false, 1, 2, 1, 2);
+        yield return new(false, true, 0, 0, 0, 1);
+        yield return new(false, false, 0, 0, 1, 2);
     }
 
     [WinFormsTheory]
@@ -4337,14 +4337,14 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(property.ShouldSerializeValue(control));
     }
 
-    public static IEnumerable<object[]> Visible_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Image, bool>> Visible_Set_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
             foreach (Image image in new Image[] { null, new Bitmap(10, 10) })
             {
-                yield return new object[] { enabled, image, true };
-                yield return new object[] { enabled, image, false };
+                yield return new(enabled, image, true);
+                yield return new(enabled, image, false);
             }
         }
     }
@@ -4411,14 +4411,14 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Visible_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Image, bool>> Visible_SetWithHandle_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
             foreach (Image image in new Image[] { null, new Bitmap(10, 10) })
             {
-                yield return new object[] { enabled, image, true };
-                yield return new object[] { enabled, image, false };
+                yield return new(enabled, image, true);
+                yield return new(enabled, image, false);
             }
         }
     }
@@ -4992,18 +4992,18 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(AutoSizeMode.GrowOnly, control.GetAutoSizeMode());
     }
 
-    public static IEnumerable<object[]> GetPreferredSize_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, Size>> GetPreferredSize_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
-            yield return new object[] { flatStyle, Size.Empty };
-            yield return new object[] { flatStyle, new Size(-1, -2) };
-            yield return new object[] { flatStyle, new Size(1, 2) };
-            yield return new object[] { flatStyle, new Size(2, 1) };
-            yield return new object[] { flatStyle, new Size(1, 1) };
-            yield return new object[] { flatStyle, new Size(10, 20) };
-            yield return new object[] { flatStyle, new Size(30, 40) };
-            yield return new object[] { flatStyle, new Size(int.MaxValue, int.MaxValue) };
+            yield return new(flatStyle, Size.Empty);
+            yield return new(flatStyle, new Size(-1, -2));
+            yield return new(flatStyle, new Size(1, 2));
+            yield return new(flatStyle, new Size(2, 1));
+            yield return new(flatStyle, new Size(1, 1));
+            yield return new(flatStyle, new Size(10, 20));
+            yield return new(flatStyle, new Size(30, 40));
+            yield return new(flatStyle, new Size(int.MaxValue, int.MaxValue));
         }
     }
 
@@ -5096,7 +5096,7 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.GetTopLevel());
     }
 
-    public static IEnumerable<object[]> OnEnabledChanged_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, Image, EventArgs>> OnEnabledChanged_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
@@ -5104,8 +5104,8 @@ public class ButtonBaseTests : AbstractButtonBaseTests
             {
                 foreach (Image image in new Image[] { null, new Bitmap(10, 10) })
                 {
-                    yield return new object[] { enabled, visible, image, null };
-                    yield return new object[] { enabled, visible, image, new EventArgs() };
+                    yield return new(enabled, visible, image, null);
+                    yield return new(enabled, visible, image, new EventArgs());
                 }
             }
         }
@@ -5187,7 +5187,7 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnEnabledChanged_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, Image, EventArgs, int>> OnEnabledChanged_WithHandle_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
@@ -5195,8 +5195,8 @@ public class ButtonBaseTests : AbstractButtonBaseTests
             {
                 foreach (Image image in new Image[] { null, new Bitmap(10, 10) })
                 {
-                    yield return new object[] { enabled, visible, image, null, enabled ? 1 : 2 };
-                    yield return new object[] { enabled, visible, image, new EventArgs(), enabled ? 1 : 2 };
+                    yield return new(enabled, visible, image, null, enabled ? 1 : 2);
+                    yield return new(enabled, visible, image, new EventArgs(), enabled ? 1 : 2);
                 }
             }
         }
@@ -5475,16 +5475,16 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnKeyDown_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool, KeyEventArgs, bool, bool>> OnKeyDown_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
             bool expectedIsHandleCreated = flatStyle == FlatStyle.System;
             foreach (bool enabled in new bool[] { true, false })
             {
-                yield return new object[] { flatStyle, enabled, new KeyEventArgs(Keys.Cancel), false, false };
-                yield return new object[] { flatStyle, enabled, new KeyEventArgs(Keys.Enter), false, false };
-                yield return new object[] { flatStyle, enabled, new KeyEventArgs(Keys.Space), true, expectedIsHandleCreated };
+                yield return new(flatStyle, enabled, new KeyEventArgs(Keys.Cancel), false, false);
+                yield return new(flatStyle, enabled, new KeyEventArgs(Keys.Enter), false, false);
+                yield return new(flatStyle, enabled, new KeyEventArgs(Keys.Space), true, expectedIsHandleCreated);
             }
         }
     }
@@ -5521,15 +5521,15 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(expectedIsHandleCreated, control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnKeyDown_MouseDown_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool, KeyEventArgs, bool>> OnKeyDown_MouseDown_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
             foreach (bool enabled in new bool[] { true, false })
             {
-                yield return new object[] { flatStyle, enabled, new KeyEventArgs(Keys.Cancel), false };
-                yield return new object[] { flatStyle, enabled, new KeyEventArgs(Keys.Enter), false };
-                yield return new object[] { flatStyle, enabled, new KeyEventArgs(Keys.Space), true };
+                yield return new(flatStyle, enabled, new KeyEventArgs(Keys.Cancel), false);
+                yield return new(flatStyle, enabled, new KeyEventArgs(Keys.Enter), false);
+                yield return new(flatStyle, enabled, new KeyEventArgs(Keys.Space), true);
             }
         }
     }
@@ -5567,15 +5567,15 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnKeyDown_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool, KeyEventArgs, bool, int>> OnKeyDown_WithHandle_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
             foreach (bool enabled in new bool[] { true, false })
             {
-                yield return new object[] { flatStyle, enabled, new KeyEventArgs(Keys.Cancel), false, 0 };
-                yield return new object[] { flatStyle, enabled, new KeyEventArgs(Keys.Enter), false, 0 };
-                yield return new object[] { flatStyle, enabled, new KeyEventArgs(Keys.Space), true, 1 };
+                yield return new(flatStyle, enabled, new KeyEventArgs(Keys.Cancel), false, 0);
+                yield return new(flatStyle, enabled, new KeyEventArgs(Keys.Enter), false, 0);
+                yield return new(flatStyle, enabled, new KeyEventArgs(Keys.Space), true, 1);
             }
         }
     }
@@ -5625,15 +5625,15 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnKeyDown_MouseDownWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool, KeyEventArgs, bool>> OnKeyDown_MouseDownWithHandle_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
             foreach (bool enabled in new bool[] { true, false })
             {
-                yield return new object[] { flatStyle, enabled, new KeyEventArgs(Keys.Cancel), false };
-                yield return new object[] { flatStyle, enabled, new KeyEventArgs(Keys.Enter), false };
-                yield return new object[] { flatStyle, enabled, new KeyEventArgs(Keys.Space), true };
+                yield return new(flatStyle, enabled, new KeyEventArgs(Keys.Cancel), false);
+                yield return new(flatStyle, enabled, new KeyEventArgs(Keys.Enter), false);
+                yield return new(flatStyle, enabled, new KeyEventArgs(Keys.Space), true);
             }
         }
     }
@@ -5740,16 +5740,16 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Throws<NullReferenceException>(() => control.OnKeyDown(null));
     }
 
-    public static IEnumerable<object[]> OnKeyUp_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool, KeyEventArgs>> OnKeyUp_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
             foreach (bool enabled in new bool[] { true, false })
             {
-                yield return new object[] { flatStyle, enabled, new KeyEventArgs(Keys.None) };
-                yield return new object[] { flatStyle, enabled, new KeyEventArgs(Keys.Cancel) };
-                yield return new object[] { flatStyle, enabled, new KeyEventArgs(Keys.Enter) };
-                yield return new object[] { flatStyle, enabled, new KeyEventArgs(Keys.Space) };
+                yield return new(flatStyle, enabled, new KeyEventArgs(Keys.None));
+                yield return new(flatStyle, enabled, new KeyEventArgs(Keys.Cancel));
+                yield return new(flatStyle, enabled, new KeyEventArgs(Keys.Enter));
+                yield return new(flatStyle, enabled, new KeyEventArgs(Keys.Space));
             }
         }
     }
@@ -5789,16 +5789,16 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnKeyUp_MouseDown_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool, KeyEventArgs, int, bool>> OnKeyUp_MouseDown_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
             foreach (bool enabled in new bool[] { true, false })
             {
                 bool expectedIsHandleCreated = flatStyle == FlatStyle.System;
-                yield return new object[] { flatStyle, enabled, new KeyEventArgs(Keys.Cancel), 0, expectedIsHandleCreated };
-                yield return new object[] { flatStyle, enabled, new KeyEventArgs(Keys.Enter), 1, expectedIsHandleCreated };
-                yield return new object[] { flatStyle, enabled, new KeyEventArgs(Keys.Space), 1, expectedIsHandleCreated };
+                yield return new(flatStyle, enabled, new KeyEventArgs(Keys.Cancel), 0, expectedIsHandleCreated);
+                yield return new(flatStyle, enabled, new KeyEventArgs(Keys.Enter), 1, expectedIsHandleCreated);
+                yield return new(flatStyle, enabled, new KeyEventArgs(Keys.Space), 1, expectedIsHandleCreated);
             }
         }
     }
@@ -5894,16 +5894,16 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnKeyUp_MouseDownWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool, KeyEventArgs, int, int>> OnKeyUp_MouseDownWithHandle_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
             foreach (bool enabled in new bool[] { true, false })
             {
                 int expectedCallCount = flatStyle == FlatStyle.System ? 0 : 1;
-                yield return new object[] { flatStyle, enabled, new KeyEventArgs(Keys.Cancel), 0, expectedCallCount };
-                yield return new object[] { flatStyle, enabled, new KeyEventArgs(Keys.Enter), 1, expectedCallCount };
-                yield return new object[] { flatStyle, enabled, new KeyEventArgs(Keys.Space), 1, expectedCallCount };
+                yield return new(flatStyle, enabled, new KeyEventArgs(Keys.Cancel), 0, expectedCallCount);
+                yield return new(flatStyle, enabled, new KeyEventArgs(Keys.Enter), 1, expectedCallCount);
+                yield return new(flatStyle, enabled, new KeyEventArgs(Keys.Space), 1, expectedCallCount);
             }
         }
     }
@@ -6089,21 +6089,21 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnMouseDown_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool, MouseEventArgs>> OnMouseDown_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
             foreach (bool enabled in new bool[] { true, false })
             {
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0) };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0) };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0) };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0) };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0) };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0) };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0) };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0) };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0) };
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0));
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0));
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0));
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0));
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0));
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0));
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0));
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0));
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0));
             }
         }
     }
@@ -6138,21 +6138,21 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnMouseDown_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool, MouseEventArgs, int>> OnMouseDown_WithHandle_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
             foreach (bool enabled in new bool[] { true, false })
             {
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0), 1 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0), 1 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0), 1 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0), 1 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0), 0 };
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0), 1);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0), 1);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0), 1);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0), 1);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0), 0);
             }
         }
     }
@@ -6207,7 +6207,7 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Throws<NullReferenceException>(() => control.OnMouseDown(null));
     }
 
-    public static IEnumerable<object[]> OnMouseEnter_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool, bool, string, EventArgs>> OnMouseEnter_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
@@ -6217,8 +6217,8 @@ public class ButtonBaseTests : AbstractButtonBaseTests
                 {
                     foreach (string text in new string[] { null, string.Empty, "text" })
                     {
-                        yield return new object[] { flatStyle, enabled, autoEllipsis, text, null };
-                        yield return new object[] { flatStyle, enabled, autoEllipsis, text, new EventArgs() };
+                        yield return new(flatStyle, enabled, autoEllipsis, text, null);
+                        yield return new(flatStyle, enabled, autoEllipsis, text, new EventArgs());
                     }
                 }
             }
@@ -6407,7 +6407,7 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnMouseLeave_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool, bool, string, EventArgs>> OnMouseLeave_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
@@ -6417,8 +6417,8 @@ public class ButtonBaseTests : AbstractButtonBaseTests
                 {
                     foreach (string text in new string[] { null, string.Empty, "text" })
                     {
-                        yield return new object[] { flatStyle, enabled, autoEllipsis, text, null };
-                        yield return new object[] { flatStyle, enabled, autoEllipsis, text, new EventArgs() };
+                        yield return new(flatStyle, enabled, autoEllipsis, text, null);
+                        yield return new(flatStyle, enabled, autoEllipsis, text, new EventArgs());
                     }
                 }
             }
@@ -6502,23 +6502,23 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnMouseMove_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool, MouseEventArgs>> OnMouseMove_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
             foreach (bool enabled in new bool[] { true, false })
             {
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0) };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0) };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0) };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0) };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0) };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0) };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0) };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0) };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0) };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, -1, 0, 0) };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, -1, 0) };
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0));
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0));
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0));
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0));
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0));
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0));
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0));
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0));
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0));
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, -1, 0, 0));
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, -1, 0));
             }
         }
     }
@@ -6616,23 +6616,23 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnMouseMove_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool, MouseEventArgs, int>> OnMouseMove_WithHandle_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
             foreach (bool enabled in new bool[] { true, false })
             {
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, -1, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, -1, 0), 0 };
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, -1, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, -1, 0), 0);
             }
         }
     }
@@ -6680,25 +6680,25 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnMouseMove_MousePressedWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool, MouseEventArgs, int>> OnMouseMove_MousePressedWithHandle_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
             foreach (bool enabled in new bool[] { true, false })
             {
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, -1, 0, 0), 1 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, -1, 0), 1 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, -1, -1, 0), 1 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, int.MaxValue, int.MaxValue, 0), 1 };
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, -1, 0, 0), 1);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, -1, 0), 1);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, -1, -1, 0), 1);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, int.MaxValue, int.MaxValue, 0), 1);
             }
         }
     }
@@ -6747,25 +6747,25 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnMouseMove_MousePressedLeaveWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool, MouseEventArgs, int>> OnMouseMove_MousePressedLeaveWithHandle_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
             foreach (bool enabled in new bool[] { true, false })
             {
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0), 1 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0), 1 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0), 1 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0), 1 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0), 1 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0), 1 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0), 1 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0), 1 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, -1, 0, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, -1, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, -1, -1, 0), 0 };
-                yield return new object[] { flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, int.MaxValue, int.MaxValue, 0), 0 };
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0), 1);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0), 1);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0), 1);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0), 1);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0), 1);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0), 1);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0), 1);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0), 1);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, -1, 0, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, -1, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, -1, -1, 0), 0);
+                yield return new(flatStyle, enabled, new MouseEventArgs(MouseButtons.Right, 3, int.MaxValue, int.MaxValue, 0), 0);
             }
         }
     }
@@ -6822,19 +6822,19 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Throws<NullReferenceException>(() => control.OnMouseMove(null));
     }
 
-    public static IEnumerable<object[]> OnMouseUp_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, MouseEventArgs>> OnMouseUp_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
-            yield return new object[] { flatStyle, null };
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.None, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.Left, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.Right, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.None, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.Left, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.Right, 1, 2, 3, 4) };
+            yield return new(flatStyle, null);
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.None, 1, 2, 3, 4));
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.Left, 1, 2, 3, 4));
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4));
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.Right, 1, 2, 3, 4));
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.None, 1, 2, 3, 4));
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.Left, 1, 2, 3, 4));
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4));
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.Right, 1, 2, 3, 4));
         }
     }
 
@@ -6925,7 +6925,7 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnParentChanged_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, Image, EventArgs>> OnParentChanged_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
@@ -6933,8 +6933,8 @@ public class ButtonBaseTests : AbstractButtonBaseTests
             {
                 foreach (Image image in new Image[] { null, new Bitmap(10, 10) })
                 {
-                    yield return new object[] { enabled, visible, image, null };
-                    yield return new object[] { enabled, visible, image, new EventArgs() };
+                    yield return new(enabled, visible, image, null);
+                    yield return new(enabled, visible, image, new EventArgs());
                 }
             }
         }
@@ -7016,7 +7016,7 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnParentChanged_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, Image, EventArgs>> OnParentChanged_WithHandle_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
@@ -7024,8 +7024,8 @@ public class ButtonBaseTests : AbstractButtonBaseTests
             {
                 foreach (Image image in new Image[] { null, new Bitmap(10, 10) })
                 {
-                    yield return new object[] { enabled, visible, image, null };
-                    yield return new object[] { enabled, visible, image, new EventArgs() };
+                    yield return new(enabled, visible, image, null);
+                    yield return new(enabled, visible, image, new EventArgs());
                 }
             }
         }
@@ -7133,12 +7133,12 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnTextChanged_TestData()
+    public static IEnumerable<TheoryDataRow<bool, EventArgs>> OnTextChanged_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
-            yield return new object[] { autoSize, null };
-            yield return new object[] { autoSize, new EventArgs() };
+            yield return new(autoSize, null);
+            yield return new(autoSize, new EventArgs());
         }
     }
 
@@ -7175,12 +7175,12 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnTextChanged_WithParent_TestData()
+    public static IEnumerable<TheoryDataRow<bool, EventArgs, int>> OnTextChanged_WithParent_TestData()
     {
-        yield return new object[] { true, null, 1 };
-        yield return new object[] { true, new EventArgs(), 1 };
-        yield return new object[] { false, null, 0 };
-        yield return new object[] { false, new EventArgs(), 0 };
+        yield return new(true, null, 1);
+        yield return new(true, new EventArgs(), 1);
+        yield return new(false, null, 0);
+        yield return new(false, new EventArgs(), 0);
     }
 
     [WinFormsTheory]
@@ -7355,7 +7355,7 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         }
     }
 
-    public static IEnumerable<object[]> OnVisibleChanged_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, Image, EventArgs>> OnVisibleChanged_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
@@ -7363,8 +7363,8 @@ public class ButtonBaseTests : AbstractButtonBaseTests
             {
                 foreach (Image image in new Image[] { null, new Bitmap(10, 10) })
                 {
-                    yield return new object[] { enabled, visible, image, null };
-                    yield return new object[] { enabled, visible, image, new EventArgs() };
+                    yield return new(enabled, visible, image, null);
+                    yield return new(enabled, visible, image, new EventArgs());
                 }
             }
         }
@@ -7446,7 +7446,7 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnVisibleChanged_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, Image, EventArgs>> OnVisibleChanged_WithHandle_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
@@ -7454,8 +7454,8 @@ public class ButtonBaseTests : AbstractButtonBaseTests
             {
                 foreach (Image image in new Image[] { null, new Bitmap(10, 10) })
                 {
-                    yield return new object[] { enabled, visible, image, null };
-                    yield return new object[] { enabled, visible, image, new EventArgs() };
+                    yield return new(enabled, visible, image, null);
+                    yield return new(enabled, visible, image, new EventArgs());
                 }
             }
         }
@@ -8823,49 +8823,49 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> WndProc_MouseUp_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, IntPtr, IntPtr, IntPtr, MouseButtons, int, int, int>> WndProc_MouseUp_TestData()
     {
-        yield return new object[] { true, (int)PInvokeCore.WM_LBUTTONUP, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 1, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_LBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 1, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_LBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 1, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_LBUTTONUP, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 1, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_LBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 1, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_LBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 1, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_LBUTTONUP, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 1, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_LBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 1, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_LBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 1, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_LBUTTONUP, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 1, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_LBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 1, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_LBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 1, -1, -2);
 
-        yield return new object[] { true, (int)PInvokeCore.WM_MBUTTONUP, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 1, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_MBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 1, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_MBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 1, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_MBUTTONUP, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 1, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_MBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 1, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_MBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 1, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_MBUTTONUP, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 1, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_MBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 1, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_MBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 1, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_MBUTTONUP, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 1, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_MBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 1, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_MBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 1, -1, -2);
 
-        yield return new object[] { true, (int)PInvokeCore.WM_RBUTTONUP, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 1, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_RBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 1, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_RBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 1, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_RBUTTONUP, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 1, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_RBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 1, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_RBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 1, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_RBUTTONUP, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 1, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_RBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 1, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_RBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 1, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_RBUTTONUP, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 1, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_RBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 1, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_RBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 1, -1, -2);
 
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.None, 1, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.None, 1, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.None, 1, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 1, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 1, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 1, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.None, 1, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.None, 1, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.None, 1, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 1, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 1, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 1, -1, -2);
 
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 1, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 1, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 1, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 1, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 1, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 1, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 1, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 1, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 1, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 1, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 1, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 1, -1, -2);
 
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 1, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 1, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 1, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 1, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 1, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 1, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 1, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 1, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 1, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 1, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 1, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 1, -1, -2);
     }
 
     [WinFormsTheory]
@@ -9092,27 +9092,27 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> WndProc_ReflectCommandWithoutHandle_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, IntPtr, IntPtr, int>> WndProc_ReflectCommandWithoutHandle_TestData()
     {
-        yield return new object[] { FlatStyle.Flat, IntPtr.Zero, IntPtr.Zero, 0 };
-        yield return new object[] { FlatStyle.Flat, PARAM.FromLowHigh(0, (int)PInvoke.BN_CLICKED), IntPtr.Zero, 0 };
-        yield return new object[] { FlatStyle.Flat, PARAM.FromLowHigh(123, (int)PInvoke.BN_CLICKED), IntPtr.Zero, 0 };
-        yield return new object[] { FlatStyle.Flat, PARAM.FromLowHigh(123, 456), IntPtr.Zero, 0 };
+        yield return new(FlatStyle.Flat, IntPtr.Zero, IntPtr.Zero, 0);
+        yield return new(FlatStyle.Flat, PARAM.FromLowHigh(0, (int)PInvoke.BN_CLICKED), IntPtr.Zero, 0);
+        yield return new(FlatStyle.Flat, PARAM.FromLowHigh(123, (int)PInvoke.BN_CLICKED), IntPtr.Zero, 0);
+        yield return new(FlatStyle.Flat, PARAM.FromLowHigh(123, 456), IntPtr.Zero, 0);
 
-        yield return new object[] { FlatStyle.Popup, IntPtr.Zero, IntPtr.Zero, 0 };
-        yield return new object[] { FlatStyle.Popup, PARAM.FromLowHigh(0, (int)PInvoke.BN_CLICKED), IntPtr.Zero, 0 };
-        yield return new object[] { FlatStyle.Popup, PARAM.FromLowHigh(123, (int)PInvoke.BN_CLICKED), IntPtr.Zero, 0 };
-        yield return new object[] { FlatStyle.Popup, PARAM.FromLowHigh(123, 456), IntPtr.Zero, 0 };
+        yield return new(FlatStyle.Popup, IntPtr.Zero, IntPtr.Zero, 0);
+        yield return new(FlatStyle.Popup, PARAM.FromLowHigh(0, (int)PInvoke.BN_CLICKED), IntPtr.Zero, 0);
+        yield return new(FlatStyle.Popup, PARAM.FromLowHigh(123, (int)PInvoke.BN_CLICKED), IntPtr.Zero, 0);
+        yield return new(FlatStyle.Popup, PARAM.FromLowHigh(123, 456), IntPtr.Zero, 0);
 
-        yield return new object[] { FlatStyle.Standard, IntPtr.Zero, IntPtr.Zero, 0 };
-        yield return new object[] { FlatStyle.Standard, PARAM.FromLowHigh(0, (int)PInvoke.BN_CLICKED), IntPtr.Zero, 0 };
-        yield return new object[] { FlatStyle.Standard, PARAM.FromLowHigh(123, (int)PInvoke.BN_CLICKED), IntPtr.Zero, 0 };
-        yield return new object[] { FlatStyle.Standard, PARAM.FromLowHigh(123, 456), IntPtr.Zero, 0 };
+        yield return new(FlatStyle.Standard, IntPtr.Zero, IntPtr.Zero, 0);
+        yield return new(FlatStyle.Standard, PARAM.FromLowHigh(0, (int)PInvoke.BN_CLICKED), IntPtr.Zero, 0);
+        yield return new(FlatStyle.Standard, PARAM.FromLowHigh(123, (int)PInvoke.BN_CLICKED), IntPtr.Zero, 0);
+        yield return new(FlatStyle.Standard, PARAM.FromLowHigh(123, 456), IntPtr.Zero, 0);
 
-        yield return new object[] { FlatStyle.System, IntPtr.Zero, (IntPtr)250, 1 };
-        yield return new object[] { FlatStyle.System, PARAM.FromLowHigh(0, (int)PInvoke.BN_CLICKED), (IntPtr)250, 1 };
-        yield return new object[] { FlatStyle.System, PARAM.FromLowHigh(123, (int)PInvoke.BN_CLICKED), (IntPtr)250, 1 };
-        yield return new object[] { FlatStyle.System, PARAM.FromLowHigh(123, 456), (IntPtr)250, 0 };
+        yield return new(FlatStyle.System, IntPtr.Zero, (IntPtr)250, 1);
+        yield return new(FlatStyle.System, PARAM.FromLowHigh(0, (int)PInvoke.BN_CLICKED), (IntPtr)250, 1);
+        yield return new(FlatStyle.System, PARAM.FromLowHigh(123, (int)PInvoke.BN_CLICKED), (IntPtr)250, 1);
+        yield return new(FlatStyle.System, PARAM.FromLowHigh(123, 456), (IntPtr)250, 0);
     }
 
     [WinFormsTheory]
@@ -9184,12 +9184,12 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> WndProc_SetState_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, IntPtr>> WndProc_SetState_TestData()
     {
-        yield return new object[] { FlatStyle.Flat, (IntPtr)250 };
-        yield return new object[] { FlatStyle.Popup, (IntPtr)250 };
-        yield return new object[] { FlatStyle.Standard, (IntPtr)250 };
-        yield return new object[] { FlatStyle.System, IntPtr.Zero };
+        yield return new(FlatStyle.Flat, (IntPtr)250);
+        yield return new(FlatStyle.Popup, (IntPtr)250);
+        yield return new(FlatStyle.Standard, (IntPtr)250);
+        yield return new(FlatStyle.System, IntPtr.Zero);
     }
 
     [WinFormsTheory]

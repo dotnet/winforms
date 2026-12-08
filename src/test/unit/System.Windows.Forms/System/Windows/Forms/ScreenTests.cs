@@ -33,19 +33,19 @@ public class ScreenTests
         VerifyScreen(screen);
     }
 
-    public static IEnumerable<object[]> Equals_Screen_TestData()
+    public static IEnumerable<TheoryDataRow<Screen, Screen, bool>> Equals_Screen_TestData()
     {
         Screen screen = new((HMONITOR)(nint)1);
-        yield return new object[] { screen, screen, true };
-        yield return new object[] { screen, new Screen((HMONITOR)(nint)1), true };
-        yield return new object[] { screen, new Screen((HMONITOR)(nint)2), false };
+        yield return new(screen, screen, true);
+        yield return new(screen, new Screen((HMONITOR)(nint)1), true);
+        yield return new(screen, new Screen((HMONITOR)(nint)2), false);
     }
 
-    public static IEnumerable<object[]> Equals_Object_TestData()
+    public static IEnumerable<TheoryDataRow<Screen, object, bool>> Equals_Object_TestData()
     {
         Screen screen = new((HMONITOR)(nint)1);
-        yield return new object[] { screen, new(), false };
-        yield return new object[] { screen, null, false };
+        yield return new(screen, new(), false);
+        yield return new(screen, null, false);
     }
 
     [Theory]
@@ -63,13 +63,13 @@ public class ScreenTests
         Assert.Equal(expected, screen1.GetHashCode().Equals(screen2.GetHashCode()));
     }
 
-    public static IEnumerable<object[]> FromControl_TestData()
+    public static IEnumerable<TheoryDataRow<Control>> FromControl_TestData()
     {
-        yield return new object[] { new Control() };
+        yield return new(new Control());
 
         Control createdControl = new();
         Assert.NotEqual(IntPtr.Zero, createdControl.Handle);
-        yield return new object[] { createdControl };
+        yield return new(createdControl);
     }
 
     [Theory]
@@ -104,12 +104,12 @@ public class ScreenTests
         VerifyScreen(screen);
     }
 
-    public static IEnumerable<object[]> FromPoint_TestData()
+    public static IEnumerable<TheoryDataRow<Point>> FromPoint_TestData()
     {
-        yield return new object[] { new Point(-1, -2) };
-        yield return new object[] { new Point(0, 0) };
-        yield return new object[] { new Point(1, 2) };
-        yield return new object[] { new Point(int.MaxValue, int.MaxValue) };
+        yield return new(new Point(-1, -2));
+        yield return new(new Point(0, 0));
+        yield return new(new Point(1, 2));
+        yield return new(new Point(int.MaxValue, int.MaxValue));
     }
 
     [Theory]
@@ -121,12 +121,12 @@ public class ScreenTests
         VerifyScreen(screen);
     }
 
-    public static IEnumerable<object[]> FromRectangle_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle>> FromRectangle_TestData()
     {
-        yield return new object[] { new Rectangle(-1, -2, -3, -4) };
-        yield return new object[] { new Rectangle(0, 0, 0, 0) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(int.MaxValue, int.MaxValue, int.MaxValue, int.MaxValue) };
+        yield return new(new Rectangle(-1, -2, -3, -4));
+        yield return new(new Rectangle(0, 0, 0, 0));
+        yield return new(new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(int.MaxValue, int.MaxValue, int.MaxValue, int.MaxValue));
     }
 
     [Theory]

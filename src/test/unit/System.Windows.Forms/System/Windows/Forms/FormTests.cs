@@ -335,10 +335,10 @@ public partial class FormTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> AllowTransparency_SetWithOpacityAndTransparencyKey_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Color, float>> AllowTransparency_SetWithOpacityAndTransparencyKey_TestData()
     {
-        yield return new object[] { true, Color.Red, 0.5 };
-        yield return new object[] { false, Color.Empty, 1 };
+        yield return new(true, Color.Red, 0.5f);
+        yield return new(false, Color.Empty, 1);
     }
 
     [WinFormsTheory]
@@ -444,10 +444,10 @@ public partial class FormTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> AllowTransparency_SetWithOpacityAndTransparencyKeyWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Color, float, int>> AllowTransparency_SetWithOpacityAndTransparencyKeyWithHandle_TestData()
     {
-        yield return new object[] { true, Color.Red, 0.5, 0 };
-        yield return new object[] { false, Color.Empty, 1, 1 };
+        yield return new(true, Color.Red, 0.5f, 0);
+        yield return new(false, Color.Empty, 1, 1);
     }
 
     [WinFormsTheory]
@@ -608,15 +608,15 @@ public partial class FormTests
         Assert.Equal(value, form.AutoSize);
     }
 
-    public static IEnumerable<object[]> Opacity_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, double, double, bool, bool>> Opacity_Set_TestData()
     {
         foreach (bool allowTransparency in new bool[] { true, false })
         {
-            yield return new object[] { allowTransparency, 1.1, 1.0, allowTransparency, allowTransparency };
-            yield return new object[] { allowTransparency, 1.0, 1.0, allowTransparency, allowTransparency };
-            yield return new object[] { allowTransparency, 0.5, 0.5, true, false };
-            yield return new object[] { allowTransparency, 0, 0, true, false };
-            yield return new object[] { allowTransparency, -0.1, 0, true, false };
+            yield return new(allowTransparency, 1.1, 1.0, allowTransparency, allowTransparency);
+            yield return new(allowTransparency, 1.0, 1.0, allowTransparency, allowTransparency);
+            yield return new(allowTransparency, 0.5, 0.5, true, false);
+            yield return new(allowTransparency, 0, 0, true, false);
+            yield return new(allowTransparency, -0.1, 0, true, false);
         }
     }
 
@@ -642,15 +642,15 @@ public partial class FormTests
         Assert.Equal(expectedHandleCreated, control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Opacity_SetWithTransparencyKey_TestData()
+    public static IEnumerable<TheoryDataRow<bool, double, double>> Opacity_SetWithTransparencyKey_TestData()
     {
         foreach (bool allowTransparency in new bool[] { true, false })
         {
-            yield return new object[] { allowTransparency, 1.1, 1.0 };
-            yield return new object[] { allowTransparency, 1.0, 1.0 };
-            yield return new object[] { allowTransparency, 0.5, 0.5 };
-            yield return new object[] { allowTransparency, 0, 0 };
-            yield return new object[] { allowTransparency, -0.1, 0 };
+            yield return new(allowTransparency, 1.1, 1.0);
+            yield return new(allowTransparency, 1.0, 1.0);
+            yield return new(allowTransparency, 0.5, 0.5);
+            yield return new(allowTransparency, 0, 0);
+            yield return new(allowTransparency, -0.1, 0);
         }
     }
 
@@ -700,12 +700,12 @@ public partial class FormTests
         Assert.Equal(expectedHandleCreated, control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Opacity_SetNotTransparentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, double, double>> Opacity_SetNotTransparentWithHandle_TestData()
     {
         foreach (bool allowTransparency in new bool[] { true, false })
         {
-            yield return new object[] { allowTransparency, 1.1, 1.0 };
-            yield return new object[] { allowTransparency, 1.0, 1.0 };
+            yield return new(allowTransparency, 1.1, 1.0);
+            yield return new(allowTransparency, 1.0, 1.0);
         }
     }
 
@@ -780,15 +780,15 @@ public partial class FormTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Opacity_SetTransparentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, float, float, int>> Opacity_SetTransparentWithHandle_TestData()
     {
-        yield return new object[] { true, 0.5, 0.5, 0 };
-        yield return new object[] { true, 0, 0, 0 };
-        yield return new object[] { true, -0.1, -0, 0 };
+        yield return new(true, 0.5f, 0.5f, 0);
+        yield return new(true, 0, 0, 0);
+        yield return new(true, -0.1f, -0, 0);
 
-        yield return new object[] { false, 0.5, 0.5, 1 };
-        yield return new object[] { false, 0, 0, 1 };
-        yield return new object[] { false, -0.1, -0, 1 };
+        yield return new(false, 0.5f, 0.5f, 1);
+        yield return new(false, 0, 0, 1);
+        yield return new(false, -0.1f, -0, 1);
     }
 
     [WinFormsTheory]
@@ -824,15 +824,15 @@ public partial class FormTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Opacity_SetWithTransparencyKeyWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, double, double>> Opacity_SetWithTransparencyKeyWithHandle_TestData()
     {
         foreach (bool allowTransparency in new bool[] { true, false })
         {
-            yield return new object[] { allowTransparency, 1.1, 1.0 };
-            yield return new object[] { allowTransparency, 1.0, 1.0 };
-            yield return new object[] { allowTransparency, 0.5, 0.5 };
-            yield return new object[] { allowTransparency, 0, 0 };
-            yield return new object[] { allowTransparency, -0.1, 0 };
+            yield return new(allowTransparency, 1.1, 1.0);
+            yield return new(allowTransparency, 1.0, 1.0);
+            yield return new(allowTransparency, 0.5, 0.5);
+            yield return new(allowTransparency, 0, 0);
+            yield return new(allowTransparency, -0.1, 0);
         }
     }
 
@@ -871,19 +871,19 @@ public partial class FormTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Opacity_SetTopLevelWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, double, double, bool, int>> Opacity_SetTopLevelWithHandle_TestData()
     {
-        yield return new object[] { true, 1.1, 1.0, true, 0 };
-        yield return new object[] { true, 1.0, 1.0, true, 0 };
-        yield return new object[] { true, 0.5, 0.5, true, 0 };
-        yield return new object[] { true, 0, 0, true, 0 };
-        yield return new object[] { true, -0.1, 0, true, 0 };
+        yield return new(true, 1.1, 1.0, true, 0);
+        yield return new(true, 1.0, 1.0, true, 0);
+        yield return new(true, 0.5, 0.5, true, 0);
+        yield return new(true, 0, 0, true, 0);
+        yield return new(true, -0.1, 0, true, 0);
 
-        yield return new object[] { false, 1.1, 1.0, false, 0 };
-        yield return new object[] { false, 1.0, 1.0, false, 0 };
-        yield return new object[] { false, 0.5, 0.5, true, 1 };
-        yield return new object[] { false, 0, 0, true, 1 };
-        yield return new object[] { false, -0.1, 0, true, 1 };
+        yield return new(false, 1.1, 1.0, false, 0);
+        yield return new(false, 1.0, 1.0, false, 0);
+        yield return new(false, 0.5, 0.5, true, 1);
+        yield return new(false, 0, 0, true, 1);
+        yield return new(false, -0.1, 0, true, 1);
     }
 
     [WinFormsTheory]
@@ -923,11 +923,11 @@ public partial class FormTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Parent_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Control>> Parent_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Control() };
-        yield return new object[] { new Form() };
+        yield return new(null);
+        yield return new(new Control());
+        yield return new(new Form());
     }
 
     [WinFormsTheory]
@@ -1102,10 +1102,10 @@ public partial class FormTests
         Assert.True(extendedStyle.HasFlag(WINDOW_EX_STYLE.WS_EX_DLGMODALFRAME));
     }
 
-    public static IEnumerable<object[]> Parent_SetMdiChild_TestData()
+    public static IEnumerable<TheoryDataRow<Control>> Parent_SetMdiChild_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Control() };
+        yield return new(null);
+        yield return new(new Control());
     }
 
     [WinFormsTheory]
@@ -1302,13 +1302,13 @@ public partial class FormTests
         Assert.True(menuStrip.Items[0].Visible);
     }
 
-    public static IEnumerable<object[]> TransparencyKey_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Color, bool>> TransparencyKey_Set_TestData()
     {
         foreach (bool allowTransparency in new bool[] { true, false })
         {
-            yield return new object[] { allowTransparency, Color.Empty, allowTransparency };
-            yield return new object[] { allowTransparency, Color.Red, true };
-            yield return new object[] { allowTransparency, Color.Transparent, true };
+            yield return new(allowTransparency, Color.Empty, allowTransparency);
+            yield return new(allowTransparency, Color.Red, true);
+            yield return new(allowTransparency, Color.Transparent, true);
         }
     }
 
@@ -1334,13 +1334,13 @@ public partial class FormTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> TransparencyKey_SetWithCustomOldValue_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Color>> TransparencyKey_SetWithCustomOldValue_TestData()
     {
         foreach (bool allowTransparency in new bool[] { true, false })
         {
-            yield return new object[] { allowTransparency, Color.Empty };
-            yield return new object[] { allowTransparency, Color.Red };
-            yield return new object[] { allowTransparency, Color.Transparent };
+            yield return new(allowTransparency, Color.Empty);
+            yield return new(allowTransparency, Color.Red);
+            yield return new(allowTransparency, Color.Transparent);
         }
     }
 
@@ -1368,13 +1368,13 @@ public partial class FormTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> TransparencyKey_SetWithOpacity_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Color>> TransparencyKey_SetWithOpacity_TestData()
     {
         foreach (bool allowTransparency in new bool[] { true, false })
         {
-            yield return new object[] { allowTransparency, Color.Empty };
-            yield return new object[] { allowTransparency, Color.Red };
-            yield return new object[] { allowTransparency, Color.Transparent };
+            yield return new(allowTransparency, Color.Empty);
+            yield return new(allowTransparency, Color.Red);
+            yield return new(allowTransparency, Color.Transparent);
         }
     }
 
@@ -1401,13 +1401,13 @@ public partial class FormTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> TransparencyKey_SetMdiContainer_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Color>> TransparencyKey_SetMdiContainer_TestData()
     {
         foreach (bool allowTransparency in new bool[] { true, false })
         {
-            yield return new object[] { allowTransparency, Color.Empty };
-            yield return new object[] { allowTransparency, Color.Red };
-            yield return new object[] { allowTransparency, Color.Transparent };
+            yield return new(allowTransparency, Color.Empty);
+            yield return new(allowTransparency, Color.Red);
+            yield return new(allowTransparency, Color.Transparent);
         }
     }
 
@@ -1488,10 +1488,10 @@ public partial class FormTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> TransparencyKey_SetWithHandleSetNotAllowTransparency_TestData()
+    public static IEnumerable<TheoryDataRow<Color, bool, int>> TransparencyKey_SetWithHandleSetNotAllowTransparency_TestData()
     {
-        yield return new object[] { Color.Red, true, 2 };
-        yield return new object[] { Color.Transparent, true, 2 };
+        yield return new(Color.Red, true, 2);
+        yield return new(Color.Transparent, true, 2);
     }
 
     [WinFormsTheory]
@@ -1562,10 +1562,10 @@ public partial class FormTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> TransparencyKey_SetWithHandleSetAllowTransparency_TestData()
+    public static IEnumerable<TheoryDataRow<Color>> TransparencyKey_SetWithHandleSetAllowTransparency_TestData()
     {
-        yield return new object[] { Color.Red };
-        yield return new object[] { Color.Transparent };
+        yield return new(Color.Red);
+        yield return new(Color.Transparent);
     }
 
     [WinFormsTheory]
@@ -1809,15 +1809,15 @@ public partial class FormTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> TransparencyKey_SetNotTopLevelWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Color, bool, int>> TransparencyKey_SetNotTopLevelWithHandle_TestData()
     {
-        yield return new object[] { true, Color.Empty, true, 1 };
-        yield return new object[] { true, Color.Red, true, 0 };
-        yield return new object[] { true, Color.Transparent, true, 0 };
+        yield return new(true, Color.Empty, true, 1);
+        yield return new(true, Color.Red, true, 0);
+        yield return new(true, Color.Transparent, true, 0);
 
-        yield return new object[] { false, Color.Empty, false, 0 };
-        yield return new object[] { false, Color.Red, true, 2 };
-        yield return new object[] { false, Color.Transparent, true, 2 };
+        yield return new(false, Color.Empty, false, 0);
+        yield return new(false, Color.Red, true, 2);
+        yield return new(false, Color.Transparent, true, 2);
     }
 
     [WinFormsTheory]
@@ -1885,6 +1885,77 @@ public partial class FormTests
 
         Assert.Equal(expectedDialogResult, form.ShowDialog());
         Assert.Equal(expectedDialogResult, form.DialogResult);
+    }
+
+    [WinFormsTheory]
+    [InlineData(true, true, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, true)]
+    public void Form_Text_SetInLoad_PreservesNativeVisibility(bool controlBox, bool showInTaskbar, bool reenterShowWindow)
+    {
+        using HiddenStyleTrackingForm form = new()
+        {
+            ControlBox = controlBox,
+            ShowInTaskbar = showInTaskbar
+        };
+        IntPtr handle = form.Handle;
+        Assert.False(form.Created);
+        Assert.False(PInvoke.IsWindowVisible(form));
+        form.TestAccessor.Dynamic.CalledMakeVisible = true;
+        int loadCount = 0;
+        int textChangedCount = 0;
+        bool visibleInLoad = false;
+        form.TextChanged += (_, _) => textChangedCount++;
+        form.Load += (_, _) =>
+        {
+            loadCount++;
+            visibleInLoad = form.Visible;
+            if (reenterShowWindow)
+            {
+                form.DispatchShowWindow();
+            }
+
+            form.Text = "Load text";
+        };
+
+        form.DispatchShowWindow();
+
+        Assert.Equal(1, loadCount);
+        Assert.True(visibleInLoad);
+        Assert.Equal(1, textChangedCount);
+        Assert.Equal("Load text", form.Text);
+        Assert.Equal(handle, form.Handle);
+        Assert.False(form.AttemptedVisibleStyle);
+        Assert.False(PInvoke.IsWindowVisible(form));
+        Assert.Equal(WINDOW_STYLE.WS_CAPTION, form.WindowStyle & WINDOW_STYLE.WS_CAPTION);
+
+        // Outside WM_SHOWWINDOW, style updates must resume resolving managed visibility.
+        form.ControlBox = !controlBox;
+
+        Assert.True(form.AttemptedVisibleStyle);
+        Assert.Equal(handle, form.Handle);
+        Assert.Equal(controlBox ? 0 : WINDOW_STYLE.WS_SYSMENU, form.WindowStyle & WINDOW_STYLE.WS_SYSMENU);
+        Assert.False(PInvoke.IsWindowVisible(form));
+    }
+
+    [WinFormsFact]
+    public void Form_Text_SetAfterLoadThrows_RestoresStyleVisibility()
+    {
+        using HiddenStyleTrackingForm form = new();
+        _ = form.Handle;
+        form.TestAccessor.Dynamic.CalledMakeVisible = true;
+        form.Load += (_, _) => throw new InvalidOperationException("Load failed.");
+
+        Assert.Throws<InvalidOperationException>(form.DispatchShowWindow);
+        Assert.False(form.AttemptedVisibleStyle);
+        Assert.False(form.Visible);
+
+        form.SetManagedVisible();
+        form.Text = "After Load";
+
+        Assert.True(form.AttemptedVisibleStyle);
+        Assert.False(PInvoke.IsWindowVisible(form));
     }
 
     [WinFormsFact]
@@ -2005,12 +2076,12 @@ public partial class FormTests
         return hr.Succeeded;
     }
 
-    public static IEnumerable<object[]> Visible_Set_TestData()
+    public static IEnumerable<TheoryDataRow<DialogResult, bool>> Visible_Set_TestData()
     {
         foreach (DialogResult dialogResult in Enum.GetValues(typeof(DialogResult)))
         {
-            yield return new object[] { dialogResult, true };
-            yield return new object[] { dialogResult, false };
+            yield return new(dialogResult, true);
+            yield return new(dialogResult, false);
         }
     }
 
@@ -2042,14 +2113,14 @@ public partial class FormTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Visible_SetMdiChild_TestData()
+    public static IEnumerable<TheoryDataRow<DialogResult, bool, bool, bool>> Visible_SetMdiChild_TestData()
     {
         foreach (DialogResult dialogResult in Enum.GetValues(typeof(DialogResult)))
         {
-            yield return new object[] { dialogResult, true, true, true };
-            yield return new object[] { dialogResult, true, false, false };
-            yield return new object[] { dialogResult, false, true, false };
-            yield return new object[] { dialogResult, false, false, false };
+            yield return new(dialogResult, true, true, true);
+            yield return new(dialogResult, true, false, false);
+            yield return new(dialogResult, false, true, false);
+            yield return new(dialogResult, false, false, false);
         }
     }
 
@@ -2272,12 +2343,12 @@ public partial class FormTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Visible_SetWithHandler_TestData()
+    public static IEnumerable<TheoryDataRow<DialogResult, bool, int>> Visible_SetWithHandler_TestData()
     {
         foreach (DialogResult dialogResult in Enum.GetValues(typeof(DialogResult)))
         {
-            yield return new object[] { dialogResult, true, 1 };
-            yield return new object[] { dialogResult, false, 0 };
+            yield return new(dialogResult, true, 1);
+            yield return new(dialogResult, false, 0);
         }
     }
 
@@ -2727,27 +2798,15 @@ public partial class FormTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> FormShow_TestData()
+    public static IEnumerable<TheoryDataRow<Action<Form, Control>>> FormShow_TestData()
     {
         // Test with control passed as owner.
-        yield return new Action<Form, Control>[]
-        {
-            (Form form, Control control) => form.Show(owner: control)
-        };
-        yield return new Action<Form, Control>[]
-        {
-            (Form form, Control control) => form.ShowDialog(owner: control)
-        };
+        yield return new((Form form, Control control) => form.Show(owner: control));
+        yield return new((Form form, Control control) => form.ShowDialog(owner: control));
 
         // Test with parent form passed as owner.
-        yield return new Action<Form, Control>[]
-        {
-            (Form form, Control control) => form.Show(owner: control.FindForm())
-        };
-        yield return new Action<Form, Control>[]
-        {
-            (Form form, Control control) => form.ShowDialog(owner: control.FindForm())
-        };
+        yield return new((Form form, Control control) => form.Show(owner: control.FindForm()));
+        yield return new((Form form, Control control) => form.ShowDialog(owner: control.FindForm()));
     }
 
     [WinFormsTheory]
@@ -2773,6 +2832,171 @@ public partial class FormTests
 
         Assert.Same(parent, owner);
         Assert.False(child.IsHandleCreated);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void Form_ShowDialog_CloseOwner_RaisesFormClosedOnce(bool cancelInFormClosing, bool cancelInLegacyClosing)
+    {
+        // Regression test for https://github.com/dotnet/winforms/issues/2451.
+        using Form owner = new();
+        using Form dialog = new();
+        List<CloseReason> closingReasons = [];
+        List<(Form, CloseReason)> closedEvents = [];
+        bool remainedVisibleAfterFirstClose = false;
+        int legacyClosingCount = 0;
+        int legacyClosedCount = 0;
+        bool cancelFirstClose = cancelInFormClosing || cancelInLegacyClosing;
+
+#pragma warning disable WFDEV004 // Type or member is obsolete - compat
+        dialog.Closing += (_, e) =>
+        {
+            legacyClosingCount++;
+            if (cancelInLegacyClosing && legacyClosingCount == 1)
+            {
+                e.Cancel = true;
+            }
+        };
+        dialog.Closed += (_, _) => legacyClosedCount++;
+#pragma warning restore WFDEV004
+        dialog.FormClosing += (_, e) =>
+        {
+            closingReasons.Add(e.CloseReason);
+            if (cancelInFormClosing && closingReasons.Count == 1)
+            {
+                e.Cancel = true;
+            }
+        };
+        dialog.FormClosed += (_, e) => closedEvents.Add((dialog, e.CloseReason));
+        owner.FormClosed += (_, e) => closedEvents.Add((owner, e.CloseReason));
+        dialog.Shown += (_, _) => dialog.BeginInvoke((Action)(() =>
+        {
+            owner.Close();
+            if (cancelFirstClose)
+            {
+                remainedVisibleAfterFirstClose = owner.Visible && dialog.Visible;
+                owner.Close();
+            }
+        }));
+
+        owner.Show();
+
+        Assert.Equal(DialogResult.Cancel, dialog.ShowDialog(owner));
+        Assert.Equal(cancelFirstClose, remainedVisibleAfterFirstClose);
+        Assert.Equal(cancelFirstClose ? 2 : 1, closingReasons.Count);
+        Assert.All(closingReasons, reason => Assert.Equal(CloseReason.FormOwnerClosing, reason));
+        Assert.Equal(new[] { (dialog, CloseReason.FormOwnerClosing), (owner, CloseReason.UserClosing) }, closedEvents);
+        Assert.Equal(closingReasons.Count, legacyClosingCount);
+        Assert.Equal(1, legacyClosedCount);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false, 0)]
+    [InlineData(true, 0)]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    public void Form_ShowDialog_CloseOwnerAgainInFormClosed_RaisesFormClosedOnce(bool closeFromDialog, int otherOwnedFormsCount)
+    {
+        using Form owner = new();
+        using Form dialog = new();
+        Form[] otherOwnedForms = new Form[otherOwnedFormsCount];
+        List<(Form, CloseReason)> closedEvents = [];
+        bool reenteredClose = false;
+
+        dialog.FormClosed += (_, e) => closedEvents.Add((dialog, e.CloseReason));
+        owner.FormClosed += (_, e) => closedEvents.Add((owner, e.CloseReason));
+        Form reenteringForm = closeFromDialog ? dialog : owner;
+        reenteringForm.FormClosed += (_, _) =>
+        {
+            if (!reenteredClose)
+            {
+                reenteredClose = true;
+                owner.Close();
+            }
+        };
+        dialog.Shown += (_, _) => dialog.BeginInvoke((Action)owner.Close);
+
+        try
+        {
+            owner.Show();
+            for (int i = 0; i < otherOwnedForms.Length; i++)
+            {
+                Form ownedForm = new();
+                otherOwnedForms[i] = ownedForm;
+                ownedForm.FormClosed += (_, e) => closedEvents.Add((ownedForm, e.CloseReason));
+                ownedForm.Show(owner);
+            }
+
+            Assert.Equal(DialogResult.Cancel, dialog.ShowDialog(owner));
+            Assert.True(reenteredClose);
+            List<(Form, CloseReason)> expectedClosedEvents = [(dialog, CloseReason.FormOwnerClosing)];
+            for (int i = otherOwnedForms.Length - 1; i >= 0; i--)
+            {
+                expectedClosedEvents.Add((otherOwnedForms[i], CloseReason.FormOwnerClosing));
+            }
+
+            expectedClosedEvents.Add((owner, CloseReason.UserClosing));
+            Assert.Equal(expectedClosedEvents, closedEvents);
+            Assert.True(owner.IsDisposed);
+            Assert.True(dialog.IsDisposed);
+            Assert.All(otherOwnedForms, form => Assert.True(form.IsDisposed));
+        }
+        finally
+        {
+            foreach (Form ownedForm in otherOwnedForms)
+            {
+                ownedForm?.Dispose();
+            }
+        }
+    }
+
+    [WinFormsFact]
+    public void Form_ShowDialog_CloseDialogAndOwner_ResetsClosingStateForNextRun()
+    {
+        using Form owner = new();
+        using ReusableDialogForOwnerClose dialog = new();
+        EventHandler closeBoth = (_, _) => dialog.BeginInvoke((Action)(() =>
+        {
+            dialog.Close();
+            owner.Close();
+        }));
+
+        dialog.Shown += closeBoth;
+        owner.Show();
+        dialog.DelayDisposal = true;
+        try
+        {
+            Assert.Equal(DialogResult.Cancel, dialog.ShowDialog(owner));
+        }
+        finally
+        {
+            dialog.DelayDisposal = false;
+        }
+
+        List<CloseReason> closingReasons = [];
+        dialog.FormClosing += (_, e) => closingReasons.Add(e.CloseReason);
+        dialog.Shown -= closeBoth;
+        dialog.Shown += (_, _) => dialog.BeginInvoke((Action)(() => dialog.DialogResult = DialogResult.OK));
+        using Form nextOwner = new();
+        nextOwner.Show();
+
+        Assert.Equal(DialogResult.OK, dialog.ShowDialog(nextOwner));
+        Assert.Equal([CloseReason.None], closingReasons);
+    }
+
+    private sealed partial class ReusableDialogForOwnerClose : Form
+    {
+        public bool DelayDisposal { get; set; }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (!disposing || !DelayDisposal)
+            {
+                base.Dispose(disposing);
+            }
+        }
     }
 
     [WinFormsFact]
@@ -2867,6 +3091,145 @@ public partial class FormTests
         Assert.True((BOOL)message.ResultInternal);
     }
 
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Form_QueryEndSession_WhileClosing_PreservesCancellation(bool cancelQuery)
+    {
+        using SubForm form = new();
+        bool querying = false;
+        int closingCount = 0;
+        int closedCount = 0;
+        form.FormClosing += (_, e) =>
+        {
+            closingCount++;
+            if (querying)
+            {
+                e.Cancel = cancelQuery;
+            }
+        };
+        form.FormClosed += (_, _) =>
+        {
+            closedCount++;
+            querying = true;
+            var message = Message.Create(HWND.Null, PInvokeCore.WM_QUERYENDSESSION, wparam: default, lparam: default);
+            form.WndProc(ref message);
+            Assert.Equal(!cancelQuery, (bool)(BOOL)message.ResultInternal);
+            querying = false;
+            message = Message.Create(HWND.Null, PInvokeCore.WM_ENDSESSION, wparam: default, lparam: default);
+            form.WndProc(ref message);
+        };
+
+        form.Show();
+        form.Close();
+
+        Assert.Equal(2, closingCount);
+        Assert.Equal(1, closedCount);
+        Assert.True(form.IsDisposed);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Form_WmClose_ClosedHandlerThrows_CanRetry(bool useLegacyClosed)
+    {
+        using SubForm form = new();
+        int callbackCount = 0;
+        void ThrowOnce()
+        {
+            if (++callbackCount == 1)
+            {
+                throw new InvalidOperationException();
+            }
+        }
+
+        if (useLegacyClosed)
+        {
+#pragma warning disable WFDEV004 // Type or member is obsolete - compat
+            form.Closed += (_, _) => ThrowOnce();
+#pragma warning restore WFDEV004
+        }
+        else
+        {
+            form.FormClosed += (_, _) => ThrowOnce();
+        }
+
+        form.Show();
+        var message = Message.Create(HWND.Null, PInvokeCore.WM_CLOSE, wparam: default, lparam: default);
+        Assert.Throws<InvalidOperationException>(() => form.WndProc(ref message));
+        Assert.False(form.IsDisposed);
+        Assert.True(form.IsHandleCreated);
+
+        form.Close();
+
+        Assert.Equal(2, callbackCount);
+        Assert.True(form.IsDisposed);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Form_Close_ReopenInClosedHandlerAsDialog_CanClose(bool useLegacyClosed)
+    {
+        using Form form = new();
+        using global::System.Windows.Forms.Timer timer = new() { Interval = 50 };
+        bool reopened = false;
+        int closedCount = 0;
+        int ticks = 0;
+        DialogResult result = DialogResult.None;
+        timer.Tick += (_, _) =>
+        {
+            ticks++;
+            if (ticks == 1)
+            {
+                form.Close();
+            }
+            else if (ticks == 3)
+            {
+                // Stop a broken close guard from hanging the test, but still fail the first-tick assertion.
+                form.DialogResult = DialogResult.Cancel;
+            }
+        };
+        void ReopenAsDialog()
+        {
+            closedCount++;
+            if (!reopened)
+            {
+                reopened = true;
+                form.Hide();
+                timer.Start();
+                try
+                {
+                    result = form.ShowDialog();
+                }
+                finally
+                {
+                    timer.Stop();
+                }
+            }
+        }
+
+        if (useLegacyClosed)
+        {
+#pragma warning disable WFDEV004 // Type or member is obsolete - compat
+            form.Closed += (_, _) => ReopenAsDialog();
+#pragma warning restore WFDEV004
+        }
+        else
+        {
+            form.FormClosed += (_, _) => ReopenAsDialog();
+        }
+
+        form.Show();
+        form.Close();
+
+        Assert.True(reopened);
+        Assert.Equal(1, ticks);
+        Assert.Equal(DialogResult.Cancel, result);
+        Assert.Equal(2, closedCount);
+        Assert.True(form.IsDisposed);
+    }
+
     [WinFormsFact]
     public void Form_DoesNot_DisposeUserIcon()
     {
@@ -2880,6 +3243,39 @@ public partial class FormTests
         form.Show();
         form.Close();
         smallIcon.Handle.Should().NotBe(0);
+    }
+
+    /// <summary>
+    ///  Observes native visibility requests while keeping the test window hidden.
+    /// </summary>
+    private class HiddenStyleTrackingForm : Form
+    {
+        public bool AttemptedVisibleStyle { get; private set; }
+
+        public void SetManagedVisible()
+            => SetState(States.Visible, true);
+
+        public void DispatchShowWindow()
+        {
+            Message message = Message.Create(Handle, (int)PInvokeCore.WM_SHOWWINDOW, 1, 0);
+            base.WndProc(ref message);
+        }
+
+        protected override unsafe void WndProc(ref Message m)
+        {
+            if (m.Msg == PInvokeCore.WM_STYLECHANGING
+                && m.WParam == (nint)WINDOW_LONG_PTR_INDEX.GWL_STYLE)
+            {
+                STYLESTRUCT* styles = (STYLESTRUCT*)m.LParam;
+                if ((styles->styleNew & (uint)WINDOW_STYLE.WS_VISIBLE) != 0)
+                {
+                    AttemptedVisibleStyle = true;
+                    styles->styleNew &= ~(uint)WINDOW_STYLE.WS_VISIBLE;
+                }
+            }
+
+            base.WndProc(ref m);
+        }
     }
 
     public partial class ParentedForm : Form

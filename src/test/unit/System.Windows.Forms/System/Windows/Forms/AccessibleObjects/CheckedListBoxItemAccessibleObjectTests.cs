@@ -173,10 +173,10 @@ public class CheckedListBoxItemAccessibleObjectTests
         Assert.False(checkedListBox.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> CheckedListBoxItemAccessibleObject_DefaultAction_ControlType_IfHandleIsCreated_ReturnsExpected_TestData()
+    public static IEnumerable<TheoryDataRow<bool, string>> CheckedListBoxItemAccessibleObject_DefaultAction_ControlType_IfHandleIsCreated_ReturnsExpected_TestData()
     {
-        yield return new object[] { true, SR.AccessibleActionUncheck };
-        yield return new object[] { false, SR.AccessibleActionCheck };
+        yield return new(true, SR.AccessibleActionUncheck);
+        yield return new(false, SR.AccessibleActionCheck);
     }
 
     [WinFormsTheory]
