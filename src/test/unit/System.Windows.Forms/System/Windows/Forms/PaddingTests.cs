@@ -346,9 +346,9 @@ public class PaddingTests
         Assert.Equal(value, padding.Bottom);
     }
 
-    public static IEnumerable<object[]> Add_TestData()
+    public static IEnumerable<TheoryDataRow<Padding, Padding, Padding>> Add_TestData()
     {
-        yield return new object[] { new Padding(1, 2, 3, 4), new Padding(2, 3, 4, 5), new Padding(3, 5, 7, 9) };
+        yield return new(new Padding(1, 2, 3, 4), new Padding(2, 3, 4, 5), new Padding(3, 5, 7, 9));
     }
 
     [Theory]
@@ -359,9 +359,9 @@ public class PaddingTests
         Assert.Equal(expected, Padding.Add(p1, p2));
     }
 
-    public static IEnumerable<object[]> Subtract_TestData()
+    public static IEnumerable<TheoryDataRow<Padding, Padding, Padding>> Subtract_TestData()
     {
-        yield return new object[] { new Padding(2, 3, 4, 5), new Padding(1, 2, 3, 4), new Padding(1, 1, 1, 1) };
+        yield return new(new Padding(2, 3, 4, 5), new Padding(1, 2, 3, 4), new Padding(1, 1, 1, 1));
     }
 
     [Theory]
@@ -372,22 +372,22 @@ public class PaddingTests
         Assert.Equal(expected, Padding.Subtract(p1, p2));
     }
 
-    public static IEnumerable<object[]> Equals_TestData()
+    public static IEnumerable<TheoryDataRow<Padding, object, bool>> Equals_TestData()
     {
-        yield return new object[] { new Padding(1), new Padding(1), true };
-        yield return new object[] { new Padding(1), new Padding(1, 1, 1, 1), true };
-        yield return new object[] { new Padding(1), new Padding(1, 2, 1, 1), false };
-        yield return new object[] { new Padding(1), new Padding(1, 1, 3, 1), false };
-        yield return new object[] { new Padding(1), new Padding(1, 1, 1, 4), false };
+        yield return new(new Padding(1), new Padding(1), true);
+        yield return new(new Padding(1), new Padding(1, 1, 1, 1), true);
+        yield return new(new Padding(1), new Padding(1, 2, 1, 1), false);
+        yield return new(new Padding(1), new Padding(1, 1, 3, 1), false);
+        yield return new(new Padding(1), new Padding(1, 1, 1, 4), false);
 
-        yield return new object[] { new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 4), true };
-        yield return new object[] { new Padding(1, 2, 3, 4), new Padding(1, 1, 3, 4), false };
-        yield return new object[] { new Padding(1, 2, 3, 4), new Padding(1, 2, 2, 4), false };
-        yield return new object[] { new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 3), false };
-        yield return new object[] { new Padding(1, 2, 3, 4), new Padding(1), false };
+        yield return new(new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 4), true);
+        yield return new(new Padding(1, 2, 3, 4), new Padding(1, 1, 3, 4), false);
+        yield return new(new Padding(1, 2, 3, 4), new Padding(1, 2, 2, 4), false);
+        yield return new(new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 3), false);
+        yield return new(new Padding(1, 2, 3, 4), new Padding(1), false);
 
-        yield return new object[] { new Padding(1, 2, 3, 4), new(), false };
-        yield return new object[] { new Padding(1, 2, 3, 4), null, false };
+        yield return new(new Padding(1, 2, 3, 4), new(), false);
+        yield return new(new Padding(1, 2, 3, 4), null, false);
     }
 
     [Theory]

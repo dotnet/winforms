@@ -31,10 +31,10 @@ public class AssemblyInfoTests
         assemblyInfo.Version.Should().Be(assemblyName.Version);
     }
 
-    public static IEnumerable<object[]> AssemblyProperties_TestData()
+    public static IEnumerable<TheoryDataRow<Assembly>> AssemblyProperties_TestData()
     {
-        yield return new object[] { typeof(object).Assembly };
-        yield return new object[] { Assembly.GetExecutingAssembly() };
+        yield return new(typeof(object).Assembly);
+        yield return new(Assembly.GetExecutingAssembly());
     }
 
     [Fact]

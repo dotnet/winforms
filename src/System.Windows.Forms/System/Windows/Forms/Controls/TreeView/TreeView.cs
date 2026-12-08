@@ -1521,6 +1521,12 @@ public partial class TreeView : Control
             });
         }
 
+        if (!IsHandleCreated)
+        {
+            // Native item handles from the previous window are no longer valid.
+            _nodesByHandle.Clear();
+        }
+
         base.CreateHandle();
     }
 

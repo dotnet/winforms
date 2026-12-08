@@ -15,29 +15,32 @@ public class EncoderParameterTests
         Assert.Equal(expectedNumberOfValues, encoderParameter.NumberOfValues);
     }
 
-    public static IEnumerable<object[]> Ctor_Encoder_Byte_TestData
+    public static IEnumerable<TheoryDataRow<Encoder, object>> Ctor_Encoder_Byte_TestData
     {
         get
         {
-            yield return new object[] { Encoder.ChrominanceTable, byte.MinValue };
-            yield return new object[] { Encoder.ColorDepth, byte.MinValue };
-            yield return new object[] { Encoder.Compression, byte.MinValue };
-            yield return new object[] { Encoder.LuminanceTable, byte.MinValue };
-            yield return new object[] { Encoder.Quality, byte.MinValue };
-            yield return new object[] { Encoder.RenderMethod, byte.MinValue };
-            yield return new object[] { Encoder.SaveFlag, byte.MinValue };
-            yield return new object[] { Encoder.ScanMethod, byte.MinValue };
-            yield return new object[] { Encoder.Transformation, byte.MinValue };
-            yield return new object[] { Encoder.Version, byte.MinValue };
-            yield return new object[] { new Encoder(Guid.NewGuid()), byte.MinValue };
-            yield return new object[] { new Encoder(Guid.NewGuid()), 1 };
-            yield return new object[] { new Encoder(Guid.NewGuid()), byte.MaxValue };
+            yield return new(Encoder.ChrominanceTable, byte.MinValue);
+            yield return new(Encoder.ColorDepth, byte.MinValue);
+            yield return new(Encoder.Compression, byte.MinValue);
+            yield return new(Encoder.LuminanceTable, byte.MinValue);
+            yield return new(Encoder.Quality, byte.MinValue);
+            yield return new(Encoder.RenderMethod, byte.MinValue);
+            yield return new(Encoder.SaveFlag, byte.MinValue);
+            yield return new(Encoder.ScanMethod, byte.MinValue);
+            yield return new(Encoder.Transformation, byte.MinValue);
+            yield return new(Encoder.Version, byte.MinValue);
+            yield return new(new Encoder(Guid.NewGuid()), byte.MinValue);
+            yield return new(new Encoder(Guid.NewGuid()), 1);
+            yield return new(new Encoder(Guid.NewGuid()), byte.MaxValue);
         }
     }
 
     [Theory]
     [MemberData(nameof(Ctor_Encoder_Byte_TestData))]
-    public void Ctor_Encoder_Byte(Encoder encoder, byte value)
+    public void Ctor_Encoder_Byte(Encoder encoder,
+#pragma warning disable xUnit1039 // Preserve boxed byte and integer rows; xUnit converts the integer to byte.
+        byte value)
+#pragma warning restore xUnit1039
     {
         using EncoderParameter ep = new(encoder, value);
         CheckEncoderParameter(ep, encoder, EncoderParameterValueType.ValueTypeByte, 1);
@@ -169,19 +172,19 @@ public class EncoderParameterTests
         CheckEncoderParameter(ep, s_anyEncoder, EncoderParameterValueType.ValueTypeRationalRange, numerator1.Length);
     }
 
-    public static IEnumerable<object[]> Encoder_NumberOfValues_TestData
+    public static IEnumerable<TheoryDataRow<int, EncoderParameterValueType, IntPtr>> Encoder_NumberOfValues_TestData
     {
         get
         {
-            yield return new object[] { 0, EncoderParameterValueType.ValueTypeAscii, IntPtr.Zero };
-            yield return new object[] { 0, EncoderParameterValueType.ValueTypeByte, IntPtr.Zero };
-            yield return new object[] { 0, EncoderParameterValueType.ValueTypeLong, IntPtr.Zero };
-            yield return new object[] { 0, EncoderParameterValueType.ValueTypeLongRange, IntPtr.Zero };
-            yield return new object[] { 0, EncoderParameterValueType.ValueTypeRational, IntPtr.Zero };
-            yield return new object[] { 0, EncoderParameterValueType.ValueTypeRationalRange, IntPtr.Zero };
-            yield return new object[] { 0, EncoderParameterValueType.ValueTypeShort, IntPtr.Zero };
-            yield return new object[] { 0, EncoderParameterValueType.ValueTypeUndefined, IntPtr.Zero };
-            yield return new object[] { 0, EncoderParameterValueType.ValueTypeUndefined, IntPtr.Zero };
+            yield return new(0, EncoderParameterValueType.ValueTypeAscii, IntPtr.Zero);
+            yield return new(0, EncoderParameterValueType.ValueTypeByte, IntPtr.Zero);
+            yield return new(0, EncoderParameterValueType.ValueTypeLong, IntPtr.Zero);
+            yield return new(0, EncoderParameterValueType.ValueTypeLongRange, IntPtr.Zero);
+            yield return new(0, EncoderParameterValueType.ValueTypeRational, IntPtr.Zero);
+            yield return new(0, EncoderParameterValueType.ValueTypeRationalRange, IntPtr.Zero);
+            yield return new(0, EncoderParameterValueType.ValueTypeShort, IntPtr.Zero);
+            yield return new(0, EncoderParameterValueType.ValueTypeUndefined, IntPtr.Zero);
+            yield return new(0, EncoderParameterValueType.ValueTypeUndefined, IntPtr.Zero);
         }
     }
 

@@ -8,11 +8,11 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class DataGridViewDataErrorEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Exception_Int_Int_DataGridViewDataErrorContexts_TestData()
+    public static IEnumerable<TheoryDataRow<Exception, int, int, DataGridViewDataErrorContexts>> Ctor_Exception_Int_Int_DataGridViewDataErrorContexts_TestData()
     {
-        yield return new object[] { null, -1, -1, (DataGridViewDataErrorContexts)3 };
-        yield return new object[] { new InvalidOperationException(), 0, 0, DataGridViewDataErrorContexts.Formatting };
-        yield return new object[] { new InvalidOperationException(), 1, 2, DataGridViewDataErrorContexts.Formatting };
+        yield return new(null, -1, -1, (DataGridViewDataErrorContexts)3);
+        yield return new(new InvalidOperationException(), 0, 0, DataGridViewDataErrorContexts.Formatting);
+        yield return new(new InvalidOperationException(), 1, 2, DataGridViewDataErrorContexts.Formatting);
     }
 
     [Theory]

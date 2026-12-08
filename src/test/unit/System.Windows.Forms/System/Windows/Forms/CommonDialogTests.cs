@@ -69,16 +69,16 @@ public class CommonDialogTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> HookProc_TestData()
+    public static IEnumerable<TheoryDataRow<int>> HookProc_TestData()
     {
-        yield return new object[] { PInvokeCore.WM_INITDIALOG };
-        yield return new object[] { PInvokeCore.WM_SETFOCUS };
+        yield return new((int)PInvokeCore.WM_INITDIALOG);
+        yield return new((int)PInvokeCore.WM_SETFOCUS);
 
         const int CDM_SETDEFAULTFOCUS = (int)PInvokeCore.WM_USER + 0x51;
-        yield return new object[] { CDM_SETDEFAULTFOCUS };
+        yield return new(CDM_SETDEFAULTFOCUS);
 
-        yield return new object[] { 0 };
-        yield return new object[] { -1 };
+        yield return new(0);
+        yield return new(-1);
     }
 
     [WinFormsTheory]

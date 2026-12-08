@@ -140,7 +140,7 @@ public class DataGridViewColumnCollectionTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Add_CustomAutoSizeMode_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool, DataGridViewAutoSizeColumnsMode, DataGridViewAutoSizeColumnMode>> Add_CustomAutoSizeMode_TestData()
     {
         foreach (DataGridViewAutoSizeColumnsMode columnsAutoSizeMode in Enum.GetValues(typeof(DataGridViewAutoSizeColumnsMode)))
         {
@@ -149,24 +149,24 @@ public class DataGridViewColumnCollectionTests
                 bool canBeFrozen = autoSizeMode != DataGridViewAutoSizeColumnMode.Fill && !(columnsAutoSizeMode == DataGridViewAutoSizeColumnsMode.Fill && autoSizeMode == DataGridViewAutoSizeColumnMode.NotSet);
                 if (canBeFrozen)
                 {
-                    yield return new object[] { true, true, true, columnsAutoSizeMode, autoSizeMode };
+                    yield return new(true, true, true, columnsAutoSizeMode, autoSizeMode);
                 }
 
-                yield return new object[] { true, true, false, columnsAutoSizeMode, autoSizeMode };
-                yield return new object[] { true, false, true, columnsAutoSizeMode, autoSizeMode };
-                yield return new object[] { true, false, false, columnsAutoSizeMode, autoSizeMode };
+                yield return new(true, true, false, columnsAutoSizeMode, autoSizeMode);
+                yield return new(true, false, true, columnsAutoSizeMode, autoSizeMode);
+                yield return new(true, false, false, columnsAutoSizeMode, autoSizeMode);
                 if (autoSizeMode != DataGridViewAutoSizeColumnMode.ColumnHeader && !(columnsAutoSizeMode == DataGridViewAutoSizeColumnsMode.ColumnHeader && autoSizeMode == DataGridViewAutoSizeColumnMode.NotSet))
                 {
                     if (canBeFrozen)
                     {
-                        yield return new object[] { false, true, true, columnsAutoSizeMode, autoSizeMode };
+                        yield return new(false, true, true, columnsAutoSizeMode, autoSizeMode);
                     }
 
-                    yield return new object[] { false, true, false, columnsAutoSizeMode, autoSizeMode };
+                    yield return new(false, true, false, columnsAutoSizeMode, autoSizeMode);
                 }
 
-                yield return new object[] { false, false, true, columnsAutoSizeMode, autoSizeMode };
-                yield return new object[] { false, false, false, columnsAutoSizeMode, autoSizeMode };
+                yield return new(false, false, true, columnsAutoSizeMode, autoSizeMode);
+                yield return new(false, false, false, columnsAutoSizeMode, autoSizeMode);
             }
         }
     }

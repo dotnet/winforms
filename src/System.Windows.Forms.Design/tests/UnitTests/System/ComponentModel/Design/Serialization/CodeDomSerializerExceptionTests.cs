@@ -13,10 +13,10 @@ namespace System.Windows.Forms.Design.Serialization.Tests;
 
 public class CodeDomSerializerExceptionTests
 {
-    public static IEnumerable<object[]> Ctor_String_CodeLinePragma_TestData()
+    public static IEnumerable<TheoryDataRow<string, CodeLinePragma>> Ctor_String_CodeLinePragma_TestData()
     {
-        yield return new object[] { "message", new CodeLinePragma() };
-        yield return new object[] { null, null };
+        yield return new("message", new CodeLinePragma());
+        yield return new(null, null);
     }
 
     [Theory]
@@ -29,10 +29,10 @@ public class CodeDomSerializerExceptionTests
         Assert.Same(linePragma, exception.LinePragma);
     }
 
-    public static IEnumerable<object[]> Ctor_Exception_CodeLinePragma_TestData()
+    public static IEnumerable<TheoryDataRow<Exception, CodeLinePragma>> Ctor_Exception_CodeLinePragma_TestData()
     {
-        yield return new object[] { new InvalidOperationException(), new CodeLinePragma() };
-        yield return new object[] { null, null };
+        yield return new(new InvalidOperationException(), new CodeLinePragma());
+        yield return new(null, null);
     }
 
     [Theory]
@@ -45,11 +45,11 @@ public class CodeDomSerializerExceptionTests
         Assert.Same(linePragma, exception.LinePragma);
     }
 
-    public static IEnumerable<object[]> Ctor_String_IDesignerSerializationManager_TestData()
+    public static IEnumerable<TheoryDataRow<string, IDesignerSerializationManager>> Ctor_String_IDesignerSerializationManager_TestData()
     {
         Mock<IDesignerSerializationManager> mockDesignerSerializationManager = new(MockBehavior.Strict);
-        yield return new object[] { "message", mockDesignerSerializationManager.Object };
-        yield return new object[] { null, mockDesignerSerializationManager.Object };
+        yield return new("message", mockDesignerSerializationManager.Object);
+        yield return new(null, mockDesignerSerializationManager.Object);
     }
 
     [Theory]
@@ -62,11 +62,11 @@ public class CodeDomSerializerExceptionTests
         Assert.Null(exception.LinePragma);
     }
 
-    public static IEnumerable<object[]> Ctor_Exception_IDesignerSerializationManager_TestData()
+    public static IEnumerable<TheoryDataRow<Exception, IDesignerSerializationManager>> Ctor_Exception_IDesignerSerializationManager_TestData()
     {
         Mock<IDesignerSerializationManager> mockDesignerSerializationManager = new(MockBehavior.Strict);
-        yield return new object[] { new InvalidOperationException(), mockDesignerSerializationManager.Object };
-        yield return new object[] { null, mockDesignerSerializationManager.Object };
+        yield return new(new InvalidOperationException(), mockDesignerSerializationManager.Object);
+        yield return new(null, mockDesignerSerializationManager.Object);
     }
 
     [Theory]

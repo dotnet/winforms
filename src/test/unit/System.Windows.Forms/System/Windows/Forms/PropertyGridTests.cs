@@ -8,9 +8,11 @@ using System.ComponentModel.Design;
 using System.Drawing;
 using System.Drawing.Design;
 using System.Runtime.CompilerServices;
+using System.Windows.Forms.ComponentModel.Com2Interop;
 using System.Windows.Forms.Design;
 using System.Windows.Forms.PropertyGridInternal;
 using System.Windows.Forms.TestUtilities;
+using Microsoft.Win32;
 using Moq;
 using Point = System.Drawing.Point;
 using Size = System.Drawing.Size;
@@ -300,10 +302,10 @@ public partial class PropertyGridTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BackColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> BackColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Red, Color.Red, 1 };
-        yield return new object[] { Color.Empty, Control.DefaultBackColor, 0 };
+        yield return new(Color.Red, Color.Red, 1);
+        yield return new(Color.Empty, Control.DefaultBackColor, 0);
     }
 
     [WinFormsTheory]
@@ -529,13 +531,13 @@ public partial class PropertyGridTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.BackgroundImageLayout = value);
     }
 
-    public static IEnumerable<object[]> BrowsableAttributes_Set_TestData()
+    public static IEnumerable<TheoryDataRow<AttributeCollection, AttributeCollection>> BrowsableAttributes_Set_TestData()
     {
-        yield return new object[] { null, new AttributeCollection([BrowsableAttribute.Yes]) };
-        yield return new object[] { AttributeCollection.Empty, new AttributeCollection([BrowsableAttribute.Yes]) };
-        yield return new object[] { new AttributeCollection(), new AttributeCollection() };
-        yield return new object[] { new AttributeCollection([BrowsableAttribute.Yes]), new AttributeCollection([BrowsableAttribute.Yes]) };
-        yield return new object[] { new AttributeCollection([BrowsableAttribute.Yes, ReadOnlyAttribute.Yes]), new AttributeCollection([BrowsableAttribute.Yes, ReadOnlyAttribute.Yes]) };
+        yield return new(null, new AttributeCollection([BrowsableAttribute.Yes]));
+        yield return new(AttributeCollection.Empty, new AttributeCollection([BrowsableAttribute.Yes]));
+        yield return new(new AttributeCollection(), new AttributeCollection());
+        yield return new(new AttributeCollection([BrowsableAttribute.Yes]), new AttributeCollection([BrowsableAttribute.Yes]));
+        yield return new(new AttributeCollection([BrowsableAttribute.Yes, ReadOnlyAttribute.Yes]), new AttributeCollection([BrowsableAttribute.Yes, ReadOnlyAttribute.Yes]));
     }
 
     [WinFormsTheory]
@@ -695,11 +697,11 @@ public partial class PropertyGridTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> CategoryForeColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color>> CategoryForeColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty };
-        yield return new object[] { Color.Red };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3) };
+        yield return new(Color.Empty);
+        yield return new(Color.Red);
+        yield return new(Color.FromArgb(254, 1, 2, 3));
     }
 
     [WinFormsTheory]
@@ -858,11 +860,11 @@ public partial class PropertyGridTests
         Assert.False(property.ShouldSerializeValue(control));
     }
 
-    public static IEnumerable<object[]> CommandsActiveLinkColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> CommandsActiveLinkColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, Color.Red };
-        yield return new object[] { Color.Red, Color.Red };
-        yield return new object[] { Color.Blue, Color.Blue };
+        yield return new(Color.Empty, Color.Red);
+        yield return new(Color.Red, Color.Red);
+        yield return new(Color.Blue, Color.Blue);
     }
 
     [WinFormsTheory]
@@ -1106,11 +1108,11 @@ public partial class PropertyGridTests
         Assert.False(property.ShouldSerializeValue(control));
     }
 
-    public static IEnumerable<object[]> CommandsDisabledLinkColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> CommandsDisabledLinkColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, Color.FromArgb(255, 133, 133, 133) };
-        yield return new object[] { Color.Red, Color.Red };
-        yield return new object[] { Color.Blue, Color.Blue };
+        yield return new(Color.Empty, Color.FromArgb(255, 133, 133, 133));
+        yield return new(Color.Red, Color.Red);
+        yield return new(Color.Blue, Color.Blue);
     }
 
     [WinFormsTheory]
@@ -1269,11 +1271,11 @@ public partial class PropertyGridTests
         Assert.False(property.ShouldSerializeValue(control));
     }
 
-    public static IEnumerable<object[]> CommandsLinkColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> CommandsLinkColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, Color.FromArgb(255, 0, 0, 255) };
-        yield return new object[] { Color.Red, Color.Red };
-        yield return new object[] { Color.Blue, Color.Blue };
+        yield return new(Color.Empty, Color.FromArgb(255, 0, 0, 255));
+        yield return new(Color.Red, Color.Red);
+        yield return new(Color.Blue, Color.Blue);
     }
 
     [WinFormsTheory]
@@ -1627,11 +1629,11 @@ public partial class PropertyGridTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ForeColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> ForeColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Red, Color.Red, 1 };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1 };
-        yield return new object[] { Color.Empty, Control.DefaultForeColor, 0 };
+        yield return new(Color.Red, Color.Red, 1);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1);
+        yield return new(Color.Empty, Control.DefaultForeColor, 0);
     }
 
     [WinFormsTheory]
@@ -2417,6 +2419,177 @@ public partial class PropertyGridTests
         Assert.Single(grid.PropertyTabs);
     }
 
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PropertyGrid_ToolbarFullRebuild_RecreatesImagesAndSortButtons(bool largeButtons)
+    {
+        using PropertyGrid grid = new()
+        {
+            LargeButtons = largeButtons,
+            PropertySort = PropertySort.Alphabetical
+        };
+        ToolStrip toolStrip = Assert.Single(grid.Controls.OfType<ToolStrip>());
+        ToolStripButton initialAlphabeticalButton = Assert.IsAssignableFrom<ToolStripButton>(toolStrip.Items[1]);
+        ImageList initialImages = Assert.IsType<ImageList>(toolStrip.ImageList);
+        int initialImageCount = initialImages.Images.Count;
+        Size initialImageSize = initialImages.ImageSize;
+
+        grid.TestAccessor.Dynamic.SetupToolbar(false);
+        Assert.Same(initialImages, toolStrip.ImageList);
+        Assert.Same(initialAlphabeticalButton, toolStrip.Items[1]);
+
+        toolStrip.ImageScalingSize = new Size(initialImageSize.Width + 1, initialImageSize.Height + 1);
+        grid.TestAccessor.Dynamic.SetupToolbar(true);
+        ImageList rebuiltImages = Assert.IsType<ImageList>(toolStrip.ImageList);
+        ToolStripButton categorizedButton = Assert.IsAssignableFrom<ToolStripButton>(toolStrip.Items[0]);
+        ToolStripButton alphabeticalButton = Assert.IsAssignableFrom<ToolStripButton>(toolStrip.Items[1]);
+        ToolStripButton noSortButton = Assert.IsAssignableFrom<ToolStripButton>(toolStrip.Items[2]);
+
+        Assert.NotSame(initialImages, rebuiltImages);
+        Assert.NotSame(initialAlphabeticalButton, alphabeticalButton);
+        Assert.Equal(initialImageCount, rebuiltImages.Images.Count);
+        Assert.Equal(initialImageSize, rebuiltImages.ImageSize);
+        Assert.Equal(rebuiltImages.ImageSize, toolStrip.ImageScalingSize);
+        Assert.Equal(PropertySort.Alphabetical, grid.PropertySort);
+
+        grid.PropertySort = PropertySort.CategorizedAlphabetical;
+        Assert.True(categorizedButton.Checked);
+        Assert.False(alphabeticalButton.Checked);
+
+        grid.PropertySort = PropertySort.Alphabetical;
+        Assert.False(categorizedButton.Checked);
+        Assert.True(alphabeticalButton.Checked);
+
+        grid.PropertySort = PropertySort.NoSort;
+        Assert.Equal(PropertySort.NoSort, grid.PropertySort);
+        Assert.False(categorizedButton.Checked);
+        Assert.False(alphabeticalButton.Checked);
+        Assert.True(noSortButton.Checked);
+        Assert.False(noSortButton.Visible);
+    }
+
+    [WinFormsFact]
+    public void PropertyGrid_ToolbarRebuild_ReentrantRebuildUsesCurrentImageList()
+    {
+        using PropertyGrid grid = new() { LargeButtons = true };
+        grid.PropertyTabs.AddTabType(typeof(ReplacementPropertyTab), PropertyTabScope.Static);
+        ReplacementPropertyTab tab = Assert.IsType<ReplacementPropertyTab>(grid.PropertyTabs[1]);
+        ToolStrip toolStrip = Assert.Single(grid.Controls.OfType<ToolStrip>());
+        bool bitmapRequested = false;
+        tab.BitmapRequested = () =>
+        {
+            tab.BitmapRequested = null;
+            bitmapRequested = true;
+            grid.LargeButtons = false;
+            grid.TestAccessor.Dynamic.SetupToolbar(true);
+        };
+
+        grid.TestAccessor.Dynamic.SetupToolbar(true);
+
+        Assert.True(bitmapRequested);
+        Assert.False(grid.LargeButtons);
+        ImageList normalImages = grid.TestAccessor.Dynamic._normalButtonImages;
+        Assert.NotNull(normalImages);
+        Assert.Same(normalImages, toolStrip.ImageList);
+        Assert.Equal(normalImages.ImageSize, toolStrip.ImageScalingSize);
+
+        grid.PropertySort = PropertySort.Alphabetical;
+        Assert.Equal(PropertySort.Alphabetical, grid.PropertySort);
+    }
+
+    [WinFormsFact]
+    public void PropertyGrid_ToolbarRebuild_ImageListChangedDuringAssignment_UsesCurrentImageList()
+    {
+        using ImageList replacementImages = new() { ImageSize = new Size(13, 17) };
+        using PropertyGrid grid = new();
+        ToolStrip toolStrip = Assert.Single(grid.Controls.OfType<ToolStrip>());
+        ImageList originalImages = Assert.IsType<ImageList>(toolStrip.ImageList);
+        Assert.NotEqual(originalImages.ImageSize, replacementImages.ImageSize);
+        bool replaced = false;
+
+        toolStrip.Layout += ReplaceImageList;
+        grid.TestAccessor.Dynamic.SetupToolbar(true);
+
+        Assert.True(replaced);
+        Assert.Same(replacementImages, toolStrip.ImageList);
+        Assert.Equal(replacementImages.ImageSize, toolStrip.ImageScalingSize);
+
+        void ReplaceImageList(object sender, LayoutEventArgs e)
+        {
+            if (ReferenceEquals(toolStrip.ImageList, originalImages))
+            {
+                return;
+            }
+
+            toolStrip.Layout -= ReplaceImageList;
+            toolStrip.ImageList = replacementImages;
+            replaced = true;
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData("String one", "1", RegistryValueKind.String, true, true, true)]
+    [InlineData("String zero", "0", RegistryValueKind.String, false, false, false)]
+    [InlineData("DWORD one", 1, RegistryValueKind.DWord, true, true, true)]
+    [InlineData("DWORD zero", 0, RegistryValueKind.DWord, false, false, false)]
+    [InlineData("QWORD one", 1L, RegistryValueKind.QWord, true, true, true)]
+    [InlineData("QWORD zero", 0L, RegistryValueKind.QWord, false, false, false)]
+    [InlineData("Binary", new byte[] { 1 }, RegistryValueKind.Binary, false, false, false)]
+    [InlineData("Multi-string", new string[] { "1" }, RegistryValueKind.MultiString, false, false, false)]
+    [InlineData("Missing", null, RegistryValueKind.Unknown, false, true, false)]
+    public void PropertyGrid_LoadState_RegistryValues_SetExpectedFlags(
+        string caseName,
+        object value,
+        RegistryValueKind valueKind,
+        bool alphabetical,
+        bool helpVisible,
+        bool commandsVisible)
+    {
+        string keyPath = $@"Software\WinFormsPropertyGridTests-{caseName}-{Guid.NewGuid():N}";
+        try
+        {
+            using RegistryKey key = Registry.CurrentUser.CreateSubKey(keyPath);
+            Assert.NotNull(key);
+            if (value is not null)
+            {
+                key.SetValue("PbrsAlpha", value, valueKind);
+                key.SetValue("PbrsShowDesc", value, valueKind);
+                key.SetValue("PbrsShowCommands", value, valueKind);
+                Assert.Equal(valueKind, key.GetValueKind("PbrsAlpha"));
+            }
+
+            using PropertyGrid grid = new();
+            ((IComPropertyBrowser)grid).LoadState(key);
+
+            Assert.Equal(
+                alphabetical ? PropertySort.Alphabetical : PropertySort.CategorizedAlphabetical,
+                grid.PropertySort);
+            Assert.Equal(helpVisible, grid.HelpVisible);
+            Assert.Equal(commandsVisible, grid.CommandsVisibleIfAvailable);
+        }
+        finally
+        {
+            Registry.CurrentUser.DeleteSubKey(keyPath, throwOnMissingSubKey: false);
+        }
+    }
+
+    [WinFormsFact]
+    public void PropertyGrid_SetupToolbar_AfterDisposeAndNoChanges_DoesNotRecreateImages()
+    {
+        using PropertyGrid grid = new() { LargeButtons = true };
+        ToolStripButton[] sortButtons = grid.TestAccessor.Dynamic._viewSortButtons;
+        grid.Dispose();
+
+        grid.TestAccessor.Dynamic.SetupToolbar(false);
+
+        Assert.Same(sortButtons, grid.TestAccessor.Dynamic._viewSortButtons);
+        ImageList normalImages = grid.TestAccessor.Dynamic._normalButtonImages;
+        ImageList largeImages = grid.TestAccessor.Dynamic._largeButtonImages;
+        Assert.Null(normalImages);
+        Assert.Null(largeImages);
+    }
+
     private class TestPropertyTab : PropertyTab
     {
         public override string TabName => "TestTabName";
@@ -2430,9 +2603,18 @@ public partial class PropertyGridTests
     {
         private Bitmap _bitmap;
 
+        public Action BitmapRequested { get; set; }
+
         public override string TabName => "ReplacementPropertyTab";
 
-        public override Bitmap Bitmap => _bitmap ??= new(10, 10);
+        public override Bitmap Bitmap
+        {
+            get
+            {
+                BitmapRequested?.Invoke();
+                return _bitmap ??= new(10, 10);
+            }
+        }
 
         public override PropertyDescriptorCollection GetProperties(object component, Attribute[] attributes)
             => TypeDescriptor.GetProperties(component, attributes);
@@ -2618,10 +2800,10 @@ public partial class PropertyGridTests
         Assert.False(property.ShouldSerializeValue(control));
     }
 
-    public static IEnumerable<object[]> SelectedObject_Set_TestData()
+    public static IEnumerable<TheoryDataRow<object, object, object[]>> SelectedObject_Set_TestData()
     {
-        yield return new object[] { null, null, Array.Empty<object>() };
-        yield return new object[] { 1, 1, new object[] { 1 } };
+        yield return new(null, null, Array.Empty<object>());
+        yield return new(1, 1, new object[] { 1 });
     }
 
     [WinFormsTheory]
@@ -2674,15 +2856,15 @@ public partial class PropertyGridTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SelectedObjects_Set_TestData()
+    public static IEnumerable<TheoryDataRow<object[], object[], object>> SelectedObjects_Set_TestData()
     {
-        yield return new object[] { null, Array.Empty<object>(), null };
-        yield return new object[] { Array.Empty<object>(), Array.Empty<object>(), null };
-        yield return new object[] { new object[] { 1 }, new object[] { 1 }, 1 };
-        yield return new object[] { new object[] { 2 }, new object[] { 2 }, 2 };
-        yield return new object[] { new object[] { "2" }, new object[] { "2" }, "2" };
-        yield return new object[] { new object[] { 1, 2, 3 }, new object[] { 1, 2, 3 }, 1 };
-        yield return new object[] { new object[] { 1, "2", 3 }, new object[] { 1, "2", 3 }, 1 };
+        yield return new(null, Array.Empty<object>(), null);
+        yield return new(Array.Empty<object>(), Array.Empty<object>(), null);
+        yield return new(new object[] { 1 }, new object[] { 1 }, 1);
+        yield return new(new object[] { 2 }, new object[] { 2 }, 2);
+        yield return new(new object[] { "2" }, new object[] { "2" }, "2");
+        yield return new(new object[] { 1, 2, 3 }, new object[] { 1, 2, 3 }, 1);
+        yield return new(new object[] { 1, "2", 3 }, new object[] { 1, "2", 3 }, 1);
     }
 
     [WinFormsTheory]
@@ -2849,9 +3031,9 @@ public partial class PropertyGridTests
         Assert.True(_designerSelections.ContainsKey(previousActiveDesigner.GetHashCode()));
     }
 
-    public static IEnumerable<object[]> Site_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ISite>> Site_Set_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Mock<ISite> mockNullSite = new(MockBehavior.Strict);
         mockNullSite
@@ -2863,7 +3045,7 @@ public partial class PropertyGridTests
         mockNullSite
             .Setup(s => s.GetService(typeof(IDesignerHost)))
             .Returns((IDesignerHost)null);
-        yield return new object[] { mockNullSite.Object };
+        yield return new(mockNullSite.Object);
 
 #if false
         Mock<ISite> mockInvalidSite = new(MockBehavior.Strict);
@@ -2876,7 +3058,7 @@ public partial class PropertyGridTests
         mockInvalidSite
             .Setup(s => s.GetService(typeof(IDesignerHost)))
             .Returns((IDesignerHost)null);
-        yield return new object[] { mockInvalidSite.Object };
+        yield return new(mockInvalidSite.Object);
 #endif
 
         Mock<IDesignerHost> mockNullDesignerHost = new(MockBehavior.Strict);
@@ -2899,7 +3081,7 @@ public partial class PropertyGridTests
         mockSite1
             .Setup(s => s.GetService(typeof(IDesignerHost)))
             .Returns(mockNullDesignerHost.Object);
-        yield return new object[] { mockSite1.Object };
+        yield return new(mockSite1.Object);
 
         Mock<IComponentChangeService> mockComponentChangeService = new(MockBehavior.Strict);
         Mock<IPropertyValueUIService> mockPropertyValueUIService = new(MockBehavior.Strict);
@@ -2923,7 +3105,7 @@ public partial class PropertyGridTests
         mockSite2
             .Setup(s => s.GetService(typeof(IDesignerHost)))
             .Returns(mockDesignerHost.Object);
-        yield return new object[] { mockSite2.Object };
+        yield return new(mockSite2.Object);
     }
 
     [WinFormsTheory]
@@ -3429,11 +3611,11 @@ public partial class PropertyGridTests
         Assert.False(property.ShouldSerializeValue(control));
     }
 
-    public static IEnumerable<object[]> ViewForeColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> ViewForeColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.ControlText };
-        yield return new object[] { Color.Red, Color.Red };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3) };
+        yield return new(Color.Empty, SystemColors.ControlText);
+        yield return new(Color.Red, Color.Red);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3));
     }
 
     [WinFormsTheory]
@@ -3763,17 +3945,17 @@ public partial class PropertyGridTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnMouseDown_TestData()
+    public static IEnumerable<TheoryDataRow<MouseEventArgs, bool>> OnMouseDown_TestData()
     {
-        yield return new object[] { new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0), false };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0), true };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0), false };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0), true };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0), false };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0), true };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0), false };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0), true };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0), false };
+        yield return new(new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0), false);
+        yield return new(new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0), true);
+        yield return new(new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0), false);
+        yield return new(new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0), true);
+        yield return new(new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0), false);
+        yield return new(new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0), true);
+        yield return new(new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0), false);
+        yield return new(new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0), true);
+        yield return new(new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0), false);
     }
 
     [WinFormsTheory]
@@ -3864,17 +4046,17 @@ public partial class PropertyGridTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnMouseMove_TestData()
+    public static IEnumerable<TheoryDataRow<MouseEventArgs>> OnMouseMove_TestData()
     {
-        yield return new object[] { new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0) };
+        yield return new(new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0));
     }
 
     [WinFormsTheory]

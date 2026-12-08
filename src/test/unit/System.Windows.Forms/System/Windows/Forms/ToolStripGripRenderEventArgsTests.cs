@@ -9,14 +9,14 @@ namespace System.Windows.Forms.Tests;
 
 public class ToolStripGripRenderEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Null_Graphics_ToolStrip_TestData()
+    public static IEnumerable<TheoryDataRow<Graphics, ToolStrip>> Ctor_Null_Graphics_ToolStrip_TestData()
     {
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
 
-        yield return new object[] { null, null };
-        yield return new object[] { null, new ToolStrip() };
-        yield return new object[] { graphics, null };
+        yield return new(null, null);
+        yield return new(null, new ToolStrip());
+        yield return new(graphics, null);
     }
 
     [WinFormsTheory]
@@ -26,20 +26,19 @@ public class ToolStripGripRenderEventArgsTests
         Assert.Throws<ArgumentNullException>(() => new ToolStripGripRenderEventArgs(g, toolStrip));
     }
 
-    public static IEnumerable<object[]> Ctor_Graphics_ToolStrip_TestData()
+    public static IEnumerable<TheoryDataRow<Graphics, ToolStrip>> Ctor_Graphics_ToolStrip_TestData()
     {
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
 
-        yield return new object[] { graphics, new ToolStrip() };
-        yield return new object[]
-        {
+        yield return new(graphics, new ToolStrip());
+        yield return new(
             graphics, new ToolStrip
             {
                 LayoutStyle = ToolStripLayoutStyle.HorizontalStackWithOverflow,
                 GripStyle = ToolStripGripStyle.Visible
             }
-        };
+        );
     }
 
     [WinFormsTheory]

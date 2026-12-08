@@ -42,10 +42,10 @@ public class LVITEMWTests
     }
 #pragma warning restore xUnit1026
 
-    public static IEnumerable<object[]> UpdateText_TestData()
+    public static IEnumerable<TheoryDataRow<string, int, string, string>> UpdateText_TestData()
     {
-        yield return new object[] { "abcdefg", "abcdefg".Length, "0123456", "012345" };
-        yield return new object[] { "abcdefg", "abcdefg".Length, "0123456789", "012345" };
+        yield return new("abcdefg", "abcdefg".Length, "0123456", "012345");
+        yield return new("abcdefg", "abcdefg".Length, "0123456789", "012345");
     }
 
     [Fact]

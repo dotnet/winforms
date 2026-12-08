@@ -616,12 +616,12 @@ public class ToolTipTests
         Assert.Equal(!value, toolTip.UseFading);
     }
 
-    public static IEnumerable<object[]> CanExtend_TestData()
+    public static IEnumerable<TheoryDataRow<object, bool>> CanExtend_TestData()
     {
-        yield return new object[] { null, false };
-        yield return new object[] { new(), false };
-        yield return new object[] { new ToolTip(), false };
-        yield return new object[] { new Control(), true };
+        yield return new(null, false);
+        yield return new(new object(), false);
+        yield return new(new ToolTip(), false);
+        yield return new(new Control(), true);
     }
 
     [WinFormsTheory]
@@ -632,10 +632,10 @@ public class ToolTipTests
         Assert.Equal(expected, toolTip.CanExtend(target));
     }
 
-    public static IEnumerable<object[]> GetToolTip_NoSuchControl_TestData()
+    public static IEnumerable<TheoryDataRow<Control>> GetToolTip_NoSuchControl_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Control() };
+        yield return new(null);
+        yield return new(new Control());
     }
 
     [WinFormsTheory]
@@ -733,13 +733,13 @@ public class ToolTipTests
         toolTip.Show(text, mockWindow.Object);
     }
 
-    public static IEnumerable<object[]> Show_StringIWin32WindowInt_TestData()
+    public static IEnumerable<TheoryDataRow<string, int>> Show_StringIWin32WindowInt_TestData()
     {
         foreach (int duration in new int[] { 0, 10 })
         {
-            yield return new object[] { null, duration };
-            yield return new object[] { string.Empty, duration };
-            yield return new object[] { "text", duration };
+            yield return new(null, duration);
+            yield return new(string.Empty, duration);
+            yield return new("text", duration);
         }
     }
 

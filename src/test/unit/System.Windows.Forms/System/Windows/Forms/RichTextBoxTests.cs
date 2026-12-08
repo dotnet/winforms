@@ -411,10 +411,10 @@ public partial class RichTextBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> AutoSize_SetNotMultiline_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int, int>> AutoSize_SetNotMultiline_TestData()
     {
-        yield return new object[] { true, s_preferredHeight, 96, 1 };
-        yield return new object[] { false, 96, s_preferredHeight, 0 };
+        yield return new(true, s_preferredHeight, 96, 1);
+        yield return new(false, 96, s_preferredHeight, 0);
     }
 
     [WinFormsTheory]
@@ -643,10 +643,10 @@ public partial class RichTextBoxTests
         Assert.Equal(expected, (int)PInvokeCore.SendMessage(control, PInvokeCore.EM_GETOPTIONS));
     }
 
-    public static IEnumerable<object[]> BackColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> BackColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.Window };
-        yield return new object[] { Color.Red, Color.Red };
+        yield return new(Color.Empty, SystemColors.Window);
+        yield return new(Color.Red, Color.Red);
     }
 
     [WinFormsTheory]
@@ -666,10 +666,10 @@ public partial class RichTextBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BackColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> BackColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Empty, Control.DefaultBackColor, 0 };
-        yield return new object[] { Color.Red, Color.Red, 1 };
+        yield return new(Color.Empty, Control.DefaultBackColor, 0);
+        yield return new(Color.Red, Color.Red, 1);
     }
 
     [WinFormsTheory]
@@ -973,10 +973,10 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> CanRedo_CustomCanRedo_TestData()
+    public static IEnumerable<TheoryDataRow<IntPtr, bool>> CanRedo_CustomCanRedo_TestData()
     {
-        yield return new object[] { IntPtr.Zero, false };
-        yield return new object[] { (IntPtr)1, true };
+        yield return new(IntPtr.Zero, false);
+        yield return new((IntPtr)1, true);
     }
 
     [WinFormsTheory]
@@ -1042,10 +1042,10 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> CanUndo_CustomCanUndo_TestData()
+    public static IEnumerable<TheoryDataRow<IntPtr, bool>> CanUndo_CustomCanUndo_TestData()
     {
-        yield return new object[] { IntPtr.Zero, false };
-        yield return new object[] { (IntPtr)1, true };
+        yield return new(IntPtr.Zero, false);
+        yield return new((IntPtr)1, true);
     }
 
     [WinFormsTheory]
@@ -1412,12 +1412,12 @@ public partial class RichTextBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Font_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Font, int>> Font_SetWithHandle_TestData()
     {
         foreach (bool userPaint in new bool[] { true, false })
         {
-            yield return new object[] { userPaint, new Font("Arial", 8.25f), 1 };
-            yield return new object[] { userPaint, null, 0 };
+            yield return new(userPaint, new Font("Arial", 8.25f), 1);
+            yield return new(userPaint, null, 0);
         }
     }
 
@@ -1492,12 +1492,12 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Font_SetWithNonNullOldValueWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Font>> Font_SetWithNonNullOldValueWithHandle_TestData()
     {
         foreach (bool userPaint in new bool[] { true, false })
         {
-            yield return new object[] { userPaint, new Font("Arial", 8.25f) };
-            yield return new object[] { userPaint, null };
+            yield return new(userPaint, new Font("Arial", 8.25f));
+            yield return new(userPaint, null);
         }
     }
 
@@ -1578,19 +1578,21 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Font_GetCharFormat_TestData()
+    public static IEnumerable<TheoryDataRow<string, float, FontStyle, GraphicsUnit, int, int, object>> Font_GetCharFormat_TestData()
     {
-        yield return new object[] { "Arial", 8.25f, FontStyle.Regular, GraphicsUnit.Point, 1, 165, 0 };
-        yield return new object[] { "Arial", 8.25f, FontStyle.Bold, GraphicsUnit.Point, 1, 165, CFE_EFFECTS.CFE_BOLD };
-        yield return new object[] { "Arial", 8.25f, FontStyle.Italic, GraphicsUnit.Point, 1, 165, CFE_EFFECTS.CFE_ITALIC };
-        yield return new object[] { "Arial", 8.25f, FontStyle.Strikeout, GraphicsUnit.Point, 1, 165, CFE_EFFECTS.CFE_STRIKEOUT };
-        yield return new object[] { "Arial", 8.25f, FontStyle.Underline, GraphicsUnit.Point, 1, 165, CFE_EFFECTS.CFE_UNDERLINE };
-        yield return new object[] { "Arial", 8.25f, FontStyle.Bold | FontStyle.Italic | FontStyle.Regular | FontStyle.Strikeout | FontStyle.Underline, GraphicsUnit.Point, 10, 165, CFE_EFFECTS.CFE_BOLD | CFE_EFFECTS.CFE_ITALIC | CFE_EFFECTS.CFE_UNDERLINE | CFE_EFFECTS.CFE_STRIKEOUT };
+        yield return new("Arial", 8.25f, FontStyle.Regular, GraphicsUnit.Point, 1, 165, 0);
+        yield return new("Arial", 8.25f, FontStyle.Bold, GraphicsUnit.Point, 1, 165, CFE_EFFECTS.CFE_BOLD);
+        yield return new("Arial", 8.25f, FontStyle.Italic, GraphicsUnit.Point, 1, 165, CFE_EFFECTS.CFE_ITALIC);
+        yield return new("Arial", 8.25f, FontStyle.Strikeout, GraphicsUnit.Point, 1, 165, CFE_EFFECTS.CFE_STRIKEOUT);
+        yield return new("Arial", 8.25f, FontStyle.Underline, GraphicsUnit.Point, 1, 165, CFE_EFFECTS.CFE_UNDERLINE);
+        yield return new("Arial", 8.25f, FontStyle.Bold | FontStyle.Italic | FontStyle.Regular | FontStyle.Strikeout | FontStyle.Underline, GraphicsUnit.Point, 10, 165, CFE_EFFECTS.CFE_BOLD | CFE_EFFECTS.CFE_ITALIC | CFE_EFFECTS.CFE_UNDERLINE | CFE_EFFECTS.CFE_STRIKEOUT);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(Font_GetCharFormat_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed enum and numeric rows for xUnit's argument conversions.
     public unsafe void RichTextBox_Font_GetCharFormat_Success(string familyName, float emSize, FontStyle style, GraphicsUnit unit, byte gdiCharSet, int expectedYHeight, int expectedEffects)
+#pragma warning restore xUnit1039
     {
         using RichTextBox control = new();
         Assert.NotEqual(IntPtr.Zero, control.Handle);
@@ -1674,13 +1676,13 @@ public partial class RichTextBoxTests
         Assert.Equal(3, callCount);
     }
 
-    public static IEnumerable<object[]> ForeColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> ForeColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.WindowText };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3) };
-        yield return new object[] { Color.White, Color.White };
-        yield return new object[] { Color.Black, Color.Black };
-        yield return new object[] { Color.Red, Color.Red };
+        yield return new(Color.Empty, SystemColors.WindowText);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3));
+        yield return new(Color.White, Color.White);
+        yield return new(Color.Black, Color.Black);
+        yield return new(Color.Red, Color.Red);
     }
 
     [WinFormsTheory]
@@ -1700,13 +1702,13 @@ public partial class RichTextBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ForeColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> ForeColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.WindowText, 0 };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1 };
-        yield return new object[] { Color.White, Color.White, 1 };
-        yield return new object[] { Color.Black, Color.Black, 1 };
-        yield return new object[] { Color.Red, Color.Red, 1 };
+        yield return new(Color.Empty, SystemColors.WindowText, 0);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1);
+        yield return new(Color.White, Color.White, 1);
+        yield return new(Color.Black, Color.Black, 1);
+        yield return new(Color.Red, Color.Red, 1);
     }
 
     [WinFormsTheory]
@@ -1812,20 +1814,22 @@ public partial class RichTextBoxTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> LanguageOption_CustomGetLangOptions_TestData()
+    public static IEnumerable<TheoryDataRow<IntPtr, object>> LanguageOption_CustomGetLangOptions_TestData()
     {
         foreach (RichTextBoxLanguageOptions options in Enum.GetValues(typeof(RichTextBoxLanguageOptions)))
         {
-            yield return new object[] { (IntPtr)options, options };
+            yield return new((IntPtr)options, options);
         }
 
-        yield return new object[] { IntPtr.Zero, 0 };
-        yield return new object[] { (IntPtr)(-1), -1 };
+        yield return new(IntPtr.Zero, 0);
+        yield return new((IntPtr)(-1), -1);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(LanguageOption_CustomGetLangOptions_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed enum and numeric rows for xUnit's argument conversions.
     public void RichTextBox_LanguageOption_CustomGetLangOptions_ReturnsExpected(IntPtr result, RichTextBoxLanguageOptions expected)
+#pragma warning restore xUnit1039
     {
         using CustomGetLangOptionsRichTextBox control = new()
         {
@@ -2088,10 +2092,10 @@ public partial class RichTextBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Multiline_SetAutoSize_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int>> Multiline_SetAutoSize_TestData()
     {
-        yield return new object[] { true, 96, s_preferredHeight };
-        yield return new object[] { false, s_preferredHeight, 96 };
+        yield return new(true, 96, s_preferredHeight);
+        yield return new(false, s_preferredHeight, 96);
     }
 
     [WinFormsTheory]
@@ -2176,10 +2180,10 @@ public partial class RichTextBoxTests
         }
     }
 
-    public static IEnumerable<object[]> Multiline_SetAutoSizeWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int, int>> Multiline_SetAutoSizeWithParent_TestData()
     {
-        yield return new object[] { true, 96, 0, s_preferredHeight };
-        yield return new object[] { false, s_preferredHeight, 1, 96 };
+        yield return new(true, 96, 0, s_preferredHeight);
+        yield return new(false, s_preferredHeight, 1, 96);
     }
 
     [WinFormsTheory]
@@ -2335,17 +2339,17 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> RedoActionName_CustomGetRedoName_TestData()
+    public static IEnumerable<TheoryDataRow<IntPtr, IntPtr, string>> RedoActionName_CustomGetRedoName_TestData()
     {
-        yield return new object[] { IntPtr.Zero, IntPtr.Zero, string.Empty };
-        yield return new object[] { (IntPtr)1, IntPtr.Zero, "Unknown" };
-        yield return new object[] { (IntPtr)1, (IntPtr)1, "Typing" };
-        yield return new object[] { (IntPtr)1, (IntPtr)2, "Delete" };
-        yield return new object[] { (IntPtr)1, (IntPtr)3, "Drag and Drop" };
-        yield return new object[] { (IntPtr)1, (IntPtr)4, "Cut" };
-        yield return new object[] { (IntPtr)1, (IntPtr)5, "Paste" };
-        yield return new object[] { (IntPtr)1, (IntPtr)6, "Unknown" };
-        yield return new object[] { (IntPtr)1, (IntPtr)7, "Unknown" };
+        yield return new(IntPtr.Zero, IntPtr.Zero, string.Empty);
+        yield return new((IntPtr)1, IntPtr.Zero, "Unknown");
+        yield return new((IntPtr)1, (IntPtr)1, "Typing");
+        yield return new((IntPtr)1, (IntPtr)2, "Delete");
+        yield return new((IntPtr)1, (IntPtr)3, "Drag and Drop");
+        yield return new((IntPtr)1, (IntPtr)4, "Cut");
+        yield return new((IntPtr)1, (IntPtr)5, "Paste");
+        yield return new((IntPtr)1, (IntPtr)6, "Unknown");
+        yield return new((IntPtr)1, (IntPtr)7, "Unknown");
     }
 
     [WinFormsTheory]
@@ -2902,13 +2906,13 @@ public partial class RichTextBoxTests
         Assert.Throws<ObjectDisposedException>(() => control.Rtf = value);
     }
 
-    public static IEnumerable<object[]> ScrollBars_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, RichTextBoxScrollBars>> ScrollBars_Set_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
             foreach (RichTextBoxScrollBars value in Enum.GetValues(typeof(RichTextBoxScrollBars)))
             {
-                yield return new object[] { autoSize, value };
+                yield return new(autoSize, value);
             }
         }
     }
@@ -2938,23 +2942,23 @@ public partial class RichTextBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ScrollBars_SetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<bool, RichTextBoxScrollBars, int>> ScrollBars_SetWithParent_TestData()
     {
-        yield return new object[] { false, RichTextBoxScrollBars.Both, 0 };
-        yield return new object[] { false, RichTextBoxScrollBars.ForcedBoth, 0 };
-        yield return new object[] { false, RichTextBoxScrollBars.ForcedHorizontal, 0 };
-        yield return new object[] { false, RichTextBoxScrollBars.ForcedVertical, 0 };
-        yield return new object[] { false, RichTextBoxScrollBars.Horizontal, 0 };
-        yield return new object[] { false, RichTextBoxScrollBars.None, 0 };
-        yield return new object[] { false, RichTextBoxScrollBars.Vertical, 0 };
+        yield return new(false, RichTextBoxScrollBars.Both, 0);
+        yield return new(false, RichTextBoxScrollBars.ForcedBoth, 0);
+        yield return new(false, RichTextBoxScrollBars.ForcedHorizontal, 0);
+        yield return new(false, RichTextBoxScrollBars.ForcedVertical, 0);
+        yield return new(false, RichTextBoxScrollBars.Horizontal, 0);
+        yield return new(false, RichTextBoxScrollBars.None, 0);
+        yield return new(false, RichTextBoxScrollBars.Vertical, 0);
 
-        yield return new object[] { true, RichTextBoxScrollBars.Both, 0 };
-        yield return new object[] { true, RichTextBoxScrollBars.ForcedBoth, 1 };
-        yield return new object[] { true, RichTextBoxScrollBars.ForcedHorizontal, 1 };
-        yield return new object[] { true, RichTextBoxScrollBars.ForcedVertical, 1 };
-        yield return new object[] { true, RichTextBoxScrollBars.Horizontal, 1 };
-        yield return new object[] { true, RichTextBoxScrollBars.None, 1 };
-        yield return new object[] { true, RichTextBoxScrollBars.Vertical, 1 };
+        yield return new(true, RichTextBoxScrollBars.Both, 0);
+        yield return new(true, RichTextBoxScrollBars.ForcedBoth, 1);
+        yield return new(true, RichTextBoxScrollBars.ForcedHorizontal, 1);
+        yield return new(true, RichTextBoxScrollBars.ForcedVertical, 1);
+        yield return new(true, RichTextBoxScrollBars.Horizontal, 1);
+        yield return new(true, RichTextBoxScrollBars.None, 1);
+        yield return new(true, RichTextBoxScrollBars.Vertical, 1);
     }
 
     [WinFormsTheory]
@@ -3003,17 +3007,17 @@ public partial class RichTextBoxTests
         }
     }
 
-    public static IEnumerable<object[]> ScrollBars_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, RichTextBoxScrollBars, int, int>> ScrollBars_SetWithHandle_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
-            yield return new object[] { autoSize, RichTextBoxScrollBars.Both, 0, 0 };
-            yield return new object[] { autoSize, RichTextBoxScrollBars.ForcedBoth, 1, 1 };
-            yield return new object[] { autoSize, RichTextBoxScrollBars.ForcedHorizontal, 0, 1 };
-            yield return new object[] { autoSize, RichTextBoxScrollBars.ForcedVertical, 1, 1 };
-            yield return new object[] { autoSize, RichTextBoxScrollBars.Horizontal, 0, 1 };
-            yield return new object[] { autoSize, RichTextBoxScrollBars.None, 0, 1 };
-            yield return new object[] { autoSize, RichTextBoxScrollBars.Vertical, 0, 1 };
+            yield return new(autoSize, RichTextBoxScrollBars.Both, 0, 0);
+            yield return new(autoSize, RichTextBoxScrollBars.ForcedBoth, 1, 1);
+            yield return new(autoSize, RichTextBoxScrollBars.ForcedHorizontal, 0, 1);
+            yield return new(autoSize, RichTextBoxScrollBars.ForcedVertical, 1, 1);
+            yield return new(autoSize, RichTextBoxScrollBars.Horizontal, 0, 1);
+            yield return new(autoSize, RichTextBoxScrollBars.None, 0, 1);
+            yield return new(autoSize, RichTextBoxScrollBars.Vertical, 0, 1);
         }
     }
 
@@ -3061,23 +3065,23 @@ public partial class RichTextBoxTests
         Assert.Equal(expectedCreatedCallCount, createdCallCount);
     }
 
-    public static IEnumerable<object[]> ScrollBars_SetWithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, RichTextBoxScrollBars, int, int, int>> ScrollBars_SetWithParentWithHandle_TestData()
     {
-        yield return new object[] { false, RichTextBoxScrollBars.Both, 0, 0, 0 };
-        yield return new object[] { false, RichTextBoxScrollBars.ForcedBoth, 1, 1, 1 };
-        yield return new object[] { false, RichTextBoxScrollBars.ForcedHorizontal, 0, 0, 1 };
-        yield return new object[] { false, RichTextBoxScrollBars.ForcedVertical, 1, 1, 1 };
-        yield return new object[] { false, RichTextBoxScrollBars.Horizontal, 0, 0, 1 };
-        yield return new object[] { false, RichTextBoxScrollBars.None, 0, 0, 1 };
-        yield return new object[] { false, RichTextBoxScrollBars.Vertical, 0, 0, 1 };
+        yield return new(false, RichTextBoxScrollBars.Both, 0, 0, 0);
+        yield return new(false, RichTextBoxScrollBars.ForcedBoth, 1, 1, 1);
+        yield return new(false, RichTextBoxScrollBars.ForcedHorizontal, 0, 0, 1);
+        yield return new(false, RichTextBoxScrollBars.ForcedVertical, 1, 1, 1);
+        yield return new(false, RichTextBoxScrollBars.Horizontal, 0, 0, 1);
+        yield return new(false, RichTextBoxScrollBars.None, 0, 0, 1);
+        yield return new(false, RichTextBoxScrollBars.Vertical, 0, 0, 1);
 
-        yield return new object[] { true, RichTextBoxScrollBars.Both, 0, 0, 0 };
-        yield return new object[] { true, RichTextBoxScrollBars.ForcedBoth, 1, 1, 1 };
-        yield return new object[] { true, RichTextBoxScrollBars.ForcedHorizontal, 0, 1, 1 };
-        yield return new object[] { true, RichTextBoxScrollBars.ForcedVertical, 1, 1, 1 };
-        yield return new object[] { true, RichTextBoxScrollBars.Horizontal, 0, 1, 1 };
-        yield return new object[] { true, RichTextBoxScrollBars.None, 0, 1, 1 };
-        yield return new object[] { true, RichTextBoxScrollBars.Vertical, 0, 1, 1 };
+        yield return new(true, RichTextBoxScrollBars.Both, 0, 0, 0);
+        yield return new(true, RichTextBoxScrollBars.ForcedBoth, 1, 1, 1);
+        yield return new(true, RichTextBoxScrollBars.ForcedHorizontal, 0, 1, 1);
+        yield return new(true, RichTextBoxScrollBars.ForcedVertical, 1, 1, 1);
+        yield return new(true, RichTextBoxScrollBars.Horizontal, 0, 1, 1);
+        yield return new(true, RichTextBoxScrollBars.None, 0, 1, 1);
+        yield return new(true, RichTextBoxScrollBars.Vertical, 0, 1, 1);
     }
 
     [WinFormsTheory]
@@ -3670,22 +3674,24 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SelectionAlignment_CustomGetParamFormat_TestData()
+    public static IEnumerable<TheoryDataRow<object, object, HorizontalAlignment>> SelectionAlignment_CustomGetParamFormat_TestData()
     {
-        yield return new object[] { 0, 0, HorizontalAlignment.Left };
-        yield return new object[] { 0, PFA.CENTER, HorizontalAlignment.Left };
-        yield return new object[] { PFM.ALIGNMENT, PFA.LEFT, HorizontalAlignment.Left };
-        yield return new object[] { PFM.ALIGNMENT, PFA.CENTER, HorizontalAlignment.Center };
-        yield return new object[] { PFM.ALIGNMENT, PFA.RIGHT, HorizontalAlignment.Right };
-        yield return new object[] { PFM.ALIGNMENT, PFA.JUSTIFY, HorizontalAlignment.Left };
-        yield return new object[] { PFM.ALIGNMENT, PFA.FULL_INTERWORD, HorizontalAlignment.Left };
-        yield return new object[] { PFM.ALIGNMENT | PFM.ALIGNMENT, PFA.CENTER, HorizontalAlignment.Center };
-        yield return new object[] { PFM.NUMBERING, PFA.CENTER, HorizontalAlignment.Left };
+        yield return new(0, 0, HorizontalAlignment.Left);
+        yield return new(0, PFA.CENTER, HorizontalAlignment.Left);
+        yield return new(PFM.ALIGNMENT, PFA.LEFT, HorizontalAlignment.Left);
+        yield return new(PFM.ALIGNMENT, PFA.CENTER, HorizontalAlignment.Center);
+        yield return new(PFM.ALIGNMENT, PFA.RIGHT, HorizontalAlignment.Right);
+        yield return new(PFM.ALIGNMENT, PFA.JUSTIFY, HorizontalAlignment.Left);
+        yield return new(PFM.ALIGNMENT, PFA.FULL_INTERWORD, HorizontalAlignment.Left);
+        yield return new(PFM.ALIGNMENT | PFM.ALIGNMENT, PFA.CENTER, HorizontalAlignment.Center);
+        yield return new(PFM.NUMBERING, PFA.CENTER, HorizontalAlignment.Left);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(SelectionAlignment_CustomGetParamFormat_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed enum and numeric rows for xUnit's argument conversions.
     public void RichTextBox_SelectionAlignment_CustomGetParaFormat_ReturnsExpected(uint mask, uint alignment, HorizontalAlignment expected)
+#pragma warning restore xUnit1039
     {
         using CustomGetParaFormatRichTextBox control = new()
         {
@@ -3835,21 +3841,23 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SelectionBackColor_CustomGetCharFormat_TestData()
+    public static IEnumerable<TheoryDataRow<object, object, int, Color>> SelectionBackColor_CustomGetCharFormat_TestData()
     {
-        yield return new object[] { 0, 0, 0x78563412, Color.Empty };
-        yield return new object[] { 0, CFE_EFFECTS.CFE_AUTOBACKCOLOR, 0x78563412, Color.Red };
-        yield return new object[] { 0, CFE_EFFECTS.CFE_AUTOBACKCOLOR | CFE_EFFECTS.CFE_ALLCAPS, 0x78563412, Color.Red };
-        yield return new object[] { CFM_MASK.CFM_BACKCOLOR, 0, 0x78563412, Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { CFM_MASK.CFM_BACKCOLOR, 0, 0x785634, Color.FromArgb(0xFF, 0x34, 0x56, 0x78) };
-        yield return new object[] { CFM_MASK.CFM_BACKCOLOR | CFM_MASK.CFM_ANIMATION, 0, 0x78563412, Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { CFM_MASK.CFM_BACKCOLOR, CFE_EFFECTS.CFE_AUTOBACKCOLOR, 0x78563412, Color.Red };
-        yield return new object[] { CFM_MASK.CFM_ALLCAPS, 0, 0x78563412, Color.Empty };
+        yield return new(0, 0, 0x78563412, Color.Empty);
+        yield return new(0, CFE_EFFECTS.CFE_AUTOBACKCOLOR, 0x78563412, Color.Red);
+        yield return new(0, CFE_EFFECTS.CFE_AUTOBACKCOLOR | CFE_EFFECTS.CFE_ALLCAPS, 0x78563412, Color.Red);
+        yield return new(CFM_MASK.CFM_BACKCOLOR, 0, 0x78563412, Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new(CFM_MASK.CFM_BACKCOLOR, 0, 0x785634, Color.FromArgb(0xFF, 0x34, 0x56, 0x78));
+        yield return new(CFM_MASK.CFM_BACKCOLOR | CFM_MASK.CFM_ANIMATION, 0, 0x78563412, Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new(CFM_MASK.CFM_BACKCOLOR, CFE_EFFECTS.CFE_AUTOBACKCOLOR, 0x78563412, Color.Red);
+        yield return new(CFM_MASK.CFM_ALLCAPS, 0, 0x78563412, Color.Empty);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(SelectionBackColor_CustomGetCharFormat_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed enum and numeric rows for xUnit's argument conversions.
     public void RichTextBox_SelectionBackColor_CustomGetCharFormat_ReturnsExpected(uint mask, uint effects, int backColor, Color expected)
+#pragma warning restore xUnit1039
     {
         using CustomGetCharFormatRichTextBox control = new()
         {
@@ -3869,7 +3877,9 @@ public partial class RichTextBoxTests
 
     [WinFormsTheory]
     [MemberData(nameof(SelectionBackColor_CustomGetCharFormat_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed enum and numeric rows for xUnit's argument conversions.
     public void RichTextBox_SelectionBackColor_CustomGetCharFormatWithBackColor_ReturnsExpected(uint mask, uint effects, int backColor, Color expected)
+#pragma warning restore xUnit1039
     {
         using CustomGetCharFormatRichTextBox control = new()
         {
@@ -3904,11 +3914,11 @@ public partial class RichTextBoxTests
         Assert.Equal(Color.Empty, control.SelectionBackColor);
     }
 
-    public static IEnumerable<object[]> SelectionBackColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color>> SelectionBackColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty };
-        yield return new object[] { Color.Red };
-        yield return new object[] { Color.FromArgb(0x12, 0x34, 0x56, 0x78) };
+        yield return new(Color.Empty);
+        yield return new(Color.Red);
+        yield return new(Color.FromArgb(0x12, 0x34, 0x56, 0x78));
     }
 
     [WinFormsTheory]
@@ -3928,11 +3938,11 @@ public partial class RichTextBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SelectionBackColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> SelectionBackColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.Window };
-        yield return new object[] { Color.Red, Color.Red };
-        yield return new object[] { Color.FromArgb(0x12, 0x34, 0x56, 0x78), Color.FromArgb(0xFF, 0x34, 0x56, 0x78) };
+        yield return new(Color.Empty, SystemColors.Window);
+        yield return new(Color.Red, Color.Red);
+        yield return new(Color.FromArgb(0x12, 0x34, 0x56, 0x78), Color.FromArgb(0xFF, 0x34, 0x56, 0x78));
     }
 
     [WinFormsTheory]
@@ -3979,11 +3989,11 @@ public partial class RichTextBoxTests
         Assert.Equal(0x785634, format.crBackColor);
     }
 
-    public static IEnumerable<object[]> SelectionBackColor_SetCantCreate_TestData()
+    public static IEnumerable<TheoryDataRow<Color>> SelectionBackColor_SetCantCreate_TestData()
     {
-        yield return new object[] { Color.Empty };
-        yield return new object[] { Color.Red };
-        yield return new object[] { Color.FromArgb(0x12, 0x34, 0x56, 0x78) };
+        yield return new(Color.Empty);
+        yield return new(Color.Red);
+        yield return new(Color.FromArgb(0x12, 0x34, 0x56, 0x78));
     }
 
     [WinFormsTheory]
@@ -4056,25 +4066,27 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SelectionBullet_CustomGetParamFormat_TestData()
+    public static IEnumerable<TheoryDataRow<object, object, bool>> SelectionBullet_CustomGetParamFormat_TestData()
     {
-        yield return new object[] { 0, 0, false };
-        yield return new object[] { 0, PARAFORMAT_NUMBERING.PFN_BULLET, false };
-        yield return new object[] { PFM.NUMBERING, PARAFORMAT_NUMBERING.PFN_BULLET, true };
-        yield return new object[] { PFM.NUMBERING, 0, false };
-        yield return new object[] { PFM.NUMBERING, PARAFORMAT_NUMBERING.PFN_ARABIC, false };
-        yield return new object[] { PFM.NUMBERING, PARAFORMAT_NUMBERING.PFN_LCLETTER, false };
-        yield return new object[] { PFM.NUMBERING, PARAFORMAT_NUMBERING.PFN_LCROMAN, false };
-        yield return new object[] { PFM.NUMBERING, PARAFORMAT_NUMBERING.PFN_UCLETTER, false };
-        yield return new object[] { PFM.NUMBERING, PARAFORMAT_NUMBERING.PFN_UCROMAN, false };
-        yield return new object[] { PFM.NUMBERING, PARAFORMAT_NUMBERING.PFN_UCROMAN + 1, false };
-        yield return new object[] { PFM.NUMBERING | PFM.ALIGNMENT, PARAFORMAT_NUMBERING.PFN_BULLET, true };
-        yield return new object[] { PFM.ALIGNMENT, PARAFORMAT_NUMBERING.PFN_BULLET, false };
+        yield return new(0, 0, false);
+        yield return new(0, PARAFORMAT_NUMBERING.PFN_BULLET, false);
+        yield return new(PFM.NUMBERING, PARAFORMAT_NUMBERING.PFN_BULLET, true);
+        yield return new(PFM.NUMBERING, 0, false);
+        yield return new(PFM.NUMBERING, PARAFORMAT_NUMBERING.PFN_ARABIC, false);
+        yield return new(PFM.NUMBERING, PARAFORMAT_NUMBERING.PFN_LCLETTER, false);
+        yield return new(PFM.NUMBERING, PARAFORMAT_NUMBERING.PFN_LCROMAN, false);
+        yield return new(PFM.NUMBERING, PARAFORMAT_NUMBERING.PFN_UCLETTER, false);
+        yield return new(PFM.NUMBERING, PARAFORMAT_NUMBERING.PFN_UCROMAN, false);
+        yield return new(PFM.NUMBERING, PARAFORMAT_NUMBERING.PFN_UCROMAN + 1, false);
+        yield return new(PFM.NUMBERING | PFM.ALIGNMENT, PARAFORMAT_NUMBERING.PFN_BULLET, true);
+        yield return new(PFM.ALIGNMENT, PARAFORMAT_NUMBERING.PFN_BULLET, false);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(SelectionBullet_CustomGetParamFormat_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed enum and numeric rows for xUnit's argument conversions.
     public void RichTextBox_SelectionBullet_CustomGetParaFormat_ReturnsExpected(uint mask, uint numbering, bool expected)
+#pragma warning restore xUnit1039
     {
         using CustomGetParaFormatRichTextBox control = new()
         {
@@ -4309,31 +4321,33 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SelectionCharOffset_CustomGetCharFormat_TestData()
+    public static IEnumerable<TheoryDataRow<object, int, int>> SelectionCharOffset_CustomGetCharFormat_TestData()
     {
-        yield return new object[] { 0, 0, 0 };
-        yield return new object[] { 0, 900, 60 };
-        yield return new object[] { 0, 30000, 2000 };
-        yield return new object[] { 0, 60000, 4000 };
-        yield return new object[] { 0, -900, -60 };
+        yield return new(0, 0, 0);
+        yield return new(0, 900, 60);
+        yield return new(0, 30000, 2000);
+        yield return new(0, 60000, 4000);
+        yield return new(0, -900, -60);
 
-        yield return new object[] { CFM_MASK.CFM_OFFSET, 0, 0 };
-        yield return new object[] { CFM_MASK.CFM_OFFSET, 900, 60 };
-        yield return new object[] { CFM_MASK.CFM_OFFSET, 30000, 2000 };
-        yield return new object[] { CFM_MASK.CFM_OFFSET, 60000, 4000 };
-        yield return new object[] { CFM_MASK.CFM_OFFSET, -900, -60 };
-        yield return new object[] { CFM_MASK.CFM_OFFSET | CFM_MASK.CFM_ALLCAPS, -900, -60 };
+        yield return new(CFM_MASK.CFM_OFFSET, 0, 0);
+        yield return new(CFM_MASK.CFM_OFFSET, 900, 60);
+        yield return new(CFM_MASK.CFM_OFFSET, 30000, 2000);
+        yield return new(CFM_MASK.CFM_OFFSET, 60000, 4000);
+        yield return new(CFM_MASK.CFM_OFFSET, -900, -60);
+        yield return new(CFM_MASK.CFM_OFFSET | CFM_MASK.CFM_ALLCAPS, -900, -60);
 
-        yield return new object[] { CFM_MASK.CFM_ALLCAPS, 0, 0 };
-        yield return new object[] { CFM_MASK.CFM_ALLCAPS, 900, 60 };
-        yield return new object[] { CFM_MASK.CFM_ALLCAPS, 30000, 2000 };
-        yield return new object[] { CFM_MASK.CFM_ALLCAPS, 60000, 4000 };
-        yield return new object[] { CFM_MASK.CFM_ALLCAPS, -900, -60 };
+        yield return new(CFM_MASK.CFM_ALLCAPS, 0, 0);
+        yield return new(CFM_MASK.CFM_ALLCAPS, 900, 60);
+        yield return new(CFM_MASK.CFM_ALLCAPS, 30000, 2000);
+        yield return new(CFM_MASK.CFM_ALLCAPS, 60000, 4000);
+        yield return new(CFM_MASK.CFM_ALLCAPS, -900, -60);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(SelectionCharOffset_CustomGetCharFormat_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed enum and numeric rows for xUnit's argument conversions.
     public void RichTextBox_SelectionCharOffset_CustomGetCharFormat_Success(uint mask, int yOffset, int expected)
+#pragma warning restore xUnit1039
     {
         using CustomGetCharFormatRichTextBox control = new()
         {
@@ -4510,20 +4524,22 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SelectionColor_CustomGetCharFormat_TestData()
+    public static IEnumerable<TheoryDataRow<object, int, Color>> SelectionColor_CustomGetCharFormat_TestData()
     {
-        yield return new object[] { CFM_MASK.CFM_COLOR, 0x785634, Color.FromArgb(0xFF, 0x34, 0x56, 0x78) };
-        yield return new object[] { CFM_MASK.CFM_COLOR, 0x78563412, Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { CFM_MASK.CFM_COLOR, 0, Color.Black };
+        yield return new(CFM_MASK.CFM_COLOR, 0x785634, Color.FromArgb(0xFF, 0x34, 0x56, 0x78));
+        yield return new(CFM_MASK.CFM_COLOR, 0x78563412, Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new(CFM_MASK.CFM_COLOR, 0, Color.Black);
 
-        yield return new object[] { 0, 0x785634, Color.Empty };
-        yield return new object[] { 0, 0x78563412, Color.Empty };
-        yield return new object[] { 0, 0, Color.Empty };
+        yield return new(0, 0x785634, Color.Empty);
+        yield return new(0, 0x78563412, Color.Empty);
+        yield return new(0, 0, Color.Empty);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(SelectionColor_CustomGetCharFormat_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed enum and numeric rows for xUnit's argument conversions.
     public void RichTextBox_SelectionColor_CustomGetCharFormat_Success(uint mask, int textColor, Color expected)
+#pragma warning restore xUnit1039
     {
         using CustomGetCharFormatRichTextBox control = new()
         {
@@ -4556,11 +4572,11 @@ public partial class RichTextBoxTests
         Assert.Throws<ObjectDisposedException>(() => control.SelectionColor);
     }
 
-    public static IEnumerable<object[]> SelectionColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> SelectionColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, Color.Black };
-        yield return new object[] { Color.Red, Color.Red };
-        yield return new object[] { Color.FromArgb(0x12, 0x34, 0x56, 0x78), Color.FromArgb(0xFF, 0x34, 0x56, 0x78) };
+        yield return new(Color.Empty, Color.Black);
+        yield return new(Color.Red, Color.Red);
+        yield return new(Color.FromArgb(0x12, 0x34, 0x56, 0x78), Color.FromArgb(0xFF, 0x34, 0x56, 0x78));
     }
 
     [WinFormsTheory]
@@ -4624,11 +4640,11 @@ public partial class RichTextBoxTests
         Assert.Equal(0x785634, format.crTextColor);
     }
 
-    public static IEnumerable<object[]> SelectionColor_SetCantCreate_TestData()
+    public static IEnumerable<TheoryDataRow<Color>> SelectionColor_SetCantCreate_TestData()
     {
-        yield return new object[] { Color.Empty };
-        yield return new object[] { Color.Red };
-        yield return new object[] { Color.FromArgb(0x12, 0x34, 0x56, 0x78) };
+        yield return new(Color.Empty);
+        yield return new(Color.Red);
+        yield return new(Color.FromArgb(0x12, 0x34, 0x56, 0x78));
     }
 
     [WinFormsTheory]
@@ -4699,39 +4715,41 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SelectionFont_CustomGetCharFormat_TestData()
+    public static IEnumerable<TheoryDataRow<object, object, int, char[], string, object, FontStyle>> SelectionFont_CustomGetCharFormat_TestData()
     {
         char[] arial = ['A', 'r', 'i', 'a', 'l'];
 
-        yield return new object[] { 0, 0, 0, Array.Empty<char>(), string.Empty, 13, FontStyle.Regular };
-        yield return new object[] { 0, 0, 0, arial, "Arial", 13, FontStyle.Regular };
-        yield return new object[] { 0, 0, 0, new char[] { 'A', 'r', 'i', 'a', 'l', '\0', 'm' }, "Arial", 13, FontStyle.Regular };
-        yield return new object[] { 0, 0, 0, new char[] { 'N', 'r', 'i', 'a', 'l', '\0', 'm' }, "Nrial", 13, FontStyle.Regular };
+        yield return new(0, 0, 0, Array.Empty<char>(), string.Empty, 13, FontStyle.Regular);
+        yield return new(0, 0, 0, arial, "Arial", 13, FontStyle.Regular);
+        yield return new(0, 0, 0, new char[] { 'A', 'r', 'i', 'a', 'l', '\0', 'm' }, "Arial", 13, FontStyle.Regular);
+        yield return new(0, 0, 0, new char[] { 'N', 'r', 'i', 'a', 'l', '\0', 'm' }, "Nrial", 13, FontStyle.Regular);
 
-        yield return new object[] { 0, 0, 200, arial, "Arial", 13, FontStyle.Regular };
-        yield return new object[] { CFM_MASK.CFM_SIZE, 0, 200, arial, "Arial", 10, FontStyle.Regular };
-        yield return new object[] { CFM_MASK.CFM_SIZE, 0, 250, arial, "Arial", 12.5f, FontStyle.Regular };
-        yield return new object[] { CFM_MASK.CFM_SIZE | CFM_MASK.CFM_ALLCAPS, 0, 250, arial, "Arial", 12.5f, FontStyle.Regular };
+        yield return new(0, 0, 200, arial, "Arial", 13, FontStyle.Regular);
+        yield return new(CFM_MASK.CFM_SIZE, 0, 200, arial, "Arial", 10, FontStyle.Regular);
+        yield return new(CFM_MASK.CFM_SIZE, 0, 250, arial, "Arial", 12.5f, FontStyle.Regular);
+        yield return new(CFM_MASK.CFM_SIZE | CFM_MASK.CFM_ALLCAPS, 0, 250, arial, "Arial", 12.5f, FontStyle.Regular);
 
-        yield return new object[] { CFM_MASK.CFM_BOLD, CFE_EFFECTS.CFE_BOLD, 0, arial, "Arial", 13, FontStyle.Bold };
-        yield return new object[] { CFM_MASK.CFM_BOLD, CFE_EFFECTS.CFE_BOLD | CFE_EFFECTS.CFE_ALLCAPS, 0, arial, "Arial", 13, FontStyle.Bold };
+        yield return new(CFM_MASK.CFM_BOLD, CFE_EFFECTS.CFE_BOLD, 0, arial, "Arial", 13, FontStyle.Bold);
+        yield return new(CFM_MASK.CFM_BOLD, CFE_EFFECTS.CFE_BOLD | CFE_EFFECTS.CFE_ALLCAPS, 0, arial, "Arial", 13, FontStyle.Bold);
 
-        yield return new object[] { CFM_MASK.CFM_ITALIC, CFE_EFFECTS.CFE_ITALIC, 0, arial, "Arial", 13, FontStyle.Italic };
-        yield return new object[] { CFM_MASK.CFM_ITALIC, CFE_EFFECTS.CFE_ITALIC | CFE_EFFECTS.CFE_ALLCAPS, 0, arial, "Arial", 13, FontStyle.Italic };
+        yield return new(CFM_MASK.CFM_ITALIC, CFE_EFFECTS.CFE_ITALIC, 0, arial, "Arial", 13, FontStyle.Italic);
+        yield return new(CFM_MASK.CFM_ITALIC, CFE_EFFECTS.CFE_ITALIC | CFE_EFFECTS.CFE_ALLCAPS, 0, arial, "Arial", 13, FontStyle.Italic);
 
-        yield return new object[] { CFM_MASK.CFM_STRIKEOUT, CFE_EFFECTS.CFE_STRIKEOUT, 0, arial, "Arial", 13, FontStyle.Strikeout };
-        yield return new object[] { CFM_MASK.CFM_STRIKEOUT, CFE_EFFECTS.CFE_STRIKEOUT | CFE_EFFECTS.CFE_STRIKEOUT, 0, arial, "Arial", 13, FontStyle.Strikeout };
+        yield return new(CFM_MASK.CFM_STRIKEOUT, CFE_EFFECTS.CFE_STRIKEOUT, 0, arial, "Arial", 13, FontStyle.Strikeout);
+        yield return new(CFM_MASK.CFM_STRIKEOUT, CFE_EFFECTS.CFE_STRIKEOUT | CFE_EFFECTS.CFE_STRIKEOUT, 0, arial, "Arial", 13, FontStyle.Strikeout);
 
-        yield return new object[] { CFM_MASK.CFM_UNDERLINE, CFE_EFFECTS.CFE_UNDERLINE, 0, arial, "Arial", 13, FontStyle.Underline };
-        yield return new object[] { CFM_MASK.CFM_UNDERLINE, CFE_EFFECTS.CFE_UNDERLINE | CFE_EFFECTS.CFE_UNDERLINE, 0, arial, "Arial", 13, FontStyle.Underline };
+        yield return new(CFM_MASK.CFM_UNDERLINE, CFE_EFFECTS.CFE_UNDERLINE, 0, arial, "Arial", 13, FontStyle.Underline);
+        yield return new(CFM_MASK.CFM_UNDERLINE, CFE_EFFECTS.CFE_UNDERLINE | CFE_EFFECTS.CFE_UNDERLINE, 0, arial, "Arial", 13, FontStyle.Underline);
 
-        yield return new object[] { CFM_MASK.CFM_ALLCAPS, CFE_EFFECTS.CFE_BOLD, 0, arial, "Arial", 13, FontStyle.Regular };
-        yield return new object[] { CFM_MASK.CFM_ALLCAPS, CFE_EFFECTS.CFE_BOLD | CFE_EFFECTS.CFE_ALLCAPS, 0, arial, "Arial", 13, FontStyle.Regular };
+        yield return new(CFM_MASK.CFM_ALLCAPS, CFE_EFFECTS.CFE_BOLD, 0, arial, "Arial", 13, FontStyle.Regular);
+        yield return new(CFM_MASK.CFM_ALLCAPS, CFE_EFFECTS.CFE_BOLD | CFE_EFFECTS.CFE_ALLCAPS, 0, arial, "Arial", 13, FontStyle.Regular);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(SelectionFont_CustomGetCharFormat_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed enum and numeric rows for xUnit's argument conversions.
     public unsafe void RichTextBox_SelectionFont_CustomGetCharFormat_ReturnsExpected(uint mask, uint effects, int yHeight, char[] faceName, string expectedFontName, float expectedSize, FontStyle expectedStyle)
+#pragma warning restore xUnit1039
     {
         var result = new CHARFORMAT2W
         {
@@ -4761,19 +4779,21 @@ public partial class RichTextBoxTests
         Assert.Equal(2, font.GdiCharSet);
     }
 
-    public static IEnumerable<object[]> SelectionFont_InvalidCustomGetCharFormat_TestData()
+    public static IEnumerable<TheoryDataRow<object, int, char[]>> SelectionFont_InvalidCustomGetCharFormat_TestData()
     {
         char[] arial = ['A', 'r', 'i', 'a', 'l'];
 
-        yield return new object[] { 0, 0, arial };
-        yield return new object[] { CFM_MASK.CFM_ANIMATION, 0, arial };
-        yield return new object[] { CFM_MASK.CFM_SIZE, -200, arial };
-        yield return new object[] { CFM_MASK.CFM_SIZE, 0, arial };
+        yield return new(0, 0, arial);
+        yield return new(CFM_MASK.CFM_ANIMATION, 0, arial);
+        yield return new(CFM_MASK.CFM_SIZE, -200, arial);
+        yield return new(CFM_MASK.CFM_SIZE, 0, arial);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(SelectionFont_InvalidCustomGetCharFormat_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed enum and numeric rows for xUnit's argument conversions.
     public unsafe void RichTextBox_SelectionFont_InvalidCustomGetCharFormat_ReturnsExpected(uint mask, int yHeight, char[] faceName)
+#pragma warning restore xUnit1039
     {
         var result = new CHARFORMAT2W
         {
@@ -4811,15 +4831,17 @@ public partial class RichTextBoxTests
         Assert.Throws<ObjectDisposedException>(() => control.SelectionFont);
     }
 
-    public static IEnumerable<object[]> SelectionFont_Set_TestData()
+    public static IEnumerable<TheoryDataRow<string, float, bool, FontStyle, object, int, int>> SelectionFont_Set_TestData()
     {
-        yield return new object[] { "Arial", 8.25f, false, FontStyle.Regular, 0, 0, 1 };
-        yield return new object[] { "Arial", 8.25f, true, FontStyle.Bold | FontStyle.Italic | FontStyle.Regular | FontStyle.Strikeout | FontStyle.Underline, GraphicsUnit.Point, 10, 1 };
+        yield return new("Arial", 8.25f, false, FontStyle.Regular, 0, 0, 1);
+        yield return new("Arial", 8.25f, true, FontStyle.Bold | FontStyle.Italic | FontStyle.Regular | FontStyle.Strikeout | FontStyle.Underline, GraphicsUnit.Point, 10, 1);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(SelectionFont_Set_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed enum and numeric rows for xUnit's argument conversions.
     public void RichTextBox_SelectionFont_Set_GetReturnsExpected(string fontName, float fontSize, bool hasStyle, FontStyle fontStyle, GraphicsUnit units, byte gdiCharSet, byte expectedGdiCharset)
+#pragma warning restore xUnit1039
     {
         using Font value = hasStyle ? new Font(fontName, fontSize, fontStyle, units, gdiCharSet) : new Font(fontName, fontSize);
         using RichTextBox control = new()
@@ -4846,7 +4868,9 @@ public partial class RichTextBoxTests
 
     [WinFormsTheory]
     [MemberData(nameof(SelectionFont_Set_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed enum and numeric rows for xUnit's argument conversions.
     public void RichTextBox_SelectionFont_SetWithHandle_GetReturnsExpected(string fontName, float fontSize, bool hasStyle, FontStyle fontStyle, GraphicsUnit units, byte gdiCharSet, byte expectedGdiCharset)
+#pragma warning restore xUnit1039
     {
         using Font value = hasStyle ? new Font(fontName, fontSize, fontStyle, units, gdiCharSet) : new Font(fontName, fontSize);
         using RichTextBox control = new();
@@ -4883,9 +4907,9 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SelectionFont_SetCantCreate_TestData()
+    public static IEnumerable<TheoryDataRow<Font>> SelectionFont_SetCantCreate_TestData()
     {
-        yield return new object[] { new Font("Arial", 8.25f) };
+        yield return new(new Font("Arial", 8.25f));
     }
 
     [WinFormsTheory]
@@ -4912,19 +4936,21 @@ public partial class RichTextBoxTests
         Assert.Throws<ObjectDisposedException>(() => control.SelectionFont = value);
     }
 
-    public static IEnumerable<object[]> SelectionFont_GetCharFormat_TestData()
+    public static IEnumerable<TheoryDataRow<Font, int, object>> SelectionFont_GetCharFormat_TestData()
     {
-        yield return new object[] { new Font("Arial", 8.25f), 165, 0 };
-        yield return new object[] { new Font("Arial", 8.25f, FontStyle.Bold), 165, CFE_EFFECTS.CFE_BOLD };
-        yield return new object[] { new Font("Arial", 8.25f, FontStyle.Italic), 165, CFE_EFFECTS.CFE_ITALIC };
-        yield return new object[] { new Font("Arial", 8.25f, FontStyle.Strikeout), 165, CFE_EFFECTS.CFE_STRIKEOUT };
-        yield return new object[] { new Font("Arial", 8.25f, FontStyle.Underline), 165, CFE_EFFECTS.CFE_UNDERLINE };
-        yield return new object[] { new Font("Arial", 8.25f, FontStyle.Bold | FontStyle.Italic | FontStyle.Regular | FontStyle.Strikeout | FontStyle.Underline, GraphicsUnit.Point, 10), 165, CFE_EFFECTS.CFE_BOLD | CFE_EFFECTS.CFE_ITALIC | CFE_EFFECTS.CFE_UNDERLINE | CFE_EFFECTS.CFE_STRIKEOUT };
+        yield return new(new Font("Arial", 8.25f), 165, 0);
+        yield return new(new Font("Arial", 8.25f, FontStyle.Bold), 165, CFE_EFFECTS.CFE_BOLD);
+        yield return new(new Font("Arial", 8.25f, FontStyle.Italic), 165, CFE_EFFECTS.CFE_ITALIC);
+        yield return new(new Font("Arial", 8.25f, FontStyle.Strikeout), 165, CFE_EFFECTS.CFE_STRIKEOUT);
+        yield return new(new Font("Arial", 8.25f, FontStyle.Underline), 165, CFE_EFFECTS.CFE_UNDERLINE);
+        yield return new(new Font("Arial", 8.25f, FontStyle.Bold | FontStyle.Italic | FontStyle.Regular | FontStyle.Strikeout | FontStyle.Underline, GraphicsUnit.Point, 10), 165, CFE_EFFECTS.CFE_BOLD | CFE_EFFECTS.CFE_ITALIC | CFE_EFFECTS.CFE_UNDERLINE | CFE_EFFECTS.CFE_STRIKEOUT);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(SelectionFont_GetCharFormat_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed enum and numeric rows for xUnit's argument conversions.
     public unsafe void RichTextBox_SelectionFont_GetCharFormat_Success(Font value, int expectedYHeight, int expectedEffects)
+#pragma warning restore xUnit1039
     {
         using RichTextBox control = new();
 
@@ -4987,20 +5013,22 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SelectionHangingIndent_CustomGetParamFormat_TestData()
+    public static IEnumerable<TheoryDataRow<object, int, int>> SelectionHangingIndent_CustomGetParamFormat_TestData()
     {
-        yield return new object[] { 0, 0, 0 };
-        yield return new object[] { 0, 20, 0 };
-        yield return new object[] { PFM.OFFSET, 900, 60 };
-        yield return new object[] { PFM.OFFSET, 30000, 2000 };
-        yield return new object[] { PFM.OFFSET, 60000, 4000 };
-        yield return new object[] { PFM.OFFSET, -900, -60 };
-        yield return new object[] { PFM.OFFSET | PFM.ALIGNMENT, -900, -60 };
+        yield return new(0, 0, 0);
+        yield return new(0, 20, 0);
+        yield return new(PFM.OFFSET, 900, 60);
+        yield return new(PFM.OFFSET, 30000, 2000);
+        yield return new(PFM.OFFSET, 60000, 4000);
+        yield return new(PFM.OFFSET, -900, -60);
+        yield return new(PFM.OFFSET | PFM.ALIGNMENT, -900, -60);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(SelectionHangingIndent_CustomGetParamFormat_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed enum and numeric rows for xUnit's argument conversions.
     public void RichTextBox_SelectionHangingIndent_CustomGetParaFormat_ReturnsExpected(uint mask, int dxOffset, int expected)
+#pragma warning restore xUnit1039
     {
         using CustomGetParaFormatRichTextBox control = new()
         {
@@ -5225,21 +5253,23 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SelectionIndent_CustomGetParamFormat_TestData()
+    public static IEnumerable<TheoryDataRow<object, int, int>> SelectionIndent_CustomGetParamFormat_TestData()
     {
-        yield return new object[] { 0, 0, 0 };
-        yield return new object[] { 0, 20, 0 };
-        yield return new object[] { PFM.STARTINDENT, 900, 60 };
-        yield return new object[] { PFM.STARTINDENT, 30000, 2000 };
-        yield return new object[] { PFM.STARTINDENT, 60000, 4000 };
-        yield return new object[] { PFM.STARTINDENT, -900, -60 };
-        yield return new object[] { PFM.STARTINDENT | PFM.ALIGNMENT, -900, -60 };
-        yield return new object[] { PFM.ALIGNMENT, 20, 0 };
+        yield return new(0, 0, 0);
+        yield return new(0, 20, 0);
+        yield return new(PFM.STARTINDENT, 900, 60);
+        yield return new(PFM.STARTINDENT, 30000, 2000);
+        yield return new(PFM.STARTINDENT, 60000, 4000);
+        yield return new(PFM.STARTINDENT, -900, -60);
+        yield return new(PFM.STARTINDENT | PFM.ALIGNMENT, -900, -60);
+        yield return new(PFM.ALIGNMENT, 20, 0);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(SelectionIndent_CustomGetParamFormat_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed enum and numeric rows for xUnit's argument conversions.
     public void RichTextBox_SelectionIndent_CustomGetParaFormat_ReturnsExpected(uint mask, int dxStartIndent, int expected)
+#pragma warning restore xUnit1039
     {
         using CustomGetParaFormatRichTextBox control = new()
         {
@@ -5626,21 +5656,23 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SelectionProtected_CustomGetCharFormat_TestData()
+    public static IEnumerable<TheoryDataRow<object, object, bool>> SelectionProtected_CustomGetCharFormat_TestData()
     {
-        yield return new object[] { 0, 0, false };
-        yield return new object[] { 0, CFE_EFFECTS.CFE_PROTECTED, false };
-        yield return new object[] { 0, CFE_EFFECTS.CFE_PROTECTED | CFE_EFFECTS.CFE_ALLCAPS, false };
-        yield return new object[] { CFM_MASK.CFM_PROTECTED, 0, false };
-        yield return new object[] { CFM_MASK.CFM_PROTECTED, CFE_EFFECTS.CFE_PROTECTED, true };
-        yield return new object[] { CFM_MASK.CFM_PROTECTED, CFE_EFFECTS.CFE_PROTECTED | CFE_EFFECTS.CFE_ALLCAPS, true };
-        yield return new object[] { CFM_MASK.CFM_PROTECTED, CFE_EFFECTS.CFE_ALLCAPS, false };
-        yield return new object[] { CFM_MASK.CFM_ALLCAPS, CFE_EFFECTS.CFE_PROTECTED, false };
+        yield return new(0, 0, false);
+        yield return new(0, CFE_EFFECTS.CFE_PROTECTED, false);
+        yield return new(0, CFE_EFFECTS.CFE_PROTECTED | CFE_EFFECTS.CFE_ALLCAPS, false);
+        yield return new(CFM_MASK.CFM_PROTECTED, 0, false);
+        yield return new(CFM_MASK.CFM_PROTECTED, CFE_EFFECTS.CFE_PROTECTED, true);
+        yield return new(CFM_MASK.CFM_PROTECTED, CFE_EFFECTS.CFE_PROTECTED | CFE_EFFECTS.CFE_ALLCAPS, true);
+        yield return new(CFM_MASK.CFM_PROTECTED, CFE_EFFECTS.CFE_ALLCAPS, false);
+        yield return new(CFM_MASK.CFM_ALLCAPS, CFE_EFFECTS.CFE_PROTECTED, false);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(SelectionProtected_CustomGetCharFormat_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed enum and numeric rows for xUnit's argument conversions.
     public void RichTextBox_SelectionProtected_CustomGetCharFormat_ReturnsExpected(uint mask, uint effects, bool expected)
+#pragma warning restore xUnit1039
     {
         using CustomGetCharFormatRichTextBox control = new()
         {
@@ -5815,21 +5847,23 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SelectionRightIndent_CustomGetParamFormat_TestData()
+    public static IEnumerable<TheoryDataRow<object, int, int>> SelectionRightIndent_CustomGetParamFormat_TestData()
     {
-        yield return new object[] { 0, 0, 0 };
-        yield return new object[] { 0, 20, 0 };
-        yield return new object[] { PFM.RIGHTINDENT, 900, 60 };
-        yield return new object[] { PFM.RIGHTINDENT, 30000, 2000 };
-        yield return new object[] { PFM.RIGHTINDENT, 60000, 4000 };
-        yield return new object[] { PFM.RIGHTINDENT, -900, -60 };
-        yield return new object[] { PFM.RIGHTINDENT | PFM.ALIGNMENT, -900, -60 };
-        yield return new object[] { PFM.ALIGNMENT, 20, 0 };
+        yield return new(0, 0, 0);
+        yield return new(0, 20, 0);
+        yield return new(PFM.RIGHTINDENT, 900, 60);
+        yield return new(PFM.RIGHTINDENT, 30000, 2000);
+        yield return new(PFM.RIGHTINDENT, 60000, 4000);
+        yield return new(PFM.RIGHTINDENT, -900, -60);
+        yield return new(PFM.RIGHTINDENT | PFM.ALIGNMENT, -900, -60);
+        yield return new(PFM.ALIGNMENT, 20, 0);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(SelectionRightIndent_CustomGetParamFormat_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed enum and numeric rows for xUnit's argument conversions.
     public void RichTextBox_SelectionRightIndent_CustomGetParaFormat_ReturnsExpected(uint mask, int dxRightIndent, int expected)
+#pragma warning restore xUnit1039
     {
         using CustomGetParaFormatRichTextBox control = new()
         {
@@ -6209,19 +6243,21 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SelectionTabs_CustomGetParaFormat_TestData()
+    public static IEnumerable<TheoryDataRow<object, int, int[], int[]>> SelectionTabs_CustomGetParaFormat_TestData()
     {
-        yield return new object[] { 0, 3, new int[] { 900, 600, -900 }, Array.Empty<int>() };
-        yield return new object[] { PFM.TABSTOPS, 3, new int[] { 900, 600, -900 }, new int[] { 60, 40, -60 } };
-        yield return new object[] { PFM.TABSTOPS, 1, new int[] { 900, 600, -900 }, new int[] { 60 } };
-        yield return new object[] { PFM.TABSTOPS, 32, Enumerable.Repeat(900, 32).ToArray(), Enumerable.Repeat(60, 32).ToArray() };
-        yield return new object[] { PFM.TABSTOPS | PFM.ALIGNMENT, 3, new int[] { 900, 600, -900 }, new int[] { 60, 40, -60 } };
-        yield return new object[] { PFM.ALIGNMENT, 3, new int[] { 900, 600, -900 }, Array.Empty<int>() };
+        yield return new(0, 3, new int[] { 900, 600, -900 }, Array.Empty<int>());
+        yield return new(PFM.TABSTOPS, 3, new int[] { 900, 600, -900 }, new int[] { 60, 40, -60 });
+        yield return new(PFM.TABSTOPS, 1, new int[] { 900, 600, -900 }, new int[] { 60 });
+        yield return new(PFM.TABSTOPS, 32, Enumerable.Repeat(900, 32).ToArray(), Enumerable.Repeat(60, 32).ToArray());
+        yield return new(PFM.TABSTOPS | PFM.ALIGNMENT, 3, new int[] { 900, 600, -900 }, new int[] { 60, 40, -60 });
+        yield return new(PFM.ALIGNMENT, 3, new int[] { 900, 600, -900 }, Array.Empty<int>());
     }
 
     [WinFormsTheory]
     [MemberData(nameof(SelectionTabs_CustomGetParaFormat_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed enum and numeric rows for xUnit's argument conversions.
     public unsafe void RichTextBox_SelectionTabs_CustomGetParaFormat_ReturnsExpected(int mask, short tabCount, int[] tabs, int[] expected)
+#pragma warning restore xUnit1039
     {
         PARAFORMAT result = new()
         {
@@ -6258,15 +6294,15 @@ public partial class RichTextBoxTests
         Assert.Throws<ObjectDisposedException>(() => control.SelectionTabs);
     }
 
-    public static IEnumerable<object[]> SelectionTabs_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int[], int[]>> SelectionTabs_Set_TestData()
     {
-        yield return new object[] { null, Array.Empty<int>() };
-        yield return new object[] { Array.Empty<int>(), Array.Empty<int>() };
-        yield return new object[] { new int[] { 1, 2 }, new int[] { 1, 2 } };
-        yield return new object[] { new int[] { 1, 2, 3 }, new int[] { 1, 2, 3 } };
-        yield return new object[] { new int[] { 1, 2, 3, 4 }, new int[] { 1, 2, 3, 4 } };
-        yield return new object[] { new int[] { 1, 0, 3 }, new int[] { 1, 0, 3 } };
-        yield return new object[] { new int[] { 1, -1, 3 }, Array.Empty<int>() };
+        yield return new(null, Array.Empty<int>());
+        yield return new(Array.Empty<int>(), Array.Empty<int>());
+        yield return new(new int[] { 1, 2 }, new int[] { 1, 2 });
+        yield return new(new int[] { 1, 2, 3 }, new int[] { 1, 2, 3 });
+        yield return new(new int[] { 1, 2, 3, 4 }, new int[] { 1, 2, 3, 4 });
+        yield return new(new int[] { 1, 0, 3 }, new int[] { 1, 0, 3 });
+        yield return new(new int[] { 1, -1, 3 }, Array.Empty<int>());
     }
 
     [WinFormsTheory]
@@ -6319,15 +6355,15 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SelectionTabs_SetWithCustomOldValue_TestData()
+    public static IEnumerable<TheoryDataRow<int[], int[]>> SelectionTabs_SetWithCustomOldValue_TestData()
     {
-        yield return new object[] { null, Array.Empty<int>() };
-        yield return new object[] { Array.Empty<int>(), Array.Empty<int>() };
-        yield return new object[] { new int[] { 1, 2 }, new int[] { 1, 2 } };
-        yield return new object[] { new int[] { 1, 2, 3 }, new int[] { 1, 2, 3 } };
-        yield return new object[] { new int[] { 1, 2, 3, 4 }, new int[] { 1, 2, 3, 4 } };
-        yield return new object[] { new int[] { 1, 0, 3 }, new int[] { 1, 0, 3 } };
-        yield return new object[] { new int[] { 1, -1, 3 }, new int[] { 2, 3, 4 } };
+        yield return new(null, Array.Empty<int>());
+        yield return new(Array.Empty<int>(), Array.Empty<int>());
+        yield return new(new int[] { 1, 2 }, new int[] { 1, 2 });
+        yield return new(new int[] { 1, 2, 3 }, new int[] { 1, 2, 3 });
+        yield return new(new int[] { 1, 2, 3, 4 }, new int[] { 1, 2, 3, 4 });
+        yield return new(new int[] { 1, 0, 3 }, new int[] { 1, 0, 3 });
+        yield return new(new int[] { 1, -1, 3 }, new int[] { 2, 3, 4 });
     }
 
     [WinFormsTheory]
@@ -6396,11 +6432,11 @@ public partial class RichTextBoxTests
         Assert.Throws<ArgumentOutOfRangeException>("value", () => control.SelectionTabs = new int[33]);
     }
 
-    public static IEnumerable<object[]> SelectionTabs_SetCantCreate_TestData()
+    public static IEnumerable<TheoryDataRow<int[]>> SelectionTabs_SetCantCreate_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { Array.Empty<int>() };
-        yield return new object[] { new int[] { 1 } };
+        yield return new(null);
+        yield return new(Array.Empty<int>());
+        yield return new(new int[] { 1 });
     }
 
     [WinFormsTheory]
@@ -6497,23 +6533,25 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SelectionType_CustomSelectionType_TestData()
+    public static IEnumerable<TheoryDataRow<int, IntPtr, object>> SelectionType_CustomSelectionType_TestData()
     {
-        yield return new object[] { 0, (IntPtr)RichTextBoxSelectionTypes.Text, RichTextBoxSelectionTypes.Empty };
-        yield return new object[] { 0, (IntPtr)RichTextBoxSelectionTypes.MultiObject, RichTextBoxSelectionTypes.Empty };
+        yield return new(0, (IntPtr)RichTextBoxSelectionTypes.Text, RichTextBoxSelectionTypes.Empty);
+        yield return new(0, (IntPtr)RichTextBoxSelectionTypes.MultiObject, RichTextBoxSelectionTypes.Empty);
 
-        yield return new object[] { 1, (IntPtr)RichTextBoxSelectionTypes.Text, RichTextBoxSelectionTypes.Text };
-        yield return new object[] { 1, (IntPtr)RichTextBoxSelectionTypes.MultiObject, RichTextBoxSelectionTypes.MultiObject };
-        yield return new object[] { 1, (IntPtr)(-1), -1 };
+        yield return new(1, (IntPtr)RichTextBoxSelectionTypes.Text, RichTextBoxSelectionTypes.Text);
+        yield return new(1, (IntPtr)RichTextBoxSelectionTypes.MultiObject, RichTextBoxSelectionTypes.MultiObject);
+        yield return new(1, (IntPtr)(-1), -1);
 
-        yield return new object[] { 4, (IntPtr)RichTextBoxSelectionTypes.Text, RichTextBoxSelectionTypes.Text };
-        yield return new object[] { 4, (IntPtr)RichTextBoxSelectionTypes.MultiObject, RichTextBoxSelectionTypes.MultiObject };
-        yield return new object[] { 4, (IntPtr)(-1), -1 };
+        yield return new(4, (IntPtr)RichTextBoxSelectionTypes.Text, RichTextBoxSelectionTypes.Text);
+        yield return new(4, (IntPtr)RichTextBoxSelectionTypes.MultiObject, RichTextBoxSelectionTypes.MultiObject);
+        yield return new(4, (IntPtr)(-1), -1);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(SelectionType_CustomSelectionType_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed enum and numeric rows for xUnit's argument conversions.
     public void RichTextBox_SelectionType_CustomSelectionType_ReturnsExpected(int selectionLength, IntPtr result, RichTextBoxSelectionTypes expected)
+#pragma warning restore xUnit1039
     {
         using CustomSelectionTypeRichTextBox control = new()
         {
@@ -6734,11 +6772,11 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> TextLength_GetCustomGetTextLengthEx_TestData()
+    public static IEnumerable<TheoryDataRow<IntPtr, int>> TextLength_GetCustomGetTextLengthEx_TestData()
     {
-        yield return new object[] { IntPtr.Zero, 0 };
-        yield return new object[] { (IntPtr)(-1), -1 };
-        yield return new object[] { (IntPtr)1, 1 };
+        yield return new(IntPtr.Zero, 0);
+        yield return new((IntPtr)(-1), -1);
+        yield return new((IntPtr)1, 1);
     }
 
     [WinFormsTheory]
@@ -7013,13 +7051,13 @@ public partial class RichTextBoxTests
         Assert.Empty(control.Text);
     }
 
-    public static IEnumerable<object[]> Text_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, string, string>> Text_Set_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
-            yield return new object[] { autoSize, null, string.Empty };
-            yield return new object[] { autoSize, string.Empty, string.Empty };
-            yield return new object[] { autoSize, "text", "text" };
+            yield return new(autoSize, null, string.Empty);
+            yield return new(autoSize, string.Empty, string.Empty);
+            yield return new(autoSize, "text", "text");
         }
     }
 
@@ -7084,15 +7122,15 @@ public partial class RichTextBoxTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Text_SetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<bool, string, string, int>> Text_SetWithParent_TestData()
     {
-        yield return new object[] { true, null, string.Empty, 1 };
-        yield return new object[] { true, string.Empty, string.Empty, 1 };
-        yield return new object[] { true, "text", "text", 1 };
+        yield return new(true, null, string.Empty, 1);
+        yield return new(true, string.Empty, string.Empty, 1);
+        yield return new(true, "text", "text", 1);
 
-        yield return new object[] { false, null, string.Empty, 0 };
-        yield return new object[] { false, string.Empty, string.Empty, 0 };
-        yield return new object[] { false, "text", "text", 0 };
+        yield return new(false, null, string.Empty, 0);
+        yield return new(false, string.Empty, string.Empty, 0);
+        yield return new(false, "text", "text", 0);
     }
 
     [WinFormsTheory]
@@ -7143,25 +7181,25 @@ public partial class RichTextBoxTests
         }
     }
 
-    public static IEnumerable<object[]> Text_SetWithSelection_TestData()
+    public static IEnumerable<TheoryDataRow<string, int, int, string, string>> Text_SetWithSelection_TestData()
     {
-        yield return new object[] { string.Empty, 0, 2, null, string.Empty };
-        yield return new object[] { string.Empty, 0, 2, "t", "t" };
-        yield return new object[] { string.Empty, 0, 2, "text", "text" };
+        yield return new(string.Empty, 0, 2, null, string.Empty);
+        yield return new(string.Empty, 0, 2, "t", "t");
+        yield return new(string.Empty, 0, 2, "text", "text");
 
-        yield return new object[] { string.Empty, 1, 2, null, string.Empty };
-        yield return new object[] { string.Empty, 1, 2, "t", "t" };
-        yield return new object[] { string.Empty, 1, 2, "text", "text" };
+        yield return new(string.Empty, 1, 2, null, string.Empty);
+        yield return new(string.Empty, 1, 2, "t", "t");
+        yield return new(string.Empty, 1, 2, "text", "text");
 
-        yield return new object[] { "text", 0, 2, null, string.Empty };
-        yield return new object[] { "text", 0, 2, "t", "t" };
-        yield return new object[] { "text", 0, 2, "te", "te" };
-        yield return new object[] { "text", 0, 2, "tex", "tex" };
+        yield return new("text", 0, 2, null, string.Empty);
+        yield return new("text", 0, 2, "t", "t");
+        yield return new("text", 0, 2, "te", "te");
+        yield return new("text", 0, 2, "tex", "tex");
 
-        yield return new object[] { "text", 1, 2, null, string.Empty };
-        yield return new object[] { "text", 1, 2, "t", "t" };
-        yield return new object[] { "text", 1, 2, "te", "te" };
-        yield return new object[] { "text", 1, 2, "tex", "tex" };
+        yield return new("text", 1, 2, null, string.Empty);
+        yield return new("text", 1, 2, "t", "t");
+        yield return new("text", 1, 2, "te", "te");
+        yield return new("text", 1, 2, "tex", "tex");
     }
 
     [WinFormsTheory]
@@ -7428,25 +7466,25 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Text_SetWithSelectionWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<string, int, int, string, string>> Text_SetWithSelectionWithHandle_TestData()
     {
-        yield return new object[] { string.Empty, 0, 2, null, string.Empty };
-        yield return new object[] { string.Empty, 0, 2, "t", "t" };
-        yield return new object[] { string.Empty, 0, 2, "text", "text" };
+        yield return new(string.Empty, 0, 2, null, string.Empty);
+        yield return new(string.Empty, 0, 2, "t", "t");
+        yield return new(string.Empty, 0, 2, "text", "text");
 
-        yield return new object[] { string.Empty, 1, 2, null, string.Empty };
-        yield return new object[] { string.Empty, 1, 2, "t", "t" };
-        yield return new object[] { string.Empty, 1, 2, "text", "text" };
+        yield return new(string.Empty, 1, 2, null, string.Empty);
+        yield return new(string.Empty, 1, 2, "t", "t");
+        yield return new(string.Empty, 1, 2, "text", "text");
 
-        yield return new object[] { "text", 0, 2, null, string.Empty };
-        yield return new object[] { "text", 0, 2, "t", "t" };
-        yield return new object[] { "text", 0, 2, "te", "te" };
-        yield return new object[] { "text", 0, 2, "tex", "tex" };
+        yield return new("text", 0, 2, null, string.Empty);
+        yield return new("text", 0, 2, "t", "t");
+        yield return new("text", 0, 2, "te", "te");
+        yield return new("text", 0, 2, "tex", "tex");
 
-        yield return new object[] { "text", 1, 2, null, string.Empty };
-        yield return new object[] { "text", 1, 2, "t", "t" };
-        yield return new object[] { "text", 1, 2, "te", "te" };
-        yield return new object[] { "text", 1, 2, "tex", "tex" };
+        yield return new("text", 1, 2, null, string.Empty);
+        yield return new("text", 1, 2, "t", "t");
+        yield return new("text", 1, 2, "te", "te");
+        yield return new("text", 1, 2, "tex", "tex");
     }
 
     [WinFormsTheory]
@@ -7640,17 +7678,17 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> UndoActionName_CustomGetUndoName_TestData()
+    public static IEnumerable<TheoryDataRow<IntPtr, IntPtr, string>> UndoActionName_CustomGetUndoName_TestData()
     {
-        yield return new object[] { IntPtr.Zero, IntPtr.Zero, string.Empty };
-        yield return new object[] { (IntPtr)1, IntPtr.Zero, "Unknown" };
-        yield return new object[] { (IntPtr)1, (IntPtr)1, "Typing" };
-        yield return new object[] { (IntPtr)1, (IntPtr)2, "Delete" };
-        yield return new object[] { (IntPtr)1, (IntPtr)3, "Drag and Drop" };
-        yield return new object[] { (IntPtr)1, (IntPtr)4, "Cut" };
-        yield return new object[] { (IntPtr)1, (IntPtr)5, "Paste" };
-        yield return new object[] { (IntPtr)1, (IntPtr)6, "Unknown" };
-        yield return new object[] { (IntPtr)1, (IntPtr)7, "Unknown" };
+        yield return new(IntPtr.Zero, IntPtr.Zero, string.Empty);
+        yield return new((IntPtr)1, IntPtr.Zero, "Unknown");
+        yield return new((IntPtr)1, (IntPtr)1, "Typing");
+        yield return new((IntPtr)1, (IntPtr)2, "Delete");
+        yield return new((IntPtr)1, (IntPtr)3, "Drag and Drop");
+        yield return new((IntPtr)1, (IntPtr)4, "Cut");
+        yield return new((IntPtr)1, (IntPtr)5, "Paste");
+        yield return new((IntPtr)1, (IntPtr)6, "Unknown");
+        yield return new((IntPtr)1, (IntPtr)7, "Unknown");
     }
 
     [WinFormsTheory]
@@ -7838,10 +7876,10 @@ public partial class RichTextBoxTests
         Assert.Throws<ArgumentOutOfRangeException>("value", () => control.ZoomFactor = value);
     }
 
-    public static IEnumerable<object[]> CanPaste_TestData()
+    public static IEnumerable<TheoryDataRow<DataFormats.Format, bool>> CanPaste_TestData()
     {
-        yield return new object[] { DataFormats.GetFormat(DataFormats.Palette), false };
-        yield return new object[] { new DataFormats.Format("UnknownName", int.MaxValue), false };
+        yield return new(DataFormats.GetFormat(DataFormats.Palette), false);
+        yield return new(new DataFormats.Format("UnknownName", int.MaxValue), false);
     }
 
     [WinFormsTheory]
@@ -7873,10 +7911,10 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> CanPaste_CustomCanPaste_TestData()
+    public static IEnumerable<TheoryDataRow<IntPtr, bool>> CanPaste_CustomCanPaste_TestData()
     {
-        yield return new object[] { IntPtr.Zero, false };
-        yield return new object[] { (IntPtr)1, true };
+        yield return new(IntPtr.Zero, false);
+        yield return new((IntPtr)1, true);
     }
 
     [WinFormsTheory]
@@ -7928,28 +7966,28 @@ public partial class RichTextBoxTests
         Assert.Equal(20, control.Find("Woof"));
     }
 
-    public static IEnumerable<object[]> Find_String_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, int>> Find_String_TestData()
     {
-        yield return new object[] { string.Empty, string.Empty, -1 };
-        yield return new object[] { string.Empty, "abc", -1 };
+        yield return new(string.Empty, string.Empty, -1);
+        yield return new(string.Empty, "abc", -1);
 
-        yield return new object[] { "abc", string.Empty, -1 };
-        yield return new object[] { "abc", "a", 0 };
-        yield return new object[] { "abc", "ab", 0 };
-        yield return new object[] { "abc", "abc", 0 };
-        yield return new object[] { "abc", "abcd", -1 };
-        yield return new object[] { "abc", "b", 1 };
-        yield return new object[] { "abc", "d", -1 };
-        yield return new object[] { "abc", "ABC", 0 };
+        yield return new("abc", string.Empty, -1);
+        yield return new("abc", "a", 0);
+        yield return new("abc", "ab", 0);
+        yield return new("abc", "abc", 0);
+        yield return new("abc", "abcd", -1);
+        yield return new("abc", "b", 1);
+        yield return new("abc", "d", -1);
+        yield return new("abc", "ABC", 0);
 
-        yield return new object[] { "aa", "a", 0 };
-        yield return new object[] { "abc def", "ef", 5 };
-        yield return new object[] { "abc def", "def", 4 };
-        yield return new object[] { "abc def", " ", 3 };
+        yield return new("aa", "a", 0);
+        yield return new("abc def", "ef", 5);
+        yield return new("abc def", "def", 4);
+        yield return new("abc def", " ", 3);
 
-        yield return new object[] { "ab\u0640cd", "abcd", 0 };
-        yield return new object[] { "ab\u0640cd", "\u0640", 2 };
-        yield return new object[] { "ab\u0640cd", "bc", 1 };
+        yield return new("ab\u0640cd", "abcd", 0);
+        yield return new("ab\u0640cd", "\u0640", 2);
+        yield return new("ab\u0640cd", "bc", 1);
     }
 
     [WinFormsTheory]
@@ -7964,43 +8002,43 @@ public partial class RichTextBoxTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Find_String_RichTextBoxFinds_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, RichTextBoxFinds, int>> Find_String_RichTextBoxFinds_TestData()
     {
-        yield return new object[] { string.Empty, string.Empty, RichTextBoxFinds.None, -1 };
-        yield return new object[] { string.Empty, "abc", RichTextBoxFinds.None, -1 };
-        yield return new object[] { string.Empty, string.Empty, RichTextBoxFinds.Reverse, -1 };
-        yield return new object[] { string.Empty, "abc", RichTextBoxFinds.Reverse, -1 };
+        yield return new(string.Empty, string.Empty, RichTextBoxFinds.None, -1);
+        yield return new(string.Empty, "abc", RichTextBoxFinds.None, -1);
+        yield return new(string.Empty, string.Empty, RichTextBoxFinds.Reverse, -1);
+        yield return new(string.Empty, "abc", RichTextBoxFinds.Reverse, -1);
 
-        yield return new object[] { "abc", string.Empty, RichTextBoxFinds.None, -1 };
-        yield return new object[] { "abc", "a", RichTextBoxFinds.None, 0 };
-        yield return new object[] { "abc", "a", RichTextBoxFinds.Reverse, 0 };
-        yield return new object[] { "abc", "ab", RichTextBoxFinds.None, 0 };
-        yield return new object[] { "abc", "abc", RichTextBoxFinds.None, 0 };
-        yield return new object[] { "abc", "abcd", RichTextBoxFinds.None, -1 };
-        yield return new object[] { "abc", "b", RichTextBoxFinds.None, 1 };
-        yield return new object[] { "abc", "d", RichTextBoxFinds.None, -1 };
+        yield return new("abc", string.Empty, RichTextBoxFinds.None, -1);
+        yield return new("abc", "a", RichTextBoxFinds.None, 0);
+        yield return new("abc", "a", RichTextBoxFinds.Reverse, 0);
+        yield return new("abc", "ab", RichTextBoxFinds.None, 0);
+        yield return new("abc", "abc", RichTextBoxFinds.None, 0);
+        yield return new("abc", "abcd", RichTextBoxFinds.None, -1);
+        yield return new("abc", "b", RichTextBoxFinds.None, 1);
+        yield return new("abc", "d", RichTextBoxFinds.None, -1);
 
-        yield return new object[] { "abc", "ABC", RichTextBoxFinds.None, 0 };
-        yield return new object[] { "abc", "abc", RichTextBoxFinds.MatchCase, 0 };
-        yield return new object[] { "abc", "ABC", RichTextBoxFinds.MatchCase, -1 };
+        yield return new("abc", "ABC", RichTextBoxFinds.None, 0);
+        yield return new("abc", "abc", RichTextBoxFinds.MatchCase, 0);
+        yield return new("abc", "ABC", RichTextBoxFinds.MatchCase, -1);
 
-        yield return new object[] { "aa", "a", RichTextBoxFinds.None, 0 };
-        yield return new object[] { "aa", "a", RichTextBoxFinds.Reverse, 1 };
-        yield return new object[] { "aa", string.Empty, RichTextBoxFinds.Reverse, -1 };
-        yield return new object[] { "abc def", "ef", RichTextBoxFinds.None, 5 };
-        yield return new object[] { "abc def", "def", RichTextBoxFinds.None, 4 };
-        yield return new object[] { "abc def", " ", RichTextBoxFinds.None, 3 };
-        yield return new object[] { "abc def", "ef", RichTextBoxFinds.WholeWord, -1 };
-        yield return new object[] { "abc def", "def", RichTextBoxFinds.WholeWord, 4 };
-        yield return new object[] { "abc def", " ", RichTextBoxFinds.WholeWord, -1 };
+        yield return new("aa", "a", RichTextBoxFinds.None, 0);
+        yield return new("aa", "a", RichTextBoxFinds.Reverse, 1);
+        yield return new("aa", string.Empty, RichTextBoxFinds.Reverse, -1);
+        yield return new("abc def", "ef", RichTextBoxFinds.None, 5);
+        yield return new("abc def", "def", RichTextBoxFinds.None, 4);
+        yield return new("abc def", " ", RichTextBoxFinds.None, 3);
+        yield return new("abc def", "ef", RichTextBoxFinds.WholeWord, -1);
+        yield return new("abc def", "def", RichTextBoxFinds.WholeWord, 4);
+        yield return new("abc def", " ", RichTextBoxFinds.WholeWord, -1);
 
-        yield return new object[] { "ab\u0640cd", "abcd", RichTextBoxFinds.None, 0 };
-        yield return new object[] { "ab\u0640cd", "\u0640", RichTextBoxFinds.None, 2 };
-        yield return new object[] { "ab\u0640cd", "bc", RichTextBoxFinds.None, 1 };
-        yield return new object[] { "ab\u0640cd", "abcd", RichTextBoxFinds.NoHighlight, 0 };
-        yield return new object[] { "ab\u0640cd", "\u0640", RichTextBoxFinds.NoHighlight, 2 };
-        yield return new object[] { "ab\u0640cd", "bc", RichTextBoxFinds.NoHighlight, 1 };
-        yield return new object[] { "abcd", "abcd", RichTextBoxFinds.NoHighlight, 0 };
+        yield return new("ab\u0640cd", "abcd", RichTextBoxFinds.None, 0);
+        yield return new("ab\u0640cd", "\u0640", RichTextBoxFinds.None, 2);
+        yield return new("ab\u0640cd", "bc", RichTextBoxFinds.None, 1);
+        yield return new("ab\u0640cd", "abcd", RichTextBoxFinds.NoHighlight, 0);
+        yield return new("ab\u0640cd", "\u0640", RichTextBoxFinds.NoHighlight, 2);
+        yield return new("ab\u0640cd", "bc", RichTextBoxFinds.NoHighlight, 1);
+        yield return new("abcd", "abcd", RichTextBoxFinds.NoHighlight, 0);
     }
 
     [WinFormsTheory]
@@ -8015,50 +8053,50 @@ public partial class RichTextBoxTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Find_String_Int_RichTextBoxFinds_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, int, RichTextBoxFinds, int>> Find_String_Int_RichTextBoxFinds_TestData()
     {
-        yield return new object[] { string.Empty, string.Empty, 0, RichTextBoxFinds.None, -1 };
-        yield return new object[] { string.Empty, "abc", 0, RichTextBoxFinds.None, -1 };
-        yield return new object[] { string.Empty, string.Empty, 0, RichTextBoxFinds.Reverse, -1 };
-        yield return new object[] { string.Empty, "abc", 0, RichTextBoxFinds.Reverse, -1 };
+        yield return new(string.Empty, string.Empty, 0, RichTextBoxFinds.None, -1);
+        yield return new(string.Empty, "abc", 0, RichTextBoxFinds.None, -1);
+        yield return new(string.Empty, string.Empty, 0, RichTextBoxFinds.Reverse, -1);
+        yield return new(string.Empty, "abc", 0, RichTextBoxFinds.Reverse, -1);
 
-        yield return new object[] { "abc", string.Empty, 0, RichTextBoxFinds.None, -1 };
-        yield return new object[] { "abc", "a", 0, RichTextBoxFinds.None, 0 };
-        yield return new object[] { "abc", "a", 0, RichTextBoxFinds.Reverse, 0 };
-        yield return new object[] { "abc", "ab", 0, RichTextBoxFinds.None, 0 };
-        yield return new object[] { "abc", "abc", 0, RichTextBoxFinds.None, 0 };
-        yield return new object[] { "abc", "abcd", 0, RichTextBoxFinds.None, -1 };
-        yield return new object[] { "abc", "b", 0, RichTextBoxFinds.None, 1 };
-        yield return new object[] { "abc", "d", 0, RichTextBoxFinds.None, -1 };
+        yield return new("abc", string.Empty, 0, RichTextBoxFinds.None, -1);
+        yield return new("abc", "a", 0, RichTextBoxFinds.None, 0);
+        yield return new("abc", "a", 0, RichTextBoxFinds.Reverse, 0);
+        yield return new("abc", "ab", 0, RichTextBoxFinds.None, 0);
+        yield return new("abc", "abc", 0, RichTextBoxFinds.None, 0);
+        yield return new("abc", "abcd", 0, RichTextBoxFinds.None, -1);
+        yield return new("abc", "b", 0, RichTextBoxFinds.None, 1);
+        yield return new("abc", "d", 0, RichTextBoxFinds.None, -1);
 
-        yield return new object[] { "abc", "ABC", 0, RichTextBoxFinds.None, 0 };
-        yield return new object[] { "abc", "abc", 0, RichTextBoxFinds.MatchCase, 0 };
-        yield return new object[] { "abc", "ABC", 0, RichTextBoxFinds.MatchCase, -1 };
+        yield return new("abc", "ABC", 0, RichTextBoxFinds.None, 0);
+        yield return new("abc", "abc", 0, RichTextBoxFinds.MatchCase, 0);
+        yield return new("abc", "ABC", 0, RichTextBoxFinds.MatchCase, -1);
 
-        yield return new object[] { "aa", "a", 0, RichTextBoxFinds.None, 0 };
-        yield return new object[] { "aa", "a", 0, RichTextBoxFinds.Reverse, 1 };
-        yield return new object[] { "aa", string.Empty, 0, RichTextBoxFinds.Reverse, -1 };
-        yield return new object[] { "abc def", "ef", 0, RichTextBoxFinds.None, 5 };
-        yield return new object[] { "abc def", "def", 0, RichTextBoxFinds.None, 4 };
-        yield return new object[] { "abc def", " ", 0, RichTextBoxFinds.None, 3 };
-        yield return new object[] { "abc def", "ef", 0, RichTextBoxFinds.WholeWord, -1 };
-        yield return new object[] { "abc def", "def", 0, RichTextBoxFinds.WholeWord, 4 };
-        yield return new object[] { "abc def", " ", 0, RichTextBoxFinds.WholeWord, -1 };
+        yield return new("aa", "a", 0, RichTextBoxFinds.None, 0);
+        yield return new("aa", "a", 0, RichTextBoxFinds.Reverse, 1);
+        yield return new("aa", string.Empty, 0, RichTextBoxFinds.Reverse, -1);
+        yield return new("abc def", "ef", 0, RichTextBoxFinds.None, 5);
+        yield return new("abc def", "def", 0, RichTextBoxFinds.None, 4);
+        yield return new("abc def", " ", 0, RichTextBoxFinds.None, 3);
+        yield return new("abc def", "ef", 0, RichTextBoxFinds.WholeWord, -1);
+        yield return new("abc def", "def", 0, RichTextBoxFinds.WholeWord, 4);
+        yield return new("abc def", " ", 0, RichTextBoxFinds.WholeWord, -1);
 
-        yield return new object[] { "abc", "a", 1, RichTextBoxFinds.None, -1 };
-        yield return new object[] { "abc", "a", 2, RichTextBoxFinds.None, -1 };
-        yield return new object[] { "abc", "c", 2, RichTextBoxFinds.None, 2 };
-        yield return new object[] { "abc", "a", 1, RichTextBoxFinds.Reverse, -1 };
-        yield return new object[] { "abc", "a", 2, RichTextBoxFinds.Reverse, -1 };
-        yield return new object[] { "abc", "c", 2, RichTextBoxFinds.Reverse, 2 };
+        yield return new("abc", "a", 1, RichTextBoxFinds.None, -1);
+        yield return new("abc", "a", 2, RichTextBoxFinds.None, -1);
+        yield return new("abc", "c", 2, RichTextBoxFinds.None, 2);
+        yield return new("abc", "a", 1, RichTextBoxFinds.Reverse, -1);
+        yield return new("abc", "a", 2, RichTextBoxFinds.Reverse, -1);
+        yield return new("abc", "c", 2, RichTextBoxFinds.Reverse, 2);
 
-        yield return new object[] { "ab\u0640cd", "abcd", 0, RichTextBoxFinds.None, 0 };
-        yield return new object[] { "ab\u0640cd", "\u0640", 0, RichTextBoxFinds.None, 2 };
-        yield return new object[] { "ab\u0640cd", "bc", 0, RichTextBoxFinds.None, 1 };
-        yield return new object[] { "ab\u0640cd", "abcd", 0, RichTextBoxFinds.NoHighlight, 0 };
-        yield return new object[] { "ab\u0640cd", "\u0640", 0, RichTextBoxFinds.NoHighlight, 2 };
-        yield return new object[] { "ab\u0640cd", "bc", 0, RichTextBoxFinds.NoHighlight, 1 };
-        yield return new object[] { "abcd", "abcd", 0, RichTextBoxFinds.NoHighlight, 0 };
+        yield return new("ab\u0640cd", "abcd", 0, RichTextBoxFinds.None, 0);
+        yield return new("ab\u0640cd", "\u0640", 0, RichTextBoxFinds.None, 2);
+        yield return new("ab\u0640cd", "bc", 0, RichTextBoxFinds.None, 1);
+        yield return new("ab\u0640cd", "abcd", 0, RichTextBoxFinds.NoHighlight, 0);
+        yield return new("ab\u0640cd", "\u0640", 0, RichTextBoxFinds.NoHighlight, 2);
+        yield return new("ab\u0640cd", "bc", 0, RichTextBoxFinds.NoHighlight, 1);
+        yield return new("abcd", "abcd", 0, RichTextBoxFinds.NoHighlight, 0);
     }
 
     [WinFormsTheory]
@@ -8073,56 +8111,56 @@ public partial class RichTextBoxTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Find_String_Int_Int_RichTextBoxFinds_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, int, int, RichTextBoxFinds, int>> Find_String_Int_Int_RichTextBoxFinds_TestData()
     {
         foreach (int end in new int[] { -1, 0 })
         {
-            yield return new object[] { string.Empty, string.Empty, 0, end, RichTextBoxFinds.None, -1 };
-            yield return new object[] { string.Empty, "abc", 0, end, RichTextBoxFinds.None, -1 };
-            yield return new object[] { string.Empty, string.Empty, 0, end, RichTextBoxFinds.Reverse, -1 };
-            yield return new object[] { string.Empty, "abc", 0, end, RichTextBoxFinds.Reverse, -1 };
+            yield return new(string.Empty, string.Empty, 0, end, RichTextBoxFinds.None, -1);
+            yield return new(string.Empty, "abc", 0, end, RichTextBoxFinds.None, -1);
+            yield return new(string.Empty, string.Empty, 0, end, RichTextBoxFinds.Reverse, -1);
+            yield return new(string.Empty, "abc", 0, end, RichTextBoxFinds.Reverse, -1);
 
-            yield return new object[] { "abc", string.Empty, 0, end, RichTextBoxFinds.None, -1 };
-            yield return new object[] { "abc", "a", 0, end, RichTextBoxFinds.None, 0 };
-            yield return new object[] { "abc", "a", 0, end, RichTextBoxFinds.Reverse, 0 };
-            yield return new object[] { "abc", "ab", 0, end, RichTextBoxFinds.None, 0 };
-            yield return new object[] { "abc", "abc", 0, end, RichTextBoxFinds.None, 0 };
-            yield return new object[] { "abc", "abcd", 0, end, RichTextBoxFinds.None, -1 };
-            yield return new object[] { "abc", "b", 0, end, RichTextBoxFinds.None, 1 };
-            yield return new object[] { "abc", "d", 0, end, RichTextBoxFinds.None, -1 };
+            yield return new("abc", string.Empty, 0, end, RichTextBoxFinds.None, -1);
+            yield return new("abc", "a", 0, end, RichTextBoxFinds.None, 0);
+            yield return new("abc", "a", 0, end, RichTextBoxFinds.Reverse, 0);
+            yield return new("abc", "ab", 0, end, RichTextBoxFinds.None, 0);
+            yield return new("abc", "abc", 0, end, RichTextBoxFinds.None, 0);
+            yield return new("abc", "abcd", 0, end, RichTextBoxFinds.None, -1);
+            yield return new("abc", "b", 0, end, RichTextBoxFinds.None, 1);
+            yield return new("abc", "d", 0, end, RichTextBoxFinds.None, -1);
 
-            yield return new object[] { "abc", "ABC", 0, end, RichTextBoxFinds.None, 0 };
-            yield return new object[] { "abc", "abc", 0, end, RichTextBoxFinds.MatchCase, 0 };
-            yield return new object[] { "abc", "ABC", 0, end, RichTextBoxFinds.MatchCase, -1 };
+            yield return new("abc", "ABC", 0, end, RichTextBoxFinds.None, 0);
+            yield return new("abc", "abc", 0, end, RichTextBoxFinds.MatchCase, 0);
+            yield return new("abc", "ABC", 0, end, RichTextBoxFinds.MatchCase, -1);
 
-            yield return new object[] { "aa", "a", 0, end, RichTextBoxFinds.None, 0 };
-            yield return new object[] { "aa", "a", 0, end, RichTextBoxFinds.Reverse, 1 };
-            yield return new object[] { "abc", string.Empty, 0, end, RichTextBoxFinds.Reverse, -1 };
-            yield return new object[] { "abc def", "ef", 0, end, RichTextBoxFinds.None, 5 };
-            yield return new object[] { "abc def", "def", 0, end, RichTextBoxFinds.None, 4 };
-            yield return new object[] { "abc def", " ", 0, end, RichTextBoxFinds.None, 3 };
-            yield return new object[] { "abc def", "ef", 0, end, RichTextBoxFinds.WholeWord, -1 };
-            yield return new object[] { "abc def", "def", 0, end, RichTextBoxFinds.WholeWord, 4 };
-            yield return new object[] { "abc def", " ", 0, end, RichTextBoxFinds.WholeWord, -1 };
+            yield return new("aa", "a", 0, end, RichTextBoxFinds.None, 0);
+            yield return new("aa", "a", 0, end, RichTextBoxFinds.Reverse, 1);
+            yield return new("abc", string.Empty, 0, end, RichTextBoxFinds.Reverse, -1);
+            yield return new("abc def", "ef", 0, end, RichTextBoxFinds.None, 5);
+            yield return new("abc def", "def", 0, end, RichTextBoxFinds.None, 4);
+            yield return new("abc def", " ", 0, end, RichTextBoxFinds.None, 3);
+            yield return new("abc def", "ef", 0, end, RichTextBoxFinds.WholeWord, -1);
+            yield return new("abc def", "def", 0, end, RichTextBoxFinds.WholeWord, 4);
+            yield return new("abc def", " ", 0, end, RichTextBoxFinds.WholeWord, -1);
 
-            yield return new object[] { "ab\u0640cd", "abcd", 0, end, RichTextBoxFinds.None, 0 };
-            yield return new object[] { "ab\u0640cd", "\u0640", 0, end, RichTextBoxFinds.None, 2 };
-            yield return new object[] { "ab\u0640cd", "bc", 0, end, RichTextBoxFinds.None, 1 };
-            yield return new object[] { "ab\u0640cd", "abcd", 0, end, RichTextBoxFinds.NoHighlight, 0 };
-            yield return new object[] { "ab\u0640cd", "\u0640", 0, end, RichTextBoxFinds.NoHighlight, 2 };
-            yield return new object[] { "ab\u0640cd", "bc", 0, end, RichTextBoxFinds.NoHighlight, 1 };
-            yield return new object[] { "abcd", "abcd", 0, end, RichTextBoxFinds.NoHighlight, 0 };
+            yield return new("ab\u0640cd", "abcd", 0, end, RichTextBoxFinds.None, 0);
+            yield return new("ab\u0640cd", "\u0640", 0, end, RichTextBoxFinds.None, 2);
+            yield return new("ab\u0640cd", "bc", 0, end, RichTextBoxFinds.None, 1);
+            yield return new("ab\u0640cd", "abcd", 0, end, RichTextBoxFinds.NoHighlight, 0);
+            yield return new("ab\u0640cd", "\u0640", 0, end, RichTextBoxFinds.NoHighlight, 2);
+            yield return new("ab\u0640cd", "bc", 0, end, RichTextBoxFinds.NoHighlight, 1);
+            yield return new("abcd", "abcd", 0, end, RichTextBoxFinds.NoHighlight, 0);
         }
 
-        yield return new object[] { "abc", "a", 1, 3, RichTextBoxFinds.None, -1 };
-        yield return new object[] { "abc", "a", 2, 3, RichTextBoxFinds.None, -1 };
-        yield return new object[] { "abc", "c", 2, 3, RichTextBoxFinds.None, 2 };
-        yield return new object[] { "abc", "a", 1, 3, RichTextBoxFinds.Reverse, -1 };
-        yield return new object[] { "abc", "a", 2, 3, RichTextBoxFinds.Reverse, -1 };
-        yield return new object[] { "abc", "c", 2, 3, RichTextBoxFinds.Reverse, 2 };
+        yield return new("abc", "a", 1, 3, RichTextBoxFinds.None, -1);
+        yield return new("abc", "a", 2, 3, RichTextBoxFinds.None, -1);
+        yield return new("abc", "c", 2, 3, RichTextBoxFinds.None, 2);
+        yield return new("abc", "a", 1, 3, RichTextBoxFinds.Reverse, -1);
+        yield return new("abc", "a", 2, 3, RichTextBoxFinds.Reverse, -1);
+        yield return new("abc", "c", 2, 3, RichTextBoxFinds.Reverse, 2);
 
-        yield return new object[] { "abc", "c", 0, 5, RichTextBoxFinds.None, 2 };
-        yield return new object[] { "abc", "c", 0, 2, RichTextBoxFinds.None, -1 };
+        yield return new("abc", "c", 0, 5, RichTextBoxFinds.None, 2);
+        yield return new("abc", "c", 0, 2, RichTextBoxFinds.None, -1);
     }
 
     [WinFormsTheory]
@@ -8229,30 +8267,30 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Find_CharArray_TestData()
+    public static IEnumerable<TheoryDataRow<string, char[], int>> Find_CharArray_TestData()
     {
-        yield return new object[] { string.Empty, Array.Empty<char>(), -1 };
-        yield return new object[] { string.Empty, new char[] { 'a', 'b', 'c' }, -1 };
+        yield return new(string.Empty, Array.Empty<char>(), -1);
+        yield return new(string.Empty, new char[] { 'a', 'b', 'c' }, -1);
 
-        yield return new object[] { "abc", Array.Empty<char>(), -1 };
-        yield return new object[] { "abc", new char[] { 'a' }, 0 };
-        yield return new object[] { "abc", new char[] { 'a', 'b' }, 0 };
-        yield return new object[] { "abc", new char[] { 'a', 'b', 'c' }, 0 };
-        yield return new object[] { "abc", new char[] { 'a', 'b', 'c', 'd' }, 0 };
-        yield return new object[] { "abc", new char[] { 'c', 'b', 'a' }, 0 };
-        yield return new object[] { "abc", new char[] { 'c', 'b' }, 1 };
-        yield return new object[] { "abc", new char[] { 'b' }, 1 };
-        yield return new object[] { "abc", new char[] { 'd' }, -1 };
-        yield return new object[] { "abc", new char[] { 'A', 'B', 'C' }, -1 };
+        yield return new("abc", Array.Empty<char>(), -1);
+        yield return new("abc", new char[] { 'a' }, 0);
+        yield return new("abc", new char[] { 'a', 'b' }, 0);
+        yield return new("abc", new char[] { 'a', 'b', 'c' }, 0);
+        yield return new("abc", new char[] { 'a', 'b', 'c', 'd' }, 0);
+        yield return new("abc", new char[] { 'c', 'b', 'a' }, 0);
+        yield return new("abc", new char[] { 'c', 'b' }, 1);
+        yield return new("abc", new char[] { 'b' }, 1);
+        yield return new("abc", new char[] { 'd' }, -1);
+        yield return new("abc", new char[] { 'A', 'B', 'C' }, -1);
 
-        yield return new object[] { "aa", new char[] { 'a' }, 0 };
-        yield return new object[] { "abc def", new char[] { 'e', 'f' }, 5 };
-        yield return new object[] { "abc def", new char[] { 'd', 'e', 'f' }, 4 };
-        yield return new object[] { "abc def", new char[] { ' ' }, 3 };
+        yield return new("aa", new char[] { 'a' }, 0);
+        yield return new("abc def", new char[] { 'e', 'f' }, 5);
+        yield return new("abc def", new char[] { 'd', 'e', 'f' }, 4);
+        yield return new("abc def", new char[] { ' ' }, 3);
 
-        yield return new object[] { "ab\u0640cd", new char[] { 'a', 'b', 'c', 'd' }, 0 };
-        yield return new object[] { "ab\u0640cd", new char[] { '\u0640' }, 2 };
-        yield return new object[] { "ab\u0640cd", new char[] { 'b', 'c' }, 1 };
+        yield return new("ab\u0640cd", new char[] { 'a', 'b', 'c', 'd' }, 0);
+        yield return new("ab\u0640cd", new char[] { '\u0640' }, 2);
+        yield return new("ab\u0640cd", new char[] { 'b', 'c' }, 1);
     }
 
     [WinFormsTheory]
@@ -8267,34 +8305,34 @@ public partial class RichTextBoxTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Find_CharArray_Int_TestData()
+    public static IEnumerable<TheoryDataRow<string, char[], int, int>> Find_CharArray_Int_TestData()
     {
-        yield return new object[] { string.Empty, Array.Empty<char>(), 0, -1 };
-        yield return new object[] { string.Empty, new char[] { 'a', 'b', 'c' }, 0, -1 };
+        yield return new(string.Empty, Array.Empty<char>(), 0, -1);
+        yield return new(string.Empty, new char[] { 'a', 'b', 'c' }, 0, -1);
 
-        yield return new object[] { "abc", Array.Empty<char>(), 0, -1 };
-        yield return new object[] { "abc", new char[] { 'a' }, 0, 0 };
-        yield return new object[] { "abc", new char[] { 'a', 'b' }, 0, 0 };
-        yield return new object[] { "abc", new char[] { 'a', 'b', 'c' }, 0, 0 };
-        yield return new object[] { "abc", new char[] { 'a', 'b', 'c', 'd' }, 0, 0 };
-        yield return new object[] { "abc", new char[] { 'c', 'b', 'a' }, 0, 0 };
-        yield return new object[] { "abc", new char[] { 'c', 'b' }, 0, 1 };
-        yield return new object[] { "abc", new char[] { 'b' }, 0, 1 };
-        yield return new object[] { "abc", new char[] { 'd' }, 0, -1 };
-        yield return new object[] { "abc", new char[] { 'A', 'B', 'C' }, 0, -1 };
+        yield return new("abc", Array.Empty<char>(), 0, -1);
+        yield return new("abc", new char[] { 'a' }, 0, 0);
+        yield return new("abc", new char[] { 'a', 'b' }, 0, 0);
+        yield return new("abc", new char[] { 'a', 'b', 'c' }, 0, 0);
+        yield return new("abc", new char[] { 'a', 'b', 'c', 'd' }, 0, 0);
+        yield return new("abc", new char[] { 'c', 'b', 'a' }, 0, 0);
+        yield return new("abc", new char[] { 'c', 'b' }, 0, 1);
+        yield return new("abc", new char[] { 'b' }, 0, 1);
+        yield return new("abc", new char[] { 'd' }, 0, -1);
+        yield return new("abc", new char[] { 'A', 'B', 'C' }, 0, -1);
 
-        yield return new object[] { "aa", new char[] { 'a' }, 0, 0 };
-        yield return new object[] { "abc def", new char[] { 'e', 'f' }, 0, 5 };
-        yield return new object[] { "abc def", new char[] { 'd', 'e', 'f' }, 0, 4 };
-        yield return new object[] { "abc def", new char[] { ' ' }, 0, 3 };
+        yield return new("aa", new char[] { 'a' }, 0, 0);
+        yield return new("abc def", new char[] { 'e', 'f' }, 0, 5);
+        yield return new("abc def", new char[] { 'd', 'e', 'f' }, 0, 4);
+        yield return new("abc def", new char[] { ' ' }, 0, 3);
 
-        yield return new object[] { "ab\u0640cd", new char[] { 'a', 'b', 'c', 'd' }, 0, 0 };
-        yield return new object[] { "ab\u0640cd", new char[] { '\u0640' }, 0, 2 };
-        yield return new object[] { "ab\u0640cd", new char[] { 'b', 'c' }, 0, 1 };
+        yield return new("ab\u0640cd", new char[] { 'a', 'b', 'c', 'd' }, 0, 0);
+        yield return new("ab\u0640cd", new char[] { '\u0640' }, 0, 2);
+        yield return new("ab\u0640cd", new char[] { 'b', 'c' }, 0, 1);
 
-        yield return new object[] { "abc", new char[] { 'a' }, 1, -1 };
-        yield return new object[] { "abc", new char[] { 'a' }, 2, -1 };
-        yield return new object[] { "abc", new char[] { 'c' }, 2, 2 };
+        yield return new("abc", new char[] { 'a' }, 1, -1);
+        yield return new("abc", new char[] { 'a' }, 2, -1);
+        yield return new("abc", new char[] { 'c' }, 2, 2);
     }
 
     [WinFormsTheory]
@@ -8309,40 +8347,40 @@ public partial class RichTextBoxTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Find_CharArray_Int_Int_TestData()
+    public static IEnumerable<TheoryDataRow<string, char[], int, int, int>> Find_CharArray_Int_Int_TestData()
     {
         foreach (int end in new int[] { -1, 0 })
         {
-            yield return new object[] { string.Empty, Array.Empty<char>(), 0, end, -1 };
-            yield return new object[] { string.Empty, new char[] { 'a', 'b', 'c' }, 0, end, -1 };
+            yield return new(string.Empty, Array.Empty<char>(), 0, end, -1);
+            yield return new(string.Empty, new char[] { 'a', 'b', 'c' }, 0, end, -1);
 
-            yield return new object[] { "abc", Array.Empty<char>(), 0, end, -1 };
-            yield return new object[] { "abc", new char[] { 'a' }, 0, end, 0 };
-            yield return new object[] { "abc", new char[] { 'a', 'b' }, 0, end, 0 };
-            yield return new object[] { "abc", new char[] { 'a', 'b', 'c' }, 0, end, 0 };
-            yield return new object[] { "abc", new char[] { 'a', 'b', 'c', 'd' }, 0, end, 0 };
-            yield return new object[] { "abc", new char[] { 'c', 'b', 'a' }, 0, end, 0 };
-            yield return new object[] { "abc", new char[] { 'c', 'b' }, 0, end, 1 };
-            yield return new object[] { "abc", new char[] { 'b' }, 0, end, 1 };
-            yield return new object[] { "abc", new char[] { 'd' }, 0, end, -1 };
-            yield return new object[] { "abc", new char[] { 'A', 'B', 'C' }, 0, end, -1 };
+            yield return new("abc", Array.Empty<char>(), 0, end, -1);
+            yield return new("abc", new char[] { 'a' }, 0, end, 0);
+            yield return new("abc", new char[] { 'a', 'b' }, 0, end, 0);
+            yield return new("abc", new char[] { 'a', 'b', 'c' }, 0, end, 0);
+            yield return new("abc", new char[] { 'a', 'b', 'c', 'd' }, 0, end, 0);
+            yield return new("abc", new char[] { 'c', 'b', 'a' }, 0, end, 0);
+            yield return new("abc", new char[] { 'c', 'b' }, 0, end, 1);
+            yield return new("abc", new char[] { 'b' }, 0, end, 1);
+            yield return new("abc", new char[] { 'd' }, 0, end, -1);
+            yield return new("abc", new char[] { 'A', 'B', 'C' }, 0, end, -1);
 
-            yield return new object[] { "aa", new char[] { 'a' }, 0, end, 0 };
-            yield return new object[] { "abc def", new char[] { 'e', 'f' }, 0, end, 5 };
-            yield return new object[] { "abc def", new char[] { 'd', 'e', 'f' }, 0, end, 4 };
-            yield return new object[] { "abc def", new char[] { ' ' }, 0, end, 3 };
+            yield return new("aa", new char[] { 'a' }, 0, end, 0);
+            yield return new("abc def", new char[] { 'e', 'f' }, 0, end, 5);
+            yield return new("abc def", new char[] { 'd', 'e', 'f' }, 0, end, 4);
+            yield return new("abc def", new char[] { ' ' }, 0, end, 3);
 
-            yield return new object[] { "ab\u0640cd", new char[] { 'a', 'b', 'c', 'd' }, 0, end, 0 };
-            yield return new object[] { "ab\u0640cd", new char[] { '\u0640' }, 0, end, 2 };
-            yield return new object[] { "ab\u0640cd", new char[] { 'b', 'c' }, 0, end, 1 };
+            yield return new("ab\u0640cd", new char[] { 'a', 'b', 'c', 'd' }, 0, end, 0);
+            yield return new("ab\u0640cd", new char[] { '\u0640' }, 0, end, 2);
+            yield return new("ab\u0640cd", new char[] { 'b', 'c' }, 0, end, 1);
         }
 
-        yield return new object[] { "abc", new char[] { 'a' }, 1, 3, -1 };
-        yield return new object[] { "abc", new char[] { 'a' }, 2, 3, -1 };
-        yield return new object[] { "abc", new char[] { 'c' }, 2, 3, 2 };
+        yield return new("abc", new char[] { 'a' }, 1, 3, -1);
+        yield return new("abc", new char[] { 'a' }, 2, 3, -1);
+        yield return new("abc", new char[] { 'c' }, 2, 3, 2);
 
-        yield return new object[] { "abc", new char[] { 'c' }, 0, 5, 2 };
-        yield return new object[] { "abc", new char[] { 'c' }, 0, 2, -1 };
+        yield return new("abc", new char[] { 'c' }, 0, 5, 2);
+        yield return new("abc", new char[] { 'c' }, 0, 2, -1);
     }
 
     [WinFormsTheory]
@@ -8888,14 +8926,14 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> GetLineFromCharIndex_CustomLineFromChar_TestData()
+    public static IEnumerable<TheoryDataRow<IntPtr>> GetLineFromCharIndex_CustomLineFromChar_TestData()
     {
-        yield return new object[] { (IntPtr)(-1) };
-        yield return new object[] { IntPtr.Zero };
-        yield return new object[] { (IntPtr)1 };
-        yield return new object[] { (IntPtr)int.MaxValue };
-        yield return new object[] { PARAM.FromLowHigh(1, 2) };
-        yield return new object[] { PARAM.FromLowHigh(int.MaxValue, int.MaxValue) };
+        yield return new((IntPtr)(-1));
+        yield return new(IntPtr.Zero);
+        yield return new((IntPtr)1);
+        yield return new((IntPtr)int.MaxValue);
+        yield return new(PARAM.FromLowHigh(1, 2));
+        yield return new(PARAM.FromLowHigh(int.MaxValue, int.MaxValue));
     }
 
     [WinFormsTheory]
@@ -8928,14 +8966,14 @@ public partial class RichTextBoxTests
         }
     }
 
-    public static IEnumerable<object[]> GetLineFromCharIndex_CustomExLineFromChar_TestData()
+    public static IEnumerable<TheoryDataRow<IntPtr, int>> GetLineFromCharIndex_CustomExLineFromChar_TestData()
     {
-        yield return new object[] { (IntPtr)(-1), -1 };
-        yield return new object[] { IntPtr.Zero, 0 };
-        yield return new object[] { (IntPtr)1, 1 };
-        yield return new object[] { (IntPtr)int.MaxValue, 0x7FFFFFFF };
-        yield return new object[] { PARAM.FromLowHigh(1, 2), 0x20001 };
-        yield return new object[] { PARAM.FromLowHigh(int.MaxValue, int.MaxValue), -1 };
+        yield return new((IntPtr)(-1), -1);
+        yield return new(IntPtr.Zero, 0);
+        yield return new((IntPtr)1, 1);
+        yield return new((IntPtr)int.MaxValue, 0x7FFFFFFF);
+        yield return new(PARAM.FromLowHigh(1, 2), 0x20001);
+        yield return new(PARAM.FromLowHigh(int.MaxValue, int.MaxValue), -1);
     }
 
     [WinFormsTheory]
@@ -9071,10 +9109,10 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnContentsResized_TestData()
+    public static IEnumerable<TheoryDataRow<ContentsResizedEventArgs>> OnContentsResized_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ContentsResizedEventArgs(default) };
+        yield return new(null);
+        yield return new(new ContentsResizedEventArgs(default));
     }
 
     [WinFormsTheory]
@@ -9163,14 +9201,14 @@ public partial class RichTextBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnLinkClicked_TestData()
+    public static IEnumerable<TheoryDataRow<LinkClickedEventArgs>> OnLinkClicked_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new LinkClickedEventArgs(null) };
-        yield return new object[] { new LinkClickedEventArgs("") };
-        yield return new object[] { new LinkClickedEventArgs("text") };
-        yield return new object[] { new LinkClickedEventArgs("", 10, 0) };
-        yield return new object[] { new LinkClickedEventArgs("text", 10, 4) };
+        yield return new(null);
+        yield return new(new LinkClickedEventArgs(null));
+        yield return new(new LinkClickedEventArgs(""));
+        yield return new(new LinkClickedEventArgs("text"));
+        yield return new(new LinkClickedEventArgs("", 10, 0));
+        yield return new(new LinkClickedEventArgs("text", 10, 4));
     }
 
     [WinFormsTheory]
@@ -9199,12 +9237,12 @@ public partial class RichTextBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> RichTextBox_InvalidLinkClickedEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<int, int>> RichTextBox_InvalidLinkClickedEventArgs_TestData()
     {
-        yield return new object[] { -1, 0 };
-        yield return new object[] { 0, -1 };
-        yield return new object[] { int.MaxValue, 1 };
-        yield return new object[] { 1, int.MaxValue };
+        yield return new(-1, 0);
+        yield return new(0, -1);
+        yield return new(int.MaxValue, 1);
+        yield return new(1, int.MaxValue);
     }
 
     [WinFormsTheory]
@@ -9764,10 +9802,10 @@ public partial class RichTextBoxTests
         }
     }
 
-    public static IEnumerable<object[]> WndProc_GetDlgCode_TestData()
+    public static IEnumerable<TheoryDataRow<bool, IntPtr>> WndProc_GetDlgCode_TestData()
     {
-        yield return new object[] { true, (IntPtr)2 };
-        yield return new object[] { false, IntPtr.Zero };
+        yield return new(true, (IntPtr)2);
+        yield return new(false, IntPtr.Zero);
     }
 
     [WinFormsTheory]
@@ -9917,17 +9955,17 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> WndProc_ReflectCommand_TestData()
+    public static IEnumerable<TheoryDataRow<IntPtr, IntPtr, int>> WndProc_ReflectCommand_TestData()
     {
         foreach (IntPtr lParam in new IntPtr[] { IntPtr.Zero, 1 })
         {
-            yield return new object[] { IntPtr.Zero, lParam, 0 };
-            yield return new object[] { PARAM.FromLowHigh(0, (int)PInvoke.EN_CHANGE), lParam, 1 };
-            yield return new object[] { PARAM.FromLowHigh(0, (int)PInvoke.EN_UPDATE), lParam, 0 };
-            yield return new object[] { PARAM.FromLowHigh(123, (int)PInvoke.EN_CHANGE), lParam, 1 };
-            yield return new object[] { PARAM.FromLowHigh(123, (int)PInvoke.EN_HSCROLL), lParam, 0 };
-            yield return new object[] { PARAM.FromLowHigh(123, (int)PInvoke.EN_VSCROLL), lParam, 0 };
-            yield return new object[] { PARAM.FromLowHigh(123, 456), lParam, 0 };
+            yield return new(IntPtr.Zero, lParam, 0);
+            yield return new(PARAM.FromLowHigh(0, (int)PInvoke.EN_CHANGE), lParam, 1);
+            yield return new(PARAM.FromLowHigh(0, (int)PInvoke.EN_UPDATE), lParam, 0);
+            yield return new(PARAM.FromLowHigh(123, (int)PInvoke.EN_CHANGE), lParam, 1);
+            yield return new(PARAM.FromLowHigh(123, (int)PInvoke.EN_HSCROLL), lParam, 0);
+            yield return new(PARAM.FromLowHigh(123, (int)PInvoke.EN_VSCROLL), lParam, 0);
+            yield return new(PARAM.FromLowHigh(123, 456), lParam, 0);
         }
     }
 
@@ -10011,15 +10049,15 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> WndProc_ReflectCommandWithLParam_TestData()
+    public static IEnumerable<TheoryDataRow<IntPtr, int, int, int>> WndProc_ReflectCommandWithLParam_TestData()
     {
-        yield return new object[] { IntPtr.Zero, 0, 0, 0 };
-        yield return new object[] { PARAM.FromLowHigh(0, (int)PInvoke.EN_CHANGE), 1, 0, 0 };
-        yield return new object[] { PARAM.FromLowHigh(0, (int)PInvoke.EN_UPDATE), 0, 0, 0 };
-        yield return new object[] { PARAM.FromLowHigh(123, (int)PInvoke.EN_CHANGE), 1, 0, 0 };
-        yield return new object[] { PARAM.FromLowHigh(123, (int)PInvoke.EN_HSCROLL), 0, 1, 0 };
-        yield return new object[] { PARAM.FromLowHigh(123, (int)PInvoke.EN_VSCROLL), 0, 0, 1 };
-        yield return new object[] { PARAM.FromLowHigh(123, 456), 0, 0, 0 };
+        yield return new(IntPtr.Zero, 0, 0, 0);
+        yield return new(PARAM.FromLowHigh(0, (int)PInvoke.EN_CHANGE), 1, 0, 0);
+        yield return new(PARAM.FromLowHigh(0, (int)PInvoke.EN_UPDATE), 0, 0, 0);
+        yield return new(PARAM.FromLowHigh(123, (int)PInvoke.EN_CHANGE), 1, 0, 0);
+        yield return new(PARAM.FromLowHigh(123, (int)PInvoke.EN_HSCROLL), 0, 1, 0);
+        yield return new(PARAM.FromLowHigh(123, (int)PInvoke.EN_VSCROLL), 0, 0, 1);
+        yield return new(PARAM.FromLowHigh(123, 456), 0, 0, 0);
     }
 
     [WinFormsTheory]
@@ -10077,16 +10115,16 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> WndProc_ReflectNotify_TestData()
+    public static IEnumerable<TheoryDataRow<IntPtr, int>> WndProc_ReflectNotify_TestData()
     {
         foreach (IntPtr hWnd in new IntPtr[] { IntPtr.Zero, 1 })
         {
-            yield return new object[] { hWnd, (int)PInvoke.EN_LINK };
-            yield return new object[] { hWnd, (int)PInvoke.EN_DROPFILES };
-            yield return new object[] { hWnd, (int)PInvoke.EN_REQUESTRESIZE };
-            yield return new object[] { hWnd, (int)PInvoke.EN_SELCHANGE };
-            yield return new object[] { hWnd, (int)PInvoke.EN_PROTECTED };
-            yield return new object[] { hWnd, 0 };
+            yield return new(hWnd, (int)PInvoke.EN_LINK);
+            yield return new(hWnd, (int)PInvoke.EN_DROPFILES);
+            yield return new(hWnd, (int)PInvoke.EN_REQUESTRESIZE);
+            yield return new(hWnd, (int)PInvoke.EN_SELCHANGE);
+            yield return new(hWnd, (int)PInvoke.EN_PROTECTED);
+            yield return new(hWnd, 0);
         }
     }
 
@@ -10142,18 +10180,18 @@ public partial class RichTextBoxTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> WndProc_ReflectNotifyWithHWndSelChange_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int, int>> WndProc_ReflectNotifyWithHWndSelChange_TestData()
     {
-        yield return new object[] { -1, -1, -1, 0 };
-        yield return new object[] { -2, -1, -1, 1 };
-        yield return new object[] { 0, -1, -1, 1 };
-        yield return new object[] { 1, -1, -1, 1 };
-        yield return new object[] { -1, -2, -1, 1 };
-        yield return new object[] { -1, 0, -1, 1 };
-        yield return new object[] { -1, 1, -1, 1 };
-        yield return new object[] { -1, -1, (int)RICH_EDIT_GET_CONTEXT_MENU_SEL_TYPE.SEL_EMPTY, 1 };
-        yield return new object[] { -1, -1, (int)RICH_EDIT_GET_CONTEXT_MENU_SEL_TYPE.SEL_TEXT, 1 };
-        yield return new object[] { 0, 1, (int)RICH_EDIT_GET_CONTEXT_MENU_SEL_TYPE.SEL_TEXT, 1 };
+        yield return new(-1, -1, -1, 0);
+        yield return new(-2, -1, -1, 1);
+        yield return new(0, -1, -1, 1);
+        yield return new(1, -1, -1, 1);
+        yield return new(-1, -2, -1, 1);
+        yield return new(-1, 0, -1, 1);
+        yield return new(-1, 1, -1, 1);
+        yield return new(-1, -1, (int)RICH_EDIT_GET_CONTEXT_MENU_SEL_TYPE.SEL_EMPTY, 1);
+        yield return new(-1, -1, (int)RICH_EDIT_GET_CONTEXT_MENU_SEL_TYPE.SEL_TEXT, 1);
+        yield return new(0, 1, (int)RICH_EDIT_GET_CONTEXT_MENU_SEL_TYPE.SEL_TEXT, 1);
     }
 
     [WinFormsTheory]
@@ -10197,17 +10235,19 @@ public partial class RichTextBoxTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> WndProc_ReflectNotifyWithHWndProtected_TestData()
+    public static IEnumerable<TheoryDataRow<object, IntPtr, int>> WndProc_ReflectNotifyWithHWndProtected_TestData()
     {
-        yield return new object[] { 0, (IntPtr)1, 1 };
-        yield return new object[] { CFM_MASK.CFM_ALLCAPS, (IntPtr)1, 1 };
-        yield return new object[] { CFM_MASK.CFM_PROTECTED, IntPtr.Zero, 0 };
-        yield return new object[] { CFM_MASK.CFM_PROTECTED | CFM_MASK.CFM_ALLCAPS, IntPtr.Zero, 0 };
+        yield return new(0, (IntPtr)1, 1);
+        yield return new(CFM_MASK.CFM_ALLCAPS, (IntPtr)1, 1);
+        yield return new(CFM_MASK.CFM_PROTECTED, IntPtr.Zero, 0);
+        yield return new(CFM_MASK.CFM_PROTECTED | CFM_MASK.CFM_ALLCAPS, IntPtr.Zero, 0);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(WndProc_ReflectNotifyWithHWndProtected_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed enum and numeric rows for xUnit's argument conversions.
     public unsafe void RichTextBox_WndProc_InvokeReflectNotifyWithHWndProtected_Success(int mask, IntPtr expectedResult, int expectedProtectedCallCount)
+#pragma warning restore xUnit1039
     {
         using SubRichTextBox control = new();
         int protectedCallCount = 0;
@@ -10319,15 +10359,15 @@ public partial class RichTextBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> WndProc_ReflectNotifyWithHwndRequestResize_TestData()
+    public static IEnumerable<TheoryDataRow<BorderStyle, Rectangle, Rectangle>> WndProc_ReflectNotifyWithHwndRequestResize_TestData()
     {
-        yield return new object[] { BorderStyle.Fixed3D, Rectangle.Empty, new Rectangle(0, 0, 0, 1) };
-        yield return new object[] { BorderStyle.FixedSingle, Rectangle.Empty, Rectangle.Empty };
-        yield return new object[] { BorderStyle.None, Rectangle.Empty, Rectangle.Empty };
+        yield return new(BorderStyle.Fixed3D, Rectangle.Empty, new Rectangle(0, 0, 0, 1));
+        yield return new(BorderStyle.FixedSingle, Rectangle.Empty, Rectangle.Empty);
+        yield return new(BorderStyle.None, Rectangle.Empty, Rectangle.Empty);
 
-        yield return new object[] { BorderStyle.Fixed3D, new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, 3, 5) };
-        yield return new object[] { BorderStyle.FixedSingle, new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { BorderStyle.None, new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, 3, 4) };
+        yield return new(BorderStyle.Fixed3D, new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, 3, 5));
+        yield return new(BorderStyle.FixedSingle, new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, 3, 4));
+        yield return new(BorderStyle.None, new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, 3, 4));
     }
 
     [WinFormsTheory]
@@ -10436,7 +10476,9 @@ public partial class RichTextBoxTests
 
     [WinFormsTheory]
     [MemberData(nameof(WndProc_ReflectNotifyWithHWndProtected_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed enum and numeric rows for xUnit's argument conversions.
     public unsafe void RichTextBox_WndProc_InvokeReflectNotifyWithHandleWithHWndProtected_Success(int mask, IntPtr expectedResult, int expectedProtectedCallCount)
+#pragma warning restore xUnit1039
     {
         using SubRichTextBox control = new();
         Assert.NotEqual(IntPtr.Zero, control.Handle);

@@ -205,10 +205,10 @@ public partial class GraphicsTests
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.ReleaseHdcInternal(IntPtr.Zero));
     }
 
-    public static IEnumerable<object[]> Hwnd_TestData()
+    public static IEnumerable<TheoryDataRow<nint>> Hwnd_TestData()
     {
-        yield return new object[] { (nint)0 };
-        yield return new object[] { (nint)PInvokeCore.GetForegroundWindow() };
+        yield return new((nint)0);
+        yield return new((nint)PInvokeCore.GetForegroundWindow());
     }
 
     [Theory]
@@ -296,10 +296,10 @@ public partial class GraphicsTests
         Assert.Throws<ExternalException>(() => Graphics.FromImage(image));
     }
 
-    public static IEnumerable<object[]> CompositingMode_TestData()
+    public static IEnumerable<TheoryDataRow<CompositingMode, Color>> CompositingMode_TestData()
     {
-        yield return new object[] { CompositingMode.SourceCopy, Color.FromArgb(160, 255, 255, 255) };
-        yield return new object[] { CompositingMode.SourceOver, Color.FromArgb(220, 185, 185, 185) };
+        yield return new(CompositingMode.SourceCopy, Color.FromArgb(160, 255, 255, 255));
+        yield return new(CompositingMode.SourceOver, Color.FromArgb(220, 185, 185, 185));
     }
 
     [Theory]
@@ -368,7 +368,7 @@ public partial class GraphicsTests
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.CompositingMode = CompositingMode.SourceCopy);
     }
 
-    public static IEnumerable<object[]> CompositingQuality_TestData()
+    public static IEnumerable<TheoryDataRow<CompositingQuality, Color[][]>> CompositingQuality_TestData()
     {
         Color transparentBlack = Color.FromArgb(160, 0, 0, 0);
         Color transparentWhite = Color.FromArgb(160, 255, 255, 255);
@@ -379,10 +379,10 @@ public partial class GraphicsTests
             [Helpers.EmptyColor, transparentWhite,                   transparentWhite]
         };
 
-        yield return new object[] { CompositingQuality.AssumeLinear, basicExpectedColors };
-        yield return new object[] { CompositingQuality.Default, basicExpectedColors };
-        yield return new object[] { CompositingQuality.HighSpeed, basicExpectedColors };
-        yield return new object[] { CompositingQuality.Invalid, basicExpectedColors };
+        yield return new(CompositingQuality.AssumeLinear, basicExpectedColors);
+        yield return new(CompositingQuality.Default, basicExpectedColors);
+        yield return new(CompositingQuality.HighSpeed, basicExpectedColors);
+        yield return new(CompositingQuality.Invalid, basicExpectedColors);
 
         var gammaCorrectedColors = new Color[][]
         {
@@ -390,8 +390,8 @@ public partial class GraphicsTests
             [Color.FromArgb(159, 0, 0, 0), Color.FromArgb(219, 222, 222, 222), Color.FromArgb(159, 255, 255, 255)],
             [Color.FromArgb(0, 0, 0, 0),   Color.FromArgb(159, 255, 255, 255), Color.FromArgb(159, 255, 255, 255)]
         };
-        yield return new object[] { CompositingQuality.GammaCorrected, gammaCorrectedColors };
-        yield return new object[] { CompositingQuality.HighQuality, gammaCorrectedColors };
+        yield return new(CompositingQuality.GammaCorrected, gammaCorrectedColors);
+        yield return new(CompositingQuality.HighQuality, gammaCorrectedColors);
     }
 
     [Theory]
@@ -814,13 +814,12 @@ public partial class GraphicsTests
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.PixelOffsetMode = PixelOffsetMode.Default);
     }
 
-    public static IEnumerable<object[]> RenderingOrigin_TestData()
+    public static IEnumerable<TheoryDataRow<Point, Color[][]>> RenderingOrigin_TestData()
     {
         Color empty = Color.FromArgb(255, 0, 0, 0);
         Color red = Color.FromArgb(Color.Red.ToArgb());
 
-        yield return new object[]
-        {
+        yield return new(
             new Point(0, 0),
             new Color[][]
             {
@@ -828,10 +827,9 @@ public partial class GraphicsTests
                 [red, empty, empty],
                 [red, empty, empty]
             }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Point(1, 1),
             new Color[][]
             {
@@ -839,7 +837,7 @@ public partial class GraphicsTests
                 [red,   red, red],
                 [empty, red, empty]
             }
-        };
+        );
 
         var allEmpty = new Color[][]
         {
@@ -848,8 +846,8 @@ public partial class GraphicsTests
             [empty, empty, empty]
         };
 
-        yield return new object[] { new Point(-3, -3), allEmpty };
-        yield return new object[] { new Point(3, 3), allEmpty };
+        yield return new(new Point(-3, -3), allEmpty);
+        yield return new(new Point(3, 3), allEmpty);
     }
 
     [Theory]
@@ -1521,15 +1519,15 @@ public partial class GraphicsTests
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.RotateTransform(0, MatrixOrder.Append));
     }
 
-    public static IEnumerable<object[]> CopyFromScreen_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int, int, Size>> CopyFromScreen_TestData()
     {
-        yield return new object[] { 0, 0, 0, 0, new Size(0, 0) };
-        yield return new object[] { int.MinValue, int.MinValue, 0, 0, new Size(1, 1) };
-        yield return new object[] { int.MaxValue, int.MaxValue, 0, 0, new Size(1, 1) };
-        yield return new object[] { int.MaxValue, int.MaxValue, 0, 0, new Size(1, 1) };
-        yield return new object[] { 0, 0, -1, -1, new Size(1, 1) };
-        yield return new object[] { 0, 0, int.MaxValue, int.MaxValue, new Size(1, 1) };
-        yield return new object[] { 0, 0, 0, 0, new Size(-1, -1) };
+        yield return new(0, 0, 0, 0, new Size(0, 0));
+        yield return new(int.MinValue, int.MinValue, 0, 0, new Size(1, 1));
+        yield return new(int.MaxValue, int.MaxValue, 0, 0, new Size(1, 1));
+        yield return new(int.MaxValue, int.MaxValue, 0, 0, new Size(1, 1));
+        yield return new(0, 0, -1, -1, new Size(1, 1));
+        yield return new(0, 0, int.MaxValue, int.MaxValue, new Size(1, 1));
+        yield return new(0, 0, 0, 0, new Size(-1, -1));
     }
 
     [Theory]
@@ -1578,27 +1576,27 @@ public partial class GraphicsTests
         }
     }
 
-    public static IEnumerable<object[]> CopyPixelOperation_TestData()
+    public static IEnumerable<TheoryDataRow<CopyPixelOperation>> CopyPixelOperation_TestData()
     {
-        yield return new object[] { CopyPixelOperation.NoMirrorBitmap };
-        yield return new object[] { CopyPixelOperation.Blackness };
-        yield return new object[] { CopyPixelOperation.NotSourceErase };
-        yield return new object[] { CopyPixelOperation.NotSourceCopy };
-        yield return new object[] { CopyPixelOperation.SourceErase };
-        yield return new object[] { CopyPixelOperation.DestinationInvert };
-        yield return new object[] { CopyPixelOperation.PatInvert };
-        yield return new object[] { CopyPixelOperation.SourceInvert };
-        yield return new object[] { CopyPixelOperation.SourceAnd };
-        yield return new object[] { CopyPixelOperation.MergePaint };
-        yield return new object[] { CopyPixelOperation.MergeCopy };
-        yield return new object[] { CopyPixelOperation.SourceCopy };
-        yield return new object[] { CopyPixelOperation.SourcePaint };
-        yield return new object[] { CopyPixelOperation.SourceCopy };
-        yield return new object[] { CopyPixelOperation.PatCopy };
-        yield return new object[] { CopyPixelOperation.PatPaint };
-        yield return new object[] { CopyPixelOperation.Whiteness };
-        yield return new object[] { CopyPixelOperation.CaptureBlt };
-        yield return new object[] { CopyPixelOperation.CaptureBlt };
+        yield return new(CopyPixelOperation.NoMirrorBitmap);
+        yield return new(CopyPixelOperation.Blackness);
+        yield return new(CopyPixelOperation.NotSourceErase);
+        yield return new(CopyPixelOperation.NotSourceCopy);
+        yield return new(CopyPixelOperation.SourceErase);
+        yield return new(CopyPixelOperation.DestinationInvert);
+        yield return new(CopyPixelOperation.PatInvert);
+        yield return new(CopyPixelOperation.SourceInvert);
+        yield return new(CopyPixelOperation.SourceAnd);
+        yield return new(CopyPixelOperation.MergePaint);
+        yield return new(CopyPixelOperation.MergeCopy);
+        yield return new(CopyPixelOperation.SourceCopy);
+        yield return new(CopyPixelOperation.SourcePaint);
+        yield return new(CopyPixelOperation.SourceCopy);
+        yield return new(CopyPixelOperation.PatCopy);
+        yield return new(CopyPixelOperation.PatPaint);
+        yield return new(CopyPixelOperation.Whiteness);
+        yield return new(CopyPixelOperation.CaptureBlt);
+        yield return new(CopyPixelOperation.CaptureBlt);
     }
 
     [Theory]
@@ -1682,55 +1680,49 @@ public partial class GraphicsTests
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.CopyFromScreen(Point.Empty, Point.Empty, Size.Empty, CopyPixelOperation.MergeCopy));
     }
 
-    public static IEnumerable<object[]> TransformPoints_TestData()
+    public static IEnumerable<TheoryDataRow<CoordinateSpace, CoordinateSpace, Point[], Point[]>> TransformPoints_TestData()
     {
-        yield return new object[]
-        {
+        yield return new(
             CoordinateSpace.Device,
             CoordinateSpace.Page,
             new Point[] { new(1, 1), new(2, 2) },
             new Point[] { new(1, 1), new(2, 2) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
            CoordinateSpace.Device,
             CoordinateSpace.World,
             new Point[] { new(1, 1), new(2, 2) },
             new Point[] { new(9, 12), new(13, 18) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             CoordinateSpace.Page,
             CoordinateSpace.Device,
             new Point[] { new(1, 1), new(2, 2) },
             new Point[] { new(1, 1), new(2, 2) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             CoordinateSpace.Page,
             CoordinateSpace.World,
             new Point[] { new(1, 1), new(2, 2) },
             new Point[] { new(9, 12), new(13, 18) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             CoordinateSpace.World,
             CoordinateSpace.Device,
             new Point[] { new(1, 1), new(2, 2) },
             new Point[] { new(1, -1), new(0, -1) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             CoordinateSpace.World,
             CoordinateSpace.Page,
             new Point[] { new(1, 1), new(2, 2) },
             new Point[] { new(1, -1), new(0, -1) }
-        };
+        );
     }
 
     [Theory]
@@ -1747,55 +1739,49 @@ public partial class GraphicsTests
         Assert.Equal(expected, points);
     }
 
-    public static IEnumerable<object[]> TransformPointFs_TestData()
+    public static IEnumerable<TheoryDataRow<CoordinateSpace, CoordinateSpace, PointF[], PointF[]>> TransformPointFs_TestData()
     {
-        yield return new object[]
-        {
+        yield return new(
             CoordinateSpace.Device,
             CoordinateSpace.Page,
             new PointF[] { new Point(1, 1), new Point(2, 2) },
             new PointF[] { new Point(1, 1), new Point(2, 2) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
            CoordinateSpace.Device,
             CoordinateSpace.World,
             new PointF[] { new Point(1, 1), new Point(2, 2) },
             new PointF[] { new Point(9, 12), new Point(13, 18) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             CoordinateSpace.Page,
             CoordinateSpace.Device,
             new PointF[] { new Point(1, 1), new Point(2, 2) },
             new PointF[] { new Point(1, 1), new Point(2, 2) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             CoordinateSpace.Page,
             CoordinateSpace.World,
             new PointF[] { new Point(1, 1), new Point(2, 2) },
             new PointF[] { new Point(9, 12), new Point(13, 18) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             CoordinateSpace.World,
             CoordinateSpace.Device,
             new PointF[] { new Point(1, 1), new Point(2, 2) },
             new PointF[] { new(0.5f, -1.5f), new Point(0, -1) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             CoordinateSpace.World,
             CoordinateSpace.Page,
             new PointF[] { new Point(1, 1), new Point(2, 2) },
             new PointF[] { new(0.5f, -1.5f), new Point(0, -1) }
-        };
+        );
     }
 
     [Theory]
@@ -1912,10 +1898,10 @@ public partial class GraphicsTests
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.TransformPoints(CoordinateSpace.Page, CoordinateSpace.Page, [PointF.Empty]));
     }
 
-    public static IEnumerable<object[]> GetNearestColor_TestData()
+    public static IEnumerable<TheoryDataRow<PixelFormat, Color, Color>> GetNearestColor_TestData()
     {
-        yield return new object[] { PixelFormat.Format32bppArgb, Color.Red, Color.FromArgb(Color.Red.ToArgb()) };
-        yield return new object[] { PixelFormat.Format16bppRgb555, Color.Red, Color.FromArgb(255, 248, 0, 0) };
+        yield return new(PixelFormat.Format32bppArgb, Color.Red, Color.FromArgb(Color.Red.ToArgb()));
+        yield return new(PixelFormat.Format16bppRgb555, Color.Red, Color.FromArgb(255, 248, 0, 0));
     }
 
     [Theory]

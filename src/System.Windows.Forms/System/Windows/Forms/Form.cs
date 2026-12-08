@@ -98,6 +98,7 @@ public partial class Form : ContainerControl
     private static readonly BitVector32.Section s_formStateExWindowBoundsHeightIsClientSize = BitVector32.CreateSection(1, s_formStateExWindowBoundsWidthIsClientSize);
     private static readonly BitVector32.Section s_formStateExWindowClosing = BitVector32.CreateSection(1, s_formStateExWindowBoundsHeightIsClientSize);
     private static readonly BitVector32.Section s_formStateExInCloseEventDispatch = BitVector32.CreateSection(1, s_formStateExWindowClosing);
+    private static readonly BitVector32.Section s_formStateExProcessingShowWindow = BitVector32.CreateSection(1, s_formStateExInCloseEventDispatch);
 #if NET11_0_OR_GREATER
     private static readonly BitVector32.Section s_formStateExApplyingKioskStyles = BitVector32.CreateSection(1, s_formStateExInCloseEventDispatch);
     private static readonly BitVector32.Section s_formStateExImplicitRestoreBounds = BitVector32.CreateSection((short)BoundsSpecified.All, s_formStateExApplyingKioskStyles);
@@ -7292,13 +7293,24 @@ public partial class Form : ContainerControl
         }
     }
 
+    internal bool ProcessingShowWindow => _formStateEx[s_formStateExProcessingShowWindow] != 0;
+
     /// <summary>
     ///  WM_SHOWWINDOW handler
     /// </summary>
     private void WmShowWindow(ref Message m)
     {
         _formState[s_formStateSWCalled] = 1;
-        base.WndProc(ref m);
+        bool wasProcessingShowWindow = ProcessingShowWindow;
+        _formStateEx[s_formStateExProcessingShowWindow] = 1;
+        try
+        {
+            base.WndProc(ref m);
+        }
+        finally
+        {
+            _formStateEx[s_formStateExProcessingShowWindow] = wasProcessingShowWindow ? 1 : 0;
+        }
     }
 
     /// <summary>

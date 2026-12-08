@@ -225,13 +225,13 @@ public class ImageListTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => list.ColorDepth = value);
     }
 
-    public static IEnumerable<object[]> ImageSize_TestData()
+    public static IEnumerable<TheoryDataRow<Size>> ImageSize_TestData()
     {
-        yield return new object[] { new Size(16, 16) };
-        yield return new object[] { new Size(17, 16) };
-        yield return new object[] { new Size(16, 17) };
-        yield return new object[] { new Size(24, 25) };
-        yield return new object[] { new Size(256, 26) };
+        yield return new(new Size(16, 16));
+        yield return new(new Size(17, 16));
+        yield return new(new Size(16, 17));
+        yield return new(new Size(24, 25));
+        yield return new(new Size(256, 26));
     }
 
     [WinFormsTheory]
@@ -404,11 +404,11 @@ public class ImageListTests
         Assert.Throws<ArgumentException>("value", () => list.ImageSize = Size.Empty);
     }
 
-    public static IEnumerable<object[]> ImageSize_SetInvalidDimension_TestData()
+    public static IEnumerable<TheoryDataRow<int>> ImageSize_SetInvalidDimension_TestData()
     {
-        yield return new object[] { 0 };
-        yield return new object[] { -1 };
-        yield return new object[] { 257 };
+        yield return new(0);
+        yield return new(-1);
+        yield return new(257);
     }
 
     [WinFormsTheory]
@@ -664,14 +664,14 @@ public class ImageListTests
         Assert.Equal(value, list.Tag);
     }
 
-    public static IEnumerable<object[]> TransparentColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color>> TransparentColor_Set_TestData()
     {
         foreach (Color testData in CommonTestHelper.GetColorWithEmptyTheoryData())
         {
-            yield return [testData];
+            yield return new(testData);
         }
 
-        yield return new object[] { Color.LightGray };
+        yield return new(Color.LightGray);
     }
 
     [WinFormsTheory]
@@ -914,11 +914,11 @@ public class ImageListTests
     }
 #endif
 
-    public static IEnumerable<object[]> Draw_Point_TestData()
+    public static IEnumerable<TheoryDataRow<Point>> Draw_Point_TestData()
     {
-        yield return new object[] { Point.Empty };
-        yield return new object[] { new Point(1, 2) };
-        yield return new object[] { new Point(-1, -2) };
+        yield return new(Point.Empty);
+        yield return new(new Point(1, 2));
+        yield return new(new Point(-1, -2));
     }
 
     [WinFormsTheory]
@@ -979,13 +979,13 @@ public class ImageListTests
         Assert.True(list.HandleCreated);
     }
 
-    public static IEnumerable<object[]> Draw_WithSize_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int, int>> Draw_WithSize_TestData()
     {
-        yield return new object[] { 0, 0, 10, 10 };
-        yield return new object[] { 1, 2, 3, 4 };
-        yield return new object[] { -1, -2, 3, 4 };
-        yield return new object[] { -1, -2, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4 };
+        yield return new(0, 0, 10, 10);
+        yield return new(1, 2, 3, 4);
+        yield return new(-1, -2, 3, 4);
+        yield return new(-1, -2, 0, 0);
+        yield return new(-1, -2, -3, -4);
     }
 
     [WinFormsTheory]

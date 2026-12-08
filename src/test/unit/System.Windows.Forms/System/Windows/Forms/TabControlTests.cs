@@ -360,17 +360,17 @@ public class TabControlTests
         Assert.Same(createParams, control.CreateParams);
     }
 
-    public static IEnumerable<object[]> Alignment_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, TabAlignment, bool>> Alignment_Set_TestData()
     {
-        yield return new object[] { true, TabAlignment.Top, true };
-        yield return new object[] { true, TabAlignment.Bottom, true };
-        yield return new object[] { true, TabAlignment.Left, true };
-        yield return new object[] { true, TabAlignment.Right, true };
+        yield return new(true, TabAlignment.Top, true);
+        yield return new(true, TabAlignment.Bottom, true);
+        yield return new(true, TabAlignment.Left, true);
+        yield return new(true, TabAlignment.Right, true);
 
-        yield return new object[] { false, TabAlignment.Top, false };
-        yield return new object[] { false, TabAlignment.Bottom, false };
-        yield return new object[] { false, TabAlignment.Left, true };
-        yield return new object[] { false, TabAlignment.Right, true };
+        yield return new(false, TabAlignment.Top, false);
+        yield return new(false, TabAlignment.Bottom, false);
+        yield return new(false, TabAlignment.Left, true);
+        yield return new(false, TabAlignment.Right, true);
     }
 
     [WinFormsTheory]
@@ -393,17 +393,17 @@ public class TabControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Alignment_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, TabAlignment, bool, int>> Alignment_SetWithHandle_TestData()
     {
-        yield return new object[] { true, TabAlignment.Top, true, 0 };
-        yield return new object[] { true, TabAlignment.Bottom, true, 1 };
-        yield return new object[] { true, TabAlignment.Left, true, 1 };
-        yield return new object[] { true, TabAlignment.Right, true, 1 };
+        yield return new(true, TabAlignment.Top, true, 0);
+        yield return new(true, TabAlignment.Bottom, true, 1);
+        yield return new(true, TabAlignment.Left, true, 1);
+        yield return new(true, TabAlignment.Right, true, 1);
 
-        yield return new object[] { false, TabAlignment.Top, false, 0 };
-        yield return new object[] { false, TabAlignment.Bottom, false, 1 };
-        yield return new object[] { false, TabAlignment.Left, true, 1 };
-        yield return new object[] { false, TabAlignment.Right, true, 1 };
+        yield return new(false, TabAlignment.Top, false, 0);
+        yield return new(false, TabAlignment.Bottom, false, 1);
+        yield return new(false, TabAlignment.Left, true, 1);
+        yield return new(false, TabAlignment.Right, true, 1);
     }
 
     [WinFormsTheory]
@@ -525,11 +525,11 @@ public class TabControlTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.Appearance = value);
     }
 
-    public static IEnumerable<object[]> BackColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color>> BackColor_Set_TestData()
     {
-        yield return new object[] { Color.Red };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3) };
-        yield return new object[] { Color.Empty };
+        yield return new(Color.Red);
+        yield return new(Color.FromArgb(254, 1, 2, 3));
+        yield return new(Color.Empty);
     }
 
     [WinFormsTheory]
@@ -936,11 +936,11 @@ public class TabControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ForeColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> ForeColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Red, Color.Red, 1 };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1 };
-        yield return new object[] { Color.Empty, Control.DefaultForeColor, 0 };
+        yield return new(Color.Red, Color.Red, 1);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1);
+        yield return new(Color.Empty, Control.DefaultForeColor, 0);
     }
 
     [WinFormsTheory]
@@ -1149,10 +1149,10 @@ public class TabControlTests
         Assert.Equal(expectedCreatedCallCount + 1, createdCallCount);
     }
 
-    public static IEnumerable<object[]> ImageList_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ImageList>> ImageList_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ImageList() };
+        yield return new(null);
+        yield return new(new ImageList());
     }
 
     [WinFormsTheory]
@@ -1466,12 +1466,12 @@ public class TabControlTests
         Assert.Equal(size, control.ItemSize);
     }
 
-    public static IEnumerable<object[]> ItemSize_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Size>> ItemSize_Set_TestData()
     {
-        yield return new object[] { new Size(0, 0) };
-        yield return new object[] { new Size(0, 16) };
-        yield return new object[] { new Size(16, 0) };
-        yield return new object[] { new Size(16, 16) };
+        yield return new(new Size(0, 0));
+        yield return new(new Size(0, 16));
+        yield return new(new Size(16, 0));
+        yield return new(new Size(16, 16));
     }
 
     [WinFormsTheory]
@@ -1491,11 +1491,11 @@ public class TabControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ItemSize_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Size>> ItemSize_SetWithHandle_TestData()
     {
-        yield return new object[] { new Size(0, 16) };
-        yield return new object[] { new Size(16, 0) };
-        yield return new object[] { new Size(16, 16) };
+        yield return new(new Size(0, 16));
+        yield return new(new Size(16, 0));
+        yield return new(new Size(16, 16));
     }
 
     [WinFormsTheory]
@@ -1615,16 +1615,16 @@ public class TabControlTests
         Assert.Throws<ArgumentOutOfRangeException>("value", () => control.ItemSize = new Size(1, -1));
     }
 
-    public static IEnumerable<object[]> Multiline_Set_TestData()
+    public static IEnumerable<TheoryDataRow<TabAlignment, bool, TabAlignment, TabAlignment>> Multiline_Set_TestData()
     {
-        yield return new object[] { TabAlignment.Bottom, true, TabAlignment.Bottom, TabAlignment.Bottom };
-        yield return new object[] { TabAlignment.Left, true, TabAlignment.Left, TabAlignment.Top };
-        yield return new object[] { TabAlignment.Right, true, TabAlignment.Right, TabAlignment.Top };
-        yield return new object[] { TabAlignment.Top, true, TabAlignment.Top, TabAlignment.Top };
-        yield return new object[] { TabAlignment.Bottom, false, TabAlignment.Bottom, TabAlignment.Bottom };
-        yield return new object[] { TabAlignment.Left, false, TabAlignment.Top, TabAlignment.Top };
-        yield return new object[] { TabAlignment.Right, false, TabAlignment.Top, TabAlignment.Top };
-        yield return new object[] { TabAlignment.Top, false, TabAlignment.Top, TabAlignment.Top };
+        yield return new(TabAlignment.Bottom, true, TabAlignment.Bottom, TabAlignment.Bottom);
+        yield return new(TabAlignment.Left, true, TabAlignment.Left, TabAlignment.Top);
+        yield return new(TabAlignment.Right, true, TabAlignment.Right, TabAlignment.Top);
+        yield return new(TabAlignment.Top, true, TabAlignment.Top, TabAlignment.Top);
+        yield return new(TabAlignment.Bottom, false, TabAlignment.Bottom, TabAlignment.Bottom);
+        yield return new(TabAlignment.Left, false, TabAlignment.Top, TabAlignment.Top);
+        yield return new(TabAlignment.Right, false, TabAlignment.Top, TabAlignment.Top);
+        yield return new(TabAlignment.Top, false, TabAlignment.Top, TabAlignment.Top);
     }
 
     [WinFormsTheory]
@@ -1653,16 +1653,16 @@ public class TabControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Multiline_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<TabAlignment, bool, TabAlignment, int, TabAlignment>> Multiline_SetWithHandle_TestData()
     {
-        yield return new object[] { TabAlignment.Bottom, true, TabAlignment.Bottom, 1, TabAlignment.Bottom };
-        yield return new object[] { TabAlignment.Left, true, TabAlignment.Left, 0, TabAlignment.Top };
-        yield return new object[] { TabAlignment.Right, true, TabAlignment.Right, 0, TabAlignment.Top };
-        yield return new object[] { TabAlignment.Top, true, TabAlignment.Top, 1, TabAlignment.Top };
-        yield return new object[] { TabAlignment.Bottom, false, TabAlignment.Bottom, 0, TabAlignment.Bottom };
-        yield return new object[] { TabAlignment.Left, false, TabAlignment.Top, 1, TabAlignment.Top };
-        yield return new object[] { TabAlignment.Right, false, TabAlignment.Top, 1, TabAlignment.Top };
-        yield return new object[] { TabAlignment.Top, false, TabAlignment.Top, 0, TabAlignment.Top };
+        yield return new(TabAlignment.Bottom, true, TabAlignment.Bottom, 1, TabAlignment.Bottom);
+        yield return new(TabAlignment.Left, true, TabAlignment.Left, 0, TabAlignment.Top);
+        yield return new(TabAlignment.Right, true, TabAlignment.Right, 0, TabAlignment.Top);
+        yield return new(TabAlignment.Top, true, TabAlignment.Top, 1, TabAlignment.Top);
+        yield return new(TabAlignment.Bottom, false, TabAlignment.Bottom, 0, TabAlignment.Bottom);
+        yield return new(TabAlignment.Left, false, TabAlignment.Top, 1, TabAlignment.Top);
+        yield return new(TabAlignment.Right, false, TabAlignment.Top, 1, TabAlignment.Top);
+        yield return new(TabAlignment.Top, false, TabAlignment.Top, 0, TabAlignment.Top);
     }
 
     [WinFormsTheory]
@@ -1708,12 +1708,12 @@ public class TabControlTests
         Assert.Equal(expectedCreatedCallCount + 1, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Padding_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Point>> Padding_Set_TestData()
     {
-        yield return new object[] { new Point(0, 0) };
-        yield return new object[] { new Point(0, 16) };
-        yield return new object[] { new Point(16, 0) };
-        yield return new object[] { new Point(16, 16) };
+        yield return new(new Point(0, 0));
+        yield return new(new Point(0, 16));
+        yield return new(new Point(16, 0));
+        yield return new(new Point(16, 16));
     }
 
     [WinFormsTheory]
@@ -2547,10 +2547,10 @@ public class TabControlTests
         Assert.Null(control.SelectedTab);
     }
 
-    public static IEnumerable<object[]> SelectedTab_Set_TestData()
+    public static IEnumerable<TheoryDataRow<TabPage>> SelectedTab_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new TabPage() };
+        yield return new(null);
+        yield return new(new TabPage());
     }
 
     [WinFormsTheory]
@@ -3709,10 +3709,10 @@ public class TabControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> GetTabRect_InvokeCustomGetItemRect_TestData()
+    public static IEnumerable<TheoryDataRow<object, Rectangle>> GetTabRect_InvokeCustomGetItemRect_TestData()
     {
-        yield return new object[] { default(RECT), Rectangle.Empty };
-        yield return new object[] { new RECT(1, 2, 3, 4), new Rectangle(1, 2, 2, 2) };
+        yield return new(default(RECT), Rectangle.Empty);
+        yield return new(new RECT(1, 2, 3, 4), new Rectangle(1, 2, 2, 2));
     }
 
     [WinFormsTheory]
@@ -3989,86 +3989,86 @@ public class TabControlTests
         Assert.Throws<ArgumentException>("item", () => control.GetToolTipText(new object()));
     }
 
-    public static IEnumerable<object[]> IsInputKey_TestData()
+    public static IEnumerable<TheoryDataRow<Keys, bool>> IsInputKey_TestData()
     {
-        yield return new object[] { Keys.Tab, false };
-        yield return new object[] { Keys.Return, false };
-        yield return new object[] { Keys.Escape, false };
-        yield return new object[] { Keys.A, false };
-        yield return new object[] { Keys.C, false };
-        yield return new object[] { Keys.Insert, false };
-        yield return new object[] { Keys.Space, false };
-        yield return new object[] { Keys.Home, true };
-        yield return new object[] { Keys.End, true };
+        yield return new(Keys.Tab, false);
+        yield return new(Keys.Return, false);
+        yield return new(Keys.Escape, false);
+        yield return new(Keys.A, false);
+        yield return new(Keys.C, false);
+        yield return new(Keys.Insert, false);
+        yield return new(Keys.Space, false);
+        yield return new(Keys.Home, true);
+        yield return new(Keys.End, true);
         ;
-        yield return new object[] { Keys.Back, false };
-        yield return new object[] { Keys.Next, true };
-        yield return new object[] { Keys.Prior, true };
-        yield return new object[] { Keys.Delete, false };
-        yield return new object[] { Keys.D0, false };
-        yield return new object[] { Keys.NumPad0, false };
-        yield return new object[] { Keys.F1, false };
-        yield return new object[] { Keys.F2, false };
-        yield return new object[] { Keys.F3, false };
-        yield return new object[] { Keys.F4, false };
-        yield return new object[] { Keys.RButton, false };
-        yield return new object[] { Keys.PageUp, true };
-        yield return new object[] { Keys.PageDown, true };
-        yield return new object[] { Keys.None, false };
+        yield return new(Keys.Back, false);
+        yield return new(Keys.Next, true);
+        yield return new(Keys.Prior, true);
+        yield return new(Keys.Delete, false);
+        yield return new(Keys.D0, false);
+        yield return new(Keys.NumPad0, false);
+        yield return new(Keys.F1, false);
+        yield return new(Keys.F2, false);
+        yield return new(Keys.F3, false);
+        yield return new(Keys.F4, false);
+        yield return new(Keys.RButton, false);
+        yield return new(Keys.PageUp, true);
+        yield return new(Keys.PageDown, true);
+        yield return new(Keys.None, false);
 
-        yield return new object[] { Keys.Control | Keys.Tab, false };
-        yield return new object[] { Keys.Control | Keys.Return, false };
-        yield return new object[] { Keys.Control | Keys.Escape, false };
-        yield return new object[] { Keys.Control | Keys.A, false };
-        yield return new object[] { Keys.Control | Keys.C, false };
-        yield return new object[] { Keys.Control | Keys.Insert, false };
-        yield return new object[] { Keys.Control | Keys.Space, false };
-        yield return new object[] { Keys.Control | Keys.Home, true };
-        yield return new object[] { Keys.Control | Keys.End, true };
+        yield return new(Keys.Control | Keys.Tab, false);
+        yield return new(Keys.Control | Keys.Return, false);
+        yield return new(Keys.Control | Keys.Escape, false);
+        yield return new(Keys.Control | Keys.A, false);
+        yield return new(Keys.Control | Keys.C, false);
+        yield return new(Keys.Control | Keys.Insert, false);
+        yield return new(Keys.Control | Keys.Space, false);
+        yield return new(Keys.Control | Keys.Home, true);
+        yield return new(Keys.Control | Keys.End, true);
         ;
-        yield return new object[] { Keys.Control | Keys.Back, false };
-        yield return new object[] { Keys.Control | Keys.Next, true };
-        yield return new object[] { Keys.Control | Keys.Prior, true };
-        yield return new object[] { Keys.Control | Keys.Delete, false };
-        yield return new object[] { Keys.Control | Keys.D0, false };
-        yield return new object[] { Keys.Control | Keys.NumPad0, false };
-        yield return new object[] { Keys.Control | Keys.F1, false };
-        yield return new object[] { Keys.Control | Keys.F2, false };
-        yield return new object[] { Keys.Control | Keys.F3, false };
-        yield return new object[] { Keys.Control | Keys.F4, false };
-        yield return new object[] { Keys.Control | Keys.RButton, false };
-        yield return new object[] { Keys.Control | Keys.PageUp, true };
-        yield return new object[] { Keys.Control | Keys.PageDown, true };
-        yield return new object[] { Keys.Control | Keys.None, false };
+        yield return new(Keys.Control | Keys.Back, false);
+        yield return new(Keys.Control | Keys.Next, true);
+        yield return new(Keys.Control | Keys.Prior, true);
+        yield return new(Keys.Control | Keys.Delete, false);
+        yield return new(Keys.Control | Keys.D0, false);
+        yield return new(Keys.Control | Keys.NumPad0, false);
+        yield return new(Keys.Control | Keys.F1, false);
+        yield return new(Keys.Control | Keys.F2, false);
+        yield return new(Keys.Control | Keys.F3, false);
+        yield return new(Keys.Control | Keys.F4, false);
+        yield return new(Keys.Control | Keys.RButton, false);
+        yield return new(Keys.Control | Keys.PageUp, true);
+        yield return new(Keys.Control | Keys.PageDown, true);
+        yield return new(Keys.Control | Keys.None, false);
 
-        yield return new object[] { Keys.Alt | Keys.Tab, false };
-        yield return new object[] { Keys.Alt | Keys.Up, false };
-        yield return new object[] { Keys.Alt | Keys.Down, false };
-        yield return new object[] { Keys.Alt | Keys.Left, false };
-        yield return new object[] { Keys.Alt | Keys.Right, false };
-        yield return new object[] { Keys.Alt | Keys.Return, false };
-        yield return new object[] { Keys.Alt | Keys.Escape, false };
-        yield return new object[] { Keys.Alt | Keys.A, false };
-        yield return new object[] { Keys.Alt | Keys.C, false };
-        yield return new object[] { Keys.Alt | Keys.Insert, false };
-        yield return new object[] { Keys.Alt | Keys.Space, false };
-        yield return new object[] { Keys.Alt | Keys.Home, false };
-        yield return new object[] { Keys.Alt | Keys.End, false };
+        yield return new(Keys.Alt | Keys.Tab, false);
+        yield return new(Keys.Alt | Keys.Up, false);
+        yield return new(Keys.Alt | Keys.Down, false);
+        yield return new(Keys.Alt | Keys.Left, false);
+        yield return new(Keys.Alt | Keys.Right, false);
+        yield return new(Keys.Alt | Keys.Return, false);
+        yield return new(Keys.Alt | Keys.Escape, false);
+        yield return new(Keys.Alt | Keys.A, false);
+        yield return new(Keys.Alt | Keys.C, false);
+        yield return new(Keys.Alt | Keys.Insert, false);
+        yield return new(Keys.Alt | Keys.Space, false);
+        yield return new(Keys.Alt | Keys.Home, false);
+        yield return new(Keys.Alt | Keys.End, false);
         ;
-        yield return new object[] { Keys.Alt | Keys.Back, false };
-        yield return new object[] { Keys.Alt | Keys.Next, false };
-        yield return new object[] { Keys.Alt | Keys.Prior, false };
-        yield return new object[] { Keys.Alt | Keys.Delete, false };
-        yield return new object[] { Keys.Alt | Keys.D0, false };
-        yield return new object[] { Keys.Alt | Keys.NumPad0, false };
-        yield return new object[] { Keys.Alt | Keys.F1, false };
-        yield return new object[] { Keys.Alt | Keys.F2, false };
-        yield return new object[] { Keys.Alt | Keys.F3, false };
-        yield return new object[] { Keys.Alt | Keys.F4, false };
-        yield return new object[] { Keys.Alt | Keys.RButton, false };
-        yield return new object[] { Keys.Alt | Keys.PageUp, false };
-        yield return new object[] { Keys.Alt | Keys.PageDown, false };
-        yield return new object[] { Keys.Alt | Keys.None, false };
+        yield return new(Keys.Alt | Keys.Back, false);
+        yield return new(Keys.Alt | Keys.Next, false);
+        yield return new(Keys.Alt | Keys.Prior, false);
+        yield return new(Keys.Alt | Keys.Delete, false);
+        yield return new(Keys.Alt | Keys.D0, false);
+        yield return new(Keys.Alt | Keys.NumPad0, false);
+        yield return new(Keys.Alt | Keys.F1, false);
+        yield return new(Keys.Alt | Keys.F2, false);
+        yield return new(Keys.Alt | Keys.F3, false);
+        yield return new(Keys.Alt | Keys.F4, false);
+        yield return new(Keys.Alt | Keys.RButton, false);
+        yield return new(Keys.Alt | Keys.PageUp, false);
+        yield return new(Keys.Alt | Keys.PageDown, false);
+        yield return new(Keys.Alt | Keys.None, false);
     }
 
     [WinFormsTheory]
@@ -4106,10 +4106,10 @@ public class TabControlTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> TabControlEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<TabControlEventArgs>> TabControlEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new TabControlEventArgs(null, 0, TabControlAction.Deselecting) };
+        yield return new(null);
+        yield return new(new TabControlEventArgs(null, 0, TabControlAction.Deselecting));
     }
 
     [WinFormsTheory]
@@ -4185,10 +4185,10 @@ public class TabControlTests
         Assert.Equal(0, leaveCallCount2);
     }
 
-    public static IEnumerable<object[]> TabControlCancelEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<TabControlCancelEventArgs>> TabControlCancelEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new TabControlCancelEventArgs(null, 0, true, TabControlAction.Deselecting) };
+        yield return new(null);
+        yield return new(new TabControlCancelEventArgs(null, 0, true, TabControlAction.Deselecting));
     }
 
     [WinFormsTheory]
@@ -4215,13 +4215,13 @@ public class TabControlTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> DrawItemEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<DrawItemEventArgs>> DrawItemEventArgs_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Bitmap bitmap = new(10, 10);
         Graphics graphics = Graphics.FromImage(bitmap);
-        yield return new object[] { new DrawItemEventArgs(graphics, null, new Rectangle(1, 2, 3, 4), 0, DrawItemState.Checked) };
+        yield return new(new DrawItemEventArgs(graphics, null, new Rectangle(1, 2, 3, 4), 0, DrawItemState.Checked));
     }
 
     [WinFormsTheory]
@@ -4492,14 +4492,14 @@ public class TabControlTests
         Assert.Equal(2, childCallCount2);
     }
 
-    public static IEnumerable<object[]> OnRightToLeftLayoutChanged_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, EventArgs>> OnRightToLeftLayoutChanged_TestData()
     {
-        yield return new object[] { RightToLeft.Yes, null };
-        yield return new object[] { RightToLeft.Yes, new EventArgs() };
-        yield return new object[] { RightToLeft.No, null };
-        yield return new object[] { RightToLeft.No, new EventArgs() };
-        yield return new object[] { RightToLeft.Inherit, null };
-        yield return new object[] { RightToLeft.Inherit, new EventArgs() };
+        yield return new(RightToLeft.Yes, null);
+        yield return new(RightToLeft.Yes, new EventArgs());
+        yield return new(RightToLeft.No, null);
+        yield return new(RightToLeft.No, new EventArgs());
+        yield return new(RightToLeft.Inherit, null);
+        yield return new(RightToLeft.Inherit, new EventArgs());
     }
 
     [WinFormsTheory]
@@ -4531,14 +4531,14 @@ public class TabControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnRightToLeftLayoutChanged_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, EventArgs, int>> OnRightToLeftLayoutChanged_WithHandle_TestData()
     {
-        yield return new object[] { RightToLeft.Yes, null, 1 };
-        yield return new object[] { RightToLeft.Yes, new EventArgs(), 1 };
-        yield return new object[] { RightToLeft.No, null, 0 };
-        yield return new object[] { RightToLeft.No, new EventArgs(), 0 };
-        yield return new object[] { RightToLeft.Inherit, null, 0 };
-        yield return new object[] { RightToLeft.Inherit, new EventArgs(), 0 };
+        yield return new(RightToLeft.Yes, null, 1);
+        yield return new(RightToLeft.Yes, new EventArgs(), 1);
+        yield return new(RightToLeft.No, null, 0);
+        yield return new(RightToLeft.No, new EventArgs(), 0);
+        yield return new(RightToLeft.Inherit, null, 0);
+        yield return new(RightToLeft.Inherit, new EventArgs(), 0);
     }
 
     [WinFormsTheory]
