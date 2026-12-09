@@ -59,6 +59,24 @@ public partial class ApplicationConfigurationGeneratorTests
         return testData;
     }
 
+    public static TheoryData<OutputKind, bool> UnsupportedProjectTypesWithConfigValidity_TestData()
+    {
+        TheoryData<OutputKind, bool> testData = new();
+
+        foreach (OutputKind projectType in Enum.GetValues<OutputKind>())
+        {
+            if (projectType is OutputKind.ConsoleApplication or OutputKind.WindowsApplication)
+            {
+                continue;
+            }
+
+            testData.Add(projectType, false);
+            testData.Add(projectType, true);
+        }
+
+        return testData;
+    }
+
     [Theory]
     [MemberData(nameof(UnsupportedProjectTypes_TestData))]
     public async Task CS_ApplicationConfigurationGenerator_GenerateInitialize_fails_if_project_type_unsupported(OutputKind projectType)
@@ -72,6 +90,128 @@ public partial class ApplicationConfigurationGeneratorTests
                 ExpectedDiagnostics =
                 {
                     DiagnosticResult.CompilerError(DiagnosticIDs.UnsupportedProjectType).WithArguments("WindowsApplication"),
+                }
+            },
+        };
+
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    // A library or other non-application project that never calls ApplicationConfiguration.Initialize()
+    // (only a similarly named user method) must not receive the unsupported project type error or any generated source,
+    // and an invalid application setting must not produce a configuration error either.
+    [Theory]
+    [MemberData(nameof(UnsupportedProjectTypesWithConfigValidity_TestData))]
+    public async Task CS_ApplicationConfigurationGenerator_GenerateInitialize_no_diagnostic_if_project_type_unsupported_without_call(OutputKind projectType, bool invalidConfig)
+    {
+        const string source = """
+            namespace MyProject
+            {
+                static class Configuration
+                {
+                    public static void Initialize() { }
+                }
+
+                class Program
+                {
+                    static void Main()
+                    {
+                         Configuration.Initialize();
+                    }
+                }
+            }
+
+            """;
+
+        var test = new Verifiers.CSharpIncrementalSourceGeneratorVerifier<ApplicationConfigurationGenerator>.Test
+        {
+            TestState =
+            {
+                OutputKind = projectType,
+                Sources = { source },
+            },
+        };
+
+        if (invalidConfig)
+        {
+            test.TestState.AnalyzerConfigFiles.Add(
+                ("/.globalconfig",
+                $"""
+                is_global = true
+
+                build_property.{PropertyNameCSharp.EnableVisualStyles} = maybe
+                """));
+        }
+
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    // Several ApplicationConfiguration.Initialize() calls in an unsupported project type produce exactly one
+    // unsupported project type error and still no generated bootstrap, so every call remains unresolved.
+    [Theory]
+    [MemberData(nameof(UnsupportedProjectTypes_TestData))]
+    public async Task CS_ApplicationConfigurationGenerator_GenerateInitialize_reports_single_diagnostic_for_multiple_calls_if_project_type_unsupported(OutputKind projectType)
+    {
+        const string source = """
+            namespace MyProject
+            {
+                class Program
+                {
+                    static void Main()
+                    {
+                         {|CS0103:ApplicationConfiguration|}.Initialize();
+                    }
+
+                    static void Restart()
+                    {
+                         {|CS0103:ApplicationConfiguration|}.Initialize();
+                    }
+                }
+            }
+
+            """;
+
+        var test = new Verifiers.CSharpIncrementalSourceGeneratorVerifier<ApplicationConfigurationGenerator>.Test
+        {
+            TestState =
+            {
+                OutputKind = projectType,
+                Sources = { source },
+                ExpectedDiagnostics =
+                {
+                    DiagnosticResult.CompilerError(DiagnosticIDs.UnsupportedProjectType).WithArguments("WindowsApplication"),
+                }
+            },
+        };
+
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    // When the project configuration itself is invalid, the generator reports the configuration error instead of
+    // the unsupported project type error, and still produces no generated bootstrap.
+    [Theory]
+    [MemberData(nameof(UnsupportedProjectTypes_TestData))]
+    public async Task CS_ApplicationConfigurationGenerator_GenerateInitialize_reports_config_diagnostic_before_project_type_if_unsupported(OutputKind projectType)
+    {
+        var test = new Verifiers.CSharpIncrementalSourceGeneratorVerifier<ApplicationConfigurationGenerator>.Test
+        {
+            TestState =
+            {
+                OutputKind = projectType,
+                Sources = { SourceCompilationFailed },
+                AnalyzerConfigFiles =
+                {
+                    ("/.globalconfig",
+                    $"""
+                    is_global = true
+
+                    build_property.{PropertyNameCSharp.EnableVisualStyles} = maybe
+                    """),
+                },
+                ExpectedDiagnostics =
+                {
+                    DiagnosticResult.CompilerError(DiagnosticIDs.PropertyCantBeSetToValue)
+                        .WithArguments(PropertyNameCSharp.EnableVisualStyles, "maybe"),
                 }
             },
         };
@@ -156,8 +296,12 @@ public partial class ApplicationConfigurationGeneratorTests
         await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
-    [Fact]
-    public async Task CS_ApplicationConfigurationGenerator_GenerateInitialize_default_top_level()
+    // Top-level statements calling ApplicationConfiguration.Initialize() get the default bootstrap, which compiles,
+    // for both supported application output kinds (Exe projects can stay ConsoleApplication).
+    [Theory]
+    [InlineData(OutputKind.ConsoleApplication)]
+    [InlineData(OutputKind.WindowsApplication)]
+    public async Task CS_ApplicationConfigurationGenerator_GenerateInitialize_default_top_level(OutputKind projectType)
     {
         const string source =
             """
@@ -170,7 +314,7 @@ public partial class ApplicationConfigurationGeneratorTests
         {
             TestState =
             {
-                OutputKind = OutputKind.WindowsApplication,
+                OutputKind = projectType,
                 Sources = { source },
                 GeneratedSources =
                 {
