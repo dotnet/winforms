@@ -3,9 +3,13 @@
 
 #nullable disable
 
+using System.CodeDom;
+using System.CodeDom.Compiler;
+using System.Collections;
 using System.ComponentModel.Design.Serialization;
 using System.Reflection;
 using System.Windows.Forms.Design;
+using Microsoft.CSharp;
 using Moq;
 
 namespace System.ComponentModel.Design.Tests;
@@ -604,6 +608,68 @@ public class DesignSurfaceTests
         Assert.Equal(2, loadedCallCount);
         Assert.Equal(0, flushedCallCount);
         mockLoader.Verify(l => l.BeginLoad(host), Times.Exactly(2));
+    }
+
+    [WinFormsTheory]
+    [InlineData(true, null)]
+    [InlineData(true, 0)]
+    [InlineData(true, 2)]
+    [InlineData(false, null)]
+    [InlineData(false, 0)]
+    [InlineData(false, 2)]
+    public void DesignSurface_BeginLoad_ReportsLoaderResultToLoadedHandlers(bool successful, int? errorCount)
+    {
+        // Completing a load delivers the same result to both subscribers, including any loader diagnostics.
+        using DesignSurface surface = new();
+        object[] diagnostics = errorCount == 2
+            ? [new InvalidOperationException("First diagnostic."), new InvalidOperationException("Second diagnostic.")]
+            : [];
+        ICollection errors = errorCount is null ? null : new List<object>(diagnostics);
+        List<(object Sender, LoadedEventArgs Result, bool IsLoaded, ICollection LoadErrors)> first = [];
+        List<(object Sender, LoadedEventArgs Result)> second = [];
+        surface.Loaded += (sender, e) => first.Add((sender, e, surface.IsLoaded, surface.LoadErrors));
+        surface.Loaded += (sender, e) => second.Add((sender, e));
+
+        surface.BeginLoad(new ResultReportingLoader(successful, errors));
+
+        var (firstSender, result, isLoaded, loadErrors) = Assert.Single(first);
+        var (secondSender, secondResult) = Assert.Single(second);
+        Assert.Same(surface, firstSender);
+        Assert.Same(surface, secondSender);
+        Assert.Same(result, secondResult);
+        Assert.Equal(successful, result.HasSucceeded);
+        Assert.Equal(successful, isLoaded);
+        if (errors is null)
+        {
+            Assert.Empty(result.Errors);
+            Assert.Empty(loadErrors);
+        }
+        else
+        {
+            Assert.Same(errors, result.Errors);
+            Assert.Same(errors, loadErrors);
+            Assert.Equal(diagnostics, result.Errors.Cast<object>());
+        }
+    }
+
+    [WinFormsFact]
+    public void DesignSurface_BeginLoad_CodeDomParseFailure_ReportsOriginalException()
+    {
+        // A parsing failure reaches Loaded as the original exception rather than a replacement load error.
+        InvalidOperationException parseError = new("Parsing failed.");
+        using FailingCodeDomProvider provider = new(parseError);
+        using DesignSurface surface = new();
+        List<(object Sender, LoadedEventArgs Result, bool IsLoaded, ICollection LoadErrors)> notifications = [];
+        surface.Loaded += (sender, e) => notifications.Add((sender, e, surface.IsLoaded, surface.LoadErrors));
+
+        surface.BeginLoad(new ParsingDesignerLoader(provider));
+
+        var (sender, result, isLoaded, loadErrors) = Assert.Single(notifications);
+        Assert.Same(surface, sender);
+        Assert.False(result.HasSucceeded);
+        Assert.False(isLoaded);
+        Assert.Same(loadErrors, result.Errors);
+        Assert.Same(parseError, Assert.Single(result.Errors));
     }
 
     [WinFormsFact]
@@ -1710,6 +1776,59 @@ public class DesignSurfaceTests
         surface.ViewActivated -= handler;
         surface.OnViewActivate(eventArgs);
         Assert.Equal(1, callCount);
+    }
+
+    /// <summary>
+    ///  Completes a load with a supplied outcome and error collection.
+    /// </summary>
+    private sealed class ResultReportingLoader(bool successful, ICollection errors) : DesignerLoader
+    {
+        /// <inheritdoc/>
+        public override void BeginLoad(IDesignerLoaderHost host)
+        {
+            if (successful)
+            {
+                host.CreateComponent(typeof(RootDesignerComponent));
+            }
+
+            host.EndLoad(typeof(RootDesignerComponent).FullName, successful, errors);
+        }
+
+        /// <inheritdoc/>
+        public override void Dispose()
+        {
+        }
+    }
+
+    /// <summary>
+    ///  Delegates parsing to a CodeDOM provider without reading or writing a file.
+    /// </summary>
+    private sealed class ParsingDesignerLoader(CodeDomProvider provider) : CodeDomDesignerLoader
+    {
+        /// <inheritdoc/>
+        protected override CodeDomProvider CodeDomProvider { get; } = provider;
+
+        /// <inheritdoc/>
+        protected override ITypeResolutionService TypeResolutionService { get; } = Mock.Of<ITypeResolutionService>();
+
+        /// <inheritdoc/>
+        protected override CodeCompileUnit Parse()
+        {
+            using StringReader reader = new(string.Empty);
+            return CodeDomProvider.Parse(reader);
+        }
+
+        /// <inheritdoc/>
+        protected override void Write(CodeCompileUnit unit) => throw new InvalidOperationException("Unexpected write.");
+    }
+
+    /// <summary>
+    ///  Reports a deterministic parse error.
+    /// </summary>
+    private sealed class FailingCodeDomProvider(Exception error) : CSharpCodeProvider
+    {
+        /// <inheritdoc/>
+        public override CodeCompileUnit Parse(TextReader codeStream) => throw error;
     }
 
     private class SubDesignSurface : DesignSurface
