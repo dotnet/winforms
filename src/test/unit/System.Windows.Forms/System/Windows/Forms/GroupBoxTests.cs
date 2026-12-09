@@ -2969,7 +2969,7 @@ public class GroupBoxTests
         Assert.Equal(Color.Blue, control.ForeColor);
     }
 
-    public static IEnumerable<object[]> ProcessMnemonic_TestData()
+    public static IEnumerable<TheoryDataRow<string, char, bool>> ProcessMnemonic_TestData()
     {
         yield return new(null, 'a', false);
         yield return new(string.Empty, 'a', false);
