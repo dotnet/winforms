@@ -1673,7 +1673,7 @@ public unsafe partial class AccessibleObject :
 
     object? IAccessible.accHitTest(int xLeft, int yTop)
     {
-        VARIANT result = default;
+        using VARIANT result = default;
         ((UIA.IAccessible.Interface)this).accHitTest(xLeft, yTop, &result);
         return result.ToObject();
     }
@@ -2838,8 +2838,9 @@ public unsafe partial class AccessibleObject :
     {
         accessibleObject = null;
 
-        // Only override system navigation relative to ourselves (since we can't interpret OLEACC child ids)
-        if ((int)childID != (int)PInvoke.CHILDID_SELF)
+        // Only override system navigation relative to ourselves (since we can't interpret OLEACC child ids).
+        // Start values that are not integers (such as VT_EMPTY or VT_ERROR) are left to the system implementation.
+        if (childID.vt is not (VARENUM.VT_I4 or VARENUM.VT_INT) || (int)childID != (int)PInvoke.CHILDID_SELF)
         {
             return false;
         }
