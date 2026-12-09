@@ -10,10 +10,10 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class InputLanguageChangedEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_CultureInfo_Byte_TestData()
+    public static IEnumerable<TheoryDataRow<CultureInfo, byte>> Ctor_CultureInfo_Byte_TestData()
     {
-        yield return new object[] { new CultureInfo("en-US"), 0 };
-        yield return new object[] { new CultureInfo("en-US"), 1 };
+        yield return new(new CultureInfo("en-US"), 0);
+        yield return new(new CultureInfo("en-US"), 1);
     }
 
     [Theory]
@@ -32,10 +32,10 @@ public class InputLanguageChangedEventArgsTests
         Assert.Throws<ArgumentNullException>("culture", () => new InputLanguageChangedEventArgs((CultureInfo)null, 0));
     }
 
-    public static IEnumerable<object[]> Ctor_NoSuchCultureInfo_TestData()
+    public static IEnumerable<TheoryDataRow<CultureInfo>> Ctor_NoSuchCultureInfo_TestData()
     {
-        yield return new object[] { CultureInfo.InvariantCulture };
-        yield return new object[] { new CultureInfo("en") };
+        yield return new(CultureInfo.InvariantCulture);
+        yield return new(new CultureInfo("en"));
     }
 
     [Theory]
@@ -45,10 +45,10 @@ public class InputLanguageChangedEventArgsTests
         Assert.Throws<ArgumentException>("culture", () => new InputLanguageChangedEventArgs(culture, 0));
     }
 
-    public static IEnumerable<object[]> Ctor_InputLanguage_Byte_TestData()
+    public static IEnumerable<TheoryDataRow<InputLanguage, byte>> Ctor_InputLanguage_Byte_TestData()
     {
-        yield return new object[] { InputLanguage.FromCulture(CultureInfo.InvariantCulture), 0 };
-        yield return new object[] { InputLanguage.FromCulture(new CultureInfo("en")), 1 };
+        yield return new(InputLanguage.FromCulture(CultureInfo.InvariantCulture), 0);
+        yield return new(InputLanguage.FromCulture(new CultureInfo("en")), 1);
     }
 
     [Theory]

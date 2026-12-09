@@ -10,10 +10,10 @@ namespace System.ComponentModel.Design.Tests;
 
 public class DesignerActionListTests
 {
-    public static IEnumerable<object[]> Ctor_IComponent_TestDat()
+    public static IEnumerable<TheoryDataRow<IComponent>> Ctor_IComponent_TestDat()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Component() };
+        yield return new(null);
+        yield return new(new Component());
     }
 
     [Theory]
@@ -40,10 +40,10 @@ public class DesignerActionListTests
         Assert.Equal(value, list.AutoShow);
     }
 
-    public static IEnumerable<object[]> GetService_TestData()
+    public static IEnumerable<TheoryDataRow<Component, object>> GetService_TestData()
     {
-        yield return new object[] { null, null };
-        yield return new object[] { new Component(), null };
+        yield return new(null, null);
+        yield return new(new Component(), null);
 
         object o = new();
         Mock<ISite> mockSite = new(MockBehavior.Strict);
@@ -53,7 +53,7 @@ public class DesignerActionListTests
         mockSite
             .Setup(s => s.Container)
             .Returns((IContainer)null);
-        yield return new object[] { new Component { Site = mockSite.Object }, o };
+        yield return new(new Component { Site = mockSite.Object }, o);
     }
 
     [Theory]

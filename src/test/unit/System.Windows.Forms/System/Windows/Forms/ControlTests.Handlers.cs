@@ -776,11 +776,11 @@ public partial class ControlTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> UICuesEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<UICuesEventArgs>> UICuesEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new UICuesEventArgs(UICues.None) };
-        yield return new object[] { new UICuesEventArgs(UICues.Changed) };
+        yield return new(null);
+        yield return new(new UICuesEventArgs(UICues.None));
+        yield return new(new UICuesEventArgs(UICues.Changed));
     }
 
     [WinFormsTheory]
@@ -1008,11 +1008,11 @@ public partial class ControlTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> ControlEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<ControlEventArgs>> ControlEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ControlEventArgs(null) };
-        yield return new object[] { new ControlEventArgs(new Control()) };
+        yield return new(null);
+        yield return new(new ControlEventArgs(null));
+        yield return new(new ControlEventArgs(new Control()));
     }
 
     [WinFormsTheory]
@@ -1298,10 +1298,10 @@ public partial class ControlTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> DragEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<DragEventArgs>> DragEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new DragEventArgs(null, 1, 2, 3, DragDropEffects.Copy, DragDropEffects.Move) };
+        yield return new(null);
+        yield return new(new DragEventArgs(null, 1, 2, 3, DragDropEffects.Copy, DragDropEffects.Move));
     }
 
     [WinFormsTheory]
@@ -1680,12 +1680,12 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnFontChanged_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, EventArgs>> OnFontChanged_WithHandle_TestData()
     {
         foreach (bool userPaint in new bool[] { true, false })
         {
-            yield return new object[] { userPaint, null };
-            yield return new object[] { userPaint, new EventArgs() };
+            yield return new(userPaint, null);
+            yield return new(userPaint, new EventArgs());
         }
     }
 
@@ -2053,10 +2053,10 @@ public partial class ControlTests
         Assert.Equal(0, child2CallCount);
     }
 
-    public static IEnumerable<object[]> GiveFeedbackEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<GiveFeedbackEventArgs>> GiveFeedbackEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new GiveFeedbackEventArgs(DragDropEffects.None, true) };
+        yield return new(null);
+        yield return new(new GiveFeedbackEventArgs(DragDropEffects.None, true));
     }
 
     [WinFormsTheory]
@@ -2137,12 +2137,12 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnHandleCreated_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, EventArgs>> OnHandleCreated_WithHandle_TestData()
     {
         foreach (bool userPaint in new bool[] { true, false })
         {
-            yield return new object[] { userPaint, null };
-            yield return new object[] { userPaint, new EventArgs() };
+            yield return new(userPaint, null);
+            yield return new(userPaint, new EventArgs());
         }
     }
 
@@ -2177,12 +2177,12 @@ public partial class ControlTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnHandleCreated_Region_TestData()
+    public static IEnumerable<TheoryDataRow<EventArgs, Region>> OnHandleCreated_Region_TestData()
     {
         foreach (EventArgs testData in CommonTestHelper.GetEventArgsTheoryData())
         {
-            yield return new object[] { testData, new Region() };
-            yield return new object[] { testData, new Region(new Rectangle(1, 2, 3, 4)) };
+            yield return new(testData, new Region());
+            yield return new(testData, new Region(new Rectangle(1, 2, 3, 4)));
         }
     }
 
@@ -2221,13 +2221,13 @@ public partial class ControlTests
         Assert.Same(region, control.Region);
     }
 
-    public static IEnumerable<object[]> OnHandleCreated_Text_TestData()
+    public static IEnumerable<TheoryDataRow<EventArgs, string, string>> OnHandleCreated_Text_TestData()
     {
         foreach (EventArgs testData in CommonTestHelper.GetEventArgsTheoryData())
         {
-            yield return new object[] { testData, null, string.Empty };
-            yield return new object[] { testData, string.Empty, string.Empty };
-            yield return new object[] { testData, "text", "text" };
+            yield return new(testData, null, string.Empty);
+            yield return new(testData, string.Empty, string.Empty);
+            yield return new(testData, "text", "text");
         }
     }
 
@@ -2329,12 +2329,12 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnHandleDestroyed_Region_TestData()
+    public static IEnumerable<TheoryDataRow<EventArgs, Region>> OnHandleDestroyed_Region_TestData()
     {
         foreach (EventArgs testData in CommonTestHelper.GetEventArgsTheoryData())
         {
-            yield return new object[] { testData, new Region() };
-            yield return new object[] { testData, new Region(new Rectangle(1, 2, 3, 4)) };
+            yield return new(testData, new Region());
+            yield return new(testData, new Region(new Rectangle(1, 2, 3, 4)));
         }
     }
 
@@ -2371,13 +2371,13 @@ public partial class ControlTests
         Assert.Same(region, control.Region);
     }
 
-    public static IEnumerable<object[]> OnHandleDestroyed_Text_TestData()
+    public static IEnumerable<TheoryDataRow<EventArgs, string, string>> OnHandleDestroyed_Text_TestData()
     {
         foreach (EventArgs testData in CommonTestHelper.GetEventArgsTheoryData())
         {
-            yield return new object[] { testData, null, string.Empty };
-            yield return new object[] { testData, string.Empty, string.Empty };
-            yield return new object[] { testData, "text", "text" };
+            yield return new(testData, null, string.Empty);
+            yield return new(testData, string.Empty, string.Empty);
+            yield return new(testData, "text", "text");
         }
     }
 
@@ -2582,10 +2582,10 @@ public partial class ControlTests
         Assert.True(control.AllowDrop);
     }
 
-    public static IEnumerable<object[]> HelpEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<HelpEventArgs>> HelpEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new HelpEventArgs(new Point(1, 2)) };
+        yield return new(null);
+        yield return new(new HelpEventArgs(new Point(1, 2)));
     }
 
     [WinFormsTheory]
@@ -2733,10 +2733,10 @@ public partial class ControlTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> InvalidateEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<InvalidateEventArgs>> InvalidateEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new InvalidateEventArgs(new Rectangle(1, 2, 3, 4)) };
+        yield return new(null);
+        yield return new(new InvalidateEventArgs(new Rectangle(1, 2, 3, 4)));
     }
 
     [WinFormsTheory]
@@ -2765,29 +2765,29 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnInvalidated_WithChildren_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Color, InvalidateEventArgs>> OnInvalidated_WithChildren_TestData()
     {
-        yield return new object[] { true, Color.Empty, null };
-        yield return new object[] { true, Color.Empty, new InvalidateEventArgs(Rectangle.Empty) };
-        yield return new object[] { true, Color.Empty, new InvalidateEventArgs(new Rectangle(100, 200, 300, 400)) };
-        yield return new object[] { true, Color.Empty, new InvalidateEventArgs(new Rectangle(1, 2, 300, 400)) };
-        yield return new object[] { true, Color.Red, null };
-        yield return new object[] { true, Color.Red, new InvalidateEventArgs(Rectangle.Empty) };
-        yield return new object[] { true, Color.Red, new InvalidateEventArgs(new Rectangle(100, 200, 300, 400)) };
-        yield return new object[] { true, Color.Red, new InvalidateEventArgs(new Rectangle(1, 2, 300, 400)) };
-        yield return new object[] { true, Color.FromArgb(200, 50, 100, 150), null };
-        yield return new object[] { true, Color.FromArgb(200, 50, 100, 150), new InvalidateEventArgs(Rectangle.Empty) };
-        yield return new object[] { true, Color.FromArgb(200, 50, 100, 150), new InvalidateEventArgs(new Rectangle(100, 200, 300, 400)) };
-        yield return new object[] { true, Color.FromArgb(200, 50, 100, 150), new InvalidateEventArgs(new Rectangle(1, 2, 300, 400)) };
+        yield return new(true, Color.Empty, null);
+        yield return new(true, Color.Empty, new InvalidateEventArgs(Rectangle.Empty));
+        yield return new(true, Color.Empty, new InvalidateEventArgs(new Rectangle(100, 200, 300, 400)));
+        yield return new(true, Color.Empty, new InvalidateEventArgs(new Rectangle(1, 2, 300, 400)));
+        yield return new(true, Color.Red, null);
+        yield return new(true, Color.Red, new InvalidateEventArgs(Rectangle.Empty));
+        yield return new(true, Color.Red, new InvalidateEventArgs(new Rectangle(100, 200, 300, 400)));
+        yield return new(true, Color.Red, new InvalidateEventArgs(new Rectangle(1, 2, 300, 400)));
+        yield return new(true, Color.FromArgb(200, 50, 100, 150), null);
+        yield return new(true, Color.FromArgb(200, 50, 100, 150), new InvalidateEventArgs(Rectangle.Empty));
+        yield return new(true, Color.FromArgb(200, 50, 100, 150), new InvalidateEventArgs(new Rectangle(100, 200, 300, 400)));
+        yield return new(true, Color.FromArgb(200, 50, 100, 150), new InvalidateEventArgs(new Rectangle(1, 2, 300, 400)));
 
-        yield return new object[] { false, Color.Empty, null };
-        yield return new object[] { false, Color.Empty, new InvalidateEventArgs(Rectangle.Empty) };
-        yield return new object[] { false, Color.Empty, new InvalidateEventArgs(new Rectangle(100, 200, 300, 400)) };
-        yield return new object[] { false, Color.Empty, new InvalidateEventArgs(new Rectangle(1, 2, 300, 400)) };
-        yield return new object[] { false, Color.Red, null };
-        yield return new object[] { false, Color.Red, new InvalidateEventArgs(Rectangle.Empty) };
-        yield return new object[] { false, Color.Red, new InvalidateEventArgs(new Rectangle(100, 200, 300, 400)) };
-        yield return new object[] { false, Color.Red, new InvalidateEventArgs(new Rectangle(1, 2, 300, 400)) };
+        yield return new(false, Color.Empty, null);
+        yield return new(false, Color.Empty, new InvalidateEventArgs(Rectangle.Empty));
+        yield return new(false, Color.Empty, new InvalidateEventArgs(new Rectangle(100, 200, 300, 400)));
+        yield return new(false, Color.Empty, new InvalidateEventArgs(new Rectangle(1, 2, 300, 400)));
+        yield return new(false, Color.Red, null);
+        yield return new(false, Color.Red, new InvalidateEventArgs(Rectangle.Empty));
+        yield return new(false, Color.Red, new InvalidateEventArgs(new Rectangle(100, 200, 300, 400)));
+        yield return new(false, Color.Red, new InvalidateEventArgs(new Rectangle(1, 2, 300, 400)));
     }
 
     [WinFormsTheory]
@@ -2870,24 +2870,24 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnInvalidated_WithChildrenWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Color, InvalidateEventArgs, int>> OnInvalidated_WithChildrenWithHandle_TestData()
     {
-        yield return new object[] { true, Color.Empty, new InvalidateEventArgs(Rectangle.Empty), 0 };
-        yield return new object[] { true, Color.Empty, new InvalidateEventArgs(new Rectangle(100, 200, 300, 400)), 0 };
-        yield return new object[] { true, Color.Empty, new InvalidateEventArgs(new Rectangle(1, 2, 300, 400)), 0 };
-        yield return new object[] { true, Color.Red, new InvalidateEventArgs(Rectangle.Empty), 0 };
-        yield return new object[] { true, Color.Red, new InvalidateEventArgs(new Rectangle(100, 200, 300, 400)), 0 };
-        yield return new object[] { true, Color.Red, new InvalidateEventArgs(new Rectangle(1, 2, 300, 400)), 0 };
-        yield return new object[] { true, Color.FromArgb(200, 50, 100, 150), new InvalidateEventArgs(Rectangle.Empty), 0 };
-        yield return new object[] { true, Color.FromArgb(200, 50, 100, 150), new InvalidateEventArgs(new Rectangle(100, 200, 300, 400)), 0 };
-        yield return new object[] { true, Color.FromArgb(200, 50, 100, 150), new InvalidateEventArgs(new Rectangle(1, 2, 300, 400)), 1 };
+        yield return new(true, Color.Empty, new InvalidateEventArgs(Rectangle.Empty), 0);
+        yield return new(true, Color.Empty, new InvalidateEventArgs(new Rectangle(100, 200, 300, 400)), 0);
+        yield return new(true, Color.Empty, new InvalidateEventArgs(new Rectangle(1, 2, 300, 400)), 0);
+        yield return new(true, Color.Red, new InvalidateEventArgs(Rectangle.Empty), 0);
+        yield return new(true, Color.Red, new InvalidateEventArgs(new Rectangle(100, 200, 300, 400)), 0);
+        yield return new(true, Color.Red, new InvalidateEventArgs(new Rectangle(1, 2, 300, 400)), 0);
+        yield return new(true, Color.FromArgb(200, 50, 100, 150), new InvalidateEventArgs(Rectangle.Empty), 0);
+        yield return new(true, Color.FromArgb(200, 50, 100, 150), new InvalidateEventArgs(new Rectangle(100, 200, 300, 400)), 0);
+        yield return new(true, Color.FromArgb(200, 50, 100, 150), new InvalidateEventArgs(new Rectangle(1, 2, 300, 400)), 1);
 
-        yield return new object[] { false, Color.Empty, new InvalidateEventArgs(Rectangle.Empty), 0 };
-        yield return new object[] { false, Color.Empty, new InvalidateEventArgs(new Rectangle(100, 200, 300, 400)), 0 };
-        yield return new object[] { false, Color.Empty, new InvalidateEventArgs(new Rectangle(1, 2, 300, 400)), 0 };
-        yield return new object[] { false, Color.Red, new InvalidateEventArgs(Rectangle.Empty), 0 };
-        yield return new object[] { false, Color.Red, new InvalidateEventArgs(new Rectangle(100, 200, 300, 400)), 0 };
-        yield return new object[] { false, Color.Red, new InvalidateEventArgs(new Rectangle(1, 2, 300, 400)), 0 };
+        yield return new(false, Color.Empty, new InvalidateEventArgs(Rectangle.Empty), 0);
+        yield return new(false, Color.Empty, new InvalidateEventArgs(new Rectangle(100, 200, 300, 400)), 0);
+        yield return new(false, Color.Empty, new InvalidateEventArgs(new Rectangle(1, 2, 300, 400)), 0);
+        yield return new(false, Color.Red, new InvalidateEventArgs(Rectangle.Empty), 0);
+        yield return new(false, Color.Red, new InvalidateEventArgs(new Rectangle(100, 200, 300, 400)), 0);
+        yield return new(false, Color.Red, new InvalidateEventArgs(new Rectangle(1, 2, 300, 400)), 0);
     }
 
     [WinFormsTheory]
@@ -3260,12 +3260,12 @@ public partial class ControlTests
         Assert.Equal(0, invalidatedCallCount);
     }
 
-    public static IEnumerable<object[]> OnLocationChanged_HandleWithTransparentBackColor_TestData()
+    public static IEnumerable<TheoryDataRow<bool, EventArgs, int>> OnLocationChanged_HandleWithTransparentBackColor_TestData()
     {
         foreach (EventArgs testData in CommonTestHelper.GetEventArgsTheoryData())
         {
-            yield return new object[] { true, testData, 1 };
-            yield return new object[] { false, testData, 0 };
+            yield return new(true, testData, 1);
+            yield return new(false, testData, 0);
         }
     }
 
@@ -3761,12 +3761,12 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnPaddingChanged_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, EventArgs, int>> OnPaddingChanged_WithHandle_TestData()
     {
-        yield return new object[] { true, null, 1 };
-        yield return new object[] { true, new EventArgs(), 1 };
-        yield return new object[] { false, null, 0 };
-        yield return new object[] { false, new EventArgs(), 0 };
+        yield return new(true, null, 1);
+        yield return new(true, new EventArgs(), 1);
+        yield return new(false, null, 0);
+        yield return new(false, new EventArgs(), 0);
     }
 
     [WinFormsTheory]
@@ -3833,18 +3833,18 @@ public partial class ControlTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnPaintBackground_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Color, Image, ImageLayout>> OnPaintBackground_TestData()
     {
         foreach (Image backgroundImage in new Image[] { null, new Bitmap(10, 10, PixelFormat.Format32bppRgb), new Bitmap(10, 10, PixelFormat.Format32bppArgb) })
         {
             foreach (ImageLayout backgroundImageLayout in Enum.GetValues(typeof(ImageLayout)))
             {
-                yield return new object[] { true, Color.Empty, backgroundImage, backgroundImageLayout };
-                yield return new object[] { true, Color.Red, backgroundImage, backgroundImageLayout };
-                yield return new object[] { true, Color.FromArgb(100, 50, 100, 150), backgroundImage, backgroundImageLayout };
-                yield return new object[] { true, Color.FromArgb(0, 50, 100, 150), backgroundImage, backgroundImageLayout };
-                yield return new object[] { false, Color.Empty, backgroundImage, backgroundImageLayout };
-                yield return new object[] { false, Color.Red, backgroundImage, backgroundImageLayout };
+                yield return new(true, Color.Empty, backgroundImage, backgroundImageLayout);
+                yield return new(true, Color.Red, backgroundImage, backgroundImageLayout);
+                yield return new(true, Color.FromArgb(100, 50, 100, 150), backgroundImage, backgroundImageLayout);
+                yield return new(true, Color.FromArgb(0, 50, 100, 150), backgroundImage, backgroundImageLayout);
+                yield return new(false, Color.Empty, backgroundImage, backgroundImageLayout);
+                yield return new(false, Color.Red, backgroundImage, backgroundImageLayout);
             }
         }
     }
@@ -3927,7 +3927,7 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> OnPaintBackground_VisualStyles_on_WithParent_TestData()
+    public static IEnumerable<TheoryDataRow<Control, bool, Color, Image, ImageLayout, int>> OnPaintBackground_VisualStyles_on_WithParent_TestData()
     {
         Control control = new()
         {
@@ -3946,28 +3946,28 @@ public partial class ControlTests
             {
                 foreach (ImageLayout backgroundImageLayout in Enum.GetValues(typeof(ImageLayout)))
                 {
-                    yield return new object[] { parent, true, Color.Empty, backgroundImage, backgroundImageLayout, 0 };
-                    yield return new object[] { parent, true, Color.Red, backgroundImage, backgroundImageLayout, 0 };
-                    yield return new object[] { parent, false, Color.Empty, backgroundImage, backgroundImageLayout, 0 };
-                    yield return new object[] { parent, false, Color.Red, backgroundImage, backgroundImageLayout, 0 };
-                    yield return new object[] { parent, true, Color.FromArgb(100, 50, 100, 150), backgroundImage, backgroundImageLayout, expected1 };
-                    yield return new object[] { parent, true, Color.FromArgb(0, 50, 100, 150), backgroundImage, backgroundImageLayout, expected1 };
+                    yield return new(parent, true, Color.Empty, backgroundImage, backgroundImageLayout, 0);
+                    yield return new(parent, true, Color.Red, backgroundImage, backgroundImageLayout, 0);
+                    yield return new(parent, false, Color.Empty, backgroundImage, backgroundImageLayout, 0);
+                    yield return new(parent, false, Color.Red, backgroundImage, backgroundImageLayout, 0);
+                    yield return new(parent, true, Color.FromArgb(100, 50, 100, 150), backgroundImage, backgroundImageLayout, expected1);
+                    yield return new(parent, true, Color.FromArgb(0, 50, 100, 150), backgroundImage, backgroundImageLayout, expected1);
                 }
             }
 
-            yield return new object[] { parent, true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
-            yield return new object[] { parent, true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
-            yield return new object[] { parent, false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
-            yield return new object[] { parent, false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
-            yield return new object[] { parent, true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, expected1 };
-            yield return new object[] { parent, true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, expected1 };
+            yield return new(parent, true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
+            yield return new(parent, true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
+            yield return new(parent, false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
+            yield return new(parent, false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
+            yield return new(parent, true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, expected1);
+            yield return new(parent, true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, expected1);
 
-            yield return new object[] { parent, true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1 };
-            yield return new object[] { parent, true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1 };
-            yield return new object[] { parent, false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1 };
-            yield return new object[] { parent, false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1 };
-            yield return new object[] { parent, true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1 };
-            yield return new object[] { parent, true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1 };
+            yield return new(parent, true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1);
+            yield return new(parent, true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1);
+            yield return new(parent, false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1);
+            yield return new(parent, false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1);
+            yield return new(parent, true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1);
+            yield return new(parent, true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1);
         }
     }
 
@@ -4068,34 +4068,34 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnPaintBackground_WithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Color, Image, ImageLayout, int>> OnPaintBackground_WithParentWithHandle_TestData()
     {
         foreach (Image backgroundImage in new Image[] { null, new Bitmap(10, 10, PixelFormat.Format32bppRgb) })
         {
             foreach (ImageLayout backgroundImageLayout in Enum.GetValues(typeof(ImageLayout)))
             {
-                yield return new object[] { true, Color.Empty, backgroundImage, backgroundImageLayout, 0 };
-                yield return new object[] { true, Color.Red, backgroundImage, backgroundImageLayout, 0 };
-                yield return new object[] { true, Color.FromArgb(100, 50, 100, 150), backgroundImage, backgroundImageLayout, 1 };
-                yield return new object[] { true, Color.FromArgb(0, 50, 100, 150), backgroundImage, backgroundImageLayout, 1 };
-                yield return new object[] { false, Color.Empty, backgroundImage, backgroundImageLayout, 0 };
-                yield return new object[] { false, Color.Red, backgroundImage, backgroundImageLayout, 0 };
+                yield return new(true, Color.Empty, backgroundImage, backgroundImageLayout, 0);
+                yield return new(true, Color.Red, backgroundImage, backgroundImageLayout, 0);
+                yield return new(true, Color.FromArgb(100, 50, 100, 150), backgroundImage, backgroundImageLayout, 1);
+                yield return new(true, Color.FromArgb(0, 50, 100, 150), backgroundImage, backgroundImageLayout, 1);
+                yield return new(false, Color.Empty, backgroundImage, backgroundImageLayout, 0);
+                yield return new(false, Color.Red, backgroundImage, backgroundImageLayout, 0);
             }
         }
 
-        yield return new object[] { true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
-        yield return new object[] { true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
-        yield return new object[] { true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 1 };
-        yield return new object[] { true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 1 };
-        yield return new object[] { false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
-        yield return new object[] { false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
+        yield return new(true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
+        yield return new(true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
+        yield return new(true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 1);
+        yield return new(true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 1);
+        yield return new(false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
+        yield return new(false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
 
-        yield return new object[] { true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
-        yield return new object[] { true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
-        yield return new object[] { true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
-        yield return new object[] { true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
-        yield return new object[] { false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
-        yield return new object[] { false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
+        yield return new(true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
+        yield return new(true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
+        yield return new(true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
+        yield return new(true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
+        yield return new(false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
+        yield return new(false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
     }
 
     [WinFormsTheory]
@@ -4616,12 +4616,12 @@ public partial class ControlTests
         Assert.Equal(0, callCount);
     }
 
-    public static IEnumerable<object[]> OnPrint_WithoutHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, int, bool>> OnPrint_WithoutHandle_TestData()
     {
         foreach (bool opaque in new bool[] { true, false })
         {
-            yield return new object[] { true, opaque, 1, false };
-            yield return new object[] { false, opaque, 0, true };
+            yield return new(true, opaque, 1, false);
+            yield return new(false, opaque, 0, true);
         }
     }
 
@@ -4667,12 +4667,12 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnPrint_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, int>> OnPrint_WithHandle_TestData()
     {
         foreach (bool opaque in new bool[] { true, false })
         {
-            yield return new object[] { true, opaque, 1 };
-            yield return new object[] { false, opaque, 0 };
+            yield return new(true, opaque, 1);
+            yield return new(false, opaque, 0);
         }
     }
 
@@ -4773,10 +4773,10 @@ public partial class ControlTests
         Assert.Throws<ArgumentNullException>("e", () => control.OnPrint(null));
     }
 
-    public static IEnumerable<object[]> QueryContinueDragEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<QueryContinueDragEventArgs>> QueryContinueDragEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new QueryContinueDragEventArgs(0, true, DragAction.Drop) };
+        yield return new(null);
+        yield return new(new QueryContinueDragEventArgs(0, true, DragAction.Drop));
     }
 
     [WinFormsTheory]
@@ -4868,12 +4868,12 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnResize_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, EventArgs, int>> OnResize_WithHandle_TestData()
     {
-        yield return new object[] { true, null, 1 };
-        yield return new object[] { true, new EventArgs(), 1 };
-        yield return new object[] { false, null, 0 };
-        yield return new object[] { false, new EventArgs(), 0 };
+        yield return new(true, null, 1);
+        yield return new(true, new EventArgs(), 1);
+        yield return new(false, null, 0);
+        yield return new(false, new EventArgs(), 0);
     }
 
     [WinFormsTheory]
@@ -5504,11 +5504,11 @@ public partial class ControlTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnValidating_TestData()
+    public static IEnumerable<TheoryDataRow<CancelEventArgs>> OnValidating_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new CancelEventArgs() };
-        yield return new object[] { new CancelEventArgs(true) };
+        yield return new(null);
+        yield return new(new CancelEventArgs());
+        yield return new(new CancelEventArgs(true));
     }
 
     [WinFormsTheory]
@@ -5535,12 +5535,12 @@ public partial class ControlTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnVisibleChanged_TestData()
+    public static IEnumerable<TheoryDataRow<bool, EventArgs>> OnVisibleChanged_TestData()
     {
         foreach (bool visible in new bool[] { true, false })
         {
-            yield return new object[] { visible, null };
-            yield return new object[] { visible, new EventArgs() };
+            yield return new(visible, null);
+            yield return new(visible, new EventArgs());
         }
     }
 
@@ -5604,14 +5604,14 @@ public partial class ControlTests
         Assert.Equal(visible, control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnVisibleChanged_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, EventArgs>> OnVisibleChanged_WithHandle_TestData()
     {
         foreach (bool visible in new bool[] { true, false })
         {
             foreach (bool userPaint in new bool[] { true, false })
             {
-                yield return new object[] { visible, userPaint, null };
-                yield return new object[] { visible, userPaint, new EventArgs() };
+                yield return new(visible, userPaint, null);
+                yield return new(visible, userPaint, new EventArgs());
             }
         }
     }
@@ -5706,12 +5706,12 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnVisibleChanged_WithChildren_TestData()
+    public static IEnumerable<TheoryDataRow<bool, EventArgs, int>> OnVisibleChanged_WithChildren_TestData()
     {
-        yield return new object[] { true, null, 1 };
-        yield return new object[] { true, new EventArgs(), 1 };
-        yield return new object[] { false, null, 0 };
-        yield return new object[] { false, new EventArgs(), 0 };
+        yield return new(true, null, 1);
+        yield return new(true, new EventArgs(), 1);
+        yield return new(false, null, 0);
+        yield return new(false, new EventArgs(), 0);
     }
 
     [WinFormsTheory]

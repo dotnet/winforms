@@ -212,10 +212,10 @@ public class ListViewInsertionMarkTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Bounds_GetCustomInsertMarkRect_TestData()
+    public static IEnumerable<TheoryDataRow<object, Rectangle>> Bounds_GetCustomInsertMarkRect_TestData()
     {
-        yield return new object[] { default(RECT), Rectangle.Empty };
-        yield return new object[] { new RECT(1, 2, 3, 4), new Rectangle(1, 2, 2, 2) };
+        yield return new(default(RECT), Rectangle.Empty);
+        yield return new(new RECT(1, 2, 3, 4), new Rectangle(1, 2, 2, 2));
     }
 
     [WinFormsTheory]

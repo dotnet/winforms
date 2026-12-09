@@ -145,10 +145,10 @@ public class DataGridViewRowTests
         Assert.Throws<InvalidOperationException>(() => row.ContextMenuStrip);
     }
 
-    public static IEnumerable<object[]> ContextMenuStrip_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ContextMenuStrip>> ContextMenuStrip_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ContextMenuStrip() };
+        yield return new((ContextMenuStrip)null);
+        yield return new(new ContextMenuStrip());
     }
 
     [WinFormsTheory]
@@ -385,14 +385,14 @@ public class DataGridViewRowTests
         Assert.Same(row.DefaultCellStyle, row.DefaultCellStyle);
     }
 
-    public static IEnumerable<object[]> DefaultCellStyle_Set_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewCellStyle, DataGridViewCellStyle>> DefaultCellStyle_Set_TestData()
     {
-        yield return new object[] { null, new DataGridViewCellStyle() };
+        yield return new(null, new DataGridViewCellStyle());
 
         DataGridViewCellStyle style1 = new() { Alignment = DataGridViewContentAlignment.MiddleCenter };
         DataGridViewCellStyle style2 = new() { Alignment = DataGridViewContentAlignment.BottomLeft };
-        yield return new object[] { style1, style1 };
-        yield return new object[] { style2, style2 };
+        yield return new(style1, style1);
+        yield return new(style2, style2);
     }
 
     [WinFormsTheory]
@@ -594,11 +594,11 @@ public class DataGridViewRowTests
         Assert.Equal(typeof(DataGridViewRowHeaderCell), row.DefaultHeaderCellType);
     }
 
-    public static IEnumerable<object[]> DefaultHeaderCellType_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Type, Type>> DefaultHeaderCellType_Set_TestData()
     {
-        yield return new object[] { null, typeof(DataGridViewRowHeaderCell) };
-        yield return new object[] { typeof(DataGridViewRowHeaderCell), typeof(DataGridViewRowHeaderCell) };
-        yield return new object[] { typeof(DataGridViewColumnHeaderCell), typeof(DataGridViewColumnHeaderCell) };
+        yield return new(null, typeof(DataGridViewRowHeaderCell));
+        yield return new(typeof(DataGridViewRowHeaderCell), typeof(DataGridViewRowHeaderCell));
+        yield return new(typeof(DataGridViewColumnHeaderCell), typeof(DataGridViewColumnHeaderCell));
     }
 
     [WinFormsTheory]
@@ -783,11 +783,11 @@ public class DataGridViewRowTests
         Assert.Equal(0, row.DividerHeight);
     }
 
-    public static IEnumerable<object[]> DividerHeight_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int>> DividerHeight_Set_TestData()
     {
-        yield return new object[] { 0 };
-        yield return new object[] { 1 };
-        yield return new object[] { 65536 };
+        yield return new(0);
+        yield return new(1);
+        yield return new(65536);
     }
 
     [WinFormsTheory]
@@ -1153,12 +1153,12 @@ public class DataGridViewRowTests
         Assert.Throws<InvalidOperationException>(() => control.Rows.SharedRow(0).Frozen);
     }
 
-    public static IEnumerable<object[]> Frozen_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool>> Frozen_Set_TestData()
     {
         foreach (bool visible in new bool[] { true, false })
         {
-            yield return new object[] { visible, true };
-            yield return new object[] { visible, false };
+            yield return new(visible, true);
+            yield return new(visible, false);
         }
     }
 
@@ -1464,10 +1464,10 @@ public class DataGridViewRowTests
         Assert.Same(row.HeaderCell, row.HeaderCellCore);
     }
 
-    public static IEnumerable<object[]> HeaderCell_Set_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewRowHeaderCell>> HeaderCell_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new DataGridViewRowHeaderCell() };
+        yield return new((DataGridViewRowHeaderCell)null);
+        yield return new(new DataGridViewRowHeaderCell());
     }
 
     [WinFormsTheory]
@@ -1764,10 +1764,10 @@ public class DataGridViewRowTests
         Assert.Equal(3, callCount);
     }
 
-    public static IEnumerable<object[]> HeaderCellCore_SetInvalid_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewHeaderCell>> HeaderCellCore_SetInvalid_TestData()
     {
-        yield return new object[] { new DataGridViewColumnHeaderCell() };
-        yield return new object[] { new DataGridViewHeaderCell() };
+        yield return new(new DataGridViewColumnHeaderCell());
+        yield return new(new DataGridViewHeaderCell());
     }
 
     [WinFormsTheory]
@@ -1812,19 +1812,19 @@ public class DataGridViewRowTests
         Assert.Equal(0, callCount);
     }
 
-    public static IEnumerable<object[]> Height_NeedsHeightInfo_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewAutoSizeRowsMode, int, int, int, int>> Height_NeedsHeightInfo_TestData()
     {
-        yield return new object[] { DataGridViewAutoSizeRowsMode.None, 6, 2, 6, 1 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.None, 6, 9, 9, 1 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.None, 0, 2, 3, 1 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.None, -1, 2, 3, 1 };
+        yield return new(DataGridViewAutoSizeRowsMode.None, 6, 2, 6, 1);
+        yield return new(DataGridViewAutoSizeRowsMode.None, 6, 9, 9, 1);
+        yield return new(DataGridViewAutoSizeRowsMode.None, 0, 2, 3, 1);
+        yield return new(DataGridViewAutoSizeRowsMode.None, -1, 2, 3, 1);
 
-        yield return new object[] { DataGridViewAutoSizeRowsMode.AllHeaders, 2, 1, Control.DefaultFont.Height + 9, 0 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.AllCellsExceptHeaders, 2, 1, Control.DefaultFont.Height + 9, 0 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.AllCells, 2, 1, Control.DefaultFont.Height + 9, 0 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.DisplayedHeaders, 2, 1, Control.DefaultFont.Height + 9, 0 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.DisplayedCellsExceptHeaders, 2, 1, Control.DefaultFont.Height + 9, 0 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.DisplayedCells, 2, 1, Control.DefaultFont.Height + 9, 0 };
+        yield return new(DataGridViewAutoSizeRowsMode.AllHeaders, 2, 1, Control.DefaultFont.Height + 9, 0);
+        yield return new(DataGridViewAutoSizeRowsMode.AllCellsExceptHeaders, 2, 1, Control.DefaultFont.Height + 9, 0);
+        yield return new(DataGridViewAutoSizeRowsMode.AllCells, 2, 1, Control.DefaultFont.Height + 9, 0);
+        yield return new(DataGridViewAutoSizeRowsMode.DisplayedHeaders, 2, 1, Control.DefaultFont.Height + 9, 0);
+        yield return new(DataGridViewAutoSizeRowsMode.DisplayedCellsExceptHeaders, 2, 1, Control.DefaultFont.Height + 9, 0);
+        yield return new(DataGridViewAutoSizeRowsMode.DisplayedCells, 2, 1, Control.DefaultFont.Height + 9, 0);
     }
 
     [WinFormsTheory]
@@ -1896,14 +1896,14 @@ public class DataGridViewRowTests
         Assert.Equal(expectedCallCount, callCount);
     }
 
-    public static IEnumerable<object[]> Height_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int, int>> Height_Set_TestData()
     {
-        yield return new object[] { -1, 3 };
-        yield return new object[] { 0, 3 };
-        yield return new object[] { 1, 3 };
-        yield return new object[] { 3, 3 };
-        yield return new object[] { 4, 4 };
-        yield return new object[] { 65536, 65536 };
+        yield return new(-1, 3);
+        yield return new(0, 3);
+        yield return new(1, 3);
+        yield return new(3, 3);
+        yield return new(4, 4);
+        yield return new(65536, 65536);
     }
 
     [WinFormsTheory]
@@ -1921,7 +1921,7 @@ public class DataGridViewRowTests
         Assert.Equal(expected, row.Height);
     }
 
-    public static IEnumerable<object[]> Height_SetWithDataGridView_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewAutoSizeRowsMode, int, int>> Height_SetWithDataGridView_TestData()
     {
         foreach (DataGridViewAutoSizeRowsMode autoSizeRowsMode in Enum.GetValues(typeof(DataGridViewAutoSizeRowsMode)))
         {
@@ -1930,20 +1930,20 @@ public class DataGridViewRowTests
                 continue;
             }
 
-            yield return new object[] { autoSizeRowsMode, -1, Control.DefaultFont.Height + 9 };
-            yield return new object[] { autoSizeRowsMode, 0, Control.DefaultFont.Height + 9 };
-            yield return new object[] { autoSizeRowsMode, 1, Control.DefaultFont.Height + 9 };
-            yield return new object[] { autoSizeRowsMode, 3, Control.DefaultFont.Height + 9 };
-            yield return new object[] { autoSizeRowsMode, 4, Control.DefaultFont.Height + 9 };
-            yield return new object[] { autoSizeRowsMode, 65536, Control.DefaultFont.Height + 9 };
+            yield return new(autoSizeRowsMode, -1, Control.DefaultFont.Height + 9);
+            yield return new(autoSizeRowsMode, 0, Control.DefaultFont.Height + 9);
+            yield return new(autoSizeRowsMode, 1, Control.DefaultFont.Height + 9);
+            yield return new(autoSizeRowsMode, 3, Control.DefaultFont.Height + 9);
+            yield return new(autoSizeRowsMode, 4, Control.DefaultFont.Height + 9);
+            yield return new(autoSizeRowsMode, 65536, Control.DefaultFont.Height + 9);
         }
 
-        yield return new object[] { DataGridViewAutoSizeRowsMode.None, -1, 3 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.None, 0, 3 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.None, 1, 3 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.None, 3, 3 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.None, 4, 4 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.None, 65536, 65536 };
+        yield return new(DataGridViewAutoSizeRowsMode.None, -1, 3);
+        yield return new(DataGridViewAutoSizeRowsMode.None, 0, 3);
+        yield return new(DataGridViewAutoSizeRowsMode.None, 1, 3);
+        yield return new(DataGridViewAutoSizeRowsMode.None, 3, 3);
+        yield return new(DataGridViewAutoSizeRowsMode.None, 4, 4);
+        yield return new(DataGridViewAutoSizeRowsMode.None, 65536, 65536);
     }
 
     [WinFormsTheory]
@@ -2053,7 +2053,7 @@ public class DataGridViewRowTests
         Assert.Throws<InvalidOperationException>(() => row.Height = -1);
     }
 
-    public static IEnumerable<object[]> InheritedStyle_GetWithDataGridView_TestData()
+    public static IEnumerable<TheoryDataRow<int, DataGridViewCellStyle, DataGridViewCellStyle, DataGridViewCellStyle, DataGridViewCellStyle, DataGridViewCellStyle>> InheritedStyle_GetWithDataGridView_TestData()
     {
         Font font1 = SystemFonts.DefaultFont;
         Font font2 = SystemFonts.MenuFont;
@@ -2092,56 +2092,46 @@ public class DataGridViewRowTests
             Tag = "tag2",
             WrapMode = DataGridViewTriState.False,
         };
-        yield return new object[]
-        {
+        yield return new(
             1, complete1, null, null, null,
             complete1
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             1, new DataGridViewCellStyle(), complete1, null, null,
             complete1
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             1, null, null, complete1, null,
             complete1
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             1, null, new DataGridViewCellStyle(), complete1, null,
             complete1
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             1, null, null, null, complete1,
             complete1
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             1, null, null, new DataGridViewCellStyle(), complete1,
             complete1
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             2, null, null, null, complete1,
             complete1
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             2, null, null, new DataGridViewCellStyle(), complete1,
             complete1
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             1, null, complete1, complete2, null,
             complete2
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             2, null, complete1, complete2, null,
             complete1
-        };
+        );
     }
 
     [WinFormsTheory]
@@ -2281,19 +2271,19 @@ public class DataGridViewRowTests
         Assert.Equal(0, callCount);
     }
 
-    public static IEnumerable<object[]> MinimumHeight_NeedsHeightInfo_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewAutoSizeRowsMode, int, int, int, int>> MinimumHeight_NeedsHeightInfo_TestData()
     {
-        yield return new object[] { DataGridViewAutoSizeRowsMode.None, 6, 2, 2, 1 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.None, 6, 9, 9, 1 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.None, 0, 2, 2, 1 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.None, -1, 2, 2, 1 };
+        yield return new(DataGridViewAutoSizeRowsMode.None, 6, 2, 2, 1);
+        yield return new(DataGridViewAutoSizeRowsMode.None, 6, 9, 9, 1);
+        yield return new(DataGridViewAutoSizeRowsMode.None, 0, 2, 2, 1);
+        yield return new(DataGridViewAutoSizeRowsMode.None, -1, 2, 2, 1);
 
-        yield return new object[] { DataGridViewAutoSizeRowsMode.AllHeaders, 2, 1, 3, 0 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.AllCellsExceptHeaders, 2, 1, 3, 0 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.AllCells, 2, 1, 3, 0 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.DisplayedHeaders, 2, 1, 3, 0 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.DisplayedCellsExceptHeaders, 2, 1, 3, 0 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.DisplayedCells, 2, 1, 3, 0 };
+        yield return new(DataGridViewAutoSizeRowsMode.AllHeaders, 2, 1, 3, 0);
+        yield return new(DataGridViewAutoSizeRowsMode.AllCellsExceptHeaders, 2, 1, 3, 0);
+        yield return new(DataGridViewAutoSizeRowsMode.AllCells, 2, 1, 3, 0);
+        yield return new(DataGridViewAutoSizeRowsMode.DisplayedHeaders, 2, 1, 3, 0);
+        yield return new(DataGridViewAutoSizeRowsMode.DisplayedCellsExceptHeaders, 2, 1, 3, 0);
+        yield return new(DataGridViewAutoSizeRowsMode.DisplayedCells, 2, 1, 3, 0);
     }
 
     [WinFormsTheory]
@@ -2365,12 +2355,12 @@ public class DataGridViewRowTests
         Assert.Equal(expectedCallCount, callCount);
     }
 
-    public static IEnumerable<object[]> MinimumHeight_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int>> MinimumHeight_Set_TestData()
     {
-        yield return new object[] { 2, 2, Control.DefaultFont.Height + 9 };
-        yield return new object[] { 3, 3, Control.DefaultFont.Height + 9 };
-        yield return new object[] { 4, 4, Control.DefaultFont.Height + 9 };
-        yield return new object[] { 65536, 65536, 65536 };
+        yield return new(2, 2, Control.DefaultFont.Height + 9);
+        yield return new(3, 3, Control.DefaultFont.Height + 9);
+        yield return new(4, 4, Control.DefaultFont.Height + 9);
+        yield return new(65536, 65536, 65536);
     }
 
     [WinFormsTheory]
@@ -2390,7 +2380,7 @@ public class DataGridViewRowTests
         Assert.Equal(expectedHeight, row.Height);
     }
 
-    public static IEnumerable<object[]> MinimumHeight_SetWithDataGridView_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewAutoSizeRowsMode, int, int, int>> MinimumHeight_SetWithDataGridView_TestData()
     {
         foreach (DataGridViewAutoSizeRowsMode autoSizeRowsMode in Enum.GetValues(typeof(DataGridViewAutoSizeRowsMode)))
         {
@@ -2399,16 +2389,16 @@ public class DataGridViewRowTests
                 continue;
             }
 
-            yield return new object[] { autoSizeRowsMode, 2, 2, Control.DefaultFont.Height + 9 };
-            yield return new object[] { autoSizeRowsMode, 3, 3, Control.DefaultFont.Height + 9 };
-            yield return new object[] { autoSizeRowsMode, 4, 4, Control.DefaultFont.Height + 9 };
-            yield return new object[] { autoSizeRowsMode, 65536, 65536, Control.DefaultFont.Height + 9 };
+            yield return new(autoSizeRowsMode, 2, 2, Control.DefaultFont.Height + 9);
+            yield return new(autoSizeRowsMode, 3, 3, Control.DefaultFont.Height + 9);
+            yield return new(autoSizeRowsMode, 4, 4, Control.DefaultFont.Height + 9);
+            yield return new(autoSizeRowsMode, 65536, 65536, Control.DefaultFont.Height + 9);
         }
 
-        yield return new object[] { DataGridViewAutoSizeRowsMode.None, 2, 2, Control.DefaultFont.Height + 9 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.None, 3, 3, Control.DefaultFont.Height + 9 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.None, 4, 4, Control.DefaultFont.Height + 9 };
-        yield return new object[] { DataGridViewAutoSizeRowsMode.None, 65536, 65536, 65536 };
+        yield return new(DataGridViewAutoSizeRowsMode.None, 2, 2, Control.DefaultFont.Height + 9);
+        yield return new(DataGridViewAutoSizeRowsMode.None, 3, 3, Control.DefaultFont.Height + 9);
+        yield return new(DataGridViewAutoSizeRowsMode.None, 4, 4, Control.DefaultFont.Height + 9);
+        yield return new(DataGridViewAutoSizeRowsMode.None, 65536, 65536, 65536);
     }
 
     [WinFormsTheory]
@@ -2798,14 +2788,14 @@ public class DataGridViewRowTests
         Assert.Equal(value, row.Resizable);
     }
 
-    public static IEnumerable<object[]> Resizable_SetWithDataGridView_TestData()
+    public static IEnumerable<TheoryDataRow<bool, DataGridViewTriState, DataGridViewTriState>> Resizable_SetWithDataGridView_TestData()
     {
-        yield return new object[] { true, DataGridViewTriState.NotSet, DataGridViewTriState.True };
-        yield return new object[] { false, DataGridViewTriState.NotSet, DataGridViewTriState.False };
-        yield return new object[] { true, DataGridViewTriState.True, DataGridViewTriState.True };
-        yield return new object[] { false, DataGridViewTriState.True, DataGridViewTriState.True };
-        yield return new object[] { true, DataGridViewTriState.False, DataGridViewTriState.False };
-        yield return new object[] { false, DataGridViewTriState.False, DataGridViewTriState.False };
+        yield return new(true, DataGridViewTriState.NotSet, DataGridViewTriState.True);
+        yield return new(false, DataGridViewTriState.NotSet, DataGridViewTriState.False);
+        yield return new(true, DataGridViewTriState.True, DataGridViewTriState.True);
+        yield return new(false, DataGridViewTriState.True, DataGridViewTriState.True);
+        yield return new(true, DataGridViewTriState.False, DataGridViewTriState.False);
+        yield return new(false, DataGridViewTriState.False, DataGridViewTriState.False);
     }
 
     [WinFormsTheory]
@@ -3241,12 +3231,12 @@ public class DataGridViewRowTests
         Assert.Throws<InvalidOperationException>(() => row.Visible);
     }
 
-    public static IEnumerable<object[]> Visible_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool>> Visible_Set_TestData()
     {
         foreach (bool frozen in new bool[] { true, false })
         {
-            yield return new object[] { frozen, true };
-            yield return new object[] { frozen, false };
+            yield return new(frozen, true);
+            yield return new(frozen, false);
         }
     }
 
@@ -3373,342 +3363,284 @@ public class DataGridViewRowTests
         Assert.Throws<InvalidOperationException>(() => row.Visible = false);
     }
 
-    public static IEnumerable<object[]> AdjustRowHeaderBorderStyle_WithDataGridView_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, RightToLeft, DataGridViewAdvancedCellBorderStyle, bool, bool, bool, bool, bool, DataGridViewAdvancedCellBorderStyle, DataGridViewAdvancedCellBorderStyle, DataGridViewAdvancedCellBorderStyle, DataGridViewAdvancedCellBorderStyle>> AdjustRowHeaderBorderStyle_WithDataGridView_TestData()
     {
         // Inset.
         foreach (bool isFirstDisplayedRow in new bool[] { true, false })
         {
-            yield return new object[]
-            {
+            yield return new(
                 true, true, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.Inset, true, true, isFirstDisplayedRow, true,
                 true, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None
-            };
+            );
         }
 
-        yield return new object[]
-        {
+        yield return new(
             false, true, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.Inset, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.InsetDouble, DataGridViewAdvancedCellBorderStyle.Inset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, true, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.Inset, true, true, false, true,
             false, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             true, false, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.Inset, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.None
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             true, false, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.Inset, true, true, false, true,
             true, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, false, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.Inset, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.InsetDouble, DataGridViewAdvancedCellBorderStyle.Inset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, false, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.Inset, true, true, false, true,
             false, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset
-        };
+        );
 
         // InsetDouble.
         foreach (bool isFirstDisplayedRow in new bool[] { true, false })
         {
-            yield return new object[]
-            {
+            yield return new(
                 true, true, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.InsetDouble, true, true, isFirstDisplayedRow, true,
                 true, DataGridViewAdvancedCellBorderStyle.InsetDouble, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None
-            };
-            yield return new object[]
-            {
+            );
+            yield return new(
                 true, true, RightToLeft.Yes, DataGridViewAdvancedCellBorderStyle.InsetDouble, true, true, isFirstDisplayedRow, true,
                 true, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None
-            };
-            yield return new object[]
-            {
+            );
+            yield return new(
                 false, true, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.InsetDouble, true, true, isFirstDisplayedRow, true,
                 true, DataGridViewAdvancedCellBorderStyle.InsetDouble, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset
-            };
-            yield return new object[]
-            {
+            );
+            yield return new(
                 false, true, RightToLeft.Yes, DataGridViewAdvancedCellBorderStyle.InsetDouble, true, true, isFirstDisplayedRow, true,
                 true, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.InsetDouble, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset
-            };
+            );
         }
 
-        yield return new object[]
-        {
+        yield return new(
             true, false, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.InsetDouble, true, true, false, true,
             true, DataGridViewAdvancedCellBorderStyle.InsetDouble, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             true, false, RightToLeft.Yes, DataGridViewAdvancedCellBorderStyle.InsetDouble, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.InsetDouble, DataGridViewAdvancedCellBorderStyle.None
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, false, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.InsetDouble, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.InsetDouble, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.InsetDouble, DataGridViewAdvancedCellBorderStyle.Inset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, false, RightToLeft.Yes, DataGridViewAdvancedCellBorderStyle.InsetDouble, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.InsetDouble, DataGridViewAdvancedCellBorderStyle.InsetDouble, DataGridViewAdvancedCellBorderStyle.Inset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, false, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.InsetDouble, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.InsetDouble, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.InsetDouble, DataGridViewAdvancedCellBorderStyle.Inset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, false, RightToLeft.Yes, DataGridViewAdvancedCellBorderStyle.InsetDouble, true, true, false, true,
             true, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.InsetDouble, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset
-        };
+        );
 
         // Outset.
         foreach (bool isFirstDisplayedRow in new bool[] { true, false })
         {
-            yield return new object[]
-            {
+            yield return new(
                 true, true, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.Outset, true, true, isFirstDisplayedRow, true,
                 true, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None
-            };
+            );
         }
 
-        yield return new object[]
-        {
+        yield return new(
             false, true, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.Outset, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, true, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.Outset, true, true, false, true,
             false, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             true, false, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.Outset, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.None
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             true, false, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.Outset, true, true, false, true,
             true, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, false, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.Outset, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, false, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.Outset, true, true, false, true,
             false, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset
-        };
+        );
 
         // OutsetDouble.
         foreach (bool isFirstDisplayedRow in new bool[] { true, false })
         {
-            yield return new object[]
-            {
+            yield return new(
                 true, true, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.OutsetDouble, true, true, isFirstDisplayedRow, true,
                 true, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None
-            };
-            yield return new object[]
-            {
+            );
+            yield return new(
                 true, true, RightToLeft.Yes, DataGridViewAdvancedCellBorderStyle.OutsetDouble, true, true, isFirstDisplayedRow, true,
                 true, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None
-            };
-            yield return new object[]
-            {
+            );
+            yield return new(
                 false, true, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.OutsetDouble, true, true, isFirstDisplayedRow, true,
                 true, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset
-            };
-            yield return new object[]
-            {
+            );
+            yield return new(
                 false, true, RightToLeft.Yes, DataGridViewAdvancedCellBorderStyle.OutsetDouble, true, true, isFirstDisplayedRow, true,
                 true, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset
-            };
+            );
         }
 
-        yield return new object[]
-        {
+        yield return new(
             true, false, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.OutsetDouble, true, true, false, true,
             true, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             true, false, RightToLeft.Yes, DataGridViewAdvancedCellBorderStyle.OutsetDouble, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.None
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, false, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.OutsetDouble, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, false, RightToLeft.Yes, DataGridViewAdvancedCellBorderStyle.OutsetDouble, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, false, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.OutsetDouble, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, false, RightToLeft.Yes, DataGridViewAdvancedCellBorderStyle.OutsetDouble, true, true, false, true,
             true, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset
-        };
+        );
 
         // OutsetPartial.
         foreach (bool isFirstDisplayedRow in new bool[] { true, false })
         {
             foreach (bool isLastVisibleRow in new bool[] { true, false })
             {
-                yield return new object[]
-                {
+                yield return new(
                     true, true, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.OutsetPartial, true, true, isFirstDisplayedRow, isLastVisibleRow,
                     true, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None
-                };
-                yield return new object[]
-                {
+                );
+                yield return new(
                     true, true, RightToLeft.Yes, DataGridViewAdvancedCellBorderStyle.OutsetPartial, true, true, isFirstDisplayedRow, isLastVisibleRow,
                     true, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None
-                };
+                );
             }
         }
 
         foreach (bool isLastVisibleRow in new bool[] { true, false })
         {
-            yield return new object[]
-            {
+            yield return new(
                 true, false, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.OutsetPartial, true, true, false, isLastVisibleRow,
                 true, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None
-            };
-            yield return new object[]
-            {
+            );
+            yield return new(
                 true, false, RightToLeft.Yes, DataGridViewAdvancedCellBorderStyle.OutsetPartial, true, true, true, isLastVisibleRow,
                 true, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.None
-            };
+            );
         }
 
-        yield return new object[]
-        {
+        yield return new(
             false, true, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.OutsetPartial, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, true, RightToLeft.Yes, DataGridViewAdvancedCellBorderStyle.OutsetPartial, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, true, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.OutsetPartial, true, true, true, false,
             true, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetPartial
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, true, RightToLeft.Yes, DataGridViewAdvancedCellBorderStyle.OutsetPartial, true, true, true, false,
             true, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetPartial
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, true, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.OutsetPartial, true, true, false, true,
             true, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetPartial, DataGridViewAdvancedCellBorderStyle.Outset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, true, RightToLeft.Yes, DataGridViewAdvancedCellBorderStyle.OutsetPartial, true, true, false, true,
             true, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.OutsetPartial, DataGridViewAdvancedCellBorderStyle.Outset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, true, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.OutsetPartial, true, true, false, false,
             true, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetPartial, DataGridViewAdvancedCellBorderStyle.OutsetPartial
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, true, RightToLeft.Yes, DataGridViewAdvancedCellBorderStyle.OutsetPartial, true, true, false, false,
             true, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.OutsetPartial, DataGridViewAdvancedCellBorderStyle.OutsetPartial
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, false, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.OutsetPartial, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, false, RightToLeft.Yes, DataGridViewAdvancedCellBorderStyle.OutsetPartial, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, false, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.OutsetPartial, true, true, true, false,
             true, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.OutsetPartial
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, false, RightToLeft.Yes, DataGridViewAdvancedCellBorderStyle.OutsetPartial, true, true, false, false,
             true, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.OutsetPartial, DataGridViewAdvancedCellBorderStyle.OutsetPartial
-        };
+        );
 
         // Single.
         foreach (bool isFirstDisplayedRow in new bool[] { true, false })
         {
-            yield return new object[]
-            {
+            yield return new(
                 true, true, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.Single, true, true, isFirstDisplayedRow, true,
                 true, DataGridViewAdvancedCellBorderStyle.Single, DataGridViewAdvancedCellBorderStyle.Single, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None
-            };
-            yield return new object[]
-            {
+            );
+            yield return new(
                 false, true, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.Single, true, true, isFirstDisplayedRow, true,
                 true, DataGridViewAdvancedCellBorderStyle.Single, DataGridViewAdvancedCellBorderStyle.Single, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.Single
-            };
+            );
         }
 
-        yield return new object[]
-        {
+        yield return new(
             true, false, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.Single, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.Single, DataGridViewAdvancedCellBorderStyle.Single, DataGridViewAdvancedCellBorderStyle.Single, DataGridViewAdvancedCellBorderStyle.None
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             true, false, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.Single, true, true, false, true,
             true, DataGridViewAdvancedCellBorderStyle.Single, DataGridViewAdvancedCellBorderStyle.Single, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, false, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.Single, true, true, true, true,
             false, DataGridViewAdvancedCellBorderStyle.Single, DataGridViewAdvancedCellBorderStyle.Single, DataGridViewAdvancedCellBorderStyle.Single, DataGridViewAdvancedCellBorderStyle.Single
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             false, false, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.Single, true, true, false, true,
             true, DataGridViewAdvancedCellBorderStyle.Single, DataGridViewAdvancedCellBorderStyle.Single, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.Single
-        };
+        );
 
         // None.
-        yield return new object[]
-        {
+        yield return new(
             true, true, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.None, true, true, true, true,
             false, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             true, false, RightToLeft.No, DataGridViewAdvancedCellBorderStyle.None, true, true, true, true,
             false, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None
-        };
+        );
     }
 
     [WinFormsTheory]
@@ -3745,137 +3677,114 @@ public class DataGridViewRowTests
         Assert.Equal(expectedBottom, result.Bottom);
     }
 
-    public static IEnumerable<object[]> AdjustRowHeaderBorderStyle_WithoutDataGridView_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewAdvancedCellBorderStyle, bool, bool, bool, bool, bool, DataGridViewAdvancedCellBorderStyle, DataGridViewAdvancedCellBorderStyle, DataGridViewAdvancedCellBorderStyle, DataGridViewAdvancedCellBorderStyle>> AdjustRowHeaderBorderStyle_WithoutDataGridView_TestData()
     {
         // Inset.
-        yield return new object[]
-        {
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.Inset, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.InsetDouble, DataGridViewAdvancedCellBorderStyle.Inset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.Inset, true, true, false, true,
             false, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.Inset, true, false, true, true,
             false, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset
-        };
+        );
 
         // InsetDouble.
-        yield return new object[]
-        {
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.InsetDouble, true, true, false, true,
             true, DataGridViewAdvancedCellBorderStyle.InsetDouble, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.InsetDouble, true, false, false, true,
             true, DataGridViewAdvancedCellBorderStyle.InsetDouble, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.Inset
-        };
+        );
 
         // Outset.
-        yield return new object[]
-        {
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.Outset, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.Outset, true, true, false, true,
             false, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.Outset, true, false, true, true,
             false, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset
-        };
+        );
 
         // OutsetDouble.
-        yield return new object[]
-        {
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.OutsetDouble, true, true, false, true,
             true, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.OutsetDouble, true, false, false, true,
             true, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.Outset
-        };
+        );
 
         // OutsetPartial.
-        yield return new object[]
-        {
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.OutsetPartial, true, true, false, true,
             true, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetPartial, DataGridViewAdvancedCellBorderStyle.Outset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.OutsetPartial, true, false, false, true,
             true, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetPartial, DataGridViewAdvancedCellBorderStyle.Outset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.OutsetPartial, true, false, false, false,
             true, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetPartial, DataGridViewAdvancedCellBorderStyle.OutsetPartial
-        };
+        );
 
         // Single.
-        yield return new object[]
-        {
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.Single, true, true, false, true,
             true, DataGridViewAdvancedCellBorderStyle.Single, DataGridViewAdvancedCellBorderStyle.Single, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.Single
-        };
+        );
 
         // None.
 
-        yield return new object[]
-        {
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.None, true, true, true, true,
             false, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None, DataGridViewAdvancedCellBorderStyle.None
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.Single, true, true, true, true,
             false, DataGridViewAdvancedCellBorderStyle.Single, DataGridViewAdvancedCellBorderStyle.Single, DataGridViewAdvancedCellBorderStyle.Single, DataGridViewAdvancedCellBorderStyle.Single
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.Single, true, false, true, true,
             false, DataGridViewAdvancedCellBorderStyle.Single, DataGridViewAdvancedCellBorderStyle.Single, DataGridViewAdvancedCellBorderStyle.Single, DataGridViewAdvancedCellBorderStyle.Single
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.InsetDouble, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.InsetDouble, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.InsetDouble, DataGridViewAdvancedCellBorderStyle.Inset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.InsetDouble, true, false, true, true,
             true, DataGridViewAdvancedCellBorderStyle.InsetDouble, DataGridViewAdvancedCellBorderStyle.Inset, DataGridViewAdvancedCellBorderStyle.InsetDouble, DataGridViewAdvancedCellBorderStyle.Inset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.OutsetDouble, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.OutsetDouble, true, false, true, true,
             true, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.OutsetPartial, true, true, true, true,
             true, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             DataGridViewAdvancedCellBorderStyle.OutsetPartial, true, false, true, true,
             true, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset, DataGridViewAdvancedCellBorderStyle.OutsetDouble, DataGridViewAdvancedCellBorderStyle.Outset
-        };
+        );
     }
 
     [WinFormsTheory]
@@ -4181,14 +4090,14 @@ public class DataGridViewRowTests
         Assert.NotNull(row.ContextMenuStrip);
     }
 
-    public static IEnumerable<object[]> DrawFocus_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, Rectangle, int, DataGridViewElementStates, DataGridViewCellStyle, bool>> DrawFocus_TestData()
     {
-        yield return new object[] { Rectangle.Empty, Rectangle.Empty, -1, DataGridViewElementStates.None, new DataGridViewCellStyle(), false };
-        yield return new object[] { Rectangle.Empty, Rectangle.Empty, 0, DataGridViewElementStates.None, new DataGridViewCellStyle(), false };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, 3, 4), 1, DataGridViewElementStates.Selected, new DataGridViewCellStyle { BackColor = Color.Blue, SelectionBackColor = Color.Red }, true };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, 3, 4), 1, DataGridViewElementStates.Selected, new DataGridViewCellStyle { BackColor = Color.Blue, SelectionBackColor = Color.Red }, true };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, 3, 4), 1, DataGridViewElementStates.None, new DataGridViewCellStyle { BackColor = Color.Blue, SelectionBackColor = Color.Red }, true };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, 3, 4), 1, DataGridViewElementStates.None, new DataGridViewCellStyle { BackColor = Color.Blue, SelectionBackColor = Color.Red }, false };
+        yield return new(Rectangle.Empty, Rectangle.Empty, -1, DataGridViewElementStates.None, new DataGridViewCellStyle(), false);
+        yield return new(Rectangle.Empty, Rectangle.Empty, 0, DataGridViewElementStates.None, new DataGridViewCellStyle(), false);
+        yield return new(new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, 3, 4), 1, DataGridViewElementStates.Selected, new DataGridViewCellStyle { BackColor = Color.Blue, SelectionBackColor = Color.Red }, true);
+        yield return new(new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, 3, 4), 1, DataGridViewElementStates.Selected, new DataGridViewCellStyle { BackColor = Color.Blue, SelectionBackColor = Color.Red }, true);
+        yield return new(new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, 3, 4), 1, DataGridViewElementStates.None, new DataGridViewCellStyle { BackColor = Color.Blue, SelectionBackColor = Color.Red }, true);
+        yield return new(new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, 3, 4), 1, DataGridViewElementStates.None, new DataGridViewCellStyle { BackColor = Color.Blue, SelectionBackColor = Color.Red }, false);
     }
 
     [WinFormsTheory]
@@ -4565,12 +4474,12 @@ public class DataGridViewRowTests
         Assert.Throws<ArgumentOutOfRangeException>("rowIndex", () => row.GetState(rowIndex));
     }
 
-    public static IEnumerable<object[]> Paint_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, Rectangle, int, DataGridViewElementStates, bool, bool>> Paint_TestData()
     {
-        yield return new object[] { Rectangle.Empty, Rectangle.Empty, -1, DataGridViewElementStates.None, true, true };
-        yield return new object[] { new Rectangle(1, 2, 100, 100), new Rectangle(1, 2, 100, 100), 0, DataGridViewElementStates.Displayed | DataGridViewElementStates.Displayed, true, false };
-        yield return new object[] { new Rectangle(1, 2, 100, 100), new Rectangle(1, 2, 100, 100), 0, DataGridViewElementStates.Displayed | DataGridViewElementStates.Displayed, false, true };
-        yield return new object[] { new Rectangle(1000, 2000, 100, 100), new Rectangle(1, 2, 100, 100), 1, DataGridViewElementStates.Displayed | DataGridViewElementStates.Displayed, true, false };
+        yield return new(Rectangle.Empty, Rectangle.Empty, -1, DataGridViewElementStates.None, true, true);
+        yield return new(new Rectangle(1, 2, 100, 100), new Rectangle(1, 2, 100, 100), 0, DataGridViewElementStates.Displayed | DataGridViewElementStates.Displayed, true, false);
+        yield return new(new Rectangle(1, 2, 100, 100), new Rectangle(1, 2, 100, 100), 0, DataGridViewElementStates.Displayed | DataGridViewElementStates.Displayed, false, true);
+        yield return new(new Rectangle(1000, 2000, 100, 100), new Rectangle(1, 2, 100, 100), 1, DataGridViewElementStates.Displayed | DataGridViewElementStates.Displayed, true, false);
     }
 
     [WinFormsTheory]
@@ -5011,12 +4920,12 @@ public class DataGridViewRowTests
         Assert.Throws<ArgumentOutOfRangeException>("index", () => row.Paint(graphics, new Rectangle(1, 2, 100, 100), new Rectangle(1, 2, 100, 100), rowIndex, DataGridViewElementStates.None, true, true));
     }
 
-    public static IEnumerable<object[]> PaintCells_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, Rectangle, int, DataGridViewElementStates, bool, bool, DataGridViewPaintParts>> PaintCells_TestData()
     {
-        yield return new object[] { Rectangle.Empty, Rectangle.Empty, -1, DataGridViewElementStates.None, true, true, DataGridViewPaintParts.All };
-        yield return new object[] { new Rectangle(1, 2, 100, 100), new Rectangle(1, 2, 100, 100), 0, DataGridViewElementStates.Displayed | DataGridViewElementStates.Displayed, true, false, DataGridViewPaintParts.All };
-        yield return new object[] { new Rectangle(1, 2, 100, 100), new Rectangle(1, 2, 100, 100), 0, DataGridViewElementStates.Displayed | DataGridViewElementStates.Displayed, false, true, DataGridViewPaintParts.None };
-        yield return new object[] { new Rectangle(1000, 2000, 100, 100), new Rectangle(1, 2, 100, 100), 1, DataGridViewElementStates.Displayed | DataGridViewElementStates.Displayed, true, false, DataGridViewPaintParts.All };
+        yield return new(Rectangle.Empty, Rectangle.Empty, -1, DataGridViewElementStates.None, true, true, DataGridViewPaintParts.All);
+        yield return new(new Rectangle(1, 2, 100, 100), new Rectangle(1, 2, 100, 100), 0, DataGridViewElementStates.Displayed | DataGridViewElementStates.Displayed, true, false, DataGridViewPaintParts.All);
+        yield return new(new Rectangle(1, 2, 100, 100), new Rectangle(1, 2, 100, 100), 0, DataGridViewElementStates.Displayed | DataGridViewElementStates.Displayed, false, true, DataGridViewPaintParts.None);
+        yield return new(new Rectangle(1000, 2000, 100, 100), new Rectangle(1, 2, 100, 100), 1, DataGridViewElementStates.Displayed | DataGridViewElementStates.Displayed, true, false, DataGridViewPaintParts.All);
     }
 
     [WinFormsTheory]
