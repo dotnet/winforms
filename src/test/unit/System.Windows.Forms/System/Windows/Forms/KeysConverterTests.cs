@@ -41,15 +41,15 @@ public partial class KeysConverterTests
         Assert.Equal(expectedResult, result);
     }
 
-    public static IEnumerable<object[]> ConvertToEnumArray_ShouldConvertKeys_TestData()
+    public static IEnumerable<TheoryDataRow<string, Keys, Enum[]>> ConvertToEnumArray_ShouldConvertKeys_TestData()
     {
-        yield return new object[] { "fr-FR", Keys.None, new Enum[] { Keys.None } };
-        yield return new object[] { "de-DE", Keys.S, new Enum[] { Keys.S } };
-        yield return new object[] { "zh-CN", Keys.Control | Keys.C, new Enum[] { Keys.Control, Keys.C } };
-        yield return new object[] { "it-IT", Keys.Control | Keys.Add, new Enum[] { Keys.Control, Keys.Add } };
-        yield return new object[] { "ko-KR", Keys.Control | Keys.Alt | Keys.D, new Enum[] { Keys.Control, Keys.Alt, Keys.D } };
-        yield return new object[] { "ru-RU", Keys.Control | Keys.Alt | Keys.Shift | Keys.A, new Enum[] { Keys.Control, Keys.Alt, Keys.Shift, Keys.A } };
-        yield return new object[] { "zh-TW", Keys.Control | Keys.Alt | Keys.Shift | Keys.F1, new Enum[] { Keys.Control, Keys.Alt, Keys.Shift, Keys.F1 } };
+        yield return new("fr-FR", Keys.None, new Enum[] { Keys.None });
+        yield return new("de-DE", Keys.S, new Enum[] { Keys.S });
+        yield return new("zh-CN", Keys.Control | Keys.C, new Enum[] { Keys.Control, Keys.C });
+        yield return new("it-IT", Keys.Control | Keys.Add, new Enum[] { Keys.Control, Keys.Add });
+        yield return new("ko-KR", Keys.Control | Keys.Alt | Keys.D, new Enum[] { Keys.Control, Keys.Alt, Keys.D });
+        yield return new("ru-RU", Keys.Control | Keys.Alt | Keys.Shift | Keys.A, new Enum[] { Keys.Control, Keys.Alt, Keys.Shift, Keys.A });
+        yield return new("zh-TW", Keys.Control | Keys.Alt | Keys.Shift | Keys.F1, new Enum[] { Keys.Control, Keys.Alt, Keys.Shift, Keys.F1 });
     }
 
     [Theory]

@@ -205,17 +205,17 @@ public class TableLayoutPanelTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.BorderStyle = value);
     }
 
-    public static IEnumerable<object[]> CellBorderStyle_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, TableLayoutPanelCellBorderStyle, bool, int>> CellBorderStyle_Set_TestData()
     {
         foreach (bool resizeRedraw in new bool[] { true, false })
         {
-            yield return new object[] { resizeRedraw, TableLayoutPanelCellBorderStyle.Inset, true, 1 };
-            yield return new object[] { resizeRedraw, TableLayoutPanelCellBorderStyle.InsetDouble, true, 1 };
-            yield return new object[] { resizeRedraw, TableLayoutPanelCellBorderStyle.None, resizeRedraw, 1 };
-            yield return new object[] { resizeRedraw, TableLayoutPanelCellBorderStyle.Outset, true, 1 };
-            yield return new object[] { resizeRedraw, TableLayoutPanelCellBorderStyle.OutsetDouble, true, 1 };
-            yield return new object[] { resizeRedraw, TableLayoutPanelCellBorderStyle.OutsetPartial, true, 1 };
-            yield return new object[] { resizeRedraw, TableLayoutPanelCellBorderStyle.Single, true, 1 };
+            yield return new(resizeRedraw, TableLayoutPanelCellBorderStyle.Inset, true, 1);
+            yield return new(resizeRedraw, TableLayoutPanelCellBorderStyle.InsetDouble, true, 1);
+            yield return new(resizeRedraw, TableLayoutPanelCellBorderStyle.None, resizeRedraw, 1);
+            yield return new(resizeRedraw, TableLayoutPanelCellBorderStyle.Outset, true, 1);
+            yield return new(resizeRedraw, TableLayoutPanelCellBorderStyle.OutsetDouble, true, 1);
+            yield return new(resizeRedraw, TableLayoutPanelCellBorderStyle.OutsetPartial, true, 1);
+            yield return new(resizeRedraw, TableLayoutPanelCellBorderStyle.Single, true, 1);
         }
     }
 
@@ -1203,13 +1203,13 @@ public class TableLayoutPanelTests
         Assert.False(control.GetTopLevel());
     }
 
-    public static IEnumerable<object[]> OnCellPaint_TestData()
+    public static IEnumerable<TheoryDataRow<TableLayoutCellPaintEventArgs>> OnCellPaint_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
-        yield return new object[] { new TableLayoutCellPaintEventArgs(graphics, Rectangle.Empty, Rectangle.Empty, 0, 0) };
+        yield return new(new TableLayoutCellPaintEventArgs(graphics, Rectangle.Empty, Rectangle.Empty, 0, 0));
     }
 
     [WinFormsTheory]
@@ -1316,23 +1316,23 @@ public class TableLayoutPanelTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnLayout_TestData()
+    public static IEnumerable<TheoryDataRow<LayoutEventArgs>> OnLayout_TestData()
     {
-        yield return new object[] { new LayoutEventArgs(null, null) };
-        yield return new object[] { new LayoutEventArgs(new Control(), null) };
-        yield return new object[] { new LayoutEventArgs(new Control(), string.Empty) };
-        yield return new object[] { new LayoutEventArgs(new Control(), "ChildIndex") };
-        yield return new object[] { new LayoutEventArgs(new Control(), "Visible") };
-        yield return new object[] { new LayoutEventArgs(new Control(), "Items") };
-        yield return new object[] { new LayoutEventArgs(new Control(), "Rows") };
-        yield return new object[] { new LayoutEventArgs(new Control(), "Columns") };
-        yield return new object[] { new LayoutEventArgs(new Control(), "RowStyles") };
-        yield return new object[] { new LayoutEventArgs(new Control(), "ColumnStyles") };
-        yield return new object[] { new LayoutEventArgs(new Control(), "TableIndex") };
-        yield return new object[] { new LayoutEventArgs(new Control(), "GrowStyle") };
-        yield return new object[] { new LayoutEventArgs(new Control(), "CellBorderStyle") };
-        yield return new object[] { new LayoutEventArgs(new Control(), "LayoutSettings") };
-        yield return new object[] { new LayoutEventArgs(new Control(), "NoSuchProperty") };
+        yield return new(new LayoutEventArgs(null, null));
+        yield return new(new LayoutEventArgs(new Control(), null));
+        yield return new(new LayoutEventArgs(new Control(), string.Empty));
+        yield return new(new LayoutEventArgs(new Control(), "ChildIndex"));
+        yield return new(new LayoutEventArgs(new Control(), "Visible"));
+        yield return new(new LayoutEventArgs(new Control(), "Items"));
+        yield return new(new LayoutEventArgs(new Control(), "Rows"));
+        yield return new(new LayoutEventArgs(new Control(), "Columns"));
+        yield return new(new LayoutEventArgs(new Control(), "RowStyles"));
+        yield return new(new LayoutEventArgs(new Control(), "ColumnStyles"));
+        yield return new(new LayoutEventArgs(new Control(), "TableIndex"));
+        yield return new(new LayoutEventArgs(new Control(), "GrowStyle"));
+        yield return new(new LayoutEventArgs(new Control(), "CellBorderStyle"));
+        yield return new(new LayoutEventArgs(new Control(), "LayoutSettings"));
+        yield return new(new LayoutEventArgs(new Control(), "NoSuchProperty"));
     }
 
     [WinFormsTheory]
@@ -1407,7 +1407,7 @@ public class TableLayoutPanelTests
         Assert.Throws<NullReferenceException>(() => control.OnLayout(null));
     }
 
-    public static IEnumerable<object[]> OnPaintBackground_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, TableLayoutPanelCellBorderStyle, bool, bool>> OnPaintBackground_TestData()
     {
         foreach (RightToLeft rightToLeft in Enum.GetValues(typeof(RightToLeft)))
         {
@@ -1417,7 +1417,7 @@ public class TableLayoutPanelTests
                 {
                     foreach (bool vScroll in new bool[] { true, false })
                     {
-                        yield return new object[] { rightToLeft, cellBorderStyle, hScroll, vScroll };
+                        yield return new(rightToLeft, cellBorderStyle, hScroll, vScroll);
                     }
                 }
             }
@@ -1541,13 +1541,13 @@ public class TableLayoutPanelTests
         Assert.Throws<ArgumentNullException>(() => control.OnPaintBackground(null));
     }
 
-    public static IEnumerable<object[]> SetCellPosition_TestData()
+    public static IEnumerable<TheoryDataRow<TableLayoutPanelCellPosition>> SetCellPosition_TestData()
     {
-        yield return new object[] { new TableLayoutPanelCellPosition(-1, -1) };
-        yield return new object[] { new TableLayoutPanelCellPosition(0, -1) };
-        yield return new object[] { new TableLayoutPanelCellPosition(-1, 0) };
-        yield return new object[] { new TableLayoutPanelCellPosition(0, 0) };
-        yield return new object[] { new TableLayoutPanelCellPosition(1, 2) };
+        yield return new(new TableLayoutPanelCellPosition(-1, -1));
+        yield return new(new TableLayoutPanelCellPosition(0, -1));
+        yield return new(new TableLayoutPanelCellPosition(-1, 0));
+        yield return new(new TableLayoutPanelCellPosition(0, 0));
+        yield return new(new TableLayoutPanelCellPosition(1, 2));
     }
 
     [WinFormsTheory]
@@ -1577,13 +1577,13 @@ public class TableLayoutPanelTests
         Assert.False(child.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SetCellPosition_ControlWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<TableLayoutPanelCellPosition, int>> SetCellPosition_ControlWithParent_TestData()
     {
-        yield return new object[] { new TableLayoutPanelCellPosition(-1, -1), 1 };
-        yield return new object[] { new TableLayoutPanelCellPosition(0, -1), 1 };
-        yield return new object[] { new TableLayoutPanelCellPosition(-1, 0), 1 };
-        yield return new object[] { new TableLayoutPanelCellPosition(0, 0), 1 };
-        yield return new object[] { new TableLayoutPanelCellPosition(1, 2), 1 };
+        yield return new(new TableLayoutPanelCellPosition(-1, -1), 1);
+        yield return new(new TableLayoutPanelCellPosition(0, -1), 1);
+        yield return new(new TableLayoutPanelCellPosition(-1, 0), 1);
+        yield return new(new TableLayoutPanelCellPosition(0, 0), 1);
+        yield return new(new TableLayoutPanelCellPosition(1, 2), 1);
     }
 
     [WinFormsTheory]
@@ -2121,11 +2121,11 @@ public class TableLayoutPanelTests
         Assert.True(extenderProvider.CanExtend(extendee));
     }
 
-    public static IEnumerable<object[]> IExtenderProvider_CanExtend_TestData()
+    public static IEnumerable<TheoryDataRow<object>> IExtenderProvider_CanExtend_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
-        yield return new object[] { new Control() };
+        yield return new(null);
+        yield return new(new object());
+        yield return new(new Control());
     }
 
     [WinFormsTheory]

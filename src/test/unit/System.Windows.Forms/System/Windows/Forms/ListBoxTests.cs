@@ -346,10 +346,10 @@ public class ListBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BackColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> BackColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.Window };
-        yield return new object[] { Color.Red, Color.Red };
+        yield return new(Color.Empty, SystemColors.Window);
+        yield return new(Color.Red, Color.Red);
     }
 
     [WinFormsTheory]
@@ -369,10 +369,10 @@ public class ListBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BackColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> BackColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.Window, 0 };
-        yield return new object[] { Color.Red, Color.Red, 1 };
+        yield return new(Color.Empty, SystemColors.Window, 0);
+        yield return new(Color.Red, Color.Red, 1);
     }
 
     [WinFormsTheory]
@@ -779,17 +779,17 @@ public class ListBoxTests
         Assert.Throws<ArgumentOutOfRangeException>("value", () => control.ColumnWidth = -1);
     }
 
-    public static IEnumerable<object[]> DataSource_Set_TestData()
+    public static IEnumerable<TheoryDataRow<object>> DataSource_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new List<int>() };
-        yield return new object[] { Array.Empty<int>() };
+        yield return new(null);
+        yield return new(new List<int>());
+        yield return new(Array.Empty<int>());
 
         Mock<IListSource> mockSource = new(MockBehavior.Strict);
         mockSource
             .Setup(s => s.GetList())
             .Returns(new int[] { 1 });
-        yield return new object[] { mockSource.Object };
+        yield return new(mockSource.Object);
     }
 
     [WinFormsTheory]
@@ -869,17 +869,17 @@ public class ListBoxTests
         Assert.Equal(0, displayMemberCallCount);
     }
 
-    public static IEnumerable<object[]> DrawMode_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, DrawMode>> DrawMode_Set_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
-            yield return new object[] { autoSize, true, DrawMode.Normal };
-            yield return new object[] { autoSize, false, DrawMode.Normal };
+            yield return new(autoSize, true, DrawMode.Normal);
+            yield return new(autoSize, false, DrawMode.Normal);
 
-            yield return new object[] { autoSize, true, DrawMode.OwnerDrawFixed };
-            yield return new object[] { autoSize, false, DrawMode.OwnerDrawFixed };
+            yield return new(autoSize, true, DrawMode.OwnerDrawFixed);
+            yield return new(autoSize, false, DrawMode.OwnerDrawFixed);
 
-            yield return new object[] { autoSize, false, DrawMode.OwnerDrawVariable };
+            yield return new(autoSize, false, DrawMode.OwnerDrawVariable);
         }
     }
 
@@ -907,20 +907,20 @@ public class ListBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> DrawMode_SetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, DrawMode, int>> DrawMode_SetWithParent_TestData()
     {
-        yield return new object[] { true, true, DrawMode.Normal, 0 };
-        yield return new object[] { true, false, DrawMode.Normal, 0 };
-        yield return new object[] { false, true, DrawMode.Normal, 0 };
-        yield return new object[] { false, false, DrawMode.Normal, 0 };
+        yield return new(true, true, DrawMode.Normal, 0);
+        yield return new(true, false, DrawMode.Normal, 0);
+        yield return new(false, true, DrawMode.Normal, 0);
+        yield return new(false, false, DrawMode.Normal, 0);
 
-        yield return new object[] { true, true, DrawMode.OwnerDrawFixed, 0 };
-        yield return new object[] { true, false, DrawMode.OwnerDrawFixed, 0 };
-        yield return new object[] { false, true, DrawMode.OwnerDrawFixed, 0 };
-        yield return new object[] { false, false, DrawMode.OwnerDrawFixed, 0 };
+        yield return new(true, true, DrawMode.OwnerDrawFixed, 0);
+        yield return new(true, false, DrawMode.OwnerDrawFixed, 0);
+        yield return new(false, true, DrawMode.OwnerDrawFixed, 0);
+        yield return new(false, false, DrawMode.OwnerDrawFixed, 0);
 
-        yield return new object[] { true, false, DrawMode.OwnerDrawVariable, 1 };
-        yield return new object[] { false, false, DrawMode.OwnerDrawVariable, 0 };
+        yield return new(true, false, DrawMode.OwnerDrawVariable, 1);
+        yield return new(false, false, DrawMode.OwnerDrawVariable, 0);
     }
 
     [WinFormsTheory]
@@ -970,17 +970,17 @@ public class ListBoxTests
         }
     }
 
-    public static IEnumerable<object[]> DrawMode_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, DrawMode, int>> DrawMode_SetWithHandle_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
-            yield return new object[] { autoSize, true, DrawMode.Normal, 0 };
-            yield return new object[] { autoSize, false, DrawMode.Normal, 0 };
+            yield return new(autoSize, true, DrawMode.Normal, 0);
+            yield return new(autoSize, false, DrawMode.Normal, 0);
 
-            yield return new object[] { autoSize, true, DrawMode.OwnerDrawFixed, 1 };
-            yield return new object[] { autoSize, false, DrawMode.OwnerDrawFixed, 1 };
+            yield return new(autoSize, true, DrawMode.OwnerDrawFixed, 1);
+            yield return new(autoSize, false, DrawMode.OwnerDrawFixed, 1);
 
-            yield return new object[] { autoSize, false, DrawMode.OwnerDrawVariable, 1 };
+            yield return new(autoSize, false, DrawMode.OwnerDrawVariable, 1);
         }
     }
 
@@ -1039,12 +1039,12 @@ public class ListBoxTests
         Assert.Throws<ArgumentException>("value", () => control.DrawMode = DrawMode.OwnerDrawVariable);
     }
 
-    public static IEnumerable<object[]> Font_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Font>> Font_Set_TestData()
     {
         foreach (bool integralHeight in new bool[] { true, false })
         {
-            yield return new object[] { integralHeight, null };
-            yield return new object[] { integralHeight, new Font("Arial", 8.25f) };
+            yield return new(integralHeight, null);
+            yield return new(integralHeight, new Font("Arial", 8.25f));
         }
     }
 
@@ -1100,12 +1100,12 @@ public class ListBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Font_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Font, int, int>> Font_SetWithHandle_TestData()
     {
-        yield return new object[] { true, null, 0, 0 };
-        yield return new object[] { false, null, 0, 1 };
-        yield return new object[] { true, new Font("Arial", 8.25f), 1, 1 };
-        yield return new object[] { false, new Font("Arial", 8.25f), 1, 2 };
+        yield return new(true, null, 0, 0);
+        yield return new(false, null, 0, 1);
+        yield return new(true, new Font("Arial", 8.25f), 1, 1);
+        yield return new(false, new Font("Arial", 8.25f), 1, 2);
     }
 
     [WinFormsTheory]
@@ -1146,12 +1146,12 @@ public class ListBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Font_SetHandleWithItems_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Font, int, int>> Font_SetHandleWithItems_TestData()
     {
-        yield return new object[] { true, null, 0, 0 };
-        yield return new object[] { false, null, 1, 2 };
-        yield return new object[] { true, new Font("Arial", 8.25f), 1, 1 };
-        yield return new object[] { false, new Font("Arial", 8.25f), 2, 3 };
+        yield return new(true, null, 0, 0);
+        yield return new(false, null, 1, 2);
+        yield return new(true, new Font("Arial", 8.25f), 1, 1);
+        yield return new(false, new Font("Arial", 8.25f), 2, 3);
     }
 
     [WinFormsTheory]
@@ -1237,13 +1237,13 @@ public class ListBoxTests
         Assert.Equal(3, callCount);
     }
 
-    public static IEnumerable<object[]> ForeColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> ForeColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.WindowText };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3) };
-        yield return new object[] { Color.White, Color.White };
-        yield return new object[] { Color.Black, Color.Black };
-        yield return new object[] { Color.Red, Color.Red };
+        yield return new(Color.Empty, SystemColors.WindowText);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3));
+        yield return new(Color.White, Color.White);
+        yield return new(Color.Black, Color.Black);
+        yield return new(Color.Red, Color.Red);
     }
 
     [WinFormsTheory]
@@ -1263,13 +1263,13 @@ public class ListBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ForeColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> ForeColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.WindowText, 0 };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1 };
-        yield return new object[] { Color.White, Color.White, 1 };
-        yield return new object[] { Color.Black, Color.Black, 1 };
-        yield return new object[] { Color.Red, Color.Red, 1 };
+        yield return new(Color.Empty, SystemColors.WindowText, 0);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1);
+        yield return new(Color.White, Color.White, 1);
+        yield return new(Color.Black, Color.Black, 1);
+        yield return new(Color.Red, Color.Red, 1);
     }
 
     [WinFormsTheory]
@@ -1368,15 +1368,15 @@ public class ListBoxTests
         Assert.False(property.ShouldSerializeValue(control));
     }
 
-    public static IEnumerable<object[]> HorizontalExtent_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, int>> HorizontalExtent_Set_TestData()
     {
         foreach (bool multiColumn in new bool[] { true, false })
         {
             foreach (bool horizontalScrollbar in new bool[] { true, false })
             {
-                yield return new object[] { multiColumn, horizontalScrollbar, -1 };
-                yield return new object[] { multiColumn, horizontalScrollbar, 0 };
-                yield return new object[] { multiColumn, horizontalScrollbar, 120 };
+                yield return new(multiColumn, horizontalScrollbar, -1);
+                yield return new(multiColumn, horizontalScrollbar, 0);
+                yield return new(multiColumn, horizontalScrollbar, 120);
             }
         }
     }
@@ -1400,15 +1400,15 @@ public class ListBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> HorizontalExtent_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, int, int>> HorizontalExtent_SetWithHandle_TestData()
     {
         foreach (bool multiColumn in new bool[] { true, false })
         {
             foreach (bool horizontalScrollbar in new bool[] { true, false })
             {
-                yield return new object[] { multiColumn, horizontalScrollbar, -1, 0 };
-                yield return new object[] { multiColumn, horizontalScrollbar, 0, 0 };
-                yield return new object[] { multiColumn, horizontalScrollbar, 120, !multiColumn && horizontalScrollbar ? 1 : 0 };
+                yield return new(multiColumn, horizontalScrollbar, -1, 0);
+                yield return new(multiColumn, horizontalScrollbar, 0, 0);
+                yield return new(multiColumn, horizontalScrollbar, 120, !multiColumn && horizontalScrollbar ? 1 : 0);
             }
         }
     }
@@ -1467,11 +1467,11 @@ public class ListBoxTests
         Assert.Equal(expected, (int)PInvokeCore.SendMessage(control, PInvoke.LB_GETHORIZONTALEXTENT));
     }
 
-    public static IEnumerable<object[]> HorizontalScrollbar_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool>> HorizontalScrollbar_Set_TestData()
     {
         foreach (bool multiColumn in new bool[] { true, false })
         {
-            yield return new object[] { multiColumn, true };
+            yield return new(multiColumn, true);
         }
     }
 
@@ -1531,12 +1531,12 @@ public class ListBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> HorizontalScrollbar_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, int, int, int, int>> HorizontalScrollbar_SetWithHandle_TestData()
     {
-        yield return new object[] { true, true, 0, 0, 1, 0 };
-        yield return new object[] { true, false, 0, 0, 1, 0 };
-        yield return new object[] { false, true, 2, 1, 3, 2 };
-        yield return new object[] { false, false, 0, 0, 3, 1 };
+        yield return new(true, true, 0, 0, 1, 0);
+        yield return new(true, false, 0, 0, 1, 0);
+        yield return new(false, true, 2, 1, 3, 2);
+        yield return new(false, false, 0, 0, 3, 1);
     }
 
     [WinFormsTheory]
@@ -1582,12 +1582,12 @@ public class ListBoxTests
         Assert.Equal(expectedCreatedCallCount2, createdCallCount);
     }
 
-    public static IEnumerable<object[]> HorizontalScrollbar_SetWithItemsWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, int, int, int, int>> HorizontalScrollbar_SetWithItemsWithHandle_TestData()
     {
-        yield return new object[] { true, true, 1, 0, 2, 0 };
-        yield return new object[] { true, false, 0, 0, 1, 0 };
-        yield return new object[] { false, true, 3, 1, 4, 2 };
-        yield return new object[] { false, false, 0, 0, 3, 1 };
+        yield return new(true, true, 1, 0, 2, 0);
+        yield return new(true, false, 0, 0, 1, 0);
+        yield return new(false, true, 3, 1, 4, 2);
+        yield return new(false, false, 0, 0, 3, 1);
     }
 
     [WinFormsTheory]
@@ -1702,15 +1702,15 @@ public class ListBoxTests
         Assert.Equal(expectedCreatedCallCount + 1, createdCallCount);
     }
 
-    public static IEnumerable<object[]> ItemHeight_Set_TestData()
+    public static IEnumerable<TheoryDataRow<DrawMode, bool, int>> ItemHeight_Set_TestData()
     {
-        foreach (Enum drawMode in Enum.GetValues(typeof(DrawMode)))
+        foreach (DrawMode drawMode in Enum.GetValues(typeof(DrawMode)))
         {
             foreach (bool integralHeight in new bool[] { true, false })
             {
-                yield return new object[] { drawMode, integralHeight, 1 };
-                yield return new object[] { drawMode, integralHeight, 13 };
-                yield return new object[] { drawMode, integralHeight, 255 };
+                yield return new(drawMode, integralHeight, 1);
+                yield return new(drawMode, integralHeight, 13);
+                yield return new(drawMode, integralHeight, 255);
             }
         }
     }
@@ -1736,19 +1736,19 @@ public class ListBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ItemHeight_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<DrawMode, bool, int, int>> ItemHeight_SetWithHandle_TestData()
     {
         foreach (bool integralHeight in new bool[] { true, false })
         {
-            yield return new object[] { DrawMode.Normal, integralHeight, 1, 0 };
-            yield return new object[] { DrawMode.Normal, integralHeight, Control.DefaultFont.Height, 0 };
-            yield return new object[] { DrawMode.Normal, integralHeight, 255, 0 };
-            yield return new object[] { DrawMode.OwnerDrawFixed, integralHeight, 1, 1 };
-            yield return new object[] { DrawMode.OwnerDrawFixed, integralHeight, Control.DefaultFont.Height, 0 };
-            yield return new object[] { DrawMode.OwnerDrawFixed, integralHeight, 255, 1 };
-            yield return new object[] { DrawMode.OwnerDrawVariable, integralHeight, 1, 0 };
-            yield return new object[] { DrawMode.OwnerDrawVariable, integralHeight, Control.DefaultFont.Height, 0 };
-            yield return new object[] { DrawMode.OwnerDrawVariable, integralHeight, 255, 0 };
+            yield return new(DrawMode.Normal, integralHeight, 1, 0);
+            yield return new(DrawMode.Normal, integralHeight, Control.DefaultFont.Height, 0);
+            yield return new(DrawMode.Normal, integralHeight, 255, 0);
+            yield return new(DrawMode.OwnerDrawFixed, integralHeight, 1, 1);
+            yield return new(DrawMode.OwnerDrawFixed, integralHeight, Control.DefaultFont.Height, 0);
+            yield return new(DrawMode.OwnerDrawFixed, integralHeight, 255, 1);
+            yield return new(DrawMode.OwnerDrawVariable, integralHeight, 1, 0);
+            yield return new(DrawMode.OwnerDrawVariable, integralHeight, Control.DefaultFont.Height, 0);
+            yield return new(DrawMode.OwnerDrawVariable, integralHeight, 255, 0);
         }
     }
 
@@ -1845,10 +1845,10 @@ public class ListBoxTests
         Assert.False(property.ShouldSerializeValue(control));
     }
 
-    public static IEnumerable<object[]> Items_CustomCreateItemCollection_TestData()
+    public static IEnumerable<TheoryDataRow<ListBox.ObjectCollection>> Items_CustomCreateItemCollection_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ListBox.ObjectCollection(new ListBox()) };
+        yield return new(null);
+        yield return new(new ListBox.ObjectCollection(new ListBox()));
     }
 
     [WinFormsTheory]
@@ -1871,12 +1871,12 @@ public class ListBoxTests
         protected override ObjectCollection CreateItemCollection() => CreateListBoxResult;
     }
 
-    public static IEnumerable<object[]> MultiColumn_Set_TestData()
+    public static IEnumerable<TheoryDataRow<DrawMode, bool>> MultiColumn_Set_TestData()
     {
-        yield return new object[] { DrawMode.Normal, true };
-        yield return new object[] { DrawMode.Normal, false };
-        yield return new object[] { DrawMode.OwnerDrawFixed, true };
-        yield return new object[] { DrawMode.OwnerDrawFixed, false };
+        yield return new(DrawMode.Normal, true);
+        yield return new(DrawMode.Normal, false);
+        yield return new(DrawMode.OwnerDrawFixed, true);
+        yield return new(DrawMode.OwnerDrawFixed, false);
     }
 
     [WinFormsTheory]
@@ -1902,12 +1902,12 @@ public class ListBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> MultiColumn_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<DrawMode, bool, int>> MultiColumn_SetWithHandle_TestData()
     {
-        yield return new object[] { DrawMode.Normal, true, 1 };
-        yield return new object[] { DrawMode.Normal, false, 0 };
-        yield return new object[] { DrawMode.OwnerDrawFixed, true, 1 };
-        yield return new object[] { DrawMode.OwnerDrawFixed, false, 0 };
+        yield return new(DrawMode.Normal, true, 1);
+        yield return new(DrawMode.Normal, false, 0);
+        yield return new(DrawMode.OwnerDrawFixed, true, 1);
+        yield return new(DrawMode.OwnerDrawFixed, false, 0);
     }
 
     [WinFormsTheory]
@@ -2047,20 +2047,20 @@ public class ListBoxTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> PreferredHeight_GetEmpty_TestData()
+    public static IEnumerable<TheoryDataRow<DrawMode, BorderStyle, int>> PreferredHeight_GetEmpty_TestData()
     {
         int extra = SystemInformation.BorderSize.Height * 4 + 3;
-        yield return new object[] { DrawMode.Normal, BorderStyle.Fixed3D, Control.DefaultFont.Height + extra };
-        yield return new object[] { DrawMode.Normal, BorderStyle.FixedSingle, Control.DefaultFont.Height + extra };
-        yield return new object[] { DrawMode.Normal, BorderStyle.None, Control.DefaultFont.Height };
+        yield return new(DrawMode.Normal, BorderStyle.Fixed3D, Control.DefaultFont.Height + extra);
+        yield return new(DrawMode.Normal, BorderStyle.FixedSingle, Control.DefaultFont.Height + extra);
+        yield return new(DrawMode.Normal, BorderStyle.None, Control.DefaultFont.Height);
 
-        yield return new object[] { DrawMode.OwnerDrawFixed, BorderStyle.Fixed3D, Control.DefaultFont.Height + extra };
-        yield return new object[] { DrawMode.OwnerDrawFixed, BorderStyle.FixedSingle, Control.DefaultFont.Height + extra };
-        yield return new object[] { DrawMode.OwnerDrawFixed, BorderStyle.None, Control.DefaultFont.Height };
+        yield return new(DrawMode.OwnerDrawFixed, BorderStyle.Fixed3D, Control.DefaultFont.Height + extra);
+        yield return new(DrawMode.OwnerDrawFixed, BorderStyle.FixedSingle, Control.DefaultFont.Height + extra);
+        yield return new(DrawMode.OwnerDrawFixed, BorderStyle.None, Control.DefaultFont.Height);
 
-        yield return new object[] { DrawMode.OwnerDrawVariable, BorderStyle.Fixed3D, extra };
-        yield return new object[] { DrawMode.OwnerDrawVariable, BorderStyle.FixedSingle, extra };
-        yield return new object[] { DrawMode.OwnerDrawVariable, BorderStyle.None, 0 };
+        yield return new(DrawMode.OwnerDrawVariable, BorderStyle.Fixed3D, extra);
+        yield return new(DrawMode.OwnerDrawVariable, BorderStyle.FixedSingle, extra);
+        yield return new(DrawMode.OwnerDrawVariable, BorderStyle.None, 0);
     }
 
     [WinFormsTheory]
@@ -2076,20 +2076,20 @@ public class ListBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> PreferredHeight_GetNotEmpty_TestData()
+    public static IEnumerable<TheoryDataRow<DrawMode, BorderStyle, int>> PreferredHeight_GetNotEmpty_TestData()
     {
         int extra = SystemInformation.BorderSize.Height * 4 + 3;
-        yield return new object[] { DrawMode.Normal, BorderStyle.Fixed3D, (Control.DefaultFont.Height * 2) + extra };
-        yield return new object[] { DrawMode.Normal, BorderStyle.FixedSingle, (Control.DefaultFont.Height * 2) + extra };
-        yield return new object[] { DrawMode.Normal, BorderStyle.None, (Control.DefaultFont.Height * 2) };
+        yield return new(DrawMode.Normal, BorderStyle.Fixed3D, (Control.DefaultFont.Height * 2) + extra);
+        yield return new(DrawMode.Normal, BorderStyle.FixedSingle, (Control.DefaultFont.Height * 2) + extra);
+        yield return new(DrawMode.Normal, BorderStyle.None, (Control.DefaultFont.Height * 2));
 
-        yield return new object[] { DrawMode.OwnerDrawFixed, BorderStyle.Fixed3D, (Control.DefaultFont.Height * 2) + extra };
-        yield return new object[] { DrawMode.OwnerDrawFixed, BorderStyle.FixedSingle, (Control.DefaultFont.Height * 2) + extra };
-        yield return new object[] { DrawMode.OwnerDrawFixed, BorderStyle.None, (Control.DefaultFont.Height * 2) };
+        yield return new(DrawMode.OwnerDrawFixed, BorderStyle.Fixed3D, (Control.DefaultFont.Height * 2) + extra);
+        yield return new(DrawMode.OwnerDrawFixed, BorderStyle.FixedSingle, (Control.DefaultFont.Height * 2) + extra);
+        yield return new(DrawMode.OwnerDrawFixed, BorderStyle.None, (Control.DefaultFont.Height * 2));
 
-        yield return new object[] { DrawMode.OwnerDrawVariable, BorderStyle.Fixed3D, (Control.DefaultFont.Height * 2) + extra };
-        yield return new object[] { DrawMode.OwnerDrawVariable, BorderStyle.FixedSingle, (Control.DefaultFont.Height * 2) + extra };
-        yield return new object[] { DrawMode.OwnerDrawVariable, BorderStyle.None, (Control.DefaultFont.Height * 2) };
+        yield return new(DrawMode.OwnerDrawVariable, BorderStyle.Fixed3D, (Control.DefaultFont.Height * 2) + extra);
+        yield return new(DrawMode.OwnerDrawVariable, BorderStyle.FixedSingle, (Control.DefaultFont.Height * 2) + extra);
+        yield return new(DrawMode.OwnerDrawVariable, BorderStyle.None, (Control.DefaultFont.Height * 2));
     }
 
     [WinFormsTheory]
@@ -2107,19 +2107,19 @@ public class ListBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> PreferredHeight_GetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<DrawMode, BorderStyle>> PreferredHeight_GetWithHandle_TestData()
     {
-        yield return new object[] { DrawMode.Normal, BorderStyle.Fixed3D };
-        yield return new object[] { DrawMode.Normal, BorderStyle.FixedSingle };
-        yield return new object[] { DrawMode.Normal, BorderStyle.None };
+        yield return new(DrawMode.Normal, BorderStyle.Fixed3D);
+        yield return new(DrawMode.Normal, BorderStyle.FixedSingle);
+        yield return new(DrawMode.Normal, BorderStyle.None);
 
-        yield return new object[] { DrawMode.OwnerDrawFixed, BorderStyle.Fixed3D };
-        yield return new object[] { DrawMode.OwnerDrawFixed, BorderStyle.FixedSingle };
-        yield return new object[] { DrawMode.OwnerDrawFixed, BorderStyle.None };
+        yield return new(DrawMode.OwnerDrawFixed, BorderStyle.Fixed3D);
+        yield return new(DrawMode.OwnerDrawFixed, BorderStyle.FixedSingle);
+        yield return new(DrawMode.OwnerDrawFixed, BorderStyle.None);
 
-        yield return new object[] { DrawMode.OwnerDrawVariable, BorderStyle.Fixed3D };
-        yield return new object[] { DrawMode.OwnerDrawVariable, BorderStyle.FixedSingle };
-        yield return new object[] { DrawMode.OwnerDrawVariable, BorderStyle.None };
+        yield return new(DrawMode.OwnerDrawVariable, BorderStyle.Fixed3D);
+        yield return new(DrawMode.OwnerDrawVariable, BorderStyle.FixedSingle);
+        yield return new(DrawMode.OwnerDrawVariable, BorderStyle.None);
     }
 
     [WinFormsTheory]
@@ -3328,6 +3328,25 @@ public class ListBoxTests
         }
     }
 
+    private class RedrawTrackingListBox : ListBox
+    {
+        public List<bool> RedrawMessages { get; } = [];
+
+        public void InvokeSetItemsCore(IList value) => SetItemsCore(value);
+
+        public void InvokeRecreateHandle() => RecreateHandle();
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == (int)PInvokeCore.WM_SETREDRAW)
+            {
+                RedrawMessages.Add(m.WParam != 0);
+            }
+
+            base.WndProc(ref m);
+        }
+    }
+
     private class CustomListBox : ListBox
     {
         public bool MakeCustom { get; set; }
@@ -3379,13 +3398,13 @@ public class ListBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SelectionMode_SetWithCustomOldValue_TestData()
+    public static IEnumerable<TheoryDataRow<SelectionMode, SelectionMode>> SelectionMode_SetWithCustomOldValue_TestData()
     {
         foreach (SelectionMode selectionMode in Enum.GetValues(typeof(SelectionMode)))
         {
             foreach (SelectionMode value in Enum.GetValues(typeof(SelectionMode)))
             {
-                yield return new object[] { selectionMode, value };
+                yield return new(selectionMode, value);
             }
         }
     }
@@ -3614,27 +3633,27 @@ public class ListBoxTests
         Assert.Equal(expectedCreatedCallCount, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SelectionMode_SetWithCustomOldValueWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<SelectionMode, SelectionMode, int>> SelectionMode_SetWithCustomOldValueWithHandle_TestData()
     {
-        yield return new object[] { SelectionMode.None, SelectionMode.None, 0 };
-        yield return new object[] { SelectionMode.None, SelectionMode.MultiExtended, 1 };
-        yield return new object[] { SelectionMode.None, SelectionMode.MultiSimple, 1 };
-        yield return new object[] { SelectionMode.None, SelectionMode.One, 1 };
+        yield return new(SelectionMode.None, SelectionMode.None, 0);
+        yield return new(SelectionMode.None, SelectionMode.MultiExtended, 1);
+        yield return new(SelectionMode.None, SelectionMode.MultiSimple, 1);
+        yield return new(SelectionMode.None, SelectionMode.One, 1);
 
-        yield return new object[] { SelectionMode.MultiExtended, SelectionMode.None, 1 };
-        yield return new object[] { SelectionMode.MultiExtended, SelectionMode.MultiExtended, 0 };
-        yield return new object[] { SelectionMode.MultiExtended, SelectionMode.MultiSimple, 1 };
-        yield return new object[] { SelectionMode.MultiExtended, SelectionMode.One, 1 };
+        yield return new(SelectionMode.MultiExtended, SelectionMode.None, 1);
+        yield return new(SelectionMode.MultiExtended, SelectionMode.MultiExtended, 0);
+        yield return new(SelectionMode.MultiExtended, SelectionMode.MultiSimple, 1);
+        yield return new(SelectionMode.MultiExtended, SelectionMode.One, 1);
 
-        yield return new object[] { SelectionMode.MultiSimple, SelectionMode.None, 1 };
-        yield return new object[] { SelectionMode.MultiSimple, SelectionMode.MultiExtended, 1 };
-        yield return new object[] { SelectionMode.MultiSimple, SelectionMode.MultiSimple, 0 };
-        yield return new object[] { SelectionMode.MultiSimple, SelectionMode.One, 1 };
+        yield return new(SelectionMode.MultiSimple, SelectionMode.None, 1);
+        yield return new(SelectionMode.MultiSimple, SelectionMode.MultiExtended, 1);
+        yield return new(SelectionMode.MultiSimple, SelectionMode.MultiSimple, 0);
+        yield return new(SelectionMode.MultiSimple, SelectionMode.One, 1);
 
-        yield return new object[] { SelectionMode.One, SelectionMode.None, 1 };
-        yield return new object[] { SelectionMode.One, SelectionMode.MultiExtended, 1 };
-        yield return new object[] { SelectionMode.One, SelectionMode.MultiSimple, 1 };
-        yield return new object[] { SelectionMode.One, SelectionMode.One, 0 };
+        yield return new(SelectionMode.One, SelectionMode.None, 1);
+        yield return new(SelectionMode.One, SelectionMode.MultiExtended, 1);
+        yield return new(SelectionMode.One, SelectionMode.MultiSimple, 1);
+        yield return new(SelectionMode.One, SelectionMode.One, 0);
     }
 
     [WinFormsTheory]
@@ -3957,10 +3976,10 @@ public class ListBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Sorted_SetWithItems_TestData()
+    public static IEnumerable<TheoryDataRow<bool, string[]>> Sorted_SetWithItems_TestData()
     {
-        yield return new object[] { true, new string[] { "item1", "item2" } };
-        yield return new object[] { false, new string[] { "item2", "item1" } };
+        yield return new(true, new string[] { "item1", "item2" });
+        yield return new(false, new string[] { "item2", "item1" });
     }
 
     [WinFormsTheory]
@@ -4131,25 +4150,25 @@ public class ListBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Text_SetWithItems_TestData()
+    public static IEnumerable<TheoryDataRow<bool, SelectionMode, string, string, int>> Text_SetWithItems_TestData()
     {
         foreach (bool formattingEnabled in new bool[] { true, false })
         {
-            yield return new object[] { formattingEnabled, SelectionMode.None, null, string.Empty, -1 };
-            yield return new object[] { formattingEnabled, SelectionMode.None, string.Empty, string.Empty, -1 };
-            yield return new object[] { formattingEnabled, SelectionMode.None, "NoSuchItem", "NoSuchItem", -1 };
-            yield return new object[] { formattingEnabled, SelectionMode.None, "item1", "item1", -1 };
-            yield return new object[] { formattingEnabled, SelectionMode.None, "ITEM1", "ITEM1", -1 };
-            yield return new object[] { formattingEnabled, SelectionMode.None, "item2", "item2", -1 };
+            yield return new(formattingEnabled, SelectionMode.None, null, string.Empty, -1);
+            yield return new(formattingEnabled, SelectionMode.None, string.Empty, string.Empty, -1);
+            yield return new(formattingEnabled, SelectionMode.None, "NoSuchItem", "NoSuchItem", -1);
+            yield return new(formattingEnabled, SelectionMode.None, "item1", "item1", -1);
+            yield return new(formattingEnabled, SelectionMode.None, "ITEM1", "ITEM1", -1);
+            yield return new(formattingEnabled, SelectionMode.None, "item2", "item2", -1);
 
             foreach (SelectionMode selectionMode in new SelectionMode[] { SelectionMode.MultiExtended, SelectionMode.MultiSimple, SelectionMode.One })
             {
-                yield return new object[] { formattingEnabled, selectionMode, null, string.Empty, -1 };
-                yield return new object[] { formattingEnabled, selectionMode, string.Empty, string.Empty, -1 };
-                yield return new object[] { formattingEnabled, selectionMode, "NoSuchItem", "NoSuchItem", -1 };
-                yield return new object[] { formattingEnabled, selectionMode, "item1", "item1", 0 };
-                yield return new object[] { formattingEnabled, selectionMode, "ITEM1", "item1", 0 };
-                yield return new object[] { formattingEnabled, selectionMode, "item2", "item2", 1 };
+                yield return new(formattingEnabled, selectionMode, null, string.Empty, -1);
+                yield return new(formattingEnabled, selectionMode, string.Empty, string.Empty, -1);
+                yield return new(formattingEnabled, selectionMode, "NoSuchItem", "NoSuchItem", -1);
+                yield return new(formattingEnabled, selectionMode, "item1", "item1", 0);
+                yield return new(formattingEnabled, selectionMode, "ITEM1", "item1", 0);
+                yield return new(formattingEnabled, selectionMode, "item2", "item2", 1);
             }
         }
     }
@@ -4179,29 +4198,29 @@ public class ListBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Text_SetWithItemsWithSelection_TestData()
+    public static IEnumerable<TheoryDataRow<bool, SelectionMode, string, string, int>> Text_SetWithItemsWithSelection_TestData()
     {
         foreach (bool formattingEnabled in new bool[] { true, false })
         {
-            yield return new object[] { formattingEnabled, SelectionMode.None, null, string.Empty, -1 };
-            yield return new object[] { formattingEnabled, SelectionMode.None, string.Empty, string.Empty, -1 };
-            yield return new object[] { formattingEnabled, SelectionMode.None, "NoSuchItem", "NoSuchItem", -1 };
-            yield return new object[] { formattingEnabled, SelectionMode.None, "item1", "item1", -1 };
-            yield return new object[] { formattingEnabled, SelectionMode.None, "ITEM1", "ITEM1", -1 };
-            yield return new object[] { formattingEnabled, SelectionMode.None, "item2", "item2", -1 };
+            yield return new(formattingEnabled, SelectionMode.None, null, string.Empty, -1);
+            yield return new(formattingEnabled, SelectionMode.None, string.Empty, string.Empty, -1);
+            yield return new(formattingEnabled, SelectionMode.None, "NoSuchItem", "NoSuchItem", -1);
+            yield return new(formattingEnabled, SelectionMode.None, "item1", "item1", -1);
+            yield return new(formattingEnabled, SelectionMode.None, "ITEM1", "ITEM1", -1);
+            yield return new(formattingEnabled, SelectionMode.None, "item2", "item2", -1);
 
             foreach (SelectionMode selectionMode in new SelectionMode[] { SelectionMode.MultiExtended, SelectionMode.MultiSimple, SelectionMode.One })
             {
-                yield return new object[] { formattingEnabled, selectionMode, null, "item1", 0 };
-                yield return new object[] { formattingEnabled, selectionMode, string.Empty, "item1", 0 };
-                yield return new object[] { formattingEnabled, selectionMode, "NoSuchItem", "item1", 0 };
-                yield return new object[] { formattingEnabled, selectionMode, "item1", "item1", 0 };
-                yield return new object[] { formattingEnabled, selectionMode, "ITEM1", "item1", 0 };
+                yield return new(formattingEnabled, selectionMode, null, "item1", 0);
+                yield return new(formattingEnabled, selectionMode, string.Empty, "item1", 0);
+                yield return new(formattingEnabled, selectionMode, "NoSuchItem", "item1", 0);
+                yield return new(formattingEnabled, selectionMode, "item1", "item1", 0);
+                yield return new(formattingEnabled, selectionMode, "ITEM1", "item1", 0);
             }
 
-            yield return new object[] { formattingEnabled, SelectionMode.MultiExtended, "item2", "item1", 0 };
-            yield return new object[] { formattingEnabled, SelectionMode.MultiSimple, "item2", "item1", 0 };
-            yield return new object[] { formattingEnabled, SelectionMode.One, "item2", "item2", 1 };
+            yield return new(formattingEnabled, SelectionMode.MultiExtended, "item2", "item1", 0);
+            yield return new(formattingEnabled, SelectionMode.MultiSimple, "item2", "item1", 0);
+            yield return new(formattingEnabled, SelectionMode.One, "item2", "item2", 1);
         }
     }
 
@@ -4747,6 +4766,233 @@ public class ListBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
+    private static int GetNativeItemCount(ListBox control)
+        => (int)PInvokeCore.SendMessage(control, PInvoke.LB_GETCOUNT);
+
+    [WinFormsFact]
+    public void ListBox_BeginUpdate_NestedWithHandle_SuspendsRedrawUntilOutermostEndUpdate()
+    {
+        // Scenario: nested BeginUpdate calls suspend native redrawing once, items added meanwhile are
+        // already in the native control, and redrawing resumes (with one invalidation) only when the
+        // outermost EndUpdate balances the calls.
+        using RedrawTrackingListBox control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        int invalidatedCallCount = 0;
+        control.Invalidated += (sender, e) => invalidatedCallCount++;
+        control.RedrawMessages.Clear();
+
+        control.BeginUpdate();
+        control.BeginUpdate();
+        control.Items.AddRange(["a", "b"]);
+        control.Items.Add("c");
+
+        Assert.Equal([false], control.RedrawMessages);
+        Assert.Equal(3, GetNativeItemCount(control));
+        Assert.Equal(0, invalidatedCallCount);
+
+        control.EndUpdate();
+        Assert.Equal([false], control.RedrawMessages);
+        Assert.Equal(0, invalidatedCallCount);
+
+        control.EndUpdate();
+        Assert.Equal([false, true], control.RedrawMessages);
+        Assert.Equal(1, invalidatedCallCount);
+        Assert.Equal(["a", "b", "c"], control.Items.Cast<object>());
+        Assert.Equal(3, GetNativeItemCount(control));
+    }
+
+    [WinFormsFact]
+    public void ListBox_EndUpdate_WithoutBeginUpdate_DoesNotAffectLaterBatch()
+    {
+        // Scenario: an unmatched EndUpdate sends no redraw message and does not unbalance a later batch,
+        // so a following BeginUpdate/EndUpdate pair still suspends and resumes redrawing exactly once.
+        using RedrawTrackingListBox control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        control.RedrawMessages.Clear();
+
+        control.EndUpdate();
+        control.EndUpdate();
+        Assert.Empty(control.RedrawMessages);
+
+        control.BeginUpdate();
+        Assert.Equal([false], control.RedrawMessages);
+
+        control.EndUpdate();
+        Assert.Equal([false, true], control.RedrawMessages);
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void ListBox_BeginUpdate_ItemsAddedWithoutHandle_SynchronizedWhenHandleCreated(bool createHandleAfterBalanced)
+    {
+        // Scenario: items accumulated during a batch before the native control exists are all pushed to the
+        // handle once it is created, whether creation happens inside the batch or after it is balanced.
+        using RedrawTrackingListBox control = new();
+
+        control.BeginUpdate();
+        control.BeginUpdate();
+        control.Items.AddRange(["a", "b"]);
+        control.Items.Add("c");
+        Assert.False(control.IsHandleCreated);
+
+        if (createHandleAfterBalanced)
+        {
+            control.EndUpdate();
+            control.EndUpdate();
+            Assert.Empty(control.RedrawMessages);
+            Assert.NotEqual(IntPtr.Zero, control.Handle);
+        }
+        else
+        {
+            Assert.NotEqual(IntPtr.Zero, control.Handle);
+            control.EndUpdate();
+            control.EndUpdate();
+
+            // Creating the handle inside the batch suspends redrawing until the batch is balanced.
+            Assert.Equal([false, true], control.RedrawMessages);
+        }
+
+        Assert.Equal(3, GetNativeItemCount(control));
+        Assert.Equal(["a", "b", "c"], control.Items.Cast<object>());
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void ListBox_ItemsAddRange_NullItem_LeavesRedrawBalanced(bool createHandle)
+    {
+        // Scenario: an exception while adding a range of items inside AddRange keeps the items added so far,
+        // does not leave painting suspended, and leaves later batches working normally.
+        using RedrawTrackingListBox control = new();
+        if (createHandle)
+        {
+            Assert.NotEqual(IntPtr.Zero, control.Handle);
+            control.RedrawMessages.Clear();
+        }
+
+        Assert.Throws<ArgumentNullException>("item", () => control.Items.AddRange(["a", null, "b"]));
+
+        Assert.Equal(["a"], control.Items.Cast<object>());
+        if (createHandle)
+        {
+            Assert.Equal([false, true], control.RedrawMessages);
+            Assert.Equal(1, GetNativeItemCount(control));
+        }
+        else
+        {
+            Assert.Empty(control.RedrawMessages);
+            Assert.False(control.IsHandleCreated);
+        }
+
+        control.BeginUpdate();
+        control.Items.Add("c");
+        control.EndUpdate();
+        if (createHandle)
+        {
+            Assert.Equal([false, true, false, true], control.RedrawMessages);
+        }
+
+        Assert.Equal(["a", "c"], control.Items.Cast<object>());
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        Assert.Equal(2, GetNativeItemCount(control));
+    }
+
+    [WinFormsFact]
+    public void ListBox_ItemsAddRange_NullItemInsideBatch_ResumesRedrawOnlyAtOutermostEndUpdate()
+    {
+        // Scenario: a failing AddRange inside a caller's batch must not resume painting early, and the
+        // caller's EndUpdate still resumes it after the exception is handled.
+        using RedrawTrackingListBox control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        control.RedrawMessages.Clear();
+
+        control.BeginUpdate();
+        Assert.Throws<ArgumentNullException>("item", () => control.Items.AddRange(["a", null]));
+        Assert.Equal([false], control.RedrawMessages);
+
+        control.EndUpdate();
+        Assert.Equal([false, true], control.RedrawMessages);
+        Assert.Equal(["a"], control.Items.Cast<object>());
+        Assert.Equal(1, GetNativeItemCount(control));
+    }
+
+    [WinFormsFact]
+    public void ListBox_SetItemsCore_NullItem_LeavesRedrawBalanced()
+    {
+        // Scenario: a data-binding refresh that makes item addition throw does not leave painting suspended.
+        using RedrawTrackingListBox control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        control.RedrawMessages.Clear();
+
+        Assert.Throws<ArgumentNullException>("item", () => control.InvokeSetItemsCore(new object[] { "a", null }));
+
+        Assert.Equal([false, true], control.RedrawMessages);
+    }
+
+    [WinFormsFact]
+    public void ListBox_RecreateHandle_DuringBatch_ResumesRedrawAtEndUpdate()
+    {
+        // Scenario: recreating the native control while a batch is open keeps the items and still resumes
+        // redrawing when the batch is balanced.
+        using RedrawTrackingListBox control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        control.Items.AddRange(["a", "b"]);
+
+        control.BeginUpdate();
+        control.InvokeRecreateHandle();
+        control.RedrawMessages.Clear();
+        control.EndUpdate();
+
+        Assert.Equal([true], control.RedrawMessages);
+        Assert.True(control.IsHandleCreated);
+        Assert.Equal(2, GetNativeItemCount(control));
+        Assert.Equal(["a", "b"], control.Items.Cast<object>());
+    }
+
+    [WinFormsFact]
+    public void ListBox_Dispose_DuringBatch_DoesNotThrow()
+    {
+        // Scenario: disposing a control while a batch is still open (for example an exception unwound past
+        // EndUpdate) tears down the handle without throwing.
+        using RedrawTrackingListBox control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        control.BeginUpdate();
+        control.Items.Add("a");
+
+        control.Dispose();
+
+        Assert.True(control.IsDisposed);
+        Assert.False(control.IsHandleCreated);
+    }
+
+    [WinFormsTheory]
+    [InlineData(SelectionMode.MultiSimple)]
+    [InlineData(SelectionMode.MultiExtended)]
+    public void ListBox_BatchUpdate_RemoveAddAndSelect_SelectionMatchesNativeControl(SelectionMode selectionMode)
+    {
+        // Scenario: a cached selection count primed before a batch is invalidated by items removed and
+        // added inside the batch, so item identity, indices and counts agree with the native control after
+        // EndUpdate.
+        using ListBox control = new() { SelectionMode = selectionMode };
+        control.Items.AddRange(["a", "b", "c", "d", "e"]);
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        control.SetSelected(1, true);
+        control.SetSelected(3, true);
+        Assert.Equal(2, control.SelectedItems.Count);
+
+        control.BeginUpdate();
+        control.BeginUpdate();
+        control.Items.Remove("b");
+        int added = control.Items.Add("f");
+        control.SetSelected(added, true);
+        control.EndUpdate();
+        control.EndUpdate();
+
+        Assert.Equal(["d", "f"], control.SelectedItems.Cast<object>());
+        Assert.Equal([2, 4], control.SelectedIndices.Cast<int>());
+        Assert.Equal(2, control.SelectedItems.Count);
+        Assert.Equal(2, (int)PInvokeCore.SendMessage(control, PInvoke.LB_GETSELCOUNT));
+    }
+
     [WinFormsTheory]
     [InlineData(true, AccessibleRole.List)]
     [InlineData(false, AccessibleRole.None)]
@@ -4785,15 +5031,15 @@ public class ListBoxTests
         Assert.Equal(AutoSizeMode.GrowOnly, control.GetAutoSizeMode());
     }
 
-    public static IEnumerable<object[]> GetPreferredSize_TestData()
+    public static IEnumerable<TheoryDataRow<BorderStyle, Size>> GetPreferredSize_TestData()
     {
         foreach (BorderStyle borderStyle in Enum.GetValues(typeof(BorderStyle)))
         {
-            yield return new object[] { borderStyle, Size.Empty };
-            yield return new object[] { borderStyle, new Size(-1, -2) };
-            yield return new object[] { borderStyle, new Size(10, 20) };
-            yield return new object[] { borderStyle, new Size(30, 40) };
-            yield return new object[] { borderStyle, new Size(int.MaxValue, int.MaxValue) };
+            yield return new(borderStyle, Size.Empty);
+            yield return new(borderStyle, new Size(-1, -2));
+            yield return new(borderStyle, new Size(10, 20));
+            yield return new(borderStyle, new Size(30, 40));
+            yield return new(borderStyle, new Size(int.MaxValue, int.MaxValue));
         }
     }
 
@@ -4932,19 +5178,19 @@ public class ListBoxTests
         Assert.False(control.GetTopLevel());
     }
 
-    public static IEnumerable<object[]> FindString_TestData()
+    public static IEnumerable<TheoryDataRow<ListBox, string, int, int>> FindString_TestData()
     {
         foreach (int startIndex in new int[] { -2, -1, 0, 1 })
         {
-            yield return new object[] { new ListBox(), null, startIndex, -1 };
-            yield return new object[] { new ListBox(), string.Empty, startIndex, -1 };
-            yield return new object[] { new ListBox(), "s", startIndex, -1 };
+            yield return new(new ListBox(), null, startIndex, -1);
+            yield return new(new ListBox(), string.Empty, startIndex, -1);
+            yield return new(new ListBox(), "s", startIndex, -1);
 
             using ListBox controlWithNoItems = new();
             Assert.Empty(controlWithNoItems.Items);
-            yield return new object[] { new ListBox(), null, startIndex, -1 };
-            yield return new object[] { new ListBox(), string.Empty, startIndex, -1 };
-            yield return new object[] { new ListBox(), "s", startIndex, -1 };
+            yield return new(new ListBox(), null, startIndex, -1);
+            yield return new(new ListBox(), string.Empty, startIndex, -1);
+            yield return new(new ListBox(), "s", startIndex, -1);
         }
 
         using ListBox controlWithItems = new()
@@ -4958,59 +5204,59 @@ public class ListBoxTests
         controlWithItems.Items.Add(new DataClass { Value = "" });
         controlWithItems.Items.Add(new DataClass { Value = null });
 
-        yield return new object[] { controlWithItems, "abc", -1, 0 };
-        yield return new object[] { controlWithItems, "abc", 0, 1 };
-        yield return new object[] { controlWithItems, "abc", 1, 2 };
-        yield return new object[] { controlWithItems, "abc", 2, 0 };
-        yield return new object[] { controlWithItems, "abc", 5, 0 };
+        yield return new(controlWithItems, "abc", -1, 0);
+        yield return new(controlWithItems, "abc", 0, 1);
+        yield return new(controlWithItems, "abc", 1, 2);
+        yield return new(controlWithItems, "abc", 2, 0);
+        yield return new(controlWithItems, "abc", 5, 0);
 
-        yield return new object[] { controlWithItems, "ABC", -1, 0 };
-        yield return new object[] { controlWithItems, "ABC", 0, 1 };
-        yield return new object[] { controlWithItems, "ABC", 1, 2 };
-        yield return new object[] { controlWithItems, "ABC", 2, 0 };
-        yield return new object[] { controlWithItems, "ABC", 5, 0 };
+        yield return new(controlWithItems, "ABC", -1, 0);
+        yield return new(controlWithItems, "ABC", 0, 1);
+        yield return new(controlWithItems, "ABC", 1, 2);
+        yield return new(controlWithItems, "ABC", 2, 0);
+        yield return new(controlWithItems, "ABC", 5, 0);
 
-        yield return new object[] { controlWithItems, "a", -1, 0 };
-        yield return new object[] { controlWithItems, "a", 0, 1 };
-        yield return new object[] { controlWithItems, "a", 1, 2 };
-        yield return new object[] { controlWithItems, "a", 2, 0 };
-        yield return new object[] { controlWithItems, "a", 5, 0 };
+        yield return new(controlWithItems, "a", -1, 0);
+        yield return new(controlWithItems, "a", 0, 1);
+        yield return new(controlWithItems, "a", 1, 2);
+        yield return new(controlWithItems, "a", 2, 0);
+        yield return new(controlWithItems, "a", 5, 0);
 
-        yield return new object[] { controlWithItems, "A", -1, 0 };
-        yield return new object[] { controlWithItems, "A", 0, 1 };
-        yield return new object[] { controlWithItems, "A", 1, 2 };
-        yield return new object[] { controlWithItems, "A", 2, 0 };
-        yield return new object[] { controlWithItems, "A", 5, 0 };
+        yield return new(controlWithItems, "A", -1, 0);
+        yield return new(controlWithItems, "A", 0, 1);
+        yield return new(controlWithItems, "A", 1, 2);
+        yield return new(controlWithItems, "A", 2, 0);
+        yield return new(controlWithItems, "A", 5, 0);
 
-        yield return new object[] { controlWithItems, "abcd", -1, -1 };
-        yield return new object[] { controlWithItems, "abcd", 0, -1 };
-        yield return new object[] { controlWithItems, "abcd", 1, -1 };
-        yield return new object[] { controlWithItems, "abcd", 2, -1 };
-        yield return new object[] { controlWithItems, "abcd", 5, -1 };
+        yield return new(controlWithItems, "abcd", -1, -1);
+        yield return new(controlWithItems, "abcd", 0, -1);
+        yield return new(controlWithItems, "abcd", 1, -1);
+        yield return new(controlWithItems, "abcd", 2, -1);
+        yield return new(controlWithItems, "abcd", 5, -1);
 
-        yield return new object[] { controlWithItems, "def", -1, 3 };
-        yield return new object[] { controlWithItems, "def", 0, 3 };
-        yield return new object[] { controlWithItems, "def", 1, 3 };
-        yield return new object[] { controlWithItems, "def", 2, 3 };
-        yield return new object[] { controlWithItems, "def", 5, 3 };
+        yield return new(controlWithItems, "def", -1, 3);
+        yield return new(controlWithItems, "def", 0, 3);
+        yield return new(controlWithItems, "def", 1, 3);
+        yield return new(controlWithItems, "def", 2, 3);
+        yield return new(controlWithItems, "def", 5, 3);
 
-        yield return new object[] { controlWithItems, null, -1, -1 };
-        yield return new object[] { controlWithItems, null, 0, -1 };
-        yield return new object[] { controlWithItems, null, 1, -1 };
-        yield return new object[] { controlWithItems, null, 2, -1 };
-        yield return new object[] { controlWithItems, null, 5, -1 };
+        yield return new(controlWithItems, null, -1, -1);
+        yield return new(controlWithItems, null, 0, -1);
+        yield return new(controlWithItems, null, 1, -1);
+        yield return new(controlWithItems, null, 2, -1);
+        yield return new(controlWithItems, null, 5, -1);
 
-        yield return new object[] { controlWithItems, string.Empty, -1, 0 };
-        yield return new object[] { controlWithItems, string.Empty, 0, 1 };
-        yield return new object[] { controlWithItems, string.Empty, 1, 2 };
-        yield return new object[] { controlWithItems, string.Empty, 2, 3 };
-        yield return new object[] { controlWithItems, string.Empty, 5, 0 };
+        yield return new(controlWithItems, string.Empty, -1, 0);
+        yield return new(controlWithItems, string.Empty, 0, 1);
+        yield return new(controlWithItems, string.Empty, 1, 2);
+        yield return new(controlWithItems, string.Empty, 2, 3);
+        yield return new(controlWithItems, string.Empty, 5, 0);
 
-        yield return new object[] { controlWithItems, "NoSuchItem", -1, -1 };
-        yield return new object[] { controlWithItems, "NoSuchItem", 0, -1 };
-        yield return new object[] { controlWithItems, "NoSuchItem", 1, -1 };
-        yield return new object[] { controlWithItems, "NoSuchItem", 2, -1 };
-        yield return new object[] { controlWithItems, "NoSuchItem", 5, -1 };
+        yield return new(controlWithItems, "NoSuchItem", -1, -1);
+        yield return new(controlWithItems, "NoSuchItem", 0, -1);
+        yield return new(controlWithItems, "NoSuchItem", 1, -1);
+        yield return new(controlWithItems, "NoSuchItem", 2, -1);
+        yield return new(controlWithItems, "NoSuchItem", 5, -1);
     }
 
     [WinFormsTheory]
@@ -5036,19 +5282,19 @@ public class ListBoxTests
         Assert.Throws<ArgumentOutOfRangeException>("startIndex", () => control.FindString("s", startIndex));
     }
 
-    public static IEnumerable<object[]> FindStringExact_TestData()
+    public static IEnumerable<TheoryDataRow<ListBox, string, int, int>> FindStringExact_TestData()
     {
         foreach (int startIndex in new int[] { -2, -1, 0, 1 })
         {
-            yield return new object[] { new ListBox(), null, startIndex, -1 };
-            yield return new object[] { new ListBox(), string.Empty, startIndex, -1 };
-            yield return new object[] { new ListBox(), "s", startIndex, -1 };
+            yield return new(new ListBox(), null, startIndex, -1);
+            yield return new(new ListBox(), string.Empty, startIndex, -1);
+            yield return new(new ListBox(), "s", startIndex, -1);
 
             using ListBox controlWithNoItems = new();
             Assert.Empty(controlWithNoItems.Items);
-            yield return new object[] { new ListBox(), null, startIndex, -1 };
-            yield return new object[] { new ListBox(), string.Empty, startIndex, -1 };
-            yield return new object[] { new ListBox(), "s", startIndex, -1 };
+            yield return new(new ListBox(), null, startIndex, -1);
+            yield return new(new ListBox(), string.Empty, startIndex, -1);
+            yield return new(new ListBox(), "s", startIndex, -1);
         }
 
         using ListBox controlWithItems = new()
@@ -5062,59 +5308,59 @@ public class ListBoxTests
         controlWithItems.Items.Add(new DataClass { Value = "" });
         controlWithItems.Items.Add(new DataClass { Value = null });
 
-        yield return new object[] { controlWithItems, "abc", -1, 0 };
-        yield return new object[] { controlWithItems, "abc", 0, 1 };
-        yield return new object[] { controlWithItems, "abc", 1, 2 };
-        yield return new object[] { controlWithItems, "abc", 2, 0 };
-        yield return new object[] { controlWithItems, "abc", 5, 0 };
+        yield return new(controlWithItems, "abc", -1, 0);
+        yield return new(controlWithItems, "abc", 0, 1);
+        yield return new(controlWithItems, "abc", 1, 2);
+        yield return new(controlWithItems, "abc", 2, 0);
+        yield return new(controlWithItems, "abc", 5, 0);
 
-        yield return new object[] { controlWithItems, "ABC", -1, 0 };
-        yield return new object[] { controlWithItems, "ABC", 0, 1 };
-        yield return new object[] { controlWithItems, "ABC", 1, 2 };
-        yield return new object[] { controlWithItems, "ABC", 2, 0 };
-        yield return new object[] { controlWithItems, "ABC", 5, 0 };
+        yield return new(controlWithItems, "ABC", -1, 0);
+        yield return new(controlWithItems, "ABC", 0, 1);
+        yield return new(controlWithItems, "ABC", 1, 2);
+        yield return new(controlWithItems, "ABC", 2, 0);
+        yield return new(controlWithItems, "ABC", 5, 0);
 
-        yield return new object[] { controlWithItems, "a", -1, -1 };
-        yield return new object[] { controlWithItems, "a", 0, -1 };
-        yield return new object[] { controlWithItems, "a", 1, -1 };
-        yield return new object[] { controlWithItems, "a", 2, -1 };
-        yield return new object[] { controlWithItems, "a", 5, -1 };
+        yield return new(controlWithItems, "a", -1, -1);
+        yield return new(controlWithItems, "a", 0, -1);
+        yield return new(controlWithItems, "a", 1, -1);
+        yield return new(controlWithItems, "a", 2, -1);
+        yield return new(controlWithItems, "a", 5, -1);
 
-        yield return new object[] { controlWithItems, "A", -1, -1 };
-        yield return new object[] { controlWithItems, "A", 0, -1 };
-        yield return new object[] { controlWithItems, "A", 1, -1 };
-        yield return new object[] { controlWithItems, "A", 2, -1 };
-        yield return new object[] { controlWithItems, "A", 5, -1 };
+        yield return new(controlWithItems, "A", -1, -1);
+        yield return new(controlWithItems, "A", 0, -1);
+        yield return new(controlWithItems, "A", 1, -1);
+        yield return new(controlWithItems, "A", 2, -1);
+        yield return new(controlWithItems, "A", 5, -1);
 
-        yield return new object[] { controlWithItems, "abcd", -1, -1 };
-        yield return new object[] { controlWithItems, "abcd", 0, -1 };
-        yield return new object[] { controlWithItems, "abcd", 1, -1 };
-        yield return new object[] { controlWithItems, "abcd", 2, -1 };
-        yield return new object[] { controlWithItems, "abcd", 5, -1 };
+        yield return new(controlWithItems, "abcd", -1, -1);
+        yield return new(controlWithItems, "abcd", 0, -1);
+        yield return new(controlWithItems, "abcd", 1, -1);
+        yield return new(controlWithItems, "abcd", 2, -1);
+        yield return new(controlWithItems, "abcd", 5, -1);
 
-        yield return new object[] { controlWithItems, "def", -1, 3 };
-        yield return new object[] { controlWithItems, "def", 0, 3 };
-        yield return new object[] { controlWithItems, "def", 1, 3 };
-        yield return new object[] { controlWithItems, "def", 2, 3 };
-        yield return new object[] { controlWithItems, "def", 5, 3 };
+        yield return new(controlWithItems, "def", -1, 3);
+        yield return new(controlWithItems, "def", 0, 3);
+        yield return new(controlWithItems, "def", 1, 3);
+        yield return new(controlWithItems, "def", 2, 3);
+        yield return new(controlWithItems, "def", 5, 3);
 
-        yield return new object[] { controlWithItems, null, -1, -1 };
-        yield return new object[] { controlWithItems, null, 0, -1 };
-        yield return new object[] { controlWithItems, null, 1, -1 };
-        yield return new object[] { controlWithItems, null, 2, -1 };
-        yield return new object[] { controlWithItems, null, 5, -1 };
+        yield return new(controlWithItems, null, -1, -1);
+        yield return new(controlWithItems, null, 0, -1);
+        yield return new(controlWithItems, null, 1, -1);
+        yield return new(controlWithItems, null, 2, -1);
+        yield return new(controlWithItems, null, 5, -1);
 
-        yield return new object[] { controlWithItems, string.Empty, -1, 4 };
-        yield return new object[] { controlWithItems, string.Empty, 0, 4 };
-        yield return new object[] { controlWithItems, string.Empty, 1, 4 };
-        yield return new object[] { controlWithItems, string.Empty, 2, 4 };
-        yield return new object[] { controlWithItems, string.Empty, 5, 4 };
+        yield return new(controlWithItems, string.Empty, -1, 4);
+        yield return new(controlWithItems, string.Empty, 0, 4);
+        yield return new(controlWithItems, string.Empty, 1, 4);
+        yield return new(controlWithItems, string.Empty, 2, 4);
+        yield return new(controlWithItems, string.Empty, 5, 4);
 
-        yield return new object[] { controlWithItems, "NoSuchItem", -1, -1 };
-        yield return new object[] { controlWithItems, "NoSuchItem", 0, -1 };
-        yield return new object[] { controlWithItems, "NoSuchItem", 1, -1 };
-        yield return new object[] { controlWithItems, "NoSuchItem", 2, -1 };
-        yield return new object[] { controlWithItems, "NoSuchItem", 5, -1 };
+        yield return new(controlWithItems, "NoSuchItem", -1, -1);
+        yield return new(controlWithItems, "NoSuchItem", 0, -1);
+        yield return new(controlWithItems, "NoSuchItem", 1, -1);
+        yield return new(controlWithItems, "NoSuchItem", 2, -1);
+        yield return new(controlWithItems, "NoSuchItem", 5, -1);
     }
 
     [WinFormsTheory]
@@ -5152,12 +5398,12 @@ public class ListBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> GetItemHeight_NotEmpty_TestData()
+    public static IEnumerable<TheoryDataRow<DrawMode, int>> GetItemHeight_NotEmpty_TestData()
     {
         foreach (DrawMode drawMode in Enum.GetValues(typeof(DrawMode)))
         {
-            yield return new object[] { drawMode, 0 };
-            yield return new object[] { drawMode, 1 };
+            yield return new(drawMode, 0);
+            yield return new(drawMode, 1);
         }
     }
 
@@ -5225,17 +5471,17 @@ public class ListBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> GetItemHeight_CustomGetItemHeight_TestData()
+    public static IEnumerable<TheoryDataRow<DrawMode, int, int, int, int>> GetItemHeight_CustomGetItemHeight_TestData()
     {
-        yield return new object[] { DrawMode.Normal, 0, 0, 0, 0 };
-        yield return new object[] { DrawMode.Normal, 1, 0, -2, -2 };
-        yield return new object[] { DrawMode.Normal, 0, 0, 10, 10 };
-        yield return new object[] { DrawMode.OwnerDrawFixed, 0, 0, 0, 0 };
-        yield return new object[] { DrawMode.OwnerDrawFixed, 1, 0, -2, -2 };
-        yield return new object[] { DrawMode.OwnerDrawFixed, 0, 0, 10, 10 };
-        yield return new object[] { DrawMode.OwnerDrawVariable, 0, 0, 0, 0 };
-        yield return new object[] { DrawMode.OwnerDrawVariable, 1, 1, -2, -2 };
-        yield return new object[] { DrawMode.OwnerDrawVariable, 0, 0, 10, 10 };
+        yield return new(DrawMode.Normal, 0, 0, 0, 0);
+        yield return new(DrawMode.Normal, 1, 0, -2, -2);
+        yield return new(DrawMode.Normal, 0, 0, 10, 10);
+        yield return new(DrawMode.OwnerDrawFixed, 0, 0, 0, 0);
+        yield return new(DrawMode.OwnerDrawFixed, 1, 0, -2, -2);
+        yield return new(DrawMode.OwnerDrawFixed, 0, 0, 10, 10);
+        yield return new(DrawMode.OwnerDrawVariable, 0, 0, 0, 0);
+        yield return new(DrawMode.OwnerDrawVariable, 1, 1, -2, -2);
+        yield return new(DrawMode.OwnerDrawVariable, 0, 0, 10, 10);
     }
 
     [WinFormsTheory]
@@ -5381,10 +5627,10 @@ public class ListBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> GetItemRectangle_CustomGetItemRect_TestData()
+    public static IEnumerable<TheoryDataRow<object, Rectangle>> GetItemRectangle_CustomGetItemRect_TestData()
     {
-        yield return new object[] { default(RECT), Rectangle.Empty };
-        yield return new object[] { new RECT(1, 2, 3, 4), new Rectangle(1, 2, 2, 2) };
+        yield return new(default(RECT), Rectangle.Empty);
+        yield return new(new RECT(1, 2, 3, 4), new Rectangle(1, 2, 2, 2));
     }
 
     [WinFormsTheory]
@@ -5513,13 +5759,13 @@ public class ListBoxTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnDrawItem_TestData()
+    public static IEnumerable<TheoryDataRow<DrawItemEventArgs>> OnDrawItem_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Bitmap bitmap = new(10, 10);
         Graphics graphics = Graphics.FromImage(bitmap);
-        yield return new object[] { new DrawItemEventArgs(graphics, null, new Rectangle(1, 2, 3, 4), 0, DrawItemState.Checked) };
+        yield return new(new DrawItemEventArgs(graphics, null, new Rectangle(1, 2, 3, 4), 0, DrawItemState.Checked));
     }
 
     [WinFormsTheory]
@@ -5636,12 +5882,12 @@ public class ListBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnMeasureItem_TestData()
+    public static IEnumerable<TheoryDataRow<MeasureItemEventArgs>> OnMeasureItem_TestData()
     {
         using Bitmap bitmap = new(10, 10);
         using Graphics graphics = Graphics.FromImage(bitmap);
-        yield return new object[] { null };
-        yield return new object[] { new MeasureItemEventArgs(graphics, 0, 0) };
+        yield return new(null);
+        yield return new(new MeasureItemEventArgs(graphics, 0, 0));
     }
 
     [WinFormsTheory]
@@ -5801,14 +6047,14 @@ public class ListBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnSelectedIndexChanged_WithDataManager_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, EventArgs>> OnSelectedIndexChanged_WithDataManager_TestData()
     {
         foreach (bool formattingEnabled in new bool[] { true, false })
         {
             foreach (int position in new int[] { 0, 1 })
             {
-                yield return new object[] { formattingEnabled, position, null };
-                yield return new object[] { formattingEnabled, position, new EventArgs() };
+                yield return new(formattingEnabled, position, null);
+                yield return new(formattingEnabled, position, new EventArgs());
             }
         }
     }
@@ -5970,6 +6216,289 @@ public class ListBoxTests
         Assert.Equal(0, createdCallCount);
     }
 
+    [WinFormsTheory]
+    [InlineData(SelectionMode.None, false)]
+    [InlineData(SelectionMode.None, true)]
+    [InlineData(SelectionMode.One, false)]
+    [InlineData(SelectionMode.One, true)]
+    [InlineData(SelectionMode.MultiSimple, false)]
+    [InlineData(SelectionMode.MultiSimple, true)]
+    [InlineData(SelectionMode.MultiExtended, false)]
+    [InlineData(SelectionMode.MultiExtended, true)]
+    public void ListBox_RefreshItems_WithCachedSelection_PreservesSelection(SelectionMode selectionMode, bool createHandle)
+    {
+        // Every selection mode must retain its selection through cached-count refreshes, with or without a handle.
+        using SubListBox control = new()
+        {
+            SelectionMode = selectionMode
+        };
+        object item1 = "item1";
+        object item2 = "item2";
+        object item3 = "item3";
+        control.Items.AddRange([item1, item2]);
+
+        if (selectionMode == SelectionMode.One)
+        {
+            control.SelectedIndex = 0;
+        }
+        else if (selectionMode != SelectionMode.None)
+        {
+            control.SetSelected(0, true);
+            control.SetSelected(1, true);
+        }
+
+        (object Item, int Index)[] expectedSelection = selectionMode switch
+        {
+            SelectionMode.One => [(item1, 0)],
+            SelectionMode.MultiSimple or SelectionMode.MultiExtended => [(item1, 0), (item2, 1)],
+            _ => []
+        };
+        AssertSelection(control, expectedSelection);
+
+        if (createHandle)
+        {
+            Assert.NotEqual(IntPtr.Zero, control.Handle);
+        }
+
+        // Do not query selection between adding the item and the scrollbar-triggered refresh.
+        control.Items.Add(item3);
+        control.HorizontalScrollbar = true;
+
+        // Verify each rebuild separately and re-prime the count cache before the next refresh.
+        for (int refresh = 0; refresh < 3; refresh++)
+        {
+            if (refresh > 0)
+            {
+                control.RefreshItems();
+            }
+
+            AssertSelection(control, expectedSelection);
+            Assert.Equal(new object[] { item1, item2, item3 }, control.Items.Cast<object>());
+            Assert.Equal(createHandle, control.IsHandleCreated);
+        }
+
+        if (selectionMode == SelectionMode.One)
+        {
+            control.SelectedIndex = 1;
+            AssertSelection(control, (item2, 1));
+        }
+        else if (selectionMode != SelectionMode.None)
+        {
+            control.SetSelected(2, true);
+            control.SetSelected(0, false);
+            AssertSelection(control, (item2, 1), (item3, 2));
+        }
+
+        control.ClearSelected();
+        AssertSelection(control);
+        Assert.Equal(createHandle, control.IsHandleCreated);
+    }
+
+    [WinFormsTheory]
+    [InlineData(SelectionMode.None, false)]
+    [InlineData(SelectionMode.None, true)]
+    [InlineData(SelectionMode.One, false)]
+    [InlineData(SelectionMode.One, true)]
+    [InlineData(SelectionMode.MultiSimple, false)]
+    [InlineData(SelectionMode.MultiSimple, true)]
+    [InlineData(SelectionMode.MultiExtended, false)]
+    [InlineData(SelectionMode.MultiExtended, true)]
+    public void ListBox_RefreshItems_AfterMutatingItems_SynchronizesSelection(SelectionMode selectionMode, bool createHandle)
+    {
+        // Refresh must preserve selected identities and update indices after sorting, removal, and repopulation.
+        using SubListBox control = new()
+        {
+            SelectionMode = selectionMode
+        };
+        object bravo = "bravo";
+        object delta = "delta";
+        object foxtrot = "foxtrot";
+        object hotel = "hotel";
+        object alpha = "alpha";
+        control.Items.AddRange([bravo, delta, foxtrot, hotel]);
+
+        if (selectionMode == SelectionMode.One)
+        {
+            control.SelectedIndex = 0;
+        }
+        else if (selectionMode != SelectionMode.None)
+        {
+            control.SetSelected(0, true);
+            control.SetSelected(3, true);
+        }
+
+        if (createHandle)
+        {
+            Assert.NotEqual(IntPtr.Zero, control.Handle);
+        }
+
+        // Append an out-of-order item so enabling sorting actually moves the selected items.
+        control.Items.Add(alpha);
+        control.RefreshItems();
+        AssertSelection(control, selectionMode switch
+        {
+            SelectionMode.One => [(bravo, 0)],
+            SelectionMode.MultiSimple or SelectionMode.MultiExtended => [(bravo, 0), (hotel, 3)],
+            _ => []
+        });
+
+        control.Sorted = true;
+        control.RefreshItems();
+        AssertSelection(control, selectionMode switch
+        {
+            SelectionMode.One => [(bravo, 1)],
+            SelectionMode.MultiSimple or SelectionMode.MultiExtended => [(bravo, 1), (hotel, 4)],
+            _ => []
+        });
+
+        control.Items.Remove(delta);
+        control.RefreshItems();
+        AssertSelection(control, selectionMode switch
+        {
+            SelectionMode.One => [(bravo, 1)],
+            SelectionMode.MultiSimple or SelectionMode.MultiExtended => [(bravo, 1), (hotel, 3)],
+            _ => []
+        });
+
+        control.Items.Remove(bravo);
+        control.RefreshItems();
+        AssertSelection(control, selectionMode switch
+        {
+            SelectionMode.MultiSimple or SelectionMode.MultiExtended => [(hotel, 2)],
+            _ => []
+        });
+
+        control.Items.Clear();
+        control.RefreshItems();
+        AssertSelection(control);
+
+        object xray = "xray";
+        object yankee = "yankee";
+        object zulu = "zulu";
+        control.Items.AddRange([zulu, xray, yankee]);
+        if (selectionMode == SelectionMode.One)
+        {
+            control.SelectedIndex = 0;
+        }
+        else if (selectionMode != SelectionMode.None)
+        {
+            control.SetSelected(0, true);
+            control.SetSelected(2, true);
+        }
+
+        for (int refresh = 0; refresh < 2; refresh++)
+        {
+            control.RefreshItems();
+            Assert.Equal(new object[] { xray, yankee, zulu }, control.Items.Cast<object>());
+            AssertSelection(control, selectionMode switch
+            {
+                SelectionMode.One => [(xray, 0)],
+                SelectionMode.MultiSimple or SelectionMode.MultiExtended => [(xray, 0), (zulu, 2)],
+                _ => []
+            });
+            Assert.Equal(createHandle, control.IsHandleCreated);
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(SelectionMode.None, false)]
+    [InlineData(SelectionMode.None, true)]
+    [InlineData(SelectionMode.One, false)]
+    [InlineData(SelectionMode.One, true)]
+    [InlineData(SelectionMode.MultiSimple, false)]
+    [InlineData(SelectionMode.MultiSimple, true)]
+    [InlineData(SelectionMode.MultiExtended, false)]
+    [InlineData(SelectionMode.MultiExtended, true)]
+    public void ListBox_RefreshItems_RejectedSelection_DoesNotMutateSelection(SelectionMode selectionMode, bool createHandle)
+    {
+        // Invalid indices and disabled selection must leave refreshed selection views unchanged.
+        using SubListBox control = new()
+        {
+            SelectionMode = selectionMode
+        };
+        object item1 = "item1";
+        object item2 = "item2";
+        object item3 = "item3";
+        control.Items.AddRange([item1, item2, item3]);
+
+        if (selectionMode == SelectionMode.One)
+        {
+            control.SelectedIndex = 1;
+        }
+        else if (selectionMode != SelectionMode.None)
+        {
+            control.SetSelected(1, true);
+            control.SetSelected(2, true);
+        }
+
+        (object Item, int Index)[] expectedSelection = selectionMode switch
+        {
+            SelectionMode.One => [(item2, 1)],
+            SelectionMode.MultiSimple or SelectionMode.MultiExtended => [(item2, 1), (item3, 2)],
+            _ => []
+        };
+        AssertSelection(control, expectedSelection);
+
+        if (createHandle)
+        {
+            Assert.NotEqual(IntPtr.Zero, control.Handle);
+        }
+
+        control.RefreshItems();
+        AssertSelection(control, expectedSelection);
+
+        foreach (int index in new[] { -1, control.Items.Count, int.MaxValue })
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => control.SetSelected(index, true));
+            AssertSelection(control, expectedSelection);
+            Assert.Throws<ArgumentOutOfRangeException>(() => control.SetSelected(index, false));
+            AssertSelection(control, expectedSelection);
+        }
+
+        if (selectionMode == SelectionMode.None)
+        {
+            Assert.Throws<InvalidOperationException>(() => control.SetSelected(0, true));
+            AssertSelection(control, expectedSelection);
+            Assert.Throws<InvalidOperationException>(() => control.SetSelected(0, false));
+            AssertSelection(control, expectedSelection);
+        }
+
+        control.RefreshItems();
+        AssertSelection(control, expectedSelection);
+        Assert.Equal(createHandle, control.IsHandleCreated);
+    }
+
+    private static void AssertSelection(ListBox control, params (object Item, int Index)[] expectedSelection)
+    {
+        // Read Count before other selection views can repair a stale cache as a side effect.
+#pragma warning disable xUnit2013 // Do not use equality check to check for collection size.
+        Assert.Equal(expectedSelection.Length, control.SelectedItems.Count);
+        Assert.Equal(expectedSelection.Length, control.SelectedIndices.Count);
+#pragma warning restore xUnit2013 // Do not use equality check to check for collection size.
+
+        if (expectedSelection.Length == 0)
+        {
+            Assert.Null(control.SelectedItem);
+            Assert.Equal(-1, control.SelectedIndex);
+        }
+        else
+        {
+            Assert.Same(expectedSelection[0].Item, control.SelectedItem);
+            Assert.Equal(expectedSelection[0].Index, control.SelectedIndex);
+        }
+
+        for (int i = 0; i < expectedSelection.Length; i++)
+        {
+            Assert.Same(expectedSelection[i].Item, control.SelectedItems[i]);
+            Assert.Equal(expectedSelection[i].Index, control.SelectedIndices[i]);
+        }
+
+        for (int i = 0; i < control.Items.Count; i++)
+        {
+            Assert.Equal(expectedSelection.Any(selection => selection.Index == i), control.GetSelected(i));
+        }
+    }
+
     [WinFormsFact]
     public void ListBox_ResetBackColor_Invoke_Success()
     {
@@ -6008,10 +6537,10 @@ public class ListBoxTests
         Assert.Equal(SystemColors.WindowText, control.ForeColor);
     }
 
-    public static IEnumerable<object[]> SetItemsCore_TestData()
+    public static IEnumerable<TheoryDataRow<object[]>> SetItemsCore_TestData()
     {
-        yield return new object[] { new object[] { "item1", "item2", "item3" } };
-        yield return new object[] { Array.Empty<object>() };
+        yield return new(new object[] { "item1", "item2", "item3" });
+        yield return new(Array.Empty<object>());
     }
 
     [WinFormsTheory]
@@ -6091,11 +6620,11 @@ public class ListBoxTests
         Assert.Equal("System.Windows.Forms.ListBox, Items.Count: 0", control.ToString());
     }
 
-    public static IEnumerable<object[]> ToString_WithItems_TestData()
+    public static IEnumerable<TheoryDataRow<string, string>> ToString_WithItems_TestData()
     {
-        yield return new object[] { string.Empty, "System.Windows.Forms.ListBox, Items.Count: 2, Items[0]: " };
-        yield return new object[] { "abc", "System.Windows.Forms.ListBox, Items.Count: 2, Items[0]: abc" };
-        yield return new object[] { new string('a', 41), "System.Windows.Forms.ListBox, Items.Count: 2, Items[0]: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" };
+        yield return new(string.Empty, "System.Windows.Forms.ListBox, Items.Count: 2, Items[0]: ");
+        yield return new("abc", "System.Windows.Forms.ListBox, Items.Count: 2, Items[0]: abc");
+        yield return new(new string('a', 41), "System.Windows.Forms.ListBox, Items.Count: 2, Items[0]: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
     }
 
     [WinFormsTheory]

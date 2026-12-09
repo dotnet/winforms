@@ -38,11 +38,11 @@ public class ToolboxItemTests
         Assert.Empty(item.Version);
     }
 
-    public static IEnumerable<object[]> AssemblyName_Set_TestData()
+    public static IEnumerable<TheoryDataRow<AssemblyName>> AssemblyName_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new AssemblyName() };
-        yield return new object[] { new AssemblyName(typeof(int).Assembly.FullName) };
+        yield return new(null);
+        yield return new(new AssemblyName());
+        yield return new(new AssemblyName(typeof(int).Assembly.FullName));
     }
 
     [Theory]
@@ -97,10 +97,10 @@ public class ToolboxItemTests
         Assert.Throws<ArgumentException>("value", () => item.Properties.Add("AssemblyName", new object()));
     }
 
-    public static IEnumerable<object[]> Bitmap_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Bitmap>> Bitmap_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Bitmap(10, 10) };
+        yield return new(null);
+        yield return new(new Bitmap(10, 10));
     }
 
     [Theory]
@@ -151,12 +151,12 @@ public class ToolboxItemTests
         Assert.Throws<ArgumentException>("value", () => item.Properties.Add("Company", new object()));
     }
 
-    public static IEnumerable<object[]> DependentAssemblies_Set_TestData()
+    public static IEnumerable<TheoryDataRow<AssemblyName[]>> DependentAssemblies_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { Array.Empty<AssemblyName>() };
-        yield return new object[] { new AssemblyName[] { null } };
-        yield return new object[] { new AssemblyName[] { new() } };
+        yield return new(null);
+        yield return new(Array.Empty<AssemblyName>());
+        yield return new(new AssemblyName[] { null });
+        yield return new(new AssemblyName[] { new() });
     }
 
     [Theory]
@@ -251,12 +251,14 @@ public class ToolboxItemTests
         Assert.Throws<ArgumentException>("value", () => item.Properties.Add("DisplayName", new object()));
     }
 
-    public static IEnumerable<object[]> Filter_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ICollection, ICollection>> Filter_Set_TestData()
     {
-        yield return new object[] { null, Array.Empty<object>() };
-        yield return new object[] { Array.Empty<object>(), Array.Empty<object>() };
-        yield return new object[] { new object[] { null }, Array.Empty<object>() };
-        yield return new object[] { new object[] { new(), new ToolboxItemFilterAttribute("filterString") }, new object[] { new ToolboxItemFilterAttribute("filterString") } };
+        yield return new(null, Array.Empty<object>());
+        yield return new(Array.Empty<object>(), Array.Empty<object>());
+        yield return new(new object[] { null }, Array.Empty<object>());
+        yield return new(
+            new object[] { new(), new ToolboxItemFilterAttribute("filterString") },
+            new object[] { new ToolboxItemFilterAttribute("filterString") });
     }
 
     [Theory]
@@ -405,16 +407,16 @@ public class ToolboxItemTests
         Assert.Equal(2, createdCallCount);
     }
 
-    public static IEnumerable<object[]> CreateComponents_InvokeWithHostWithNonIComponentInitializerDesigner_TestData()
+    public static IEnumerable<TheoryDataRow<Component, IDesigner>> CreateComponents_InvokeWithHostWithNonIComponentInitializerDesigner_TestData()
     {
         Mock<IDesigner> mockDesigner = new(MockBehavior.Strict);
         mockDesigner.Setup(d => d.Dispose());
 
-        yield return new object[] { new Component(), null };
-        yield return new object[] { new Component(), mockDesigner.Object };
+        yield return new(new Component(), null);
+        yield return new(new Component(), mockDesigner.Object);
 
-        yield return new object[] { null, null };
-        yield return new object[] { null, mockDesigner.Object };
+        yield return new(null, null);
+        yield return new(null, mockDesigner.Object);
     }
 
     [Theory]
@@ -978,15 +980,14 @@ public class ToolboxItemTests
         Assert.Throws<InvalidOperationException>(item.CheckUnlocked);
     }
 
-    public static IEnumerable<object[]> Equals_TestData()
+    public static IEnumerable<TheoryDataRow<ToolboxItem, object, bool>> Equals_TestData()
     {
         ToolboxItem item = new();
-        yield return new object[] { item, item, true };
-        yield return new object[] { item, new ToolboxItem(), true };
-        yield return new object[] { item, new SubToolboxItem(), false };
+        yield return new(item, item, true);
+        yield return new(item, new ToolboxItem(), true);
+        yield return new(item, new SubToolboxItem(), false);
 
-        yield return new object[]
-        {
+        yield return new(
             item,
             new ToolboxItem
             {
@@ -996,122 +997,85 @@ public class ToolboxItemTests
                 Filter = new ToolboxItemFilterAttribute[] { new("Filter") },
                 IsTransient = true
             },
-            true
-        };
+            true);
 
-        yield return new object[]
-        {
+        yield return new(
             new ToolboxItem { TypeName = "TypeName" },
             new ToolboxItem { TypeName = "TypeName" },
-            true
-        };
-        yield return new object[]
-        {
+            true);
+        yield return new(
             new ToolboxItem { TypeName = "TypeName" },
             new ToolboxItem { TypeName = "typename" },
-            false
-        };
-        yield return new object[]
-        {
+            false);
+        yield return new(
             new ToolboxItem { TypeName = "TypeName" },
             new ToolboxItem(),
-            false
-        };
-        yield return new object[]
-        {
+            false);
+        yield return new(
             new ToolboxItem(),
             new ToolboxItem { TypeName = "TypeName" },
-            false
-        };
-        yield return new object[]
-        {
+            false);
+        yield return new(
             new NoValidationToolboxItem { TypeName = null },
             new NoValidationToolboxItem { TypeName = null },
-            true
-        };
-        yield return new object[]
-        {
+            true);
+        yield return new(
             new NoValidationToolboxItem { TypeName = null },
             new NoValidationToolboxItem { TypeName = "TypeName" },
-            false
-        };
-        yield return new object[]
-        {
+            false);
+        yield return new(
             new NoValidationToolboxItem { TypeName = "TypeName" },
             new NoValidationToolboxItem { TypeName = null },
-            false
-        };
+            false);
 
-        yield return new object[]
-        {
+        yield return new(
             new ToolboxItem { DisplayName = "DisplayName" },
             new ToolboxItem { DisplayName = "DisplayName" },
-            true
-        };
-        yield return new object[]
-        {
+            true);
+        yield return new(
             new ToolboxItem { DisplayName = "DisplayName" },
             new ToolboxItem { DisplayName = "displayname" },
-            false
-        };
-        yield return new object[]
-        {
+            false);
+        yield return new(
             new ToolboxItem { DisplayName = "DisplayName" },
             new ToolboxItem(),
-            false
-        };
-        yield return new object[]
-        {
+            false);
+        yield return new(
             new ToolboxItem(),
             new ToolboxItem { DisplayName = "DisplayName" },
-            false
-        };
-        yield return new object[]
-        {
+            false);
+        yield return new(
             new NoValidationToolboxItem { DisplayName = null },
             new NoValidationToolboxItem { DisplayName = null },
-            true
-        };
-        yield return new object[]
-        {
+            true);
+        yield return new(
             new NoValidationToolboxItem { DisplayName = null },
             new NoValidationToolboxItem { DisplayName = "TypeName" },
-            false
-        };
-        yield return new object[]
-        {
+            false);
+        yield return new(
             new NoValidationToolboxItem { DisplayName = "TypeName" },
             new NoValidationToolboxItem { DisplayName = null },
-            false
-        };
+            false);
 
-        yield return new object[]
-        {
+        yield return new(
             new ToolboxItem { AssemblyName = new AssemblyName("Name") },
             new ToolboxItem { AssemblyName = new AssemblyName("Name") },
-            true
-        };
-        yield return new object[]
-        {
+            true);
+        yield return new(
             new ToolboxItem { AssemblyName = new AssemblyName("Name") },
             new ToolboxItem { AssemblyName = new AssemblyName("name") },
-            false
-        };
-        yield return new object[]
-        {
+            false);
+        yield return new(
             new ToolboxItem(),
             new ToolboxItem { AssemblyName = new AssemblyName("Name") },
-            false
-        };
-        yield return new object[]
-        {
+            false);
+        yield return new(
             new ToolboxItem { AssemblyName = new AssemblyName("Name") },
             new ToolboxItem(),
-            false
-        };
+            false);
 
-        yield return new object[] { new ToolboxItem(), new(), false };
-        yield return new object[] { new ToolboxItem(), null, false };
+        yield return new(new ToolboxItem(), new object(), false);
+        yield return new(new ToolboxItem(), null, false);
     }
 
     [Theory]
@@ -1121,37 +1085,37 @@ public class ToolboxItemTests
         Assert.Equal(expected, item.Equals(other));
     }
 
-    public static IEnumerable<object[]> FilterPropertyValue_TestData()
+    public static IEnumerable<TheoryDataRow<string, object, object, bool>> FilterPropertyValue_TestData()
     {
         object o = new();
-        yield return new object[] { "AssemblyName", null, null, true };
-        yield return new object[] { "AssemblyName", new AssemblyName("Name"), new AssemblyName("Name"), false };
-        yield return new object[] { "AssemblyName", o, o, true };
-        yield return new object[] { "assemblyName", new AssemblyName("Name"), new AssemblyName("Name"), true };
+        yield return new("AssemblyName", null, null, true);
+        yield return new("AssemblyName", new AssemblyName("Name"), new AssemblyName("Name"), false);
+        yield return new("AssemblyName", o, o, true);
+        yield return new("assemblyName", new AssemblyName("Name"), new AssemblyName("Name"), true);
 
-        yield return new object[] { "DisplayName", null, string.Empty, false };
-        yield return new object[] { "DisplayName", "value", "value", true };
-        yield return new object[] { "DisplayName", o, o, true };
-        yield return new object[] { "displayname", null, null, true };
+        yield return new("DisplayName", null, string.Empty, false);
+        yield return new("DisplayName", "value", "value", true);
+        yield return new("DisplayName", o, o, true);
+        yield return new("displayname", null, null, true);
 
-        yield return new object[] { "TypeName", null, string.Empty, false };
-        yield return new object[] { "TypeName", "value", "value", true };
-        yield return new object[] { "TypeName", o, o, true };
-        yield return new object[] { "typename", null, null, true };
+        yield return new("TypeName", null, string.Empty, false);
+        yield return new("TypeName", "value", "value", true);
+        yield return new("TypeName", o, o, true);
+        yield return new("typename", null, null, true);
 
-        yield return new object[] { "Filter", null, Array.Empty<ToolboxItemFilterAttribute>(), false };
-        yield return new object[] { "Filter", Array.Empty<ToolboxItemFilterAttribute>(), Array.Empty<ToolboxItemFilterAttribute>(), true };
-        yield return new object[] { "Filter", o, o, true };
-        yield return new object[] { "filter", null, null, true };
+        yield return new("Filter", null, Array.Empty<ToolboxItemFilterAttribute>(), false);
+        yield return new("Filter", Array.Empty<ToolboxItemFilterAttribute>(), Array.Empty<ToolboxItemFilterAttribute>(), true);
+        yield return new("Filter", o, o, true);
+        yield return new("filter", null, null, true);
 
-        yield return new object[] { "IsTransient", null, false, false };
-        yield return new object[] { "IsTransient", true, true, true };
-        yield return new object[] { "IsTransient", o, o, true };
-        yield return new object[] { "istransient", null, null, true };
+        yield return new("IsTransient", null, false, false);
+        yield return new("IsTransient", true, true, true);
+        yield return new("IsTransient", o, o, true);
+        yield return new("istransient", null, null, true);
 
-        yield return new object[] { "NoSuchProperty", null, null, true };
-        yield return new object[] { "NoSuchProperty", "value", "value", true };
-        yield return new object[] { "NoSuchProperty", o, o, true };
+        yield return new("NoSuchProperty", null, null, true);
+        yield return new("NoSuchProperty", "value", "value", true);
+        yield return new("NoSuchProperty", o, o, true);
     }
 
     [Theory]
@@ -1172,11 +1136,11 @@ public class ToolboxItemTests
         Assert.Equal(same, ReferenceEquals(value, actual));
     }
 
-    public static IEnumerable<object[]> GetHashCode_TestData()
+    public static IEnumerable<TheoryDataRow<ToolboxItem>> GetHashCode_TestData()
     {
-        yield return new object[] { new ToolboxItem() };
-        yield return new object[] { new ToolboxItem { TypeName = "TypeName", DisplayName = "DisplayName" } };
-        yield return new object[] { new NoValidationToolboxItem { TypeName = null, DisplayName = null } };
+        yield return new(new ToolboxItem());
+        yield return new(new ToolboxItem { TypeName = "TypeName", DisplayName = "DisplayName" });
+        yield return new(new NoValidationToolboxItem { TypeName = null, DisplayName = null });
     }
 
     [Theory]
@@ -1186,7 +1150,7 @@ public class ToolboxItemTests
         Assert.Equal(item.GetHashCode(), item.GetHashCode());
     }
 
-    public static IEnumerable<object[]> GetType_TestData()
+    public static IEnumerable<TheoryDataRow<IDesignerHost, AssemblyName, string, bool, Type>> GetType_TestData()
     {
         Mock<IDesignerHost> nullServiceDesignerHost = new(MockBehavior.Strict);
         nullServiceDesignerHost
@@ -1194,34 +1158,38 @@ public class ToolboxItemTests
             .Returns(null);
         foreach (object host in new object[] { null, nullServiceDesignerHost.Object })
         {
-            yield return new object[] { null, null, "System.Int32", false, typeof(int) };
-            yield return new object[] { null, new AssemblyName("NoSuchAssembly"), "System.Int32", false, typeof(int) };
-            yield return new object[] { null, new AssemblyName(typeof(int).Assembly.FullName), "System.Int32", false, typeof(int) };
-            yield return new object[] { null, new AssemblyName(typeof(ToolboxItem).Assembly.FullName), "System.Int32", false, typeof(int) };
-            yield return new object[] { null, new AssemblyName(typeof(int).Assembly.FullName), "System.Drawing.Design.Tests.ToolboxItemTests", false, null };
-            yield return new object[] { null, new AssemblyName(typeof(ToolboxItemTests).Assembly.FullName), "System.Drawing.Design.Tests.ToolboxItemTests", false, typeof(ToolboxItemTests) };
-            yield return new object[] { null, new AssemblyName(typeof(ToolboxItemTests).Assembly.FullName), "System.Drawing.Design.Tests.toolboxitemtests", false, null };
-            yield return new object[] { null, new AssemblyName(typeof(ToolboxItemTests).Assembly.FullName), "NoSuchType", false, null };
-            yield return new object[] { null, null, string.Empty, false, null };
+            yield return new(null, null, "System.Int32", false, typeof(int));
+            yield return new(null, new AssemblyName("NoSuchAssembly"), "System.Int32", false, typeof(int));
+            yield return new(null, new AssemblyName(typeof(int).Assembly.FullName), "System.Int32", false, typeof(int));
+            yield return new(null, new AssemblyName(typeof(ToolboxItem).Assembly.FullName), "System.Int32", false, typeof(int));
+            yield return new(null, new AssemblyName(typeof(int).Assembly.FullName), "System.Drawing.Design.Tests.ToolboxItemTests", false, null);
+            yield return new(
+                null, new AssemblyName(typeof(ToolboxItemTests).Assembly.FullName),
+                "System.Drawing.Design.Tests.ToolboxItemTests", false, typeof(ToolboxItemTests));
+            yield return new(
+                null, new AssemblyName(typeof(ToolboxItemTests).Assembly.FullName),
+                "System.Drawing.Design.Tests.toolboxitemtests", false, null);
+            yield return new(null, new AssemblyName(typeof(ToolboxItemTests).Assembly.FullName), "NoSuchType", false, null);
+            yield return new(null, null, string.Empty, false, null);
 
 #pragma warning disable SYSLIB0044 // Type or member is obsolete
             AssemblyName validNameWithCodeBase = new(typeof(int).Assembly.FullName)
             {
                 CodeBase = "System.Windows.Forms.Design.Tests.dll"
             };
-            yield return new object[] { null, validNameWithCodeBase, "System.Drawing.Design.Tests.ToolboxItemTests", false, null };
+            yield return new(null, validNameWithCodeBase, "System.Drawing.Design.Tests.ToolboxItemTests", false, null);
 
             AssemblyName invalidNameWithCodeBase = new("NoSuchAssembly")
             {
                 CodeBase = "System.Windows.Forms.Design.Tests.dll"
             };
-            yield return new object[] { null, invalidNameWithCodeBase, "System.Drawing.Design.Tests.ToolboxItemTests", false, typeof(ToolboxItemTests) };
+            yield return new(null, invalidNameWithCodeBase, "System.Drawing.Design.Tests.ToolboxItemTests", false, typeof(ToolboxItemTests));
 
             AssemblyName invalidNameWithInvalidCodeBase = new("NoSuchAssembly")
             {
                 CodeBase = "AlsoNoSuchAssembly"
             };
-            yield return new object[] { null, invalidNameWithInvalidCodeBase, "System.Drawing.Design.Tests.ToolboxItemTests", false, null };
+            yield return new(null, invalidNameWithInvalidCodeBase, "System.Drawing.Design.Tests.ToolboxItemTests", false, null);
 
             AssemblyLoadContext.Default.Resolving += (context, name) =>
             {
@@ -1236,28 +1204,28 @@ public class ToolboxItemTests
 
                 return null;
             };
-            yield return new object[] { null, new AssemblyName("ThrowBadImageFormatException"), "System.Int32", false, typeof(int) };
-            yield return new object[] { null, new AssemblyName("ThrowIOException"), "System.Int32", false, typeof(int) };
+            yield return new(null, new AssemblyName("ThrowBadImageFormatException"), "System.Int32", false, typeof(int));
+            yield return new(null, new AssemblyName("ThrowIOException"), "System.Int32", false, typeof(int));
 
             AssemblyName badImageFormatExceptionCodeBase = new("NoSuchAssembly")
             {
                 CodeBase = "ThrowBadImageFormatException"
             };
-            yield return new object[] { null, badImageFormatExceptionCodeBase, "System.Int32", false, typeof(int) };
+            yield return new(null, badImageFormatExceptionCodeBase, "System.Int32", false, typeof(int));
 
             AssemblyName ioFormatExceptionCodeBase = new("NoSuchAssembly")
             {
                 CodeBase = "ThrowIOException"
             };
 #pragma warning restore SYSLIB0044
-            yield return new object[] { null, ioFormatExceptionCodeBase, "System.Int32", false, typeof(int) };
+            yield return new(null, ioFormatExceptionCodeBase, "System.Int32", false, typeof(int));
         }
 
         Mock<IDesignerHost> invalidServiceDesignerHost = new(MockBehavior.Strict);
         invalidServiceDesignerHost
             .Setup(h => h.GetService(typeof(ITypeResolutionService)))
             .Returns(new object());
-        yield return new object[] { invalidServiceDesignerHost.Object, new AssemblyName(typeof(int).Assembly.FullName), "System.Int32", false, typeof(int) };
+        yield return new(invalidServiceDesignerHost.Object, new AssemblyName(typeof(int).Assembly.FullName), "System.Int32", false, typeof(int));
 
         foreach (bool reference in new bool[] { true, false })
         {
@@ -1265,13 +1233,17 @@ public class ToolboxItemTests
             mockDesignerHost
                 .Setup(h => h.GetService(typeof(ITypeResolutionService)))
                 .Returns(new CustomTypeResolutionService());
-            yield return new object[] { mockDesignerHost.Object, null, "typeName", reference, typeof(bool) };
-            yield return new object[] { mockDesignerHost.Object, null, string.Empty, false, null };
-            yield return new object[] { mockDesignerHost.Object, new AssemblyName(), "typeName", reference, typeof(bool) };
-            yield return new object[] { mockDesignerHost.Object, new AssemblyName(typeof(int).Assembly.FullName), "System.Int32", reference, typeof(int) };
-            yield return new object[] { mockDesignerHost.Object, new AssemblyName(typeof(int).Assembly.FullName), "System.Drawing.Design.Tests.ToolboxItemTests", reference, typeof(ToolboxItemTests) };
-            yield return new object[] { mockDesignerHost.Object, new AssemblyName(typeof(int).Assembly.FullName), "System.Drawing.Design.Tests.toolboxitemtests", reference, null };
-            yield return new object[] { mockDesignerHost.Object, new AssemblyName(typeof(int).Assembly.FullName), "NoSuchType", reference, null };
+            yield return new(mockDesignerHost.Object, null, "typeName", reference, typeof(bool));
+            yield return new(mockDesignerHost.Object, null, string.Empty, false, null);
+            yield return new(mockDesignerHost.Object, new AssemblyName(), "typeName", reference, typeof(bool));
+            yield return new(mockDesignerHost.Object, new AssemblyName(typeof(int).Assembly.FullName), "System.Int32", reference, typeof(int));
+            yield return new(
+                mockDesignerHost.Object, new AssemblyName(typeof(int).Assembly.FullName),
+                "System.Drawing.Design.Tests.ToolboxItemTests", reference, typeof(ToolboxItemTests));
+            yield return new(
+                mockDesignerHost.Object, new AssemblyName(typeof(int).Assembly.FullName),
+                "System.Drawing.Design.Tests.toolboxitemtests", reference, null);
+            yield return new(mockDesignerHost.Object, new AssemblyName(typeof(int).Assembly.FullName), "NoSuchType", reference, null);
         }
     }
 
@@ -1324,12 +1296,12 @@ public class ToolboxItemTests
         Assert.Throws<ArgumentException>(() => item.GetType(null, new AssemblyName(), "typeName", false));
     }
 
-    public static IEnumerable<object[]> Initialize_TypeWithAttributes_TestData()
+    public static IEnumerable<TheoryDataRow<Type, Size>> Initialize_TypeWithAttributes_TestData()
     {
-        yield return new object[] { typeof(ClassWithValidAttributes), new Size(16, 16) };
-        yield return new object[] { typeof(ClassWithStretchedWidthImage), new Size(24, 16) };
-        yield return new object[] { typeof(ClassWithStretchedHeightImage), new Size(16, 24) };
-        yield return new object[] { typeof(ClassWithInvalidImage), new Size(16, 16) };
+        yield return new(typeof(ClassWithValidAttributes), new Size(16, 16));
+        yield return new(typeof(ClassWithStretchedWidthImage), new Size(24, 16));
+        yield return new(typeof(ClassWithStretchedHeightImage), new Size(16, 24));
+        yield return new(typeof(ClassWithInvalidImage), new Size(16, 16));
     }
 
     [Theory]
@@ -1516,11 +1488,11 @@ public class ToolboxItemTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> ToString_TestData()
+    public static IEnumerable<TheoryDataRow<ToolboxItem, string>> ToString_TestData()
     {
-        yield return new object[] { new ToolboxItem(), string.Empty };
-        yield return new object[] { new ToolboxItem { DisplayName = "DisplayName" }, "DisplayName" };
-        yield return new object[] { new NoValidationToolboxItem { DisplayName = null }, string.Empty };
+        yield return new(new ToolboxItem(), string.Empty);
+        yield return new(new ToolboxItem { DisplayName = "DisplayName" }, "DisplayName");
+        yield return new(new NoValidationToolboxItem { DisplayName = null }, string.Empty);
     }
 
     [Theory]
@@ -1530,42 +1502,42 @@ public class ToolboxItemTests
         Assert.Equal(expected, item.ToString());
     }
 
-    public static IEnumerable<object[]> ValidatePropertyValue_TestData()
+    public static IEnumerable<TheoryDataRow<string, object, object>> ValidatePropertyValue_TestData()
     {
         AssemblyName name = new();
-        yield return new object[] { "AssemblyName", null, null };
-        yield return new object[] { "AssemblyName", name, name };
+        yield return new("AssemblyName", null, null);
+        yield return new("AssemblyName", name, name);
 
         Bitmap bitmap = new(10, 10);
-        yield return new object[] { "Bitmap", null, null };
-        yield return new object[] { "Bitmap", bitmap, bitmap };
+        yield return new("Bitmap", null, null);
+        yield return new("Bitmap", bitmap, bitmap);
 
         Bitmap originalBitmap = new(10, 10);
-        yield return new object[] { "OriginalBitmap", null, null };
-        yield return new object[] { "OriginalBitmap", originalBitmap, originalBitmap };
+        yield return new("OriginalBitmap", null, null);
+        yield return new("OriginalBitmap", originalBitmap, originalBitmap);
 
-        yield return new object[] { "Company", null, string.Empty };
-        yield return new object[] { "Company", "value", "value" };
+        yield return new("Company", null, string.Empty);
+        yield return new("Company", "value", "value");
 
-        yield return new object[] { "Description", null, string.Empty };
-        yield return new object[] { "Description", "value", "value" };
+        yield return new("Description", null, string.Empty);
+        yield return new("Description", "value", "value");
 
-        yield return new object[] { "DisplayName", null, string.Empty };
-        yield return new object[] { "DisplayName", "value", "value" };
+        yield return new("DisplayName", null, string.Empty);
+        yield return new("DisplayName", "value", "value");
 
-        yield return new object[] { "TypeName", null, string.Empty };
-        yield return new object[] { "TypeName", "value", "value" };
+        yield return new("TypeName", null, string.Empty);
+        yield return new("TypeName", "value", "value");
 
         ToolboxItemFilterAttribute filter = new("filter");
-        yield return new object[] { "Filter", null, Array.Empty<ToolboxItemFilterAttribute>() };
-        yield return new object[] { "Filter", Array.Empty<ToolboxItemFilterAttribute>(), Array.Empty<ToolboxItemFilterAttribute>() };
-        yield return new object[] { "Filter", new object[] { null, "value", filter, filter }, new ToolboxItemFilterAttribute[] { filter, filter } };
+        yield return new("Filter", null, Array.Empty<ToolboxItemFilterAttribute>());
+        yield return new("Filter", Array.Empty<ToolboxItemFilterAttribute>(), Array.Empty<ToolboxItemFilterAttribute>());
+        yield return new("Filter", new object[] { null, "value", filter, filter }, new ToolboxItemFilterAttribute[] { filter, filter });
 
-        yield return new object[] { "NoSuchProperty", null, null };
-        yield return new object[] { "NoSuchProperty", 1, 1 };
+        yield return new("NoSuchProperty", null, null);
+        yield return new("NoSuchProperty", 1, 1);
 
-        yield return new object[] { "istransient", null, null };
-        yield return new object[] { "istransient", 1, 1 };
+        yield return new("istransient", null, null);
+        yield return new("istransient", 1, 1);
     }
 
     [Theory]

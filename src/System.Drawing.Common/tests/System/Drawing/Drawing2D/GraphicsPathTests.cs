@@ -82,10 +82,10 @@ public class GraphicsPathTests
         AssertExtensions.Throws<ArgumentNullException>("pts", () => new GraphicsPath((Point[])null, new byte[1]));
     }
 
-    public static IEnumerable<object[]> AddCurve_PointsTypesLengthMismatch_TestData()
+    public static IEnumerable<TheoryDataRow<int, int>> AddCurve_PointsTypesLengthMismatch_TestData()
     {
-        yield return new object[] { 1, 2 };
-        yield return new object[] { 2, 1 };
+        yield return new(1, 2);
+        yield return new(2, 1);
     }
 
     [Theory]
@@ -428,12 +428,12 @@ public class GraphicsPathTests
         AssertExtensions.Throws<ArgumentNullException>("points", () => gp.AddBeziers((Point[])null));
     }
 
-    public static IEnumerable<object[]> AddBeziers_InvalidFloatPointsLength_TestData()
+    public static IEnumerable<TheoryDataRow<PointF[]>> AddBeziers_InvalidFloatPointsLength_TestData()
     {
-        yield return new object[] { Array.Empty<PointF>() };
-        yield return new object[] { new PointF[1] { new(1f, 1f) } };
-        yield return new object[] { new PointF[2] { new(1f, 1f), new(2f, 2f) } };
-        yield return new object[] { new PointF[3] { new(1f, 1f), new(2f, 2f), new(3f, 3f) } };
+        yield return new(Array.Empty<PointF>());
+        yield return new(new PointF[1] { new(1f, 1f) });
+        yield return new(new PointF[2] { new(1f, 1f), new(2f, 2f) });
+        yield return new(new PointF[3] { new(1f, 1f), new(2f, 2f), new(3f, 3f) });
     }
 
     [Theory]
@@ -559,10 +559,10 @@ public class GraphicsPathTests
         AssertExtensions.Throws<ArgumentException>(null, () => gp.AddCurve((Point[])null));
     }
 
-    public static IEnumerable<object[]> AddCurve_InvalidFloatPointsLength_TestData()
+    public static IEnumerable<TheoryDataRow<PointF[]>> AddCurve_InvalidFloatPointsLength_TestData()
     {
-        yield return new object[] { Array.Empty<PointF>() };
-        yield return new object[] { new PointF[1] { new(1f, 1f) } };
+        yield return new(Array.Empty<PointF>());
+        yield return new(new PointF[1] { new(1f, 1f) });
     }
 
     [Theory]
@@ -574,10 +574,10 @@ public class GraphicsPathTests
         AssertExtensions.ThrowsAny<ArgumentException, ArgumentOutOfRangeException>(() => gp.AddCurve(points, 0, 2, 0.5f));
     }
 
-    public static IEnumerable<object[]> AddCurve_InvalidPointsLength_TestData()
+    public static IEnumerable<TheoryDataRow<Point[]>> AddCurve_InvalidPointsLength_TestData()
     {
-        yield return new object[] { Array.Empty<Point>() };
-        yield return new object[] { new Point[1] { new(1, 1) } };
+        yield return new(Array.Empty<Point>());
+        yield return new(new Point[1] { new(1, 1) });
     }
 
     [Theory]
@@ -589,10 +589,10 @@ public class GraphicsPathTests
         AssertExtensions.ThrowsAny<ArgumentException, ArgumentOutOfRangeException>(() => gp.AddCurve(points, 0, 2, 0.5f));
     }
 
-    public static IEnumerable<object[]> AddCurve_InvalidSegment_TestData()
+    public static IEnumerable<TheoryDataRow<int>> AddCurve_InvalidSegment_TestData()
     {
-        yield return new object[] { 0 };
-        yield return new object[] { -1 };
+        yield return new(0);
+        yield return new(-1);
     }
 
     [Theory]
@@ -682,11 +682,11 @@ public class GraphicsPathTests
         AssertExtensions.Throws<ArgumentException>(null, () => gp.AddClosedCurve(points));
     }
 
-    public static IEnumerable<object[]> AddClosedCurve_InvalidFloatPointsLength_TestData()
+    public static IEnumerable<TheoryDataRow<PointF[]>> AddClosedCurve_InvalidFloatPointsLength_TestData()
     {
-        yield return new object[] { Array.Empty<PointF>() };
-        yield return new object[] { new PointF[1] { new(1f, 1f) } };
-        yield return new object[] { new PointF[2] { new(1f, 1f), new(2f, 2f) } };
+        yield return new(Array.Empty<PointF>());
+        yield return new(new PointF[1] { new(1f, 1f) });
+        yield return new(new PointF[2] { new(1f, 1f), new(2f, 2f) });
     }
 
     [Theory]
@@ -940,11 +940,11 @@ public class GraphicsPathTests
         AssertExtensions.Throws<ArgumentNullException>("points", () => new GraphicsPath().AddPolygon((PointF[])null));
     }
 
-    public static IEnumerable<object[]> AddPolygon_InvalidFloadPointsLength_TestData()
+    public static IEnumerable<TheoryDataRow<PointF[]>> AddPolygon_InvalidFloadPointsLength_TestData()
     {
-        yield return new object[] { Array.Empty<PointF>() };
-        yield return new object[] { new PointF[1] { new(1f, 1f) } };
-        yield return new object[] { new PointF[2] { new(1f, 1f), new(2f, 2f) } };
+        yield return new(Array.Empty<PointF>());
+        yield return new(new PointF[1] { new(1f, 1f) });
+        yield return new(new PointF[2] { new(1f, 1f), new(2f, 2f) });
     }
 
     [Theory]
@@ -955,11 +955,11 @@ public class GraphicsPathTests
         AssertExtensions.Throws<ArgumentException>(null, () => gp.AddPolygon(points));
     }
 
-    public static IEnumerable<object[]> AddPolygon_InvalidPointsLength_TestData()
+    public static IEnumerable<TheoryDataRow<Point[]>> AddPolygon_InvalidPointsLength_TestData()
     {
-        yield return new object[] { Array.Empty<Point>() };
-        yield return new object[] { new Point[1] { new(1, 1) } };
-        yield return new object[] { new Point[2] { new(1, 1), new(2, 2) } };
+        yield return new(Array.Empty<Point>());
+        yield return new(new Point[1] { new(1, 1) });
+        yield return new(new Point[2] { new(1, 1), new(2, 2) });
     }
 
     [Theory]
@@ -1709,12 +1709,12 @@ public class GraphicsPathTests
         AssertWiden3(gp);
     }
 
-    public static IEnumerable<object[]> Widen_PenSmallWidth_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, float, RectangleF>> Widen_PenSmallWidth_TestData()
     {
-        yield return new object[] { new Rectangle(1, 1, 2, 2), 0f, new RectangleF(0.5f, 0.5f, 3.0f, 3.0f) };
-        yield return new object[] { new Rectangle(1, 1, 2, 2), 0.5f, new RectangleF(0.5f, 0.5f, 3.0f, 3.0f) };
-        yield return new object[] { new Rectangle(1, 1, 2, 2), 1.0f, new RectangleF(0.5f, 0.5f, 3.0f, 3.0f) };
-        yield return new object[] { new Rectangle(1, 1, 2, 2), 1.1f, new RectangleF(0.45f, 0.45f, 3.10f, 3.10f) };
+        yield return new(new Rectangle(1, 1, 2, 2), 0f, new RectangleF(0.5f, 0.5f, 3.0f, 3.0f));
+        yield return new(new Rectangle(1, 1, 2, 2), 0.5f, new RectangleF(0.5f, 0.5f, 3.0f, 3.0f));
+        yield return new(new Rectangle(1, 1, 2, 2), 1.0f, new RectangleF(0.5f, 0.5f, 3.0f, 3.0f));
+        yield return new(new Rectangle(1, 1, 2, 2), 1.1f, new RectangleF(0.45f, 0.45f, 3.10f, 3.10f));
     }
 
     [Theory]
@@ -1842,16 +1842,14 @@ public class GraphicsPathTests
         AssertReverse(gp, gp.PathPoints, gp.PathTypes);
     }
 
-    public static IEnumerable<object[]> Reverse_TestData()
+    public static IEnumerable<TheoryDataRow<Point[]>> Reverse_TestData()
     {
-        yield return new object[]
-        {
+        yield return new(
             new Point[]
             {
                 new(1, 2), new(3, 4), new(5, 6), new(7, 8),
                 new(9, 10), new(11, 12), new(13, 14)
-            }
-        };
+            });
     }
 
     [Theory]

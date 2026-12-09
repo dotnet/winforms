@@ -46,7 +46,7 @@ public class ToolStripDropDown_ToolStripDropDownAccessibleObjectTests
         Assert.False(toolStripDropDown.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ToolStripDropDownAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> ToolStripDropDownAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -57,7 +57,7 @@ public class ToolStripDropDown_ToolStripDropDownAccessibleObjectTests
                 continue; // The test checks custom roles
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 

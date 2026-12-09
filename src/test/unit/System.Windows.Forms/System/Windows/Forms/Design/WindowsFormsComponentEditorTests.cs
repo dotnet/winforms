@@ -11,14 +11,14 @@ namespace System.Windows.Forms.Design.Tests;
 // NB: doesn't require thread affinity
 public class WindowsFormsComponentEditorTests
 {
-    public static IEnumerable<object[]> EditComponent_ObjectIWin32Window_TestData()
+    public static IEnumerable<TheoryDataRow<Type[], object, IWin32Window>> EditComponent_ObjectIWin32Window_TestData()
     {
-        yield return new object[] { null, null, null };
-        yield return new object[] { Array.Empty<Type>(), null, null };
+        yield return new(null, null, null);
+        yield return new(Array.Empty<Type>(), null, null);
 
         var mockWindow = new Mock<IWin32Window>(MockBehavior.Strict);
-        yield return new object[] { null, new(), mockWindow.Object };
-        yield return new object[] { Array.Empty<Type>(), new(), mockWindow.Object };
+        yield return new(null, new object(), mockWindow.Object);
+        yield return new(Array.Empty<Type>(), new object(), mockWindow.Object);
     }
 
     [Theory]
@@ -32,14 +32,14 @@ public class WindowsFormsComponentEditorTests
         Assert.False(editor.EditComponent(component, owner));
     }
 
-    public static IEnumerable<object[]> EditComponent_ITypeDescriptorContextObject_TestData()
+    public static IEnumerable<TheoryDataRow<Type[], ITypeDescriptorContext, object>> EditComponent_ITypeDescriptorContextObject_TestData()
     {
-        yield return new object[] { null, null, null };
-        yield return new object[] { Array.Empty<Type>(), null, null };
+        yield return new(null, null, null);
+        yield return new(Array.Empty<Type>(), null, null);
 
         Mock<ITypeDescriptorContext> mockContext = new(MockBehavior.Strict);
-        yield return new object[] { null, mockContext.Object, new() };
-        yield return new object[] { Array.Empty<Type>(), mockContext.Object, new() };
+        yield return new(null, mockContext.Object, new object());
+        yield return new(Array.Empty<Type>(), mockContext.Object, new object());
     }
 
     [Theory]
@@ -53,15 +53,15 @@ public class WindowsFormsComponentEditorTests
         Assert.False(editor.EditComponent(context, component));
     }
 
-    public static IEnumerable<object[]> EditComponent_ITypeDescriptorContextObjectIWin32Window_TestData()
+    public static IEnumerable<TheoryDataRow<Type[], ITypeDescriptorContext, object, IWin32Window>> EditComponent_ITypeDescriptorContextObjectIWin32Window_TestData()
     {
-        yield return new object[] { null, null, null, null };
-        yield return new object[] { Array.Empty<Type>(), null, null, null };
+        yield return new(null, null, null, null);
+        yield return new(Array.Empty<Type>(), null, null, null);
 
         Mock<ITypeDescriptorContext> mockContext = new(MockBehavior.Strict);
         var mockWindow = new Mock<IWin32Window>(MockBehavior.Strict);
-        yield return new object[] { null, mockContext.Object, new(), mockWindow.Object };
-        yield return new object[] { Array.Empty<Type>(), mockContext.Object, new(), mockWindow.Object };
+        yield return new(null, mockContext.Object, new object(), mockWindow.Object);
+        yield return new(Array.Empty<Type>(), mockContext.Object, new object(), mockWindow.Object);
     }
 
     [Theory]

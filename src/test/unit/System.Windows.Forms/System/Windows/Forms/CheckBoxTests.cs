@@ -1110,7 +1110,7 @@ public class CheckBoxTests : AbstractButtonBaseTests
         Assert.Equal(expectedRight, checkedBounds.Right);
     }
 
-    public static IEnumerable<object[]> CheckBox_ToggleSwitch_RendererGeometry_TestData()
+    public static IEnumerable<TheoryDataRow<int, RightToLeft, Size, bool, bool>> CheckBox_ToggleSwitch_RendererGeometry_TestData()
     {
         int[] deviceDpis = [96, 144, 192];
         RightToLeft[] directions = [RightToLeft.No, RightToLeft.Yes];
@@ -1127,7 +1127,7 @@ public class CheckBoxTests : AbstractButtonBaseTests
                     {
                         foreach (bool hovered in states)
                         {
-                            yield return [deviceDpi, direction, size, isChecked, hovered];
+                            yield return new(deviceDpi, direction, size, isChecked, hovered);
                         }
                     }
                 }
@@ -1755,16 +1755,16 @@ public class CheckBoxTests : AbstractButtonBaseTests
         eventFired.Should().BeTrue();
     }
 
-    public static IEnumerable<object[]> Appearance_FlatStyle_TestData()
+    public static IEnumerable<TheoryDataRow<Appearance, FlatStyle>> Appearance_FlatStyle_TestData()
     {
-        yield return new object[] { Appearance.Button, FlatStyle.Standard };
-        yield return new object[] { Appearance.Button, FlatStyle.Flat };
-        yield return new object[] { Appearance.Button, FlatStyle.Popup };
-        yield return new object[] { Appearance.Button, FlatStyle.System };
-        yield return new object[] { Appearance.Normal, FlatStyle.Standard };
-        yield return new object[] { Appearance.Normal, FlatStyle.Flat };
-        yield return new object[] { Appearance.Normal, FlatStyle.Popup };
-        yield return new object[] { Appearance.Normal, FlatStyle.System };
+        yield return new(Appearance.Button, FlatStyle.Standard);
+        yield return new(Appearance.Button, FlatStyle.Flat);
+        yield return new(Appearance.Button, FlatStyle.Popup);
+        yield return new(Appearance.Button, FlatStyle.System);
+        yield return new(Appearance.Normal, FlatStyle.Standard);
+        yield return new(Appearance.Normal, FlatStyle.Flat);
+        yield return new(Appearance.Normal, FlatStyle.Popup);
+        yield return new(Appearance.Normal, FlatStyle.System);
     }
 
     [WinFormsTheory]
