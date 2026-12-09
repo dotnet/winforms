@@ -3,6 +3,7 @@
 
 #nullable disable
 
+using System.Drawing;
 using System.Runtime.CompilerServices;
 using System.Windows.Forms.Automation;
 using Windows.Win32.System.Variant;
@@ -144,7 +145,8 @@ public class Control_ControlAccessibleObjectTests
     [WinFormsFact]
     public void ControlAccessibleObject_created_via_owner_ensure_handle_reset_when_owner_destroyed()
     {
-        using Control ownerControl = new();
+        // A retained owner-cached object must not expose native relationships after its window is disposed.
+        using Control ownerControl = new() { Size = new Size(30, 20) };
         ownerControl.CreateControl();
 
         AccessibleObject accessibleObject = ownerControl.AccessibilityObject;
@@ -153,11 +155,87 @@ public class Control_ControlAccessibleObjectTests
         Control.ControlAccessibleObject controlAccessibleObject = (Control.ControlAccessibleObject)accessibleObject;
         Assert.True(ownerControl.IsHandleCreated);
         Assert.Equal(ownerControl.Handle, controlAccessibleObject.Handle);
+        Assert.NotNull(controlAccessibleObject.Parent);
+        Assert.True(controlAccessibleObject.Bounds.Width > 0);
+        Assert.True(controlAccessibleObject.Bounds.Height > 0);
 
         ownerControl.Dispose();
 
         Assert.False(ownerControl.IsHandleCreated);
         Assert.Equal(IntPtr.Zero, controlAccessibleObject.Handle);
+        Assert.Equal(Rectangle.Empty, controlAccessibleObject.Bounds);
+        Assert.Null(controlAccessibleObject.Parent);
+        Assert.Equal(AccessibleStates.Invisible, controlAccessibleObject.State);
+        Assert.False(ownerControl.IsHandleCreated);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ControlAccessibleObject_Properties_ReflectOwnerChanges(bool createHandle)
+    {
+        // Cached accessibility metadata follows owner edits, empty overrides, and resetting to defaults.
+        using Control ownerControl = new() { Text = "&Original" };
+        AccessibleObject accessibleObject = ownerControl.AccessibilityObject;
+        if (createHandle)
+        {
+            ownerControl.CreateControl();
+        }
+
+        Assert.Equal("Original", accessibleObject.Name);
+
+        ownerControl.AccessibleName = "Custom name";
+        ownerControl.AccessibleDescription = "Custom description";
+        ownerControl.AccessibleDefaultActionDescription = "Custom action";
+        ownerControl.AccessibleRole = AccessibleRole.Link;
+
+        Assert.Equal("Custom name", accessibleObject.Name);
+        Assert.Equal("Custom description", accessibleObject.Description);
+        Assert.Equal("Custom action", accessibleObject.DefaultAction);
+        Assert.Equal(AccessibleRole.Link, accessibleObject.Role);
+
+        ownerControl.AccessibleName = string.Empty;
+        ownerControl.AccessibleDescription = string.Empty;
+        ownerControl.AccessibleDefaultActionDescription = string.Empty;
+        ownerControl.Text = "&Updated";
+
+        Assert.Empty(accessibleObject.Name);
+        Assert.Empty(accessibleObject.Description);
+        Assert.Empty(accessibleObject.DefaultAction);
+
+        ownerControl.AccessibleName = null;
+        ownerControl.AccessibleDescription = null;
+        ownerControl.AccessibleDefaultActionDescription = null;
+        ownerControl.AccessibleRole = AccessibleRole.Default;
+
+        Assert.Equal("Updated", accessibleObject.Name);
+        Assert.Null(accessibleObject.Description);
+        Assert.Null(accessibleObject.DefaultAction);
+        Assert.Equal(createHandle ? AccessibleRole.Client : AccessibleRole.None, accessibleObject.Role);
+        Assert.Same(accessibleObject, ownerControl.AccessibilityObject);
+        Assert.Equal(createHandle, ownerControl.IsHandleCreated);
+    }
+
+    [WinFormsFact]
+    public void ControlAccessibleObject_State_HiddenOwnerReflectsEnabledChanges()
+    {
+        // Hidden windows remain invisible to MSAA while enabled-state changes are read from the live HWND.
+        using Control ownerControl = new() { Visible = false };
+        AccessibleObject accessibleObject = ownerControl.AccessibilityObject;
+        Assert.False(ownerControl.IsHandleCreated);
+        Assert.NotEqual(IntPtr.Zero, ownerControl.Handle);
+
+        Assert.True(accessibleObject.State.HasFlag(AccessibleStates.Invisible));
+        Assert.False(accessibleObject.State.HasFlag(AccessibleStates.Unavailable));
+
+        ownerControl.Enabled = false;
+        Assert.True(accessibleObject.State.HasFlag(AccessibleStates.Invisible | AccessibleStates.Unavailable));
+
+        ownerControl.Enabled = true;
+        Assert.True(accessibleObject.State.HasFlag(AccessibleStates.Invisible));
+        Assert.False(accessibleObject.State.HasFlag(AccessibleStates.Unavailable));
+        Assert.False(ownerControl.Visible);
+        Assert.True(ownerControl.IsHandleCreated);
     }
 
     [WinFormsFact]
