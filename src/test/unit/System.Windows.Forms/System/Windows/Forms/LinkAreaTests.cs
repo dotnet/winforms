@@ -63,14 +63,14 @@ public class LinkAreaTests
         Assert.Equal(value, area.Length);
     }
 
-    public static IEnumerable<object[]> Equals_TestData()
+    public static IEnumerable<TheoryDataRow<LinkArea, object, bool>> Equals_TestData()
     {
-        yield return new object[] { new LinkArea(1, 2), new LinkArea(1, 2), true };
-        yield return new object[] { new LinkArea(1, 2), new LinkArea(2, 2), false };
-        yield return new object[] { new LinkArea(1, 2), new LinkArea(1, 3), false };
+        yield return new(new LinkArea(1, 2), new LinkArea(1, 2), true);
+        yield return new(new LinkArea(1, 2), new LinkArea(2, 2), false);
+        yield return new(new LinkArea(1, 2), new LinkArea(1, 3), false);
 
-        yield return new object[] { new LinkArea(1, 2), new(), false };
-        yield return new object[] { new LinkArea(1, 2), null, false };
+        yield return new(new LinkArea(1, 2), new(), false);
+        yield return new(new LinkArea(1, 2), null, false);
     }
 
     [Theory]

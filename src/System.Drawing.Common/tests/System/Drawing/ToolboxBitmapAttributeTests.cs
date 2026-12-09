@@ -20,17 +20,17 @@ namespace System.Drawing.Tests
             Assert.Equal(s_defaultSize, image.Size);
         }
 
-        public static IEnumerable<object[]> Ctor_FileName_TestData()
+        public static IEnumerable<TheoryDataRow<string?, Size>> Ctor_FileName_TestData()
         {
-            yield return new object[] { null, new Size(0, 0) };
-            yield return new object[] { Helpers.GetTestBitmapPath("bitmap_173x183_indexed_8bit.bmp"), new Size(173, 183) };
-            yield return new object[] { Helpers.GetTestBitmapPath("48x48_multiple_entries_4bit.ico"), new Size(16, 16) };
-            yield return new object[] { Helpers.GetTestBitmapPath("invalid.ico"), new Size(0, 0) };
+            yield return new(null, new Size(0, 0));
+            yield return new(Helpers.GetTestBitmapPath("bitmap_173x183_indexed_8bit.bmp"), new Size(173, 183));
+            yield return new(Helpers.GetTestBitmapPath("48x48_multiple_entries_4bit.ico"), new Size(16, 16));
+            yield return new(Helpers.GetTestBitmapPath("invalid.ico"), new Size(0, 0));
         }
 
         [Theory]
         [MemberData(nameof(Ctor_FileName_TestData))]
-        public void Ctor_FileName(string fileName, Size size)
+        public void Ctor_FileName(string? fileName, Size size)
         {
             ToolboxBitmapAttribute attribute = new(fileName);
 
@@ -160,18 +160,18 @@ namespace System.Drawing.Tests
             }
         }
 
-        public static IEnumerable<object[]> Equals_TestData()
+        public static IEnumerable<TheoryDataRow<ToolboxBitmapAttribute, object?, bool>> Equals_TestData()
         {
-            yield return new object[] { ToolboxBitmapAttribute.Default, ToolboxBitmapAttribute.Default, true };
-            yield return new object[] { ToolboxBitmapAttribute.Default, new ToolboxBitmapAttribute(typeof(ToolboxBitmapAttribute), "bitmap_173x183_indexed_8bit"), true };
+            yield return new(ToolboxBitmapAttribute.Default, ToolboxBitmapAttribute.Default, true);
+            yield return new(ToolboxBitmapAttribute.Default, new ToolboxBitmapAttribute(typeof(ToolboxBitmapAttribute), "bitmap_173x183_indexed_8bit"), true);
 
-            yield return new object[] { ToolboxBitmapAttribute.Default, new(), false };
-            yield return new object[] { ToolboxBitmapAttribute.Default, null, false };
+            yield return new(ToolboxBitmapAttribute.Default, new(), false);
+            yield return new(ToolboxBitmapAttribute.Default, null, false);
         }
 
         [Theory]
         [MemberData(nameof(Equals_TestData))]
-        public void Equals_Other_ReturnsExpected(ToolboxBitmapAttribute attribute, object other, bool expected)
+        public void Equals_Other_ReturnsExpected(ToolboxBitmapAttribute attribute, object? other, bool expected)
         {
             Assert.Equal(expected, attribute.Equals(other));
             Assert.Equal(attribute.GetHashCode(), attribute.GetHashCode());

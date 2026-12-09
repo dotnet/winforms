@@ -319,7 +319,7 @@ public unsafe class ComboBox_ComboBoxUiaTextProviderTests
         }
     }
 
-    public static IEnumerable<object[]> ComboBoxUiaTextProvider_GetLineIndex_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle, int, int, int>> ComboBoxUiaTextProvider_GetLineIndex_TestData()
     {
         foreach (ComboBoxStyle comboBoxStyle in Enum.GetValues(typeof(ComboBoxStyle)))
         {
@@ -328,11 +328,11 @@ public unsafe class ComboBox_ComboBoxUiaTextProviderTests
                 continue;
             }
 
-            yield return new object[] { comboBoxStyle, 50, 20, 0 };
-            yield return new object[] { comboBoxStyle, 50, 20, 3 };
-            yield return new object[] { comboBoxStyle, 50, 50, 3 };
-            yield return new object[] { comboBoxStyle, 100, 50, 3 };
-            yield return new object[] { comboBoxStyle, 50, 50, 100 };
+            yield return new(comboBoxStyle, 50, 20, 0);
+            yield return new(comboBoxStyle, 50, 20, 3);
+            yield return new(comboBoxStyle, 50, 50, 3);
+            yield return new(comboBoxStyle, 100, 50, 3);
+            yield return new(comboBoxStyle, 50, 50, 100);
         }
     }
 
@@ -420,13 +420,13 @@ public unsafe class ComboBox_ComboBoxUiaTextProviderTests
         }
     }
 
-    public static IEnumerable<object[]> ComboBoxUiaTextProvider_GetPositionFromChar_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle, Size, string, int, Point>> ComboBoxUiaTextProvider_GetPositionFromChar_TestData()
     {
-        yield return new object[] { ComboBoxStyle.DropDown, new Size(50, 20), "Some test text for testing", 0, new Point(1, 0) };
-        yield return new object[] { ComboBoxStyle.DropDown, new Size(50, 20), "Some test text for testing", 15, new Point(79, 0) };
+        yield return new(ComboBoxStyle.DropDown, new Size(50, 20), "Some test text for testing", 0, new Point(1, 0));
+        yield return new(ComboBoxStyle.DropDown, new Size(50, 20), "Some test text for testing", 15, new Point(79, 0));
 
-        yield return new object[] { ComboBoxStyle.Simple, new Size(50, 20), "Some test text for testing", 0, new Point(1, 0) };
-        yield return new object[] { ComboBoxStyle.Simple, new Size(50, 20), "Some test text for testing", 15, new Point(79, 0) };
+        yield return new(ComboBoxStyle.Simple, new Size(50, 20), "Some test text for testing", 0, new Point(1, 0));
+        yield return new(ComboBoxStyle.Simple, new Size(50, 20), "Some test text for testing", 15, new Point(79, 0));
     }
 
     [WinFormsTheory]
@@ -447,13 +447,13 @@ public unsafe class ComboBox_ComboBoxUiaTextProviderTests
         Assert.NotNull(comboBox.TestAccessor.Dynamic._childEdit);
     }
 
-    public static IEnumerable<object[]> ComboBoxUiaTextProvider_GetPositionFromChar_WithoutHandle_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle, Size, string, int>> ComboBoxUiaTextProvider_GetPositionFromChar_WithoutHandle_TestData()
     {
-        yield return new object[] { ComboBoxStyle.DropDown, new Size(50, 20), "Some test text for testing", 0 };
-        yield return new object[] { ComboBoxStyle.DropDown, new Size(50, 20), "Some test text for testing", 15 };
+        yield return new(ComboBoxStyle.DropDown, new Size(50, 20), "Some test text for testing", 0);
+        yield return new(ComboBoxStyle.DropDown, new Size(50, 20), "Some test text for testing", 15);
 
-        yield return new object[] { ComboBoxStyle.Simple, new Size(50, 20), "Some test text for testing", 0 };
-        yield return new object[] { ComboBoxStyle.Simple, new Size(50, 20), "Some test text for testing", 15 };
+        yield return new(ComboBoxStyle.Simple, new Size(50, 20), "Some test text for testing", 0);
+        yield return new(ComboBoxStyle.Simple, new Size(50, 20), "Some test text for testing", 15);
     }
 
     [WinFormsTheory]
@@ -475,7 +475,7 @@ public unsafe class ComboBox_ComboBoxUiaTextProviderTests
         }
     }
 
-    public static IEnumerable<object[]> ComboBoxUiaTextProvider_GetPositionFromCharForUpperRightCorner_ReturnsCorrectValue_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle, Size, string, int, Point>> ComboBoxUiaTextProvider_GetPositionFromCharForUpperRightCorner_ReturnsCorrectValue_TestData()
     {
         foreach (ComboBoxStyle comboBoxStyle in Enum.GetValues(typeof(ComboBoxStyle)))
         {
@@ -484,14 +484,14 @@ public unsafe class ComboBox_ComboBoxUiaTextProviderTests
                 continue;
             }
 
-            yield return new object[] { comboBoxStyle, new Size(50, 20), "", 0, new Point(0, 0) };
-            yield return new object[] { comboBoxStyle, new Size(50, 20), "Some test text", 100, new Point(0, 0) };
-            yield return new object[] { comboBoxStyle, new Size(50, 20), "Some test text", -1, new Point(0, 0) };
-            yield return new object[] { comboBoxStyle, new Size(50, 20), "Some test text", 12, new Point(71, 0) };
-            yield return new object[] { comboBoxStyle, new Size(100, 60), "Some test \n text", 10, new Point(56, 0) };
-            yield return new object[] { comboBoxStyle, new Size(100, 60), "Some test \r\n text", 10, new Point(56, 0) };
-            yield return new object[] { comboBoxStyle, new Size(100, 60), "Some test \r\n text", 12, new Point(60, 0) };
-            yield return new object[] { comboBoxStyle, new Size(100, 60), "Some test \t text", 10, new Point(57, 0) };
+            yield return new(comboBoxStyle, new Size(50, 20), "", 0, new Point(0, 0));
+            yield return new(comboBoxStyle, new Size(50, 20), "Some test text", 100, new Point(0, 0));
+            yield return new(comboBoxStyle, new Size(50, 20), "Some test text", -1, new Point(0, 0));
+            yield return new(comboBoxStyle, new Size(50, 20), "Some test text", 12, new Point(71, 0));
+            yield return new(comboBoxStyle, new Size(100, 60), "Some test \n text", 10, new Point(56, 0));
+            yield return new(comboBoxStyle, new Size(100, 60), "Some test \r\n text", 10, new Point(56, 0));
+            yield return new(comboBoxStyle, new Size(100, 60), "Some test \r\n text", 12, new Point(60, 0));
+            yield return new(comboBoxStyle, new Size(100, 60), "Some test \t text", 10, new Point(57, 0));
         }
     }
 
@@ -513,7 +513,7 @@ public unsafe class ComboBox_ComboBoxUiaTextProviderTests
         Assert.NotNull(comboBox.TestAccessor.Dynamic._childEdit);
     }
 
-    public static IEnumerable<object[]> ComboBoxUiaTextProvider_GetPositionFromCharForUpperRightCorner_ReturnsCorrectValue_WithoutHandle_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle, Size, string, int>> ComboBoxUiaTextProvider_GetPositionFromCharForUpperRightCorner_ReturnsCorrectValue_WithoutHandle_TestData()
     {
         foreach (ComboBoxStyle comboBoxStyle in Enum.GetValues(typeof(ComboBoxStyle)))
         {
@@ -522,14 +522,14 @@ public unsafe class ComboBox_ComboBoxUiaTextProviderTests
                 continue;
             }
 
-            yield return new object[] { comboBoxStyle, new Size(50, 20), "", 0 };
-            yield return new object[] { comboBoxStyle, new Size(50, 20), "Some test text", 100 };
-            yield return new object[] { comboBoxStyle, new Size(50, 20), "Some test text", -1 };
-            yield return new object[] { comboBoxStyle, new Size(50, 20), "Some test text", 12 };
-            yield return new object[] { comboBoxStyle, new Size(100, 60), "Some test \n text", 10 };
-            yield return new object[] { comboBoxStyle, new Size(100, 60), "Some test \r\n text", 10 };
-            yield return new object[] { comboBoxStyle, new Size(100, 60), "Some test \r\n text", 12 };
-            yield return new object[] { comboBoxStyle, new Size(100, 60), "Some test \t text", 10 };
+            yield return new(comboBoxStyle, new Size(50, 20), "", 0);
+            yield return new(comboBoxStyle, new Size(50, 20), "Some test text", 100);
+            yield return new(comboBoxStyle, new Size(50, 20), "Some test text", -1);
+            yield return new(comboBoxStyle, new Size(50, 20), "Some test text", 12);
+            yield return new(comboBoxStyle, new Size(100, 60), "Some test \n text", 10);
+            yield return new(comboBoxStyle, new Size(100, 60), "Some test \r\n text", 10);
+            yield return new(comboBoxStyle, new Size(100, 60), "Some test \r\n text", 12);
+            yield return new(comboBoxStyle, new Size(100, 60), "Some test \t text", 10);
         }
     }
 
@@ -552,7 +552,7 @@ public unsafe class ComboBox_ComboBoxUiaTextProviderTests
         }
     }
 
-    public static IEnumerable<object[]> ComboBoxUiaTextProvider_GetFormattingRectangle_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle, Size, Rectangle>> ComboBoxUiaTextProvider_GetFormattingRectangle_TestData()
     {
         foreach (ComboBoxStyle comboBoxStyle in Enum.GetValues(typeof(ComboBoxStyle)))
         {
@@ -561,11 +561,11 @@ public unsafe class ComboBox_ComboBoxUiaTextProviderTests
                 continue;
             }
 
-            yield return new object[] { comboBoxStyle, new Size(0, 0), new Rectangle(0, 0, 80, 16) };
+            yield return new(comboBoxStyle, new Size(0, 0), new Rectangle(0, 0, 80, 16));
             int width = comboBoxStyle == ComboBoxStyle.DropDown ? 27 : 44;
-            yield return new object[] { comboBoxStyle, new Size(50, 50), new Rectangle(0, 0, width, 15) };
+            yield return new(comboBoxStyle, new Size(50, 50), new Rectangle(0, 0, width, 15));
             width = comboBoxStyle == ComboBoxStyle.DropDown ? 227 : 244;
-            yield return new object[] { comboBoxStyle, new Size(250, 100), new Rectangle(0, 0, width, 15) };
+            yield return new(comboBoxStyle, new Size(250, 100), new Rectangle(0, 0, width, 15));
         }
     }
 
@@ -602,7 +602,7 @@ public unsafe class ComboBox_ComboBoxUiaTextProviderTests
         }
     }
 
-    public static IEnumerable<object[]> ComboBoxUiaTextProvider_Text_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle, string>> ComboBoxUiaTextProvider_Text_TestData()
     {
         foreach (ComboBoxStyle comboBoxStyle in Enum.GetValues(typeof(ComboBoxStyle)))
         {
@@ -611,10 +611,10 @@ public unsafe class ComboBox_ComboBoxUiaTextProviderTests
                 continue;
             }
 
-            yield return new object[] { comboBoxStyle, "" };
-            yield return new object[] { comboBoxStyle, "Text" };
-            yield return new object[] { comboBoxStyle, "Some test text" };
-            yield return new object[] { comboBoxStyle, "Some very very very long test text for testing GetTextLength method" };
+            yield return new(comboBoxStyle, "");
+            yield return new(comboBoxStyle, "Text");
+            yield return new(comboBoxStyle, "Some test text");
+            yield return new(comboBoxStyle, "Some very very very long test text for testing GetTextLength method");
         }
     }
 
@@ -755,7 +755,7 @@ public unsafe class ComboBox_ComboBoxUiaTextProviderTests
         }
     }
 
-    public static IEnumerable<object[]> ComboBox_GetVisibleRangePoints_ForSinglelineComboBox_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle, Size, int, int>> ComboBox_GetVisibleRangePoints_ForSinglelineComboBox_TestData()
     {
         foreach (ComboBoxStyle comboBoxStyle in Enum.GetValues(typeof(ComboBoxStyle)))
         {
@@ -764,13 +764,13 @@ public unsafe class ComboBox_ComboBoxUiaTextProviderTests
                 continue;
             }
 
-            yield return new object[] { comboBoxStyle, new Size(0, 0), 0, 0 };
-            yield return new object[] { comboBoxStyle, new Size(0, 20), 0, 0 };
+            yield return new(comboBoxStyle, new Size(0, 0), 0, 0);
+            yield return new(comboBoxStyle, new Size(0, 20), 0, 0);
             int expectedEnd = comboBoxStyle == ComboBoxStyle.DropDown ? 2 : 4;
-            yield return new object[] { comboBoxStyle, new Size(30, 30), 0, expectedEnd };
+            yield return new(comboBoxStyle, new Size(30, 30), 0, expectedEnd);
             expectedEnd = comboBoxStyle == ComboBoxStyle.DropDown ? 4 : 8;
-            yield return new object[] { comboBoxStyle, new Size(50, 20), 0, expectedEnd };
-            yield return new object[] { comboBoxStyle, new Size(150, 20), 0, 26 };
+            yield return new(comboBoxStyle, new Size(50, 20), 0, expectedEnd);
+            yield return new(comboBoxStyle, new Size(150, 20), 0, 26);
         }
     }
 
@@ -797,7 +797,7 @@ public unsafe class ComboBox_ComboBoxUiaTextProviderTests
         Assert.NotNull(comboBox.TestAccessor.Dynamic._childEdit);
     }
 
-    public static IEnumerable<object[]> ComboBox_GetVisibleRangePoints_ForSinglelineComboBox_WithoutHandle_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle, Size>> ComboBox_GetVisibleRangePoints_ForSinglelineComboBox_WithoutHandle_TestData()
     {
         foreach (ComboBoxStyle comboBoxStyle in Enum.GetValues(typeof(ComboBoxStyle)))
         {
@@ -806,11 +806,11 @@ public unsafe class ComboBox_ComboBoxUiaTextProviderTests
                 continue;
             }
 
-            yield return new object[] { comboBoxStyle, new Size(0, 0) };
-            yield return new object[] { comboBoxStyle, new Size(0, 20) };
-            yield return new object[] { comboBoxStyle, new Size(30, 30) };
-            yield return new object[] { comboBoxStyle, new Size(50, 20) };
-            yield return new object[] { comboBoxStyle, new Size(150, 20) };
+            yield return new(comboBoxStyle, new Size(0, 0));
+            yield return new(comboBoxStyle, new Size(0, 20));
+            yield return new(comboBoxStyle, new Size(30, 30));
+            yield return new(comboBoxStyle, new Size(50, 20));
+            yield return new(comboBoxStyle, new Size(150, 20));
         }
     }
 
@@ -834,12 +834,12 @@ public unsafe class ComboBox_ComboBoxUiaTextProviderTests
         }
     }
 
-    public static IEnumerable<object[]> ComboBoxUiaTextProvider_GetVisibleRanges_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle, Size>> ComboBoxUiaTextProvider_GetVisibleRanges_TestData()
     {
-        yield return new object[] { ComboBoxStyle.DropDown, new Size(0, 0) };
-        yield return new object[] { ComboBoxStyle.DropDown, new Size(100, 20) };
-        yield return new object[] { ComboBoxStyle.Simple, new Size(0, 0) };
-        yield return new object[] { ComboBoxStyle.Simple, new Size(100, 20) };
+        yield return new(ComboBoxStyle.DropDown, new Size(0, 0));
+        yield return new(ComboBoxStyle.DropDown, new Size(100, 20));
+        yield return new(ComboBoxStyle.Simple, new Size(0, 0));
+        yield return new(ComboBoxStyle.Simple, new Size(100, 20));
     }
 
     [WinFormsTheory]
@@ -899,12 +899,12 @@ public unsafe class ComboBox_ComboBoxUiaTextProviderTests
         }
     }
 
-    public static IEnumerable<object[]> ComboBoxUiaTextProvider_RangeFromPoint_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle, Point>> ComboBoxUiaTextProvider_RangeFromPoint_TestData()
     {
-        yield return new object[] { ComboBoxStyle.DropDown, Point.Empty };
-        yield return new object[] { ComboBoxStyle.DropDown, new Point(10, 10) };
-        yield return new object[] { ComboBoxStyle.Simple, Point.Empty };
-        yield return new object[] { ComboBoxStyle.Simple, new Point(10, 10) };
+        yield return new(ComboBoxStyle.DropDown, Point.Empty);
+        yield return new(ComboBoxStyle.DropDown, new Point(10, 10));
+        yield return new(ComboBoxStyle.Simple, Point.Empty);
+        yield return new(ComboBoxStyle.Simple, new Point(10, 10));
     }
 
     [WinFormsTheory]

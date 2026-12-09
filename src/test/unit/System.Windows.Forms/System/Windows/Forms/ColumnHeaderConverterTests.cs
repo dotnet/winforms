@@ -45,50 +45,36 @@ public class ColumnHeaderConverterTests
         Assert.Equal(expected, converter.CanConvertTo(destinationType));
     }
 
-    public static IEnumerable<object[]> ConvertTo_InstanceDescriptor_TestData()
+    public static IEnumerable<TheoryDataRow<ColumnHeader, Type[], object[]>> ConvertTo_InstanceDescriptor_TestData()
     {
-        yield return new object[]
-        {
+        yield return new(
             new ColumnHeader(),
             Array.Empty<Type>(),
-            Array.Empty<object>()
-        };
-        yield return new object[]
-        {
+            Array.Empty<object>());
+        yield return new(
             new ColumnHeader("imageKey"),
             new Type[] { typeof(string) },
-            new object[] { "imageKey" }
-        };
-        yield return new object[]
-        {
+            new object[] { "imageKey" });
+        yield return new(
             new ColumnHeader(1),
             new Type[] { typeof(int) },
-            new object[] { 1 }
-        };
-        yield return new object[]
-        {
+            new object[] { 1 });
+        yield return new(
             new PrivateIntConstructor() { ImageIndex = 1 },
             Array.Empty<Type>(),
-            Array.Empty<object>()
-        };
-        yield return new object[]
-        {
+            Array.Empty<object>());
+        yield return new(
             new PrivateStringConstructor() { ImageKey = "imageKey" },
             Array.Empty<Type>(),
-            Array.Empty<object>()
-        };
-        yield return new object[]
-        {
+            Array.Empty<object>());
+        yield return new(
             new PrivateDefaultConstructor("imageKey"),
             new Type[] { typeof(string) },
-            new object[] { "imageKey" }
-        };
-        yield return new object[]
-        {
+            new object[] { "imageKey" });
+        yield return new(
             new PrivateDefaultConstructor(1),
             new Type[] { typeof(int) },
-            new object[] { 1 }
-        };
+            new object[] { 1 });
     }
 
     [Theory]

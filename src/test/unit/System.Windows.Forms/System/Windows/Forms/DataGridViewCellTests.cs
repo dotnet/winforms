@@ -105,10 +105,10 @@ public partial class DataGridViewCellTests
         Assert.Throws<ArgumentOutOfRangeException>("rowIndex", () => cell.ContentBounds);
     }
 
-    public static IEnumerable<object[]> ContextMenuStrip_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ContextMenuStrip>> ContextMenuStrip_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ContextMenuStrip() };
+        yield return new((ContextMenuStrip)null);
+        yield return new(new ContextMenuStrip());
     }
 
     [WinFormsTheory]
@@ -401,7 +401,7 @@ public partial class DataGridViewCellTests
         Assert.False(cell.Displayed);
     }
 
-    public static IEnumerable<object[]> Displayed_GetWithDataGridView_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool, bool, bool>> Displayed_GetWithDataGridView_TestData()
     {
         foreach (bool gridVisible in new bool[] { true, false })
         {
@@ -413,7 +413,7 @@ public partial class DataGridViewCellTests
                     {
                         foreach (bool columnVisible in new bool[] { true, false })
                         {
-                            yield return new object[] { gridVisible, rowHeadersVisible, columnHeadersVisible, rowVisible, columnVisible };
+                            yield return new(gridVisible, rowHeadersVisible, columnHeadersVisible, rowVisible, columnVisible);
                         }
                     }
                 }
@@ -446,7 +446,7 @@ public partial class DataGridViewCellTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Displayed_GetWithSharedDataGridView_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool, bool>> Displayed_GetWithSharedDataGridView_TestData()
     {
         foreach (bool gridVisible in new bool[] { true, false })
         {
@@ -456,7 +456,7 @@ public partial class DataGridViewCellTests
                 {
                     foreach (bool columnVisible in new bool[] { true, false })
                     {
-                        yield return new object[] { gridVisible, rowHeadersVisible, columnHeadersVisible, columnVisible };
+                        yield return new(gridVisible, rowHeadersVisible, columnHeadersVisible, columnVisible);
                     }
                 }
             }
@@ -2237,12 +2237,12 @@ public partial class DataGridViewCellTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> Style_Set_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewCellStyle, DataGridViewCellStyle>> Style_Set_TestData()
     {
-        yield return new object[] { null, new DataGridViewCellStyle() };
+        yield return new(null, new DataGridViewCellStyle());
 
         DataGridViewCellStyle style = new() { Alignment = DataGridViewContentAlignment.BottomRight };
-        yield return new object[] { style, style };
+        yield return new(style, style);
     }
 
     [WinFormsTheory]
@@ -2881,11 +2881,11 @@ public partial class DataGridViewCellTests
         Assert.Equal(value, cell.FormattedValueType);
     }
 
-    public static IEnumerable<object[]> ValueType_SetWithColumn_TestData()
+    public static IEnumerable<TheoryDataRow<Type, Type>> ValueType_SetWithColumn_TestData()
     {
-        yield return new object[] { null, typeof(object) };
-        yield return new object[] { typeof(object), typeof(object) };
-        yield return new object[] { typeof(int), typeof(int) };
+        yield return new(null, typeof(object));
+        yield return new(typeof(object), typeof(object));
+        yield return new(typeof(int), typeof(int));
     }
 
     [WinFormsTheory]
@@ -3124,15 +3124,15 @@ public partial class DataGridViewCellTests
         Assert.Same(controlAdvancedBorderStyleInput, cell.AdjustCellBorderStyle(controlAdvancedBorderStyleInput, controlAdvancedBorderStylePlaceholder, true, true, true, true));
     }
 
-    public static IEnumerable<object[]> AdjustCellBorderStyle_NullDataGridViewAdvancedBorderStylePlaceholder_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewAdvancedBorderStyle>> AdjustCellBorderStyle_NullDataGridViewAdvancedBorderStylePlaceholder_TestData()
     {
-        yield return new object[] { new DataGridViewAdvancedBorderStyle { All = DataGridViewAdvancedCellBorderStyle.None } };
-        yield return new object[] { new DataGridViewAdvancedBorderStyle { All = DataGridViewAdvancedCellBorderStyle.Inset } };
-        yield return new object[] { new DataGridViewAdvancedBorderStyle { All = DataGridViewAdvancedCellBorderStyle.InsetDouble } };
-        yield return new object[] { new DataGridViewAdvancedBorderStyle { All = DataGridViewAdvancedCellBorderStyle.Outset } };
-        yield return new object[] { new DataGridViewAdvancedBorderStyle { All = DataGridViewAdvancedCellBorderStyle.OutsetDouble } };
-        yield return new object[] { new DataGridViewAdvancedBorderStyle { All = DataGridViewAdvancedCellBorderStyle.OutsetPartial } };
-        yield return new object[] { new DataGridViewAdvancedBorderStyle { Left = DataGridViewAdvancedCellBorderStyle.Inset, Right = DataGridViewAdvancedCellBorderStyle.Outset } };
+        yield return new(new DataGridViewAdvancedBorderStyle { All = DataGridViewAdvancedCellBorderStyle.None });
+        yield return new(new DataGridViewAdvancedBorderStyle { All = DataGridViewAdvancedCellBorderStyle.Inset });
+        yield return new(new DataGridViewAdvancedBorderStyle { All = DataGridViewAdvancedCellBorderStyle.InsetDouble });
+        yield return new(new DataGridViewAdvancedBorderStyle { All = DataGridViewAdvancedCellBorderStyle.Outset });
+        yield return new(new DataGridViewAdvancedBorderStyle { All = DataGridViewAdvancedCellBorderStyle.OutsetDouble });
+        yield return new(new DataGridViewAdvancedBorderStyle { All = DataGridViewAdvancedCellBorderStyle.OutsetPartial });
+        yield return new(new DataGridViewAdvancedBorderStyle { Left = DataGridViewAdvancedCellBorderStyle.Inset, Right = DataGridViewAdvancedCellBorderStyle.Outset });
     }
 
     [WinFormsTheory]
@@ -3143,70 +3143,54 @@ public partial class DataGridViewCellTests
         Assert.Throws<ArgumentNullException>("dataGridViewAdvancedBorderStylePlaceholder", () => cell.AdjustCellBorderStyle(controlAdvancedBorderStyleInput, null, true, true, true, true));
     }
 
-    public static IEnumerable<object[]> BorderWidths_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewAdvancedBorderStyle, Rectangle>> BorderWidths_TestData()
     {
-        yield return new object[] { new DataGridViewAdvancedBorderStyle(), new Rectangle(0, 0, 0, 0) };
-        yield return new object[]
-        {
+        yield return new(new DataGridViewAdvancedBorderStyle(), new Rectangle(0, 0, 0, 0));
+        yield return new(
             new DataGridViewAdvancedBorderStyle(),
-            new Rectangle(0, 0, 0, 0)
-        };
-        yield return new object[]
-        {
+            new Rectangle(0, 0, 0, 0));
+        yield return new(
             new DataGridViewAdvancedBorderStyle
             {
                 All = DataGridViewAdvancedCellBorderStyle.OutsetDouble
             },
-            new Rectangle(2, 2, 2, 2)
-        };
-        yield return new object[]
-        {
+            new Rectangle(2, 2, 2, 2));
+        yield return new(
             new DataGridViewAdvancedBorderStyle
             {
                 All = DataGridViewAdvancedCellBorderStyle.InsetDouble
             },
-            new Rectangle(2, 2, 2, 2)
-        };
-        yield return new object[]
-        {
+            new Rectangle(2, 2, 2, 2));
+        yield return new(
             new DataGridViewAdvancedBorderStyle
             {
                 All = DataGridViewAdvancedCellBorderStyle.Single
             },
-            new Rectangle(1, 1, 1, 1)
-        };
-        yield return new object[]
-        {
+            new Rectangle(1, 1, 1, 1));
+        yield return new(
             new DataGridViewAdvancedBorderStyle
             {
                 Left = DataGridViewAdvancedCellBorderStyle.Single
             },
-            new Rectangle(1, 0, 0, 0)
-        };
-        yield return new object[]
-        {
+            new Rectangle(1, 0, 0, 0));
+        yield return new(
             new DataGridViewAdvancedBorderStyle
             {
                 Right = DataGridViewAdvancedCellBorderStyle.Single
             },
-            new Rectangle(0, 0, 1, 0)
-        };
-        yield return new object[]
-        {
+            new Rectangle(0, 0, 1, 0));
+        yield return new(
             new DataGridViewAdvancedBorderStyle
             {
                 Top = DataGridViewAdvancedCellBorderStyle.Single
             },
-            new Rectangle(0, 1, 0, 0)
-        };
-        yield return new object[]
-        {
+            new Rectangle(0, 1, 0, 0));
+        yield return new(
             new DataGridViewAdvancedBorderStyle
             {
                 Bottom = DataGridViewAdvancedCellBorderStyle.Single
             },
-            new Rectangle(0, 0, 0, 1)
-        };
+            new Rectangle(0, 0, 0, 1));
     }
 
     [WinFormsTheory]
@@ -3423,11 +3407,11 @@ public partial class DataGridViewCellTests
             Assert.Same(cell, accessibleObject.Owner);
         }
 
-        public static IEnumerable<object[]> AccessibilityObject_CustomCreateAccessibilityInstance_TestData()
+        public static IEnumerable<TheoryDataRow<AccessibleObject>> AccessibilityObject_CustomCreateAccessibilityInstance_TestData()
         {
-            yield return new object[] { new AccessibleObject() };
-            yield return new object[] { new DataGridViewCellAccessibleObject(null) };
-            yield return new object[] { new DataGridViewCellAccessibleObject(new SubDataGridViewCell()) };
+            yield return new(new AccessibleObject());
+            yield return new(new DataGridViewCellAccessibleObject(null));
+            yield return new(new DataGridViewCellAccessibleObject(new SubDataGridViewCell()));
         }
 
         [WinFormsTheory]
@@ -3651,16 +3635,16 @@ public partial class DataGridViewCellTests
         Assert.Throws<ArgumentOutOfRangeException>("rowIndex", () => cell.GetContentBounds(rowIndex));
     }
 
-    public static IEnumerable<object[]> GetContentBounds_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewCellStyle, int>> GetContentBounds_TestData()
     {
-        yield return new object[] { null, -2 };
-        yield return new object[] { null, -1 };
-        yield return new object[] { null, 0 };
-        yield return new object[] { null, 1 };
-        yield return new object[] { new DataGridViewCellStyle(), -2 };
-        yield return new object[] { new DataGridViewCellStyle(), -1 };
-        yield return new object[] { new DataGridViewCellStyle(), 0 };
-        yield return new object[] { new DataGridViewCellStyle(), 1 };
+        yield return new(null, -2);
+        yield return new(null, -1);
+        yield return new(null, 0);
+        yield return new(null, 1);
+        yield return new(new DataGridViewCellStyle(), -2);
+        yield return new(new DataGridViewCellStyle(), -1);
+        yield return new(new DataGridViewCellStyle(), 0);
+        yield return new(new DataGridViewCellStyle(), 1);
     }
 
     [WinFormsTheory]
@@ -3803,16 +3787,16 @@ public partial class DataGridViewCellTests
         Assert.Throws<ArgumentOutOfRangeException>("rowIndex", () => cell.GetEditedFormattedValue(rowIndex, DataGridViewDataErrorContexts.Formatting));
     }
 
-    public static IEnumerable<object[]> GetErrorIconBounds_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewCellStyle, int>> GetErrorIconBounds_TestData()
     {
-        yield return new object[] { null, -2 };
-        yield return new object[] { null, -1 };
-        yield return new object[] { null, 0 };
-        yield return new object[] { null, 1 };
-        yield return new object[] { new DataGridViewCellStyle(), -2 };
-        yield return new object[] { new DataGridViewCellStyle(), -1 };
-        yield return new object[] { new DataGridViewCellStyle(), 0 };
-        yield return new object[] { new DataGridViewCellStyle(), 1 };
+        yield return new(null, -2);
+        yield return new(null, -1);
+        yield return new(null, 0);
+        yield return new(null, 1);
+        yield return new(new DataGridViewCellStyle(), -2);
+        yield return new(new DataGridViewCellStyle(), -1);
+        yield return new(new DataGridViewCellStyle(), 0);
+        yield return new(new DataGridViewCellStyle(), 1);
     }
 
     [WinFormsTheory]
@@ -4133,14 +4117,14 @@ public partial class DataGridViewCellTests
         Assert.Throws<ArgumentOutOfRangeException>("e.RowIndex", () => cell.GetErrorText(1));
     }
 
-    public static IEnumerable<object[]> GetFormattedValue_TestData()
+    public static IEnumerable<TheoryDataRow<object, int, DataGridViewCellStyle, TypeConverter, TypeConverter, DataGridViewDataErrorContexts, object>> GetFormattedValue_TestData()
     {
-        yield return new object[] { "value", -2, new DataGridViewCellStyle(), new Int32Converter(), new Int32Converter(), DataGridViewDataErrorContexts.Formatting, null };
-        yield return new object[] { "value", -1, new DataGridViewCellStyle(), new Int32Converter(), new Int32Converter(), DataGridViewDataErrorContexts.Formatting, null };
-        yield return new object[] { "value", 0, new DataGridViewCellStyle(), new Int32Converter(), new Int32Converter(), DataGridViewDataErrorContexts.Formatting, null };
-        yield return new object[] { null, -2, null, null, null, DataGridViewDataErrorContexts.Formatting - 1, null };
-        yield return new object[] { null, -1, null, null, null, DataGridViewDataErrorContexts.Formatting - 1, null };
-        yield return new object[] { null, 0, null, null, null, DataGridViewDataErrorContexts.Formatting - 1, null };
+        yield return new("value", -2, new DataGridViewCellStyle(), new Int32Converter(), new Int32Converter(), DataGridViewDataErrorContexts.Formatting, null);
+        yield return new("value", -1, new DataGridViewCellStyle(), new Int32Converter(), new Int32Converter(), DataGridViewDataErrorContexts.Formatting, null);
+        yield return new("value", 0, new DataGridViewCellStyle(), new Int32Converter(), new Int32Converter(), DataGridViewDataErrorContexts.Formatting, null);
+        yield return new(null, -2, null, null, null, DataGridViewDataErrorContexts.Formatting - 1, null);
+        yield return new(null, -1, null, null, null, DataGridViewDataErrorContexts.Formatting - 1, null);
+        yield return new(null, 0, null, null, null, DataGridViewDataErrorContexts.Formatting - 1, null);
     }
 
     [WinFormsTheory]
@@ -4195,14 +4179,14 @@ public partial class DataGridViewCellTests
         Assert.Same(cellMenu, cell.GetInheritedContextMenuStrip(rowIndex));
     }
 
-    public static IEnumerable<object[]> GetInheritedContextMenuStrip_TestData()
+    public static IEnumerable<TheoryDataRow<int, ContextMenuStrip>> GetInheritedContextMenuStrip_TestData()
     {
-        yield return new object[] { -2, null };
-        yield return new object[] { -2, new ContextMenuStrip() };
-        yield return new object[] { -1, null };
-        yield return new object[] { -1, new ContextMenuStrip() };
-        yield return new object[] { 0, null };
-        yield return new object[] { 0, new ContextMenuStrip() };
+        yield return new(-2, null);
+        yield return new(-2, new ContextMenuStrip());
+        yield return new(-1, null);
+        yield return new(-1, new ContextMenuStrip());
+        yield return new(0, null);
+        yield return new(0, new ContextMenuStrip());
     }
 
     [WinFormsTheory]
@@ -4235,10 +4219,10 @@ public partial class DataGridViewCellTests
         Assert.Same(cellMenu, cell.GetInheritedContextMenuStrip(rowIndex));
     }
 
-    public static IEnumerable<object[]> ContextMenuStrip_GetWithDataGridView_TestData()
+    public static IEnumerable<TheoryDataRow<ContextMenuStrip>> ContextMenuStrip_GetWithDataGridView_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ContextMenuStrip() };
+        yield return new((ContextMenuStrip)null);
+        yield return new(new ContextMenuStrip());
     }
 
     [WinFormsTheory]
@@ -4463,29 +4447,29 @@ public partial class DataGridViewCellTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> GetInheritedState_DataGridViewCustomState_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewTriState, bool, bool, DataGridViewTriState, bool, bool, DataGridViewElementStates>> GetInheritedState_DataGridViewCustomState_TestData()
     {
         // Frozen.
-        yield return new object[] { DataGridViewTriState.True, true, true, DataGridViewTriState.True, true, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Frozen };
-        yield return new object[] { DataGridViewTriState.True, true, true, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible };
-        yield return new object[] { DataGridViewTriState.True, false, true, DataGridViewTriState.True, true, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible };
-        yield return new object[] { DataGridViewTriState.True, false, true, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible };
+        yield return new(DataGridViewTriState.True, true, true, DataGridViewTriState.True, true, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Frozen);
+        yield return new(DataGridViewTriState.True, true, true, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible);
+        yield return new(DataGridViewTriState.True, false, true, DataGridViewTriState.True, true, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible);
+        yield return new(DataGridViewTriState.True, false, true, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible);
 
         // Visible.
-        yield return new object[] { DataGridViewTriState.True, false, true, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible };
-        yield return new object[] { DataGridViewTriState.True, false, true, DataGridViewTriState.True, false, false, DataGridViewElementStates.Resizable };
-        yield return new object[] { DataGridViewTriState.True, false, false, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable };
-        yield return new object[] { DataGridViewTriState.True, false, false, DataGridViewTriState.True, false, false, DataGridViewElementStates.Resizable };
+        yield return new(DataGridViewTriState.True, false, true, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible);
+        yield return new(DataGridViewTriState.True, false, true, DataGridViewTriState.True, false, false, DataGridViewElementStates.Resizable);
+        yield return new(DataGridViewTriState.True, false, false, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable);
+        yield return new(DataGridViewTriState.True, false, false, DataGridViewTriState.True, false, false, DataGridViewElementStates.Resizable);
 
         // Resizable.
-        yield return new object[] { DataGridViewTriState.True, false, true, DataGridViewTriState.False, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible };
-        yield return new object[] { DataGridViewTriState.True, false, true, DataGridViewTriState.NotSet, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible };
-        yield return new object[] { DataGridViewTriState.False, false, true, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible };
-        yield return new object[] { DataGridViewTriState.False, false, true, DataGridViewTriState.False, false, true, DataGridViewElementStates.Visible };
-        yield return new object[] { DataGridViewTriState.False, false, true, DataGridViewTriState.NotSet, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible };
-        yield return new object[] { DataGridViewTriState.NotSet, false, true, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible };
-        yield return new object[] { DataGridViewTriState.NotSet, false, true, DataGridViewTriState.False, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible };
-        yield return new object[] { DataGridViewTriState.NotSet, false, true, DataGridViewTriState.NotSet, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible };
+        yield return new(DataGridViewTriState.True, false, true, DataGridViewTriState.False, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible);
+        yield return new(DataGridViewTriState.True, false, true, DataGridViewTriState.NotSet, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible);
+        yield return new(DataGridViewTriState.False, false, true, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible);
+        yield return new(DataGridViewTriState.False, false, true, DataGridViewTriState.False, false, true, DataGridViewElementStates.Visible);
+        yield return new(DataGridViewTriState.False, false, true, DataGridViewTriState.NotSet, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible);
+        yield return new(DataGridViewTriState.NotSet, false, true, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible);
+        yield return new(DataGridViewTriState.NotSet, false, true, DataGridViewTriState.False, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible);
+        yield return new(DataGridViewTriState.NotSet, false, true, DataGridViewTriState.NotSet, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible);
     }
 
     [WinFormsTheory]
@@ -4537,29 +4521,29 @@ public partial class DataGridViewCellTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> GetInheritedState_DataGridViewCustomStateWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewTriState, bool, bool, DataGridViewTriState, bool, bool, DataGridViewElementStates>> GetInheritedState_DataGridViewCustomStateWithHandle_TestData()
     {
         // Frozen.
-        yield return new object[] { DataGridViewTriState.True, true, true, DataGridViewTriState.True, true, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected | DataGridViewElementStates.Frozen };
-        yield return new object[] { DataGridViewTriState.True, true, true, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected };
-        yield return new object[] { DataGridViewTriState.True, false, true, DataGridViewTriState.True, true, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected };
-        yield return new object[] { DataGridViewTriState.True, false, true, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected };
+        yield return new(DataGridViewTriState.True, true, true, DataGridViewTriState.True, true, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected | DataGridViewElementStates.Frozen);
+        yield return new(DataGridViewTriState.True, true, true, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected);
+        yield return new(DataGridViewTriState.True, false, true, DataGridViewTriState.True, true, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected);
+        yield return new(DataGridViewTriState.True, false, true, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected);
 
         // Visible.
-        yield return new object[] { DataGridViewTriState.True, false, true, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected };
-        yield return new object[] { DataGridViewTriState.True, false, true, DataGridViewTriState.True, false, false, DataGridViewElementStates.Resizable };
-        yield return new object[] { DataGridViewTriState.True, false, false, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable };
-        yield return new object[] { DataGridViewTriState.True, false, false, DataGridViewTriState.True, false, false, DataGridViewElementStates.Resizable };
+        yield return new(DataGridViewTriState.True, false, true, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected);
+        yield return new(DataGridViewTriState.True, false, true, DataGridViewTriState.True, false, false, DataGridViewElementStates.Resizable);
+        yield return new(DataGridViewTriState.True, false, false, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable);
+        yield return new(DataGridViewTriState.True, false, false, DataGridViewTriState.True, false, false, DataGridViewElementStates.Resizable);
 
         // Resizable.
-        yield return new object[] { DataGridViewTriState.True, false, true, DataGridViewTriState.False, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected };
-        yield return new object[] { DataGridViewTriState.True, false, true, DataGridViewTriState.NotSet, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected };
-        yield return new object[] { DataGridViewTriState.False, false, true, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected };
-        yield return new object[] { DataGridViewTriState.False, false, true, DataGridViewTriState.False, false, true, DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected };
-        yield return new object[] { DataGridViewTriState.False, false, true, DataGridViewTriState.NotSet, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected };
-        yield return new object[] { DataGridViewTriState.NotSet, false, true, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected };
-        yield return new object[] { DataGridViewTriState.NotSet, false, true, DataGridViewTriState.False, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected };
-        yield return new object[] { DataGridViewTriState.NotSet, false, true, DataGridViewTriState.NotSet, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected };
+        yield return new(DataGridViewTriState.True, false, true, DataGridViewTriState.False, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected);
+        yield return new(DataGridViewTriState.True, false, true, DataGridViewTriState.NotSet, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected);
+        yield return new(DataGridViewTriState.False, false, true, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected);
+        yield return new(DataGridViewTriState.False, false, true, DataGridViewTriState.False, false, true, DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected);
+        yield return new(DataGridViewTriState.False, false, true, DataGridViewTriState.NotSet, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected);
+        yield return new(DataGridViewTriState.NotSet, false, true, DataGridViewTriState.True, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected);
+        yield return new(DataGridViewTriState.NotSet, false, true, DataGridViewTriState.False, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected);
+        yield return new(DataGridViewTriState.NotSet, false, true, DataGridViewTriState.NotSet, false, true, DataGridViewElementStates.Resizable | DataGridViewElementStates.Visible | DataGridViewElementStates.Displayed | DataGridViewElementStates.Selected);
     }
 
     [WinFormsTheory]
@@ -5493,27 +5477,27 @@ public partial class DataGridViewCellTests
         Assert.False(cell.MouseDoubleClickUnsharesRow(null));
     }
 
-    public static IEnumerable<object[]> DataGridViewCellMouseEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewCellMouseEventArgs>> DataGridViewCellMouseEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new DataGridViewCellMouseEventArgs(-1, -1, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)) };
-        yield return new object[] { new DataGridViewCellMouseEventArgs(-1, -1, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)) };
-        yield return new object[] { new DataGridViewCellMouseEventArgs(-1, -1, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)) };
-        yield return new object[] { new DataGridViewCellMouseEventArgs(0, -1, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)) };
-        yield return new object[] { new DataGridViewCellMouseEventArgs(0, -1, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)) };
-        yield return new object[] { new DataGridViewCellMouseEventArgs(0, -1, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)) };
-        yield return new object[] { new DataGridViewCellMouseEventArgs(-1, 0, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)) };
-        yield return new object[] { new DataGridViewCellMouseEventArgs(-1, 0, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)) };
-        yield return new object[] { new DataGridViewCellMouseEventArgs(-1, 0, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)) };
-        yield return new object[] { new DataGridViewCellMouseEventArgs(0, 0, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)) };
-        yield return new object[] { new DataGridViewCellMouseEventArgs(0, 0, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)) };
-        yield return new object[] { new DataGridViewCellMouseEventArgs(0, 0, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)) };
-        yield return new object[] { new DataGridViewCellMouseEventArgs(1, 0, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)) };
-        yield return new object[] { new DataGridViewCellMouseEventArgs(1, 0, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)) };
-        yield return new object[] { new DataGridViewCellMouseEventArgs(0, 1, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)) };
-        yield return new object[] { new DataGridViewCellMouseEventArgs(0, 1, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)) };
-        yield return new object[] { new DataGridViewCellMouseEventArgs(0, 1, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)) };
-        yield return new object[] { new DataGridViewCellMouseEventArgs(0, 1, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)) };
+        yield return new((DataGridViewCellMouseEventArgs)null);
+        yield return new(new DataGridViewCellMouseEventArgs(-1, -1, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)));
+        yield return new(new DataGridViewCellMouseEventArgs(-1, -1, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)));
+        yield return new(new DataGridViewCellMouseEventArgs(-1, -1, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)));
+        yield return new(new DataGridViewCellMouseEventArgs(0, -1, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)));
+        yield return new(new DataGridViewCellMouseEventArgs(0, -1, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)));
+        yield return new(new DataGridViewCellMouseEventArgs(0, -1, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)));
+        yield return new(new DataGridViewCellMouseEventArgs(-1, 0, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)));
+        yield return new(new DataGridViewCellMouseEventArgs(-1, 0, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)));
+        yield return new(new DataGridViewCellMouseEventArgs(-1, 0, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)));
+        yield return new(new DataGridViewCellMouseEventArgs(0, 0, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)));
+        yield return new(new DataGridViewCellMouseEventArgs(0, 0, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)));
+        yield return new(new DataGridViewCellMouseEventArgs(0, 0, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)));
+        yield return new(new DataGridViewCellMouseEventArgs(1, 0, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)));
+        yield return new(new DataGridViewCellMouseEventArgs(1, 0, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)));
+        yield return new(new DataGridViewCellMouseEventArgs(0, 1, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)));
+        yield return new(new DataGridViewCellMouseEventArgs(0, 1, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)));
+        yield return new(new DataGridViewCellMouseEventArgs(0, 1, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)));
+        yield return new(new DataGridViewCellMouseEventArgs(0, 1, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)));
     }
 
     [WinFormsTheory]
@@ -5524,29 +5508,29 @@ public partial class DataGridViewCellTests
         Assert.False(cell.MouseDownUnsharesRow(e));
     }
 
-    public static IEnumerable<object[]> DataGridViewCellMouseEventArgs_WithDataGridView_TestData()
+    public static IEnumerable<TheoryDataRow<bool, DataGridViewCellMouseEventArgs>> DataGridViewCellMouseEventArgs_WithDataGridView_TestData()
     {
         foreach (bool enableHeadersVisualStyles in new bool[] { true, false })
         {
-            yield return new object[] { enableHeadersVisualStyles, null };
-            yield return new object[] { enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(-1, -1, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)) };
-            yield return new object[] { enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(-1, -1, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)) };
-            yield return new object[] { enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(-1, -1, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)) };
-            yield return new object[] { enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(0, -1, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)) };
-            yield return new object[] { enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(0, -1, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)) };
-            yield return new object[] { enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(0, -1, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)) };
-            yield return new object[] { enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(-1, 0, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)) };
-            yield return new object[] { enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(-1, 0, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)) };
-            yield return new object[] { enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(-1, 0, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)) };
-            yield return new object[] { enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(0, 0, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)) };
-            yield return new object[] { enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(0, 0, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)) };
-            yield return new object[] { enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(0, 0, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)) };
-            yield return new object[] { enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(1, 0, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)) };
-            yield return new object[] { enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(1, 0, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)) };
-            yield return new object[] { enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(0, 1, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)) };
-            yield return new object[] { enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(0, 1, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)) };
-            yield return new object[] { enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(0, 1, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)) };
-            yield return new object[] { enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(0, 1, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)) };
+            yield return new(enableHeadersVisualStyles, null);
+            yield return new(enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(-1, -1, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)));
+            yield return new(enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(-1, -1, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)));
+            yield return new(enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(-1, -1, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)));
+            yield return new(enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(0, -1, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)));
+            yield return new(enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(0, -1, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)));
+            yield return new(enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(0, -1, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)));
+            yield return new(enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(-1, 0, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)));
+            yield return new(enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(-1, 0, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)));
+            yield return new(enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(-1, 0, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)));
+            yield return new(enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(0, 0, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)));
+            yield return new(enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(0, 0, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)));
+            yield return new(enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(0, 0, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)));
+            yield return new(enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(1, 0, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)));
+            yield return new(enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(1, 0, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)));
+            yield return new(enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(0, 1, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)));
+            yield return new(enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(0, 1, 0, 0, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)));
+            yield return new(enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(0, 1, 0, 0, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0)));
+            yield return new(enableHeadersVisualStyles, new DataGridViewCellMouseEventArgs(0, 1, 0, 0, new MouseEventArgs(MouseButtons.Middle, 0, 0, 0, 0)));
         }
     }
 
@@ -5704,15 +5688,15 @@ public partial class DataGridViewCellTests
         cell.OnClick(null);
     }
 
-    public static IEnumerable<object[]> DataGridViewCellEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewCellEventArgs>> DataGridViewCellEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new DataGridViewCellEventArgs(-1, -1) };
-        yield return new object[] { new DataGridViewCellEventArgs(0, -1) };
-        yield return new object[] { new DataGridViewCellEventArgs(-1, 0) };
-        yield return new object[] { new DataGridViewCellEventArgs(0, 0) };
-        yield return new object[] { new DataGridViewCellEventArgs(1, 0) };
-        yield return new object[] { new DataGridViewCellEventArgs(0, 1) };
+        yield return new((DataGridViewCellEventArgs)null);
+        yield return new(new DataGridViewCellEventArgs(-1, -1));
+        yield return new(new DataGridViewCellEventArgs(0, -1));
+        yield return new(new DataGridViewCellEventArgs(-1, 0));
+        yield return new(new DataGridViewCellEventArgs(0, 0));
+        yield return new(new DataGridViewCellEventArgs(1, 0));
+        yield return new(new DataGridViewCellEventArgs(0, 1));
     }
 
     [WinFormsTheory]
@@ -6083,63 +6067,63 @@ public partial class DataGridViewCellTests
         Assert.Throws<ArgumentNullException>("graphics", () => cell.PaintErrorIcon(null, new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, cellValueBoundsWidth, cellValueBoundsHeight), errorText));
     }
 
-    public static IEnumerable<object[]> ParseFormattedValue_TestData()
+    public static IEnumerable<TheoryDataRow<Type, Type, object, DataGridViewCellStyle, TypeConverter, TypeConverter, object>> ParseFormattedValue_TestData()
     {
         // Simple assignment.
-        yield return new object[] { typeof(object), typeof(string), "value", new DataGridViewCellStyle(), null, null, "value" };
-        yield return new object[] { typeof(string), typeof(string), "value", new DataGridViewCellStyle(), null, null, "value" };
-        yield return new object[] { typeof(object), typeof(int), 1, new DataGridViewCellStyle(), null, null, 1 };
-        yield return new object[] { typeof(int), typeof(int), 1, new DataGridViewCellStyle(), null, null, 1 };
+        yield return new(typeof(object), typeof(string), "value", new DataGridViewCellStyle(), null, null, "value");
+        yield return new(typeof(string), typeof(string), "value", new DataGridViewCellStyle(), null, null, "value");
+        yield return new(typeof(object), typeof(int), 1, new DataGridViewCellStyle(), null, null, 1);
+        yield return new(typeof(int), typeof(int), 1, new DataGridViewCellStyle(), null, null, 1);
 
         // Null.
-        yield return new object[] { typeof(object), typeof(DBNull), DBNull.Value, new DataGridViewCellStyle(), null, null, null };
-        yield return new object[] { typeof(string), typeof(string), "null", new DataGridViewCellStyle { NullValue = "null" }, null, null, null };
-        yield return new object[] { typeof(object), typeof(string), "null", new DataGridViewCellStyle { NullValue = "null" }, null, null, null };
-        yield return new object[] { typeof(object), typeof(string), "s", new DataGridViewCellStyle { NullValue = "null" }, null, null, "s" };
-        yield return new object[] { typeof(object), typeof(string), "longer", new DataGridViewCellStyle { NullValue = "null" }, null, null, "longer" };
-        yield return new object[] { typeof(object), typeof(string), "abcd", new DataGridViewCellStyle { NullValue = "null" }, null, null, "abcd" };
-        yield return new object[] { typeof(object), typeof(string), "null", new DataGridViewCellStyle { NullValue = "null" }, null, null, null };
-        yield return new object[] { typeof(int), typeof(int), 1, new DataGridViewCellStyle { NullValue = 1 }, null, null, DBNull.Value };
-        yield return new object[] { typeof(int), typeof(int), 2, new DataGridViewCellStyle { NullValue = 1 }, null, null, 2 };
-        yield return new object[] { typeof(string), typeof(string), "null", new DataGridViewCellStyle { NullValue = "null", DataSourceNullValue = "dbNull" }, null, null, "dbNull" };
-        yield return new object[] { typeof(int), typeof(int), 1, new DataGridViewCellStyle { NullValue = 1, DataSourceNullValue = "dbNull" }, null, null, "dbNull" };
+        yield return new(typeof(object), typeof(DBNull), DBNull.Value, new DataGridViewCellStyle(), null, null, null);
+        yield return new(typeof(string), typeof(string), "null", new DataGridViewCellStyle { NullValue = "null" }, null, null, null);
+        yield return new(typeof(object), typeof(string), "null", new DataGridViewCellStyle { NullValue = "null" }, null, null, null);
+        yield return new(typeof(object), typeof(string), "s", new DataGridViewCellStyle { NullValue = "null" }, null, null, "s");
+        yield return new(typeof(object), typeof(string), "longer", new DataGridViewCellStyle { NullValue = "null" }, null, null, "longer");
+        yield return new(typeof(object), typeof(string), "abcd", new DataGridViewCellStyle { NullValue = "null" }, null, null, "abcd");
+        yield return new(typeof(object), typeof(string), "null", new DataGridViewCellStyle { NullValue = "null" }, null, null, null);
+        yield return new(typeof(int), typeof(int), 1, new DataGridViewCellStyle { NullValue = 1 }, null, null, DBNull.Value);
+        yield return new(typeof(int), typeof(int), 2, new DataGridViewCellStyle { NullValue = 1 }, null, null, 2);
+        yield return new(typeof(string), typeof(string), "null", new DataGridViewCellStyle { NullValue = "null", DataSourceNullValue = "dbNull" }, null, null, "dbNull");
+        yield return new(typeof(int), typeof(int), 1, new DataGridViewCellStyle { NullValue = 1, DataSourceNullValue = "dbNull" }, null, null, "dbNull");
 
         // Converter.
-        yield return new object[] { typeof(string), typeof(int), 123, new DataGridViewCellStyle(), new Int32Converter(), new Int32Converter(), "123" };
-        yield return new object[] { typeof(string), typeof(int), 123, new DataGridViewCellStyle(), new Int32Converter(), null, "123" };
-        yield return new object[] { typeof(string), typeof(int), 123, new DataGridViewCellStyle(), null, new Int32Converter(), "123" };
-        yield return new object[] { typeof(string), typeof(int?), 123, new DataGridViewCellStyle(), null, null, "123" };
-        yield return new object[] { typeof(int), typeof(string), "123", new DataGridViewCellStyle(), null, null, 123 };
-        yield return new object[] { typeof(int), typeof(string), "123", new DataGridViewCellStyle { FormatProvider = CultureInfo.InvariantCulture }, null, null, 123 };
-        yield return new object[] { typeof(int), typeof(string), "123", new DataGridViewCellStyle { FormatProvider = new NumberFormatInfo() }, null, null, 123 };
+        yield return new(typeof(string), typeof(int), 123, new DataGridViewCellStyle(), new Int32Converter(), new Int32Converter(), "123");
+        yield return new(typeof(string), typeof(int), 123, new DataGridViewCellStyle(), new Int32Converter(), null, "123");
+        yield return new(typeof(string), typeof(int), 123, new DataGridViewCellStyle(), null, new Int32Converter(), "123");
+        yield return new(typeof(string), typeof(int?), 123, new DataGridViewCellStyle(), null, null, "123");
+        yield return new(typeof(int), typeof(string), "123", new DataGridViewCellStyle(), null, null, 123);
+        yield return new(typeof(int), typeof(string), "123", new DataGridViewCellStyle { FormatProvider = CultureInfo.InvariantCulture }, null, null, 123);
+        yield return new(typeof(int), typeof(string), "123", new DataGridViewCellStyle { FormatProvider = new NumberFormatInfo() }, null, null, 123);
 
         // Converter can't convert.
-        yield return new object[] { typeof(string), typeof(int), 123, new DataGridViewCellStyle(), new Int16Converter(), null, "123" };
-        yield return new object[] { typeof(string), typeof(int), 123, new DataGridViewCellStyle(), null, new Int16Converter(), "123" };
+        yield return new(typeof(string), typeof(int), 123, new DataGridViewCellStyle(), new Int16Converter(), null, "123");
+        yield return new(typeof(string), typeof(int), 123, new DataGridViewCellStyle(), null, new Int16Converter(), "123");
 
         // Convert.ChangeType.
-        yield return new object[] { typeof(short), typeof(int), 123, new DataGridViewCellStyle(), null, null, (short)123 };
-        yield return new object[] { typeof(short), typeof(int), 123, new DataGridViewCellStyle { FormatProvider = CultureInfo.InvariantCulture }, null, null, (short)123 };
-        yield return new object[] { typeof(short), typeof(int), 123, new DataGridViewCellStyle { FormatProvider = new NumberFormatInfo() }, null, null, (short)123 };
-        yield return new object[] { typeof(short?), typeof(int), 123, new DataGridViewCellStyle(), null, null, (short)123 };
-        yield return new object[] { typeof(short), typeof(int?), 123, new DataGridViewCellStyle(), null, null, (short)123 };
+        yield return new(typeof(short), typeof(int), 123, new DataGridViewCellStyle(), null, null, (short)123);
+        yield return new(typeof(short), typeof(int), 123, new DataGridViewCellStyle { FormatProvider = CultureInfo.InvariantCulture }, null, null, (short)123);
+        yield return new(typeof(short), typeof(int), 123, new DataGridViewCellStyle { FormatProvider = new NumberFormatInfo() }, null, null, (short)123);
+        yield return new(typeof(short?), typeof(int), 123, new DataGridViewCellStyle(), null, null, (short)123);
+        yield return new(typeof(short), typeof(int?), 123, new DataGridViewCellStyle(), null, null, (short)123);
 
         // Nullable.
-        yield return new object[] { typeof(int?), typeof(int?), 123, new DataGridViewCellStyle(), null, null, 123 };
-        yield return new object[] { typeof(int?), typeof(int), 123, new DataGridViewCellStyle(), null, null, 123 };
-        yield return new object[] { typeof(int), typeof(int?), 123, new DataGridViewCellStyle(), null, null, 123 };
-        yield return new object[] { typeof(string), typeof(int?), 123, new DataGridViewCellStyle(), null, null, "123" };
+        yield return new(typeof(int?), typeof(int?), 123, new DataGridViewCellStyle(), null, null, 123);
+        yield return new(typeof(int?), typeof(int), 123, new DataGridViewCellStyle(), null, null, 123);
+        yield return new(typeof(int), typeof(int?), 123, new DataGridViewCellStyle(), null, null, 123);
+        yield return new(typeof(string), typeof(int?), 123, new DataGridViewCellStyle(), null, null, "123");
 
         // CheckState.
-        yield return new object[] { typeof(bool), typeof(CheckState), CheckState.Indeterminate, new DataGridViewCellStyle(), null, null, DBNull.Value };
-        yield return new object[] { typeof(bool), typeof(CheckState), CheckState.Checked, new DataGridViewCellStyle(), null, null, true };
-        yield return new object[] { typeof(bool), typeof(CheckState), CheckState.Unchecked, new DataGridViewCellStyle(), null, null, false };
-        yield return new object[] { typeof(bool), typeof(CheckState), CheckState.Unchecked - 1, new DataGridViewCellStyle(), null, null, false };
-        yield return new object[] { typeof(bool), typeof(CheckState), CheckState.Indeterminate + 1, new DataGridViewCellStyle(), null, null, false };
-        yield return new object[] { typeof(CheckState), typeof(CheckState), CheckState.Checked, new DataGridViewCellStyle(), null, null, CheckState.Checked };
-        yield return new object[] { typeof(int), typeof(CheckState), CheckState.Checked, new DataGridViewCellStyle(), null, null, 1 };
-        yield return new object[] { typeof(int), typeof(CheckState), CheckState.Checked, new DataGridViewCellStyle(), new EnumConverter(typeof(CheckState)), null, 1 };
-        yield return new object[] { typeof(int), typeof(CheckState), CheckState.Checked, new DataGridViewCellStyle(), null, new EnumConverter(typeof(CheckState)), 1 };
+        yield return new(typeof(bool), typeof(CheckState), CheckState.Indeterminate, new DataGridViewCellStyle(), null, null, DBNull.Value);
+        yield return new(typeof(bool), typeof(CheckState), CheckState.Checked, new DataGridViewCellStyle(), null, null, true);
+        yield return new(typeof(bool), typeof(CheckState), CheckState.Unchecked, new DataGridViewCellStyle(), null, null, false);
+        yield return new(typeof(bool), typeof(CheckState), CheckState.Unchecked - 1, new DataGridViewCellStyle(), null, null, false);
+        yield return new(typeof(bool), typeof(CheckState), CheckState.Indeterminate + 1, new DataGridViewCellStyle(), null, null, false);
+        yield return new(typeof(CheckState), typeof(CheckState), CheckState.Checked, new DataGridViewCellStyle(), null, null, CheckState.Checked);
+        yield return new(typeof(int), typeof(CheckState), CheckState.Checked, new DataGridViewCellStyle(), null, null, 1);
+        yield return new(typeof(int), typeof(CheckState), CheckState.Checked, new DataGridViewCellStyle(), new EnumConverter(typeof(CheckState)), null, 1);
+        yield return new(typeof(int), typeof(CheckState), CheckState.Checked, new DataGridViewCellStyle(), null, new EnumConverter(typeof(CheckState)), 1);
     }
 
     [WinFormsTheory]
@@ -6185,11 +6169,11 @@ public partial class DataGridViewCellTests
         Assert.Throws<FormatException>(() => cell.ParseFormattedValue(1, new DataGridViewCellStyle(), new Int32Converter(), new Int32Converter()));
     }
 
-    public static IEnumerable<object[]> ParseFormattedValue_CantConvert_TestData()
+    public static IEnumerable<TheoryDataRow<Type, Type, object, DataGridViewCellStyle, TypeConverter, TypeConverter>> ParseFormattedValue_CantConvert_TestData()
     {
-        yield return new object[] { typeof(DataGridViewCellTests), typeof(int), 123, new DataGridViewCellStyle(), null, null };
-        yield return new object[] { typeof(DataGridViewCell), typeof(DataGridViewCellTests), new DataGridViewCellTests(), new DataGridViewCellStyle(), null, null };
-        yield return new object[] { typeof(int), typeof(string), "Invalid", new DataGridViewCellStyle(), null, null };
+        yield return new(typeof(DataGridViewCellTests), typeof(int), 123, new DataGridViewCellStyle(), null, null);
+        yield return new(typeof(DataGridViewCell), typeof(DataGridViewCellTests), new DataGridViewCellTests(), new DataGridViewCellStyle(), null, null);
+        yield return new(typeof(int), typeof(string), "Invalid", new DataGridViewCellStyle(), null, null);
     }
 
     [WinFormsTheory]
@@ -6238,14 +6222,14 @@ public partial class DataGridViewCellTests
         Assert.Throws<InvalidOperationException>(() => cell.PositionEditingPanel(new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, 3, 4), new DataGridViewCellStyle(), true, true, true, true));
     }
 
-    public static IEnumerable<object[]> SetValue_TestData()
+    public static IEnumerable<TheoryDataRow<int, object>> SetValue_TestData()
     {
-        yield return new object[] { -2, null };
-        yield return new object[] { -2, "value" };
-        yield return new object[] { -1, null };
-        yield return new object[] { -1, "value" };
-        yield return new object[] { 0, null };
-        yield return new object[] { 0, "value" };
+        yield return new(-2, null);
+        yield return new(-2, "value");
+        yield return new(-1, null);
+        yield return new(-1, "value");
+        yield return new(0, null);
+        yield return new(0, "value");
     }
 
     [WinFormsTheory]

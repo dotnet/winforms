@@ -154,11 +154,11 @@ End Namespace
 "
 
     ' We are testing the analyzer with all versions of the .NET SDK from 6.0 on.
-    Public Shared Iterator Function GetReferenceAssemblies() As IEnumerable(Of Object())
-        Yield New Object() {ReferenceAssemblies.Net.Net60Windows}
-        Yield New Object() {ReferenceAssemblies.Net.Net70Windows}
-        Yield New Object() {ReferenceAssemblies.Net.Net80Windows}
-        Yield New Object() {ReferenceAssemblies.Net.Net90Windows}
+    Public Shared Iterator Function GetReferenceAssemblies() As IEnumerable(Of TheoryDataRow(Of ReferenceAssemblies))
+        Yield New TheoryDataRow(Of ReferenceAssemblies)(ReferenceAssemblies.Net.Net60Windows)
+        Yield New TheoryDataRow(Of ReferenceAssemblies)(ReferenceAssemblies.Net.Net70Windows)
+        Yield New TheoryDataRow(Of ReferenceAssemblies)(ReferenceAssemblies.Net.Net80Windows)
+        Yield New TheoryDataRow(Of ReferenceAssemblies)(ReferenceAssemblies.Net.Net90Windows)
     End Function
 
     <Theory>

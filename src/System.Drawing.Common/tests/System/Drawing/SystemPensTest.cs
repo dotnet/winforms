@@ -7,7 +7,7 @@ namespace System.Drawing.Tests;
 
 public class SystemPensTests
 {
-    public static IEnumerable<object[]> SystemPens_TestData()
+    public static IEnumerable<TheoryDataRow<Func<Pen>, Color>> SystemPens_TestData()
     {
         yield return Pen(() => SystemPens.ActiveBorder, SystemColors.ActiveBorder);
         yield return Pen(() => SystemPens.ActiveCaption, SystemColors.ActiveCaption);
@@ -44,7 +44,7 @@ public class SystemPensTests
         yield return Pen(() => SystemPens.WindowText, SystemColors.WindowText);
     }
 
-    public static object[] Pen(Func<Pen> getPen, Color expectedColor) => [getPen, expectedColor];
+    public static TheoryDataRow<Func<Pen>, Color> Pen(Func<Pen> getPen, Color expectedColor) => new(getPen, expectedColor);
 
     [Theory]
     [MemberData(nameof(SystemPens_TestData))]

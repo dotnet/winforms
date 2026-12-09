@@ -267,6 +267,9 @@ public abstract unsafe class Image : MarshalByRefObject, IImage, IDisposable, IC
                 // Special case for animated gifs. We don't have an encoder for them, so we just write the raw data.
                 using var fs = File.OpenWrite(filename);
                 fs.Write(_animatedGifRawData, 0, _animatedGifRawData.Length);
+
+                // OpenWrite does not truncate, so drop any bytes left over from a larger existing file.
+                fs.SetLength(_animatedGifRawData.Length);
                 return;
             }
 

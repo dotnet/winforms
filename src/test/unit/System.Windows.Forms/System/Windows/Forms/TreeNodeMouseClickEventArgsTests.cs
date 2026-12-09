@@ -10,11 +10,11 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class TreeNodeMouseClickEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_TreeNode_MouseButtons_Int_Int_Int_Int_TestData()
+    public static IEnumerable<TheoryDataRow<TreeNode, MouseButtons, int, int, int>> Ctor_TreeNode_MouseButtons_Int_Int_Int_Int_TestData()
     {
-        yield return new object[] { null, MouseButtons.Left, 1, 2, 3 };
-        yield return new object[] { new TreeNode(), (MouseButtons)1, 0, 0, 0 };
-        yield return new object[] { new TreeNode(), (MouseButtons)3, -1, -1, -1 };
+        yield return new(null, MouseButtons.Left, 1, 2, 3);
+        yield return new(new TreeNode(), (MouseButtons)1, 0, 0, 0);
+        yield return new(new TreeNode(), (MouseButtons)3, -1, -1, -1);
     }
 
     [Theory]

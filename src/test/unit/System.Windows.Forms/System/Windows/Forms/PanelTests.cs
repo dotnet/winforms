@@ -13,6 +13,89 @@ namespace System.Windows.Forms.Tests;
 
 public class PanelTests
 {
+    // Scenario: an oversized child scrolls inside a bordered panel and returns when scrolling is disabled.
+    [WinFormsTheory]
+    [InlineData(BorderStyle.None)]
+    [InlineData(BorderStyle.FixedSingle)]
+    [InlineData(BorderStyle.Fixed3D)]
+    public void Panel_AutoScroll_MovesChildWithinBorder(BorderStyle borderStyle)
+    {
+        using Control parent = new() { Size = new Size(500, 500) };
+        using Panel panel = new()
+        {
+            BorderStyle = borderStyle,
+            Size = new Size(180, 160)
+        };
+        using Control child = new()
+        {
+            Bounds = new Rectangle(400, 350, 50, 40)
+        };
+        parent.Controls.Add(panel);
+        parent.CreateControl();
+        if (borderStyle == BorderStyle.None)
+        {
+            Assert.Equal(panel.Size, panel.ClientSize);
+        }
+        else
+        {
+            Assert.True(panel.ClientSize.Width < panel.Width);
+            Assert.True(panel.ClientSize.Height < panel.Height);
+        }
+
+        panel.Controls.Add(child);
+        panel.AutoScroll = true;
+        panel.PerformLayout();
+        Assert.True(panel.HorizontalScroll.Visible);
+        Assert.True(panel.VerticalScroll.Visible);
+
+        panel.AutoScrollPosition = new Point(20, 30);
+        Assert.Equal(new Point(-20, -30), panel.AutoScrollPosition);
+        Assert.Equal(new Point(380, 320), child.Location);
+
+        panel.AutoScrollPosition = new Point(1000, 1000);
+        Assert.Equal(new Size(450, 390), panel.DisplayRectangle.Size);
+        Assert.Equal(new Point(panel.ClientSize.Width - 450, panel.ClientSize.Height - 390), panel.AutoScrollPosition);
+        Assert.Equal(panel.ClientSize.Width, child.Right);
+        Assert.Equal(panel.ClientSize.Height, child.Bottom);
+
+        panel.AutoScroll = false;
+        panel.PerformLayout();
+        Assert.Equal(Point.Empty, panel.AutoScrollPosition);
+        Assert.Equal(new Point(400, 350), child.Location);
+    }
+
+    // Scenario: autosizing a hosted panel follows child growth and its configured shrink policy.
+    [WinFormsTheory]
+    [InlineData(AutoSizeMode.GrowAndShrink)]
+    [InlineData(AutoSizeMode.GrowOnly)]
+    public void Panel_AutoSize_RespondsToHostedChildSize(AutoSizeMode mode)
+    {
+        using Control parent = new();
+        using Panel panel = new()
+        {
+            AutoSize = true,
+            AutoSizeMode = mode,
+            Size = new Size(100, 100)
+        };
+        using Control child = new()
+        {
+            Margin = Padding.Empty,
+            Size = new Size(30, 30)
+        };
+        panel.Controls.Add(child);
+        parent.Controls.Add(panel);
+        parent.PerformLayout();
+        Assert.Equal(mode == AutoSizeMode.GrowOnly ? new Size(100, 100) : new Size(30, 30), panel.Size);
+
+        child.Size = new Size(160, 140);
+        parent.PerformLayout();
+        Assert.Equal(new Size(160, 140), panel.Size);
+
+        child.Size = new Size(30, 30);
+        parent.PerformLayout();
+        Assert.Equal(mode == AutoSizeMode.GrowOnly ? new Size(100, 100) : new Size(30, 30), panel.Size);
+    }
+
     [WinFormsFact]
     public void Panel_Ctor_Default()
     {
@@ -995,12 +1078,12 @@ public class PanelTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnResize_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, EventArgs, int>> OnResize_WithHandle_TestData()
     {
-        yield return new object[] { true, null, 1 };
-        yield return new object[] { true, new EventArgs(), 1 };
-        yield return new object[] { false, null, 0 };
-        yield return new object[] { false, new EventArgs(), 0 };
+        yield return new(true, null, 1);
+        yield return new(true, new EventArgs(), 1);
+        yield return new(false, null, 0);
+        yield return new(false, new EventArgs(), 0);
     }
 
     [WinFormsTheory]
@@ -1053,21 +1136,21 @@ public class PanelTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnResize_DesignMode_TestData()
+    public static IEnumerable<TheoryDataRow<bool, BorderStyle, EventArgs, int>> OnResize_DesignMode_TestData()
     {
-        yield return new object[] { true, BorderStyle.None, null, 2 };
-        yield return new object[] { true, BorderStyle.None, new EventArgs(), 2 };
-        yield return new object[] { true, BorderStyle.Fixed3D, null, 1 };
-        yield return new object[] { true, BorderStyle.Fixed3D, new EventArgs(), 1 };
-        yield return new object[] { true, BorderStyle.FixedSingle, null, 1 };
-        yield return new object[] { true, BorderStyle.FixedSingle, new EventArgs(), 1 };
+        yield return new(true, BorderStyle.None, null, 2);
+        yield return new(true, BorderStyle.None, new EventArgs(), 2);
+        yield return new(true, BorderStyle.Fixed3D, null, 1);
+        yield return new(true, BorderStyle.Fixed3D, new EventArgs(), 1);
+        yield return new(true, BorderStyle.FixedSingle, null, 1);
+        yield return new(true, BorderStyle.FixedSingle, new EventArgs(), 1);
 
-        yield return new object[] { false, BorderStyle.None, null, 1 };
-        yield return new object[] { false, BorderStyle.None, new EventArgs(), 1 };
-        yield return new object[] { false, BorderStyle.Fixed3D, null, 0 };
-        yield return new object[] { false, BorderStyle.Fixed3D, new EventArgs(), 0 };
-        yield return new object[] { false, BorderStyle.FixedSingle, null, 0 };
-        yield return new object[] { false, BorderStyle.FixedSingle, new EventArgs(), 0 };
+        yield return new(false, BorderStyle.None, null, 1);
+        yield return new(false, BorderStyle.None, new EventArgs(), 1);
+        yield return new(false, BorderStyle.Fixed3D, null, 0);
+        yield return new(false, BorderStyle.Fixed3D, new EventArgs(), 0);
+        yield return new(false, BorderStyle.FixedSingle, null, 0);
+        yield return new(false, BorderStyle.FixedSingle, new EventArgs(), 0);
     }
 
     [WinFormsTheory]

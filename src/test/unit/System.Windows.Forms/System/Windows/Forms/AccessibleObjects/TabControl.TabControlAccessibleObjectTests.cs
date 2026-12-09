@@ -48,7 +48,7 @@ public class TabControl_TabControlAccessibilityObjectTests
         Assert.True(tabControl.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> TabControlAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> TabControlAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -59,7 +59,7 @@ public class TabControl_TabControlAccessibilityObjectTests
                 continue; // The test checks custom roles
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 

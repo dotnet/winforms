@@ -59,7 +59,7 @@ public class DateTimePicker_DateTimePickerAccessibleObjectTests
         Assert.False(dateTimePicker.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> DateTimePickerAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> DateTimePickerAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -70,7 +70,7 @@ public class DateTimePicker_DateTimePickerAccessibleObjectTests
                 continue; // The test checks custom roles
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 
@@ -295,11 +295,11 @@ public class DateTimePicker_DateTimePickerAccessibleObjectTests
         Assert.False(dateTimePicker.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> DateTimePickerAccessibleObject_DefaultAction_ReturnsExpected_TestData()
+    public static IEnumerable<TheoryDataRow<bool, string>> DateTimePickerAccessibleObject_DefaultAction_ReturnsExpected_TestData()
     {
         // Expanded dtp control has "Collapse" as a default action, else "Expand".
-        yield return new object[] { true, SR.AccessibleActionCollapse };
-        yield return new object[] { false, SR.AccessibleActionExpand };
+        yield return new(true, SR.AccessibleActionCollapse);
+        yield return new(false, SR.AccessibleActionExpand);
     }
 
     [WinFormsTheory]

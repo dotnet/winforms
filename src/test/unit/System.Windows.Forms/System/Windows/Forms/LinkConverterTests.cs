@@ -21,12 +21,12 @@ public class LinkConverterTests
         Assert.Equal(expected, converter.CanConvertFrom(sourceType));
     }
 
-    public static IEnumerable<object[]> ConvertFrom_TestData()
+    public static IEnumerable<TheoryDataRow<string, object>> ConvertFrom_TestData()
     {
-        yield return new object[] { "1,2", new LinkLabel.Link(1, 2) };
-        yield return new object[] { "  1 , 1", new LinkLabel.Link(1, 1) };
-        yield return new object[] { "   ", null };
-        yield return new object[] { string.Empty, null };
+        yield return new("1,2", new LinkLabel.Link(1, 2));
+        yield return new("  1 , 1", new LinkLabel.Link(1, 1));
+        yield return new("   ", null);
+        yield return new(string.Empty, null);
     }
 
     [Theory]

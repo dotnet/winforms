@@ -501,7 +501,7 @@ public class BindingContextTests
         Assert.Same(manager, context[mockCurrencyManagerProvider.Object]);
     }
 
-    public static IEnumerable<object[]> Item_DataSourceWithDataMember_TestData()
+    public static IEnumerable<TheoryDataRow<object, string, object, int>> Item_DataSourceWithDataMember_TestData()
     {
         ParentDataSource dataSource = new()
         {
@@ -510,10 +510,10 @@ public class BindingContextTests
                 Property = 1
             }
         };
-        yield return new object[] { dataSource, "ParentProperty", dataSource.ParentProperty, 2 };
-        yield return new object[] { dataSource, "ParentProperty.Property", dataSource.ParentProperty.Property, 3 };
-        yield return new object[] { dataSource, "parentproperty", dataSource.ParentProperty, 2 };
-        yield return new object[] { dataSource, "parentproperty.property", dataSource.ParentProperty.Property, 3 };
+        yield return new(dataSource, "ParentProperty", dataSource.ParentProperty, 2);
+        yield return new(dataSource, "ParentProperty.Property", dataSource.ParentProperty.Property, 3);
+        yield return new(dataSource, "parentproperty", dataSource.ParentProperty, 2);
+        yield return new(dataSource, "parentproperty.property", dataSource.ParentProperty.Property, 3);
     }
 
     [Theory]

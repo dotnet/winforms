@@ -9,11 +9,11 @@ namespace System.Windows.Forms.Tests;
 
 public class PopupEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_IWin32Window_Control_Bool_Size_TestData()
+    public static IEnumerable<TheoryDataRow<IWin32Window, Control, bool, Size>> Ctor_IWin32Window_Control_Bool_Size_TestData()
     {
-        yield return new object[] { null, null, false, Size.Empty };
-        yield return new object[] { new SubWin32Window(), new Button(), true, new Size(1, 2) };
-        yield return new object[] { new SubWin32Window(), new Button(), true, new Size(-1, -2) };
+        yield return new(null, null, false, Size.Empty);
+        yield return new(new SubWin32Window(), new Button(), true, new Size(1, 2));
+        yield return new(new SubWin32Window(), new Button(), true, new Size(-1, -2));
     }
 
     [WinFormsTheory]
@@ -28,11 +28,11 @@ public class PopupEventArgsTests
         Assert.False(e.Cancel);
     }
 
-    public static IEnumerable<object[]> ToolTipSize_TestData()
+    public static IEnumerable<TheoryDataRow<Size>> ToolTipSize_TestData()
     {
-        yield return new object[] { Size.Empty };
-        yield return new object[] { new Size(1, 2) };
-        yield return new object[] { new Size(-1, -2) };
+        yield return new(Size.Empty);
+        yield return new(new Size(1, 2));
+        yield return new(new Size(-1, -2));
     }
 
     [WinFormsTheory]

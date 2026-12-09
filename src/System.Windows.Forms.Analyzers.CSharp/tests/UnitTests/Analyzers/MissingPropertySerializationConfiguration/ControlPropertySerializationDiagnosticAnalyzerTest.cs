@@ -155,12 +155,12 @@ public sealed class ControlPropertySerializationDiagnosticAnalyzerTest
         """;
 
     // We are testing the analyzer with all versions of the .NET SDK from 6.0 on.
-    public static IEnumerable<object[]> GetReferenceAssemblies()
+    public static IEnumerable<TheoryDataRow<ReferenceAssemblies>> GetReferenceAssemblies()
     {
-        yield return [ReferenceAssemblies.Net.Net60Windows];
-        yield return [ReferenceAssemblies.Net.Net70Windows];
-        yield return [ReferenceAssemblies.Net.Net80Windows];
-        yield return [ReferenceAssemblies.Net.Net90Windows];
+        yield return new(ReferenceAssemblies.Net.Net60Windows);
+        yield return new(ReferenceAssemblies.Net.Net70Windows);
+        yield return new(ReferenceAssemblies.Net.Net80Windows);
+        yield return new(ReferenceAssemblies.Net.Net90Windows);
     }
 
     [Theory]

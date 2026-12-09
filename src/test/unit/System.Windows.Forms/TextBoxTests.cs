@@ -361,23 +361,23 @@ public partial class TextBoxTests
         tb.TextChanged -= handler;
     }
 
-    public static IEnumerable<object[]> TextBox_ShouldRenderPlaceHolderText_TestData()
+    public static IEnumerable<TheoryDataRow<string, bool, bool, int, bool>> TextBox_ShouldRenderPlaceHolderText_TestData()
     {
         // Test PlaceholderText
-        yield return new object[] { null, /* isUserPaint */ false, /* isIsFocused */ false, /* textCount */ 0, /* expected */ false };
-        yield return new object[] { "", /* isUserPaint */ false, /* isIsFocused */ false, /* textCount */ 0, /* expected */ false };
+        yield return new(null, /* isUserPaint */ false, /* isIsFocused */ false, /* textCount */ 0, /* expected */ false);
+        yield return new("", /* isUserPaint */ false, /* isIsFocused */ false, /* textCount */ 0, /* expected */ false);
 
         // Test UserPaint
-        yield return new object[] { "Text", /* isUserPaint */ true, /* isIsFocused */ false, /* textCount */ 0, /* expected */ false };
+        yield return new("Text", /* isUserPaint */ true, /* isIsFocused */ false, /* textCount */ 0, /* expected */ false);
 
         // Test Focused
-        yield return new object[] { "Text", /* isUserPaint */ false, /* isIsFocused */ true, /* textCount */ 0, /* expected */ false };
+        yield return new("Text", /* isUserPaint */ false, /* isIsFocused */ true, /* textCount */ 0, /* expected */ false);
 
         // Test TextLength
-        yield return new object[] { "Text", /* isUserPaint */ false, /* isIsFocused */ false, /* textCount */ 1, /* expected */ false };
+        yield return new("Text", /* isUserPaint */ false, /* isIsFocused */ false, /* textCount */ 1, /* expected */ false);
 
         // Happy path
-        yield return new object[] { "Text", /* isUserPaint */ false, /* isIsFocused */ false, /* textCount */ 0, /* expected */ true };
+        yield return new("Text", /* isUserPaint */ false, /* isIsFocused */ false, /* textCount */ 0, /* expected */ true);
     }
 
     [WinFormsTheory]
@@ -612,12 +612,12 @@ public partial class TextBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnHandleDestroyed_TestData()
+    public static IEnumerable<TheoryDataRow<bool, EventArgs>> OnHandleDestroyed_TestData()
     {
         foreach (bool modified in new bool[] { true, false })
         {
-            yield return new object[] { modified, null };
-            yield return new object[] { modified, new EventArgs() };
+            yield return new(modified, null);
+            yield return new(modified, new EventArgs());
         }
     }
 

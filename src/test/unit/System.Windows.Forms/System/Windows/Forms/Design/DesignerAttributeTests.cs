@@ -53,31 +53,34 @@ public class DesignerAttributeTests
         _ => Assembly.Load(assemblyName),
     };
 
-    public static IEnumerable<object[]> GetAttributeOfType_TestData(string assembly, Type attributeType)
+    private static IEnumerable<TheoryDataRow<Type, TAttribute>> GetAttributeOfType_TestData<TAttribute>(string assembly, Type attributeType)
+        where TAttribute : Attribute
     {
         foreach (var type in ResolveAssembly(assembly).GetTypes())
             foreach (object attribute in type.GetCustomAttributes(attributeType, false))
-                yield return new[] { type, attribute };
+                yield return new(type, (TAttribute)attribute);
     }
 
-    public static IEnumerable<object[]> GetAttributeOfTypeAndProperty_TestData(string assembly, Type attributeType)
+    private static IEnumerable<TheoryDataRow<string, TAttribute>> GetAttributeOfTypeAndProperty_TestData<TAttribute>(string assembly, Type attributeType)
+        where TAttribute : Attribute
     {
         foreach (var type in ResolveAssembly(assembly).GetTypes())
         {
             foreach (object attribute in type.GetCustomAttributes(attributeType, false))
-                yield return new[] { type.FullName, attribute };
+                yield return new(type.FullName, (TAttribute)attribute);
 
             foreach (var property in type.GetProperties())
                 foreach (object attribute in property.GetCustomAttributes(attributeType, false))
-                    yield return new[] { $"{type.FullName}, property {property.Name}", attribute };
+                    yield return new($"{type.FullName}, property {property.Name}", (TAttribute)attribute);
         }
     }
 
-    public static IEnumerable<object[]> GetAttributeWithType_TestData(string assembly, Type attributeType)
+    private static IEnumerable<TheoryDataRow<Type, TAttribute>> GetAttributeWithType_TestData<TAttribute>(string assembly, Type attributeType)
+        where TAttribute : Attribute
     {
         foreach (var type in ResolveAssembly(assembly).GetTypes())
             foreach (object attribute in type.GetCustomAttributes(attributeType, false))
-                yield return new[] { type, attribute };
+                yield return new(type, (TAttribute)attribute);
     }
 
     public static IEnumerable<object[]> GetAttributeWithProperty_TestData(string assembly, Type attributeType)
@@ -88,8 +91,29 @@ public class DesignerAttributeTests
                     yield return new[] { property, attribute };
     }
 
+    public static IEnumerable<TheoryDataRow<Type, DesignerAttribute>> GetDesignerAttributeOfType_TestData(string assembly, Type attributeType)
+        => GetAttributeOfType_TestData<DesignerAttribute>(assembly, attributeType);
+
+    public static IEnumerable<TheoryDataRow<Type, DesignerSerializerAttribute>> GetDesignerSerializerAttributeOfType_TestData(string assembly, Type attributeType)
+        => GetAttributeOfType_TestData<DesignerSerializerAttribute>(assembly, attributeType);
+
+    public static IEnumerable<TheoryDataRow<string, TypeConverterAttribute>> GetTypeConverterAttributeOfTypeAndProperty_TestData(string assembly, Type attributeType)
+        => GetAttributeOfTypeAndProperty_TestData<TypeConverterAttribute>(assembly, attributeType);
+
+    public static IEnumerable<TheoryDataRow<string, EditorAttribute>> GetEditorAttributeOfTypeAndProperty_TestData(string assembly, Type attributeType)
+        => GetAttributeOfTypeAndProperty_TestData<EditorAttribute>(assembly, attributeType);
+
+    public static IEnumerable<TheoryDataRow<Type, DefaultPropertyAttribute>> GetDefaultPropertyAttributeWithType_TestData(string assembly, Type attributeType)
+        => GetAttributeWithType_TestData<DefaultPropertyAttribute>(assembly, attributeType);
+
+    public static IEnumerable<TheoryDataRow<Type, DefaultBindingPropertyAttribute>> GetDefaultBindingPropertyAttributeWithType_TestData(string assembly, Type attributeType)
+        => GetAttributeWithType_TestData<DefaultBindingPropertyAttribute>(assembly, attributeType);
+
+    public static IEnumerable<TheoryDataRow<Type, DefaultEventAttribute>> GetDefaultEventAttributeWithType_TestData(string assembly, Type attributeType)
+        => GetAttributeWithType_TestData<DefaultEventAttribute>(assembly, attributeType);
+
     [Theory]
-    [MemberData(nameof(GetAttributeOfType_TestData), Assemblies.SystemWindowsForms, typeof(DesignerAttribute))]
+    [MemberData(nameof(GetDesignerAttributeOfType_TestData), Assemblies.SystemWindowsForms, typeof(DesignerAttribute))]
     public void DesignerAttribute_TypeExists(Type annotatedType, DesignerAttribute attribute)
     {
         var type = Type.GetType(attribute.DesignerTypeName, throwOnError: false);
@@ -105,9 +129,9 @@ public class DesignerAttributeTests
     }
 
     [Theory]
-    [MemberData(nameof(GetAttributeOfType_TestData), Assemblies.SystemWindowsForms, typeof(DesignerSerializerAttribute))]
-    [MemberData(nameof(GetAttributeOfType_TestData), Assemblies.SystemDrawing, typeof(DesignerSerializerAttribute))]
-    [MemberData(nameof(GetAttributeOfType_TestData), Assemblies.SystemDesign, typeof(DesignerSerializerAttribute))]
+    [MemberData(nameof(GetDesignerSerializerAttributeOfType_TestData), Assemblies.SystemWindowsForms, typeof(DesignerSerializerAttribute))]
+    [MemberData(nameof(GetDesignerSerializerAttributeOfType_TestData), Assemblies.SystemDrawing, typeof(DesignerSerializerAttribute))]
+    [MemberData(nameof(GetDesignerSerializerAttributeOfType_TestData), Assemblies.SystemDesign, typeof(DesignerSerializerAttribute))]
     public void DesignerSerializerAttribute_TypeExists(Type annotatedType, DesignerSerializerAttribute attribute)
     {
         var type = Type.GetType(attribute.SerializerTypeName, false);
@@ -123,7 +147,7 @@ public class DesignerAttributeTests
     }
 
     [Theory]
-    [MemberData(nameof(GetAttributeWithType_TestData), Assemblies.SystemWindowsForms, typeof(DefaultPropertyAttribute))]
+    [MemberData(nameof(GetDefaultPropertyAttributeWithType_TestData), Assemblies.SystemWindowsForms, typeof(DefaultPropertyAttribute))]
     public void DefaultPropertyAttribute_PropertyExists(Type type, DefaultPropertyAttribute attribute)
     {
         string property = attribute.Name;
@@ -144,7 +168,7 @@ public class DesignerAttributeTests
     }
 
     [Theory]
-    [MemberData(nameof(GetAttributeWithType_TestData), Assemblies.SystemWindowsForms, typeof(DefaultBindingPropertyAttribute))]
+    [MemberData(nameof(GetDefaultBindingPropertyAttributeWithType_TestData), Assemblies.SystemWindowsForms, typeof(DefaultBindingPropertyAttribute))]
     public void DefaultBindingPropertyAttribute_PropertyExists(Type type, DefaultBindingPropertyAttribute attribute)
     {
         var propertyInfo = type.GetProperty(attribute.Name);
@@ -154,7 +178,7 @@ public class DesignerAttributeTests
     }
 
     [Theory]
-    [MemberData(nameof(GetAttributeWithType_TestData), Assemblies.SystemWindowsForms, typeof(DefaultEventAttribute))]
+    [MemberData(nameof(GetDefaultEventAttributeWithType_TestData), Assemblies.SystemWindowsForms, typeof(DefaultEventAttribute))]
     public void DefaultEventAttribute_EventExists(Type type, DefaultEventAttribute attribute)
     {
         var eventInfo = type.GetEvent(attribute.Name);
@@ -164,8 +188,8 @@ public class DesignerAttributeTests
     }
 
     [Theory]
-    [MemberData(nameof(GetAttributeOfTypeAndProperty_TestData), Assemblies.SystemWindowsForms, typeof(TypeConverterAttribute))]
-    [MemberData(nameof(GetAttributeOfTypeAndProperty_TestData), Assemblies.SystemDrawing, typeof(TypeConverterAttribute))]
+    [MemberData(nameof(GetTypeConverterAttributeOfTypeAndProperty_TestData), Assemblies.SystemWindowsForms, typeof(TypeConverterAttribute))]
+    [MemberData(nameof(GetTypeConverterAttributeOfTypeAndProperty_TestData), Assemblies.SystemDrawing, typeof(TypeConverterAttribute))]
     public void TypeConverterAttribute_TypeExists(string subject, TypeConverterAttribute attribute)
     {
         var type = Type.GetType(attribute.ConverterTypeName, false);
@@ -181,8 +205,8 @@ public class DesignerAttributeTests
     }
 
     [Theory]
-    [MemberData(nameof(GetAttributeOfTypeAndProperty_TestData), Assemblies.SystemWindowsForms, typeof(EditorAttribute))]
-    [MemberData(nameof(GetAttributeOfTypeAndProperty_TestData), Assemblies.SystemDrawing, typeof(EditorAttribute))]
+    [MemberData(nameof(GetEditorAttributeOfTypeAndProperty_TestData), Assemblies.SystemWindowsForms, typeof(EditorAttribute))]
+    [MemberData(nameof(GetEditorAttributeOfTypeAndProperty_TestData), Assemblies.SystemDrawing, typeof(EditorAttribute))]
     public void EditorAttribute_TypeExists(string subject, EditorAttribute attribute)
     {
         var type = Type.GetType(attribute.EditorTypeName, throwOnError: false);

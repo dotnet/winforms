@@ -17,10 +17,10 @@ public class DataGridViewCheckBoxCellAccessibleObjectTests : DataGridViewCheckBo
         Assert.Equal(AccessibleRole.Cell, accessibleObject.Role);
     }
 
-    public static IEnumerable<object[]> DataGridViewCheckBoxCellAccessibleObject_ToggleState_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int>> DataGridViewCheckBoxCellAccessibleObject_ToggleState_TestData()
     {
-        yield return new object[] { false, (int)ToggleState.ToggleState_Off };
-        yield return new object[] { true, (int)ToggleState.ToggleState_On };
+        yield return new(false, (int)ToggleState.ToggleState_Off);
+        yield return new(true, (int)ToggleState.ToggleState_On);
     }
 
     [WinFormsTheory]
@@ -120,10 +120,10 @@ public class DataGridViewCheckBoxCellAccessibleObjectTests : DataGridViewCheckBo
         Assert.Equal(string.Empty, cell.AccessibilityObject.DefaultAction);
     }
 
-    public static IEnumerable<object[]> DataGridViewCheckBoxCellAccessibleObject_DefaultAction_TestData()
+    public static IEnumerable<TheoryDataRow<bool, string>> DataGridViewCheckBoxCellAccessibleObject_DefaultAction_TestData()
     {
-        yield return new object[] { false, SR.DataGridView_AccCheckBoxCellDefaultActionCheck };
-        yield return new object[] { true, SR.DataGridView_AccCheckBoxCellDefaultActionUncheck };
+        yield return new(false, SR.DataGridView_AccCheckBoxCellDefaultActionCheck);
+        yield return new(true, SR.DataGridView_AccCheckBoxCellDefaultActionUncheck);
     }
 
     [WinFormsTheory]
@@ -181,12 +181,12 @@ public class DataGridViewCheckBoxCellAccessibleObjectTests : DataGridViewCheckBo
           => new DataGridViewCheckBoxCellAccessibleObject(null).ToggleState);
     }
 
-    public static IEnumerable<object[]> DataGridViewCheckBoxCellAccessibleObject_DoDefaultAction_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, int>> DataGridViewCheckBoxCellAccessibleObject_DoDefaultAction_TestData()
     {
-        yield return new object[] { false, true, (int)ToggleState.ToggleState_Off };
-        yield return new object[] { false, false, (int)ToggleState.ToggleState_Off };
-        yield return new object[] { true, true, (int)ToggleState.ToggleState_Off };
-        yield return new object[] { true, false, (int)ToggleState.ToggleState_On };
+        yield return new(false, true, (int)ToggleState.ToggleState_Off);
+        yield return new(false, false, (int)ToggleState.ToggleState_Off);
+        yield return new(true, true, (int)ToggleState.ToggleState_Off);
+        yield return new(true, false, (int)ToggleState.ToggleState_On);
     }
 
     [WinFormsFact]

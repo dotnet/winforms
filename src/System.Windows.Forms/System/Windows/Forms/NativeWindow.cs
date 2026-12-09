@@ -597,6 +597,10 @@ public unsafe partial class NativeWindow : MarshalByRefObject, IWin32Window, IHa
 #pragma warning restore SYSLIB0004
     private static void OnShutdown(object? sender, EventArgs e)
     {
+        // Remove tray icons while their windows are still alive. Once the windows are detached below,
+        // a thread that is still pumping messages may destroy them, after which the shell can't match them.
+        NotifyIcon.RemoveAllTrayIcons();
+
         // If we still have windows allocated, we must sling them to userDefWindowProc
         // or else they will AV if they get a message after the managed code has been
         // removed. In debug builds, we assert and give the "ToString" of the native
