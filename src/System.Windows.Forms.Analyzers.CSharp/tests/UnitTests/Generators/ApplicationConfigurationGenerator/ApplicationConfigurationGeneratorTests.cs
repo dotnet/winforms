@@ -296,7 +296,7 @@ public partial class ApplicationConfigurationGeneratorTests
         await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
-    // Top-level statements calling ApplicationConfiguration.Initialize() get the default bootstrap, which compiles,
+    // Top-level statements calling ApplicationConfiguration.Initialize() get the expected default bootstrap
     // for both supported application output kinds (Exe projects can stay ConsoleApplication).
     [Theory]
     [InlineData(OutputKind.ConsoleApplication)]
