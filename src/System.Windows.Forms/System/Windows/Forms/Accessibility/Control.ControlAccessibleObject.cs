@@ -229,12 +229,15 @@ public partial class Control
         ///  <para>
         ///   The value of the <see cref="Handle"/> property for the <see cref="ControlAccessibleObject"/> is equal to
         ///   the <see cref="Control.Handle"/> property of the <see cref="Owner"/> it is associated with.
+        ///   Once the <see cref="Owner"/> is disposed, the value is <see cref="IntPtr.Zero"/>.
         ///  </para>
         /// </remarks>
         public IntPtr Handle
         {
             get
             {
+                ReleaseStdAccessibleObjectsIfOwnerDisposed();
+
                 if (_getOwnerControlHandle)
                 {
                     // We haven't gotten the associated Control handle yet, grab it now (this will create the
@@ -265,7 +268,30 @@ public partial class Control
             }
         }
 
-        internal HWND HandleInternal => _handle;
+        internal HWND HandleInternal
+        {
+            get
+            {
+                ReleaseStdAccessibleObjectsIfOwnerDisposed();
+                return _handle;
+            }
+        }
+
+        internal void ReleaseStdAccessibleObjectsIfOwnerDisposed()
+        {
+            // An owner that is being disposed raises its Disposed event after its window is destroyed
+            // but before it reports IsDisposed.
+            if (Owner is { IsDisposed: false } owner && (!owner.Disposing || owner.IsHandleCreated))
+            {
+                return;
+            }
+
+            // Objects not cached by the owner don't receive handle destruction notifications, so stop
+            // using the window handle and the standard accessible objects once the owner is disposed or collected.
+            _handle = HWND.Null;
+            _getOwnerControlHandle = false;
+            ReleaseStdAccessibleObjects();
+        }
 
         public override string? Help
         {
