@@ -12,9 +12,9 @@ namespace System.Windows.Forms.Tests.AccessibleObjects;
 
 // These tests cover the dynamic annotation property service imported from the oleacc type library into
 // Accessibility.dll: the CAccPropServices coclass interface, its CAccPropServicesClass runtime callable wrapper and
-// the IAccPropServices interface it forwards to. The members that take an HWND or HMENU are declared with a
-// remotable handle passed by reference, which does not match the in-process native signature, so they are only
-// checked through metadata and never invoked through the wrapper.
+// the IAccPropServices interface it forwards to. The members that take or return an HWND or HMENU are declared
+// with remotable wire handle types that do not match the in-process native signature, so they are only checked
+// through metadata and never invoked through the wrapper.
 public unsafe class AccessibilityPropertyServicesComTests
 {
     private const string CoClassGuid = "B5F8350B-0548-48B1-A6EE-88BD00B4A5E7";
@@ -211,95 +211,6 @@ public unsafe class AccessibilityPropertyServicesComTests
         });
     }
 
-    // Scenario: an identity string composed by the native service for a window decomposes through the wrapper
-    // into the same window, object and child identifiers.
-    [WinFormsFact]
-    public void PropertyServices_DecomposeHwndIdentityString_RoundTripsNativeIdentity()
-    {
-        using StaticWindow window = new();
-        IAccPropServices services = new CAccPropServices();
-        try
-        {
-            byte[] identity = ComposeHwndIdentity(services, window.Handle, ObjIdClient, 7);
-
-            nint hwnd = 0;
-            services.DecomposeHwndIdentityString(ref identity[0], (uint)identity.Length, (nint)(&hwnd), out uint idObject, out uint idChild);
-
-            Assert.Equal((nint)window.Handle, hwnd);
-            Assert.Equal(ObjIdClient, idObject);
-            Assert.Equal(7u, idChild);
-        }
-        finally
-        {
-            Marshal.ReleaseComObject(services);
-        }
-    }
-
-    // Scenario: an identity string composed by the native service for a menu decomposes through the wrapper into
-    // the same menu and child identifier, and a window identity is rejected as a menu identity.
-    [WinFormsFact]
-    public void PropertyServices_DecomposeHmenuIdentityString_RoundTripsNativeIdentity()
-    {
-        HMENU menu = PInvoke.CreateMenu();
-        Assert.False(menu.IsNull);
-        try
-        {
-            DecomposeHmenuIdentity(menu);
-        }
-        finally
-        {
-            PInvoke.DestroyMenu(menu);
-        }
-    }
-
-    private static void DecomposeHmenuIdentity(HMENU menu)
-    {
-        using StaticWindow window = new();
-        IAccPropServices services = new CAccPropServices();
-        try
-        {
-            byte[] identity = ComposeHmenuIdentity(services, menu, 3);
-
-            nint hmenu = 0;
-            nint* hmenuPointer = &hmenu;
-            services.DecomposeHmenuIdentityString(ref identity[0], (uint)identity.Length, (nint)hmenuPointer, out uint idChild);
-
-            Assert.Equal((nint)menu, hmenu);
-            Assert.Equal(3u, idChild);
-
-            byte[] windowIdentity = ComposeHwndIdentity(services, window.Handle, ObjIdClient, ChildIdSelf);
-            ArgumentException exception = Assert.Throws<ArgumentException>(
-                () => services.DecomposeHmenuIdentityString(ref windowIdentity[0], (uint)windowIdentity.Length, (nint)hmenuPointer, out _));
-            Assert.Equal((int)HRESULT.E_INVALIDARG, exception.HResult);
-        }
-        finally
-        {
-            Marshal.ReleaseComObject(services);
-        }
-    }
-
-    // Scenario: a truncated identity string is rejected by the window decomposition with an invalid argument error.
-    [WinFormsFact]
-    public void PropertyServices_DecomposeHwndIdentityString_TruncatedIdentity_ThrowsInvalidArgument()
-    {
-        using StaticWindow window = new();
-        IAccPropServices services = new CAccPropServices();
-        try
-        {
-            byte[] identity = ComposeHwndIdentity(services, window.Handle, ObjIdClient, ChildIdSelf);
-
-            nint hwnd = 0;
-            nint* hwndPointer = &hwnd;
-            ArgumentException exception = Assert.Throws<ArgumentException>(
-                () => services.DecomposeHwndIdentityString(ref identity[0], 1, (nint)hwndPointer, out _, out _));
-            Assert.Equal((int)HRESULT.E_INVALIDARG, exception.HResult);
-        }
-        finally
-        {
-            Marshal.ReleaseComObject(services);
-        }
-    }
-
     // Scenario: a property value set through the wrapper annotates the native window's accessible object, other
     // properties are unaffected, and clearing the property restores the original value.
     [WinFormsFact]
@@ -320,6 +231,7 @@ public unsafe class AccessibilityPropertyServicesComTests
 
             services.SetPropValue(ref identity[0], (uint)identity.Length, s_descriptionProperty, "Annotated description");
             Assert.Equal("Annotated description", accessible.get_accDescription(0));
+            Assert.Equal("Annotated name", accessible.get_accName(0));
 
             Guid name = s_nameProperty;
             services.ClearProps(ref identity[0], (uint)identity.Length, ref name, 1);
@@ -329,6 +241,7 @@ public unsafe class AccessibilityPropertyServicesComTests
             // Reapply the name so clearing both properties at once has two active annotations to remove.
             services.SetPropValue(ref identity[0], (uint)identity.Length, s_nameProperty, "Annotated name");
             Assert.Equal("Annotated name", accessible.get_accName(0));
+            Assert.Equal("Annotated description", accessible.get_accDescription(0));
 
             Guid[] properties = [s_nameProperty, s_descriptionProperty];
             services.ClearProps(ref identity[0], (uint)identity.Length, ref properties[0], properties.Length);
@@ -453,8 +366,8 @@ public unsafe class AccessibilityPropertyServicesComTests
         }
     }
 
-    // The wrapper's compose members take the handle by reference, so the identity strings are composed through
-    // the native vtable with the handle passed by value as oleacc expects.
+    // The wrapper's compose member takes the handle by reference, so the identity string is composed through the
+    // native vtable with the handle passed by value as oleacc expects.
     private static byte[] ComposeHwndIdentity(IAccPropServices services, HWND hwnd, uint idObject, uint idChild)
     {
         nint pointer = Marshal.GetComInterfaceForObject(services, typeof(IAccPropServices));
@@ -465,24 +378,6 @@ public unsafe class AccessibilityPropertyServicesComTests
             byte* identity;
             uint length;
             compose(pointer, hwnd, idObject, idChild, &identity, &length).ThrowOnFailure();
-            return TakeIdentity(identity, length);
-        }
-        finally
-        {
-            Marshal.Release(pointer);
-        }
-    }
-
-    private static byte[] ComposeHmenuIdentity(IAccPropServices services, HMENU hmenu, uint idChild)
-    {
-        nint pointer = Marshal.GetComInterfaceForObject(services, typeof(IAccPropServices));
-        try
-        {
-            var compose = (delegate* unmanaged[Stdcall]<nint, HMENU, uint, byte**, uint*, HRESULT>)
-                (*(void***)pointer)[FirstMethodSlot + 13];
-            byte* identity;
-            uint length;
-            compose(pointer, hmenu, idChild, &identity, &length).ThrowOnFailure();
             return TakeIdentity(identity, length);
         }
         finally
