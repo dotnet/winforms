@@ -41,9 +41,9 @@ public class ToolStripItemAccessibleObjectTests
         Assert.Throws<ArgumentNullException>("ownerItem", () => new ToolStripItem.ToolStripItemAccessibleObject(null));
     }
 
-    public static IEnumerable<object[]> ToolStripItemAccessibleObject_TestData()
+    public static IEnumerable<TheoryDataRow<Type>> ToolStripItemAccessibleObject_TestData()
     {
-        return ReflectionHelper.GetPublicNotAbstractClasses<ToolStripItem>().Select(type => new object[] { type });
+        return ReflectionHelper.GetPublicNotAbstractClasses<ToolStripItem>().Select(type => new TheoryDataRow<Type>(type));
     }
 
     [WinFormsTheory]
@@ -140,7 +140,7 @@ public class ToolStripItemAccessibleObjectTests
     }
 
     [WinFormsFact]
-    public static IEnumerable<object[]> ToolStripItemAccessibleObject_GetPropertyValue_ControlTypeProperty_ReturnsCorrectValue_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> ToolStripItemAccessibleObject_GetPropertyValue_ControlTypeProperty_ReturnsCorrectValue_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -151,7 +151,7 @@ public class ToolStripItemAccessibleObjectTests
                 continue; // The test checks custom roles
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 

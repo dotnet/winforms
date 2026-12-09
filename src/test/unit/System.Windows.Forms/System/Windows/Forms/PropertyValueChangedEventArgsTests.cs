@@ -10,10 +10,10 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class PropertyValueChangedEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_GridItem_Object_TestData()
+    public static IEnumerable<TheoryDataRow<GridItem, object>> Ctor_GridItem_Object_TestData()
     {
-        yield return new object[] { null, null };
-        yield return new object[] { new SubGridItem(), 1 };
+        yield return new(null, null);
+        yield return new(new SubGridItem(), 1);
     }
 
     [Theory]

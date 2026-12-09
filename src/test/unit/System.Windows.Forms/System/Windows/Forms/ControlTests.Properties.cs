@@ -308,30 +308,30 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Anchor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<AnchorStyles, AnchorStyles>> Anchor_Set_TestData()
     {
-        yield return new object[] { AnchorStyles.Top, AnchorStyles.Top };
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom };
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left };
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right };
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left };
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Right };
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right };
+        yield return new(AnchorStyles.Top, AnchorStyles.Top);
+        yield return new(AnchorStyles.Top | AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom);
+        yield return new(AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left);
+        yield return new(AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right);
+        yield return new(AnchorStyles.Top | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left);
+        yield return new(AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right);
+        yield return new(AnchorStyles.Top | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Right);
+        yield return new(AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right);
 
-        yield return new object[] { AnchorStyles.Bottom, AnchorStyles.Bottom };
-        yield return new object[] { AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Bottom | AnchorStyles.Left };
-        yield return new object[] { AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Right };
-        yield return new object[] { AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right };
+        yield return new(AnchorStyles.Bottom, AnchorStyles.Bottom);
+        yield return new(AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Bottom | AnchorStyles.Left);
+        yield return new(AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Right);
+        yield return new(AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right);
 
-        yield return new object[] { AnchorStyles.Left, AnchorStyles.Left };
-        yield return new object[] { AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Left | AnchorStyles.Right };
+        yield return new(AnchorStyles.Left, AnchorStyles.Left);
+        yield return new(AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Left | AnchorStyles.Right);
 
-        yield return new object[] { AnchorStyles.Right, AnchorStyles.Right };
+        yield return new(AnchorStyles.Right, AnchorStyles.Right);
 
-        yield return new object[] { AnchorStyles.None, AnchorStyles.None };
-        yield return new object[] { (AnchorStyles)(-1), AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right };
-        yield return new object[] { (AnchorStyles)int.MaxValue, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right };
+        yield return new(AnchorStyles.None, AnchorStyles.None);
+        yield return new((AnchorStyles)(-1), AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right);
+        yield return new((AnchorStyles)int.MaxValue, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right);
     }
 
     [WinFormsTheory]
@@ -381,30 +381,30 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Anchor_SetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<AnchorStyles, AnchorStyles, int, int>> Anchor_SetWithParent_TestData()
     {
-        yield return new object[] { AnchorStyles.Top, AnchorStyles.Top, 1, 1 };
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom, 1, 1 };
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, 1, 1 };
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, 1, 1 };
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left, 0, 0 };
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, 1, 1 };
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Right, 1, 1 };
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 1 };
+        yield return new(AnchorStyles.Top, AnchorStyles.Top, 1, 1);
+        yield return new(AnchorStyles.Top | AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom, 1, 1);
+        yield return new(AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, 1, 1);
+        yield return new(AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, 1, 1);
+        yield return new(AnchorStyles.Top | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left, 0, 0);
+        yield return new(AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, 1, 1);
+        yield return new(AnchorStyles.Top | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Right, 1, 1);
+        yield return new(AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 1);
 
-        yield return new object[] { AnchorStyles.Bottom, AnchorStyles.Bottom, 1, 1 };
-        yield return new object[] { AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Bottom | AnchorStyles.Left, 1, 1 };
-        yield return new object[] { AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Right, 1, 1 };
-        yield return new object[] { AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 1 };
+        yield return new(AnchorStyles.Bottom, AnchorStyles.Bottom, 1, 1);
+        yield return new(AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Bottom | AnchorStyles.Left, 1, 1);
+        yield return new(AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Right, 1, 1);
+        yield return new(AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 1);
 
-        yield return new object[] { AnchorStyles.Left, AnchorStyles.Left, 1, 1 };
-        yield return new object[] { AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Left | AnchorStyles.Right, 1, 1 };
+        yield return new(AnchorStyles.Left, AnchorStyles.Left, 1, 1);
+        yield return new(AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Left | AnchorStyles.Right, 1, 1);
 
-        yield return new object[] { AnchorStyles.Right, AnchorStyles.Right, 1, 1 };
+        yield return new(AnchorStyles.Right, AnchorStyles.Right, 1, 1);
 
-        yield return new object[] { AnchorStyles.None, AnchorStyles.None, 1, 1 };
-        yield return new object[] { (AnchorStyles)(-1), AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 2 };
-        yield return new object[] { (AnchorStyles)int.MaxValue, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 2 };
+        yield return new(AnchorStyles.None, AnchorStyles.None, 1, 1);
+        yield return new((AnchorStyles)(-1), AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 2);
+        yield return new((AnchorStyles)int.MaxValue, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 2);
     }
 
     [WinFormsTheory]
@@ -509,48 +509,48 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> Anchor_SetWithOldValueWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<AnchorStyles, AnchorStyles, AnchorStyles, int, int>> Anchor_SetWithOldValueWithParent_TestData()
     {
         foreach (AnchorStyles oldValue in new AnchorStyles[] { AnchorStyles.Left, AnchorStyles.Top, AnchorStyles.Right, AnchorStyles.Left })
         {
-            yield return new object[] { oldValue, AnchorStyles.Top | AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom, 1, 1 };
-            yield return new object[] { oldValue, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, 1, 1 };
-            yield return new object[] { oldValue, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, 1, 1 };
-            yield return new object[] { oldValue, AnchorStyles.Top | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left, 1, 1 };
-            yield return new object[] { oldValue, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, 1, 1 };
-            yield return new object[] { oldValue, AnchorStyles.Top | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Right, 1, 1 };
-            yield return new object[] { oldValue, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 1 };
+            yield return new(oldValue, AnchorStyles.Top | AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom, 1, 1);
+            yield return new(oldValue, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, 1, 1);
+            yield return new(oldValue, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, 1, 1);
+            yield return new(oldValue, AnchorStyles.Top | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left, 1, 1);
+            yield return new(oldValue, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, 1, 1);
+            yield return new(oldValue, AnchorStyles.Top | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Right, 1, 1);
+            yield return new(oldValue, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 1);
 
-            yield return new object[] { oldValue, AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Bottom | AnchorStyles.Left, 1, 1 };
-            yield return new object[] { oldValue, AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Right, 1, 1 };
-            yield return new object[] { oldValue, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 1 };
+            yield return new(oldValue, AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Bottom | AnchorStyles.Left, 1, 1);
+            yield return new(oldValue, AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Right, 1, 1);
+            yield return new(oldValue, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 1);
 
-            yield return new object[] { oldValue, AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Left | AnchorStyles.Right, 1, 1 };
+            yield return new(oldValue, AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Left | AnchorStyles.Right, 1, 1);
 
-            yield return new object[] { oldValue, AnchorStyles.None, AnchorStyles.None, 1, 1 };
-            yield return new object[] { oldValue, (AnchorStyles)(-1), AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 2 };
-            yield return new object[] { oldValue, (AnchorStyles)int.MaxValue, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 2 };
+            yield return new(oldValue, AnchorStyles.None, AnchorStyles.None, 1, 1);
+            yield return new(oldValue, (AnchorStyles)(-1), AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 2);
+            yield return new(oldValue, (AnchorStyles)int.MaxValue, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 2);
         }
 
-        yield return new object[] { AnchorStyles.Top, AnchorStyles.Top, AnchorStyles.Top, 0, 0 };
-        yield return new object[] { AnchorStyles.Bottom, AnchorStyles.Top, AnchorStyles.Top, 1, 1 };
-        yield return new object[] { AnchorStyles.Left, AnchorStyles.Top, AnchorStyles.Top, 1, 1 };
-        yield return new object[] { AnchorStyles.Right, AnchorStyles.Top, AnchorStyles.Top, 1, 1 };
+        yield return new(AnchorStyles.Top, AnchorStyles.Top, AnchorStyles.Top, 0, 0);
+        yield return new(AnchorStyles.Bottom, AnchorStyles.Top, AnchorStyles.Top, 1, 1);
+        yield return new(AnchorStyles.Left, AnchorStyles.Top, AnchorStyles.Top, 1, 1);
+        yield return new(AnchorStyles.Right, AnchorStyles.Top, AnchorStyles.Top, 1, 1);
 
-        yield return new object[] { AnchorStyles.Top, AnchorStyles.Bottom, AnchorStyles.Bottom, 1, 1 };
-        yield return new object[] { AnchorStyles.Bottom, AnchorStyles.Bottom, AnchorStyles.Bottom, 0, 0 };
-        yield return new object[] { AnchorStyles.Left, AnchorStyles.Bottom, AnchorStyles.Bottom, 1, 1 };
-        yield return new object[] { AnchorStyles.Right, AnchorStyles.Bottom, AnchorStyles.Bottom, 1, 1 };
+        yield return new(AnchorStyles.Top, AnchorStyles.Bottom, AnchorStyles.Bottom, 1, 1);
+        yield return new(AnchorStyles.Bottom, AnchorStyles.Bottom, AnchorStyles.Bottom, 0, 0);
+        yield return new(AnchorStyles.Left, AnchorStyles.Bottom, AnchorStyles.Bottom, 1, 1);
+        yield return new(AnchorStyles.Right, AnchorStyles.Bottom, AnchorStyles.Bottom, 1, 1);
 
-        yield return new object[] { AnchorStyles.Top, AnchorStyles.Left, AnchorStyles.Left, 1, 1 };
-        yield return new object[] { AnchorStyles.Bottom, AnchorStyles.Left, AnchorStyles.Left, 1, 1 };
-        yield return new object[] { AnchorStyles.Left, AnchorStyles.Left, AnchorStyles.Left, 0, 0 };
-        yield return new object[] { AnchorStyles.Right, AnchorStyles.Left, AnchorStyles.Left, 1, 1 };
+        yield return new(AnchorStyles.Top, AnchorStyles.Left, AnchorStyles.Left, 1, 1);
+        yield return new(AnchorStyles.Bottom, AnchorStyles.Left, AnchorStyles.Left, 1, 1);
+        yield return new(AnchorStyles.Left, AnchorStyles.Left, AnchorStyles.Left, 0, 0);
+        yield return new(AnchorStyles.Right, AnchorStyles.Left, AnchorStyles.Left, 1, 1);
 
-        yield return new object[] { AnchorStyles.Top, AnchorStyles.Right, AnchorStyles.Right, 1, 1 };
-        yield return new object[] { AnchorStyles.Bottom, AnchorStyles.Right, AnchorStyles.Right, 1, 1 };
-        yield return new object[] { AnchorStyles.Left, AnchorStyles.Right, AnchorStyles.Right, 1, 1 };
-        yield return new object[] { AnchorStyles.Right, AnchorStyles.Right, AnchorStyles.Right, 0, 0 };
+        yield return new(AnchorStyles.Top, AnchorStyles.Right, AnchorStyles.Right, 1, 1);
+        yield return new(AnchorStyles.Bottom, AnchorStyles.Right, AnchorStyles.Right, 1, 1);
+        yield return new(AnchorStyles.Left, AnchorStyles.Right, AnchorStyles.Right, 1, 1);
+        yield return new(AnchorStyles.Right, AnchorStyles.Right, AnchorStyles.Right, 0, 0);
     }
 
     [WinFormsTheory]
@@ -599,77 +599,77 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> Anchor_SetWithOldValueWithGrandparent_TestData()
+    public static IEnumerable<TheoryDataRow<AnchorStyles, AnchorStyles, AnchorStyles, int, int, int, int>> Anchor_SetWithOldValueWithGrandparent_TestData()
     {
         foreach (AnchorStyles oldValue in new AnchorStyles[] { AnchorStyles.Left, AnchorStyles.Top, AnchorStyles.Right, AnchorStyles.Left })
         {
-            yield return new object[] { oldValue, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, 1, 1, 0, 0 };
-            yield return new object[] { oldValue, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, 1, 1, 0, 0 };
-            yield return new object[] { oldValue, AnchorStyles.Top | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Right, 1, 1, 0, 0 };
+            yield return new(oldValue, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, 1, 1, 0, 0);
+            yield return new(oldValue, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, 1, 1, 0, 0);
+            yield return new(oldValue, AnchorStyles.Top | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Right, 1, 1, 0, 0);
 
-            yield return new object[] { oldValue, AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Right, 1, 1, 0, 0 };
-            yield return new object[] { oldValue, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 1, 0, 0 };
+            yield return new(oldValue, AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Right, 1, 1, 0, 0);
+            yield return new(oldValue, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 1, 0, 0);
 
-            yield return new object[] { oldValue, AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Left | AnchorStyles.Right, 1, 1, 0, 0 };
+            yield return new(oldValue, AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Left | AnchorStyles.Right, 1, 1, 0, 0);
 
-            yield return new object[] { oldValue, (AnchorStyles)(-1), AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 2, 0, 0 };
-            yield return new object[] { oldValue, (AnchorStyles)int.MaxValue, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 2, 0, 0 };
+            yield return new(oldValue, (AnchorStyles)(-1), AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 2, 0, 0);
+            yield return new(oldValue, (AnchorStyles)int.MaxValue, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 2, 0, 0);
         }
 
-        yield return new object[] { AnchorStyles.Top, AnchorStyles.Top | AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom, 1, 1, 1, 1 };
+        yield return new(AnchorStyles.Top, AnchorStyles.Top | AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom, 1, 1, 1, 1);
 
-        yield return new object[] { AnchorStyles.Top, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 1, 1 };
+        yield return new(AnchorStyles.Top, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 1, 1);
 
-        yield return new object[] { AnchorStyles.Top, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 1, 1 };
+        yield return new(AnchorStyles.Top, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 1, 1);
 
-        yield return new object[] { AnchorStyles.Top, AnchorStyles.Top | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left, 1, 1, 1, 1 };
-        yield return new object[] { AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left, 1, 1, 1, 1 };
+        yield return new(AnchorStyles.Top, AnchorStyles.Top | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left, 1, 1, 1, 1);
+        yield return new(AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left, 1, 1, 1, 1);
 
-        yield return new object[] { AnchorStyles.Top, AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Bottom, AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Left, AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 1, 1 };
+        yield return new(AnchorStyles.Top, AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Bottom, AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Left, AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Bottom | AnchorStyles.Left, 1, 1, 1, 1);
 
-        yield return new object[] { AnchorStyles.Top, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 1, 0, 0 };
+        yield return new(AnchorStyles.Top, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, 1, 1, 0, 0);
 
-        yield return new object[] { AnchorStyles.Top, AnchorStyles.None, AnchorStyles.None, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Bottom, AnchorStyles.None, AnchorStyles.None, 1, 1, 1, 1 };
-        yield return new object[] { AnchorStyles.Left, AnchorStyles.None, AnchorStyles.None, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Right, AnchorStyles.None, AnchorStyles.None, 1, 1, 1, 1 };
+        yield return new(AnchorStyles.Top, AnchorStyles.None, AnchorStyles.None, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Bottom, AnchorStyles.None, AnchorStyles.None, 1, 1, 1, 1);
+        yield return new(AnchorStyles.Left, AnchorStyles.None, AnchorStyles.None, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Right, AnchorStyles.None, AnchorStyles.None, 1, 1, 1, 1);
 
-        yield return new object[] { AnchorStyles.Top, AnchorStyles.Top, AnchorStyles.Top, 0, 0, 0, 0 };
-        yield return new object[] { AnchorStyles.Bottom, AnchorStyles.Top, AnchorStyles.Top, 1, 1, 1, 1 };
-        yield return new object[] { AnchorStyles.Left, AnchorStyles.Top, AnchorStyles.Top, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Right, AnchorStyles.Top, AnchorStyles.Top, 1, 1, 1, 1 };
+        yield return new(AnchorStyles.Top, AnchorStyles.Top, AnchorStyles.Top, 0, 0, 0, 0);
+        yield return new(AnchorStyles.Bottom, AnchorStyles.Top, AnchorStyles.Top, 1, 1, 1, 1);
+        yield return new(AnchorStyles.Left, AnchorStyles.Top, AnchorStyles.Top, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Right, AnchorStyles.Top, AnchorStyles.Top, 1, 1, 1, 1);
 
-        yield return new object[] { AnchorStyles.Top, AnchorStyles.Bottom, AnchorStyles.Bottom, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Bottom, AnchorStyles.Bottom, AnchorStyles.Bottom, 0, 0, 0, 0 };
-        yield return new object[] { AnchorStyles.Left, AnchorStyles.Bottom, AnchorStyles.Bottom, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Right, AnchorStyles.Bottom, AnchorStyles.Bottom, 1, 1, 1, 1 };
+        yield return new(AnchorStyles.Top, AnchorStyles.Bottom, AnchorStyles.Bottom, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Bottom, AnchorStyles.Bottom, AnchorStyles.Bottom, 0, 0, 0, 0);
+        yield return new(AnchorStyles.Left, AnchorStyles.Bottom, AnchorStyles.Bottom, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Right, AnchorStyles.Bottom, AnchorStyles.Bottom, 1, 1, 1, 1);
 
-        yield return new object[] { AnchorStyles.Top, AnchorStyles.Left, AnchorStyles.Left, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Bottom, AnchorStyles.Left, AnchorStyles.Left, 1, 1, 1, 1 };
-        yield return new object[] { AnchorStyles.Left, AnchorStyles.Left, AnchorStyles.Left, 0, 0, 0, 0 };
-        yield return new object[] { AnchorStyles.Right, AnchorStyles.Left, AnchorStyles.Left, 1, 1, 1, 1 };
+        yield return new(AnchorStyles.Top, AnchorStyles.Left, AnchorStyles.Left, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Bottom, AnchorStyles.Left, AnchorStyles.Left, 1, 1, 1, 1);
+        yield return new(AnchorStyles.Left, AnchorStyles.Left, AnchorStyles.Left, 0, 0, 0, 0);
+        yield return new(AnchorStyles.Right, AnchorStyles.Left, AnchorStyles.Left, 1, 1, 1, 1);
 
-        yield return new object[] { AnchorStyles.Top, AnchorStyles.Right, AnchorStyles.Right, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Bottom, AnchorStyles.Right, AnchorStyles.Right, 1, 1, 1, 1 };
-        yield return new object[] { AnchorStyles.Left, AnchorStyles.Right, AnchorStyles.Right, 1, 1, 0, 0 };
-        yield return new object[] { AnchorStyles.Right, AnchorStyles.Right, AnchorStyles.Right, 0, 0, 0, 0 };
+        yield return new(AnchorStyles.Top, AnchorStyles.Right, AnchorStyles.Right, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Bottom, AnchorStyles.Right, AnchorStyles.Right, 1, 1, 1, 1);
+        yield return new(AnchorStyles.Left, AnchorStyles.Right, AnchorStyles.Right, 1, 1, 0, 0);
+        yield return new(AnchorStyles.Right, AnchorStyles.Right, AnchorStyles.Right, 0, 0, 0, 0);
     }
 
     [WinFormsTheory]
@@ -735,32 +735,32 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> Anchor_SetWithDock_TestData()
+    public static IEnumerable<TheoryDataRow<DockStyle, AnchorStyles, AnchorStyles, DockStyle>> Anchor_SetWithDock_TestData()
     {
         foreach (DockStyle dock in Enum.GetValues(typeof(DockStyle)))
         {
-            yield return new object[] { dock, AnchorStyles.Top, AnchorStyles.Top, DockStyle.None };
-            yield return new object[] { dock, AnchorStyles.Top | AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom, DockStyle.None };
-            yield return new object[] { dock, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, DockStyle.None };
-            yield return new object[] { dock, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, DockStyle.None };
-            yield return new object[] { dock, AnchorStyles.Top | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left, dock };
-            yield return new object[] { dock, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None };
-            yield return new object[] { dock, AnchorStyles.Top | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Right, DockStyle.None };
-            yield return new object[] { dock, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None };
+            yield return new(dock, AnchorStyles.Top, AnchorStyles.Top, DockStyle.None);
+            yield return new(dock, AnchorStyles.Top | AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom, DockStyle.None);
+            yield return new(dock, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, DockStyle.None);
+            yield return new(dock, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, DockStyle.None);
+            yield return new(dock, AnchorStyles.Top | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left, dock);
+            yield return new(dock, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None);
+            yield return new(dock, AnchorStyles.Top | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Right, DockStyle.None);
+            yield return new(dock, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None);
 
-            yield return new object[] { dock, AnchorStyles.Bottom, AnchorStyles.Bottom, DockStyle.None };
-            yield return new object[] { dock, AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Bottom | AnchorStyles.Left, DockStyle.None };
-            yield return new object[] { dock, AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Right, DockStyle.None };
-            yield return new object[] { dock, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None };
+            yield return new(dock, AnchorStyles.Bottom, AnchorStyles.Bottom, DockStyle.None);
+            yield return new(dock, AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Bottom | AnchorStyles.Left, DockStyle.None);
+            yield return new(dock, AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Right, DockStyle.None);
+            yield return new(dock, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None);
 
-            yield return new object[] { dock, AnchorStyles.Left, AnchorStyles.Left, DockStyle.None };
-            yield return new object[] { dock, AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Left | AnchorStyles.Right, DockStyle.None };
+            yield return new(dock, AnchorStyles.Left, AnchorStyles.Left, DockStyle.None);
+            yield return new(dock, AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Left | AnchorStyles.Right, DockStyle.None);
 
-            yield return new object[] { dock, AnchorStyles.Right, AnchorStyles.Right, DockStyle.None };
+            yield return new(dock, AnchorStyles.Right, AnchorStyles.Right, DockStyle.None);
 
-            yield return new object[] { dock, AnchorStyles.None, AnchorStyles.None, DockStyle.None };
-            yield return new object[] { dock, (AnchorStyles)(-1), AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None };
-            yield return new object[] { dock, (AnchorStyles)int.MaxValue, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None };
+            yield return new(dock, AnchorStyles.None, AnchorStyles.None, DockStyle.None);
+            yield return new(dock, (AnchorStyles)(-1), AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None);
+            yield return new(dock, (AnchorStyles)int.MaxValue, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None);
         }
     }
 
@@ -789,32 +789,32 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Anchor_SetWithDockWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<DockStyle, AnchorStyles, AnchorStyles, DockStyle, int>> Anchor_SetWithDockWithParent_TestData()
     {
         foreach (DockStyle dock in new DockStyle[] { DockStyle.Bottom, DockStyle.Fill, DockStyle.Left, DockStyle.Right, DockStyle.Top })
         {
-            yield return new object[] { dock, AnchorStyles.Top, AnchorStyles.Top, DockStyle.None, 1 };
-            yield return new object[] { dock, AnchorStyles.Top | AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom, DockStyle.None, 1 };
-            yield return new object[] { dock, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, DockStyle.None, 1 };
-            yield return new object[] { dock, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, DockStyle.None, 1 };
-            yield return new object[] { dock, AnchorStyles.Top | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left, dock, 0 };
-            yield return new object[] { dock, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None, 1 };
-            yield return new object[] { dock, AnchorStyles.Top | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Right, DockStyle.None, 1 };
-            yield return new object[] { dock, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None, 1 };
+            yield return new(dock, AnchorStyles.Top, AnchorStyles.Top, DockStyle.None, 1);
+            yield return new(dock, AnchorStyles.Top | AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom, DockStyle.None, 1);
+            yield return new(dock, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, DockStyle.None, 1);
+            yield return new(dock, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, DockStyle.None, 1);
+            yield return new(dock, AnchorStyles.Top | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left, dock, 0);
+            yield return new(dock, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None, 1);
+            yield return new(dock, AnchorStyles.Top | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Right, DockStyle.None, 1);
+            yield return new(dock, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None, 1);
 
-            yield return new object[] { dock, AnchorStyles.Bottom, AnchorStyles.Bottom, DockStyle.None, 1 };
-            yield return new object[] { dock, AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Bottom | AnchorStyles.Left, DockStyle.None, 1 };
-            yield return new object[] { dock, AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Right, DockStyle.None, 1 };
-            yield return new object[] { dock, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None, 1 };
+            yield return new(dock, AnchorStyles.Bottom, AnchorStyles.Bottom, DockStyle.None, 1);
+            yield return new(dock, AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Bottom | AnchorStyles.Left, DockStyle.None, 1);
+            yield return new(dock, AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Right, DockStyle.None, 1);
+            yield return new(dock, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None, 1);
 
-            yield return new object[] { dock, AnchorStyles.Left, AnchorStyles.Left, DockStyle.None, 1 };
-            yield return new object[] { dock, AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Left | AnchorStyles.Right, DockStyle.None, 1 };
+            yield return new(dock, AnchorStyles.Left, AnchorStyles.Left, DockStyle.None, 1);
+            yield return new(dock, AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Left | AnchorStyles.Right, DockStyle.None, 1);
 
-            yield return new object[] { dock, AnchorStyles.Right, AnchorStyles.Right, DockStyle.None, 1 };
+            yield return new(dock, AnchorStyles.Right, AnchorStyles.Right, DockStyle.None, 1);
 
-            yield return new object[] { dock, AnchorStyles.None, AnchorStyles.None, DockStyle.None, 1 };
-            yield return new object[] { dock, (AnchorStyles)(-1), AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None, 1 };
-            yield return new object[] { dock, (AnchorStyles)int.MaxValue, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None, 1 };
+            yield return new(dock, AnchorStyles.None, AnchorStyles.None, DockStyle.None, 1);
+            yield return new(dock, (AnchorStyles)(-1), AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None, 1);
+            yield return new(dock, (AnchorStyles)int.MaxValue, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None, 1);
         }
     }
 
@@ -1262,11 +1262,11 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BackColor_SetTransparent_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> BackColor_SetTransparent_TestData()
     {
-        yield return new object[] { Color.Red, Color.Red };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3) };
-        yield return new object[] { Color.Empty, Control.DefaultBackColor };
+        yield return new(Color.Red, Color.Red);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3));
+        yield return new(Color.Empty, Control.DefaultBackColor);
     }
 
     [WinFormsTheory]
@@ -1340,10 +1340,10 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BackColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> BackColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Red, Color.Red, 1 };
-        yield return new object[] { Color.Empty, Control.DefaultBackColor, 0 };
+        yield return new(Color.Red, Color.Red, 1);
+        yield return new(Color.Empty, Control.DefaultBackColor, 0);
     }
 
     [WinFormsTheory]
@@ -1651,10 +1651,10 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BackgroundImage_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Image, int>> BackgroundImage_SetWithHandle_TestData()
     {
-        yield return new object[] { new Bitmap(10, 10), 1 };
-        yield return new object[] { null, 0 };
+        yield return new(new Bitmap(10, 10), 1);
+        yield return new(null, 0);
     }
 
     [WinFormsTheory]
@@ -2038,19 +2038,19 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> BackgroundImageLayout_SetWithBackgroundImage_TestData()
+    public static IEnumerable<TheoryDataRow<Image, ImageLayout, bool>> BackgroundImageLayout_SetWithBackgroundImage_TestData()
     {
-        yield return new object[] { new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, false };
-        yield return new object[] { new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, false };
-        yield return new object[] { new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Center, true };
-        yield return new object[] { new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Stretch, true };
-        yield return new object[] { new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Zoom, true };
+        yield return new(new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, false);
+        yield return new(new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, false);
+        yield return new(new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Center, true);
+        yield return new(new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Stretch, true);
+        yield return new(new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Zoom, true);
 
-        yield return new object[] { new Bitmap(10, 10, PixelFormat.Format32bppRgb), ImageLayout.None, false };
-        yield return new object[] { new Bitmap(10, 10, PixelFormat.Format32bppRgb), ImageLayout.Tile, false };
-        yield return new object[] { new Bitmap(10, 10, PixelFormat.Format32bppRgb), ImageLayout.Center, false };
-        yield return new object[] { new Bitmap(10, 10, PixelFormat.Format32bppRgb), ImageLayout.Stretch, false };
-        yield return new object[] { new Bitmap(10, 10, PixelFormat.Format32bppRgb), ImageLayout.Zoom, false };
+        yield return new(new Bitmap(10, 10, PixelFormat.Format32bppRgb), ImageLayout.None, false);
+        yield return new(new Bitmap(10, 10, PixelFormat.Format32bppRgb), ImageLayout.Tile, false);
+        yield return new(new Bitmap(10, 10, PixelFormat.Format32bppRgb), ImageLayout.Center, false);
+        yield return new(new Bitmap(10, 10, PixelFormat.Format32bppRgb), ImageLayout.Stretch, false);
+        yield return new(new Bitmap(10, 10, PixelFormat.Format32bppRgb), ImageLayout.Zoom, false);
     }
 
     [WinFormsTheory]
@@ -2169,10 +2169,10 @@ public partial class ControlTests
         Assert.Null(control.BindingContext);
     }
 
-    public static IEnumerable<object[]> BindingContext_Set_TestData()
+    public static IEnumerable<TheoryDataRow<BindingContext>> BindingContext_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new BindingContext() };
+        yield return new(null);
+        yield return new(new BindingContext());
     }
 
     [WinFormsTheory]
@@ -3283,12 +3283,12 @@ public partial class ControlTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> ClientSize_Get_TestData()
+    public static IEnumerable<TheoryDataRow<Control, Size>> ClientSize_Get_TestData()
     {
-        yield return new object[] { new Control(), Size.Empty };
-        yield return new object[] { new NonZeroWidthBorderedControl(), Size.Empty };
-        yield return new object[] { new NonZeroHeightBorderedControl(), Size.Empty };
-        yield return new object[] { new NonZeroWidthNonZeroHeightBorderedControl(), new Size(6, 16) };
+        yield return new(new Control(), Size.Empty);
+        yield return new(new NonZeroWidthBorderedControl(), Size.Empty);
+        yield return new(new NonZeroHeightBorderedControl(), Size.Empty);
+        yield return new(new NonZeroWidthNonZeroHeightBorderedControl(), new Size(6, 16));
     }
 
     [WinFormsTheory]
@@ -3313,14 +3313,14 @@ public partial class ControlTests
         protected override Size DefaultSize => new(10, 20);
     }
 
-    public static IEnumerable<object[]> ClientSize_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Size, int>> ClientSize_Set_TestData()
     {
-        yield return new object[] { new Size(10, 20), 1 };
-        yield return new object[] { new Size(1, 2), 1 };
-        yield return new object[] { new Size(0, 0), 0 };
-        yield return new object[] { new Size(-1, -2), 1 };
-        yield return new object[] { new Size(-1, 2), 1 };
-        yield return new object[] { new Size(1, -2), 1 };
+        yield return new(new Size(10, 20), 1);
+        yield return new(new Size(1, 2), 1);
+        yield return new(new Size(0, 0), 0);
+        yield return new(new Size(-1, -2), 1);
+        yield return new(new Size(-1, 2), 1);
+        yield return new(new Size(1, -2), 1);
     }
 
     [WinFormsTheory]
@@ -3357,14 +3357,14 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ClientSize_SetWithCustomStyle_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size>> ClientSize_SetWithCustomStyle_TestData()
     {
-        yield return new object[] { new Size(10, 20), new Size(14, 24) };
-        yield return new object[] { new Size(1, 2), new Size(5, 6) };
-        yield return new object[] { new Size(0, 0), new Size(4, 4) };
-        yield return new object[] { new Size(-1, -2), new Size(3, 2) };
-        yield return new object[] { new Size(-1, 2), new Size(3, 6) };
-        yield return new object[] { new Size(1, -2), new Size(5, 2) };
+        yield return new(new Size(10, 20), new Size(14, 24));
+        yield return new(new Size(1, 2), new Size(5, 6));
+        yield return new(new Size(0, 0), new Size(4, 4));
+        yield return new(new Size(-1, -2), new Size(3, 2));
+        yield return new(new Size(-1, 2), new Size(3, 6));
+        yield return new(new Size(1, -2), new Size(5, 2));
     }
 
     [WinFormsTheory]
@@ -3413,19 +3413,19 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ClientSize_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Size, Size, int, int>> ClientSize_SetWithHandle_TestData()
     {
-        yield return new object[] { true, new Size(1, 2), new Size(1, 2), 1, 1 };
-        yield return new object[] { true, new Size(0, 0), new Size(0, 0), 0, 0 };
-        yield return new object[] { true, new Size(-1, -2), new Size(0, 0), 0, 0 };
-        yield return new object[] { true, new Size(-1, 2), new Size(0, 2), 1, 1 };
-        yield return new object[] { true, new Size(1, -2), new Size(1, 0), 1, 1 };
+        yield return new(true, new Size(1, 2), new Size(1, 2), 1, 1);
+        yield return new(true, new Size(0, 0), new Size(0, 0), 0, 0);
+        yield return new(true, new Size(-1, -2), new Size(0, 0), 0, 0);
+        yield return new(true, new Size(-1, 2), new Size(0, 2), 1, 1);
+        yield return new(true, new Size(1, -2), new Size(1, 0), 1, 1);
 
-        yield return new object[] { false, new Size(1, 2), new Size(1, 2), 1, 0 };
-        yield return new object[] { false, new Size(0, 0), new Size(0, 0), 0, 0 };
-        yield return new object[] { false, new Size(-1, -2), new Size(0, 0), 0, 0 };
-        yield return new object[] { false, new Size(-1, 2), new Size(0, 2), 1, 0 };
-        yield return new object[] { false, new Size(1, -2), new Size(1, 0), 1, 0 };
+        yield return new(false, new Size(1, 2), new Size(1, 2), 1, 0);
+        yield return new(false, new Size(0, 0), new Size(0, 0), 0, 0);
+        yield return new(false, new Size(-1, -2), new Size(0, 0), 0, 0);
+        yield return new(false, new Size(-1, 2), new Size(0, 2), 1, 0);
+        yield return new(false, new Size(1, -2), new Size(1, 0), 1, 0);
     }
 
     [WinFormsTheory]
@@ -3529,10 +3529,10 @@ public partial class ControlTests
         Assert.Equal(2, sizeChangedCallCount);
     }
 
-    public static IEnumerable<object[]> ContextMenuStrip_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ContextMenuStrip>> ContextMenuStrip_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ContextMenuStrip() };
+        yield return new(null);
+        yield return new(new ContextMenuStrip());
     }
 
     [WinFormsTheory]
@@ -3645,10 +3645,10 @@ public partial class ControlTests
         Assert.Equal(3, callCount);
     }
 
-    public static IEnumerable<object[]> Controls_CustomCreateControlsInstance_TestData()
+    public static IEnumerable<TheoryDataRow<Control.ControlCollection>> Controls_CustomCreateControlsInstance_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Control.ControlCollection(new Control()) };
+        yield return new(null);
+        yield return new(new Control.ControlCollection(new Control()));
     }
 
     [WinFormsTheory]
@@ -4170,14 +4170,14 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Dock_SetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<DockStyle, int>> Dock_SetWithParent_TestData()
     {
-        yield return new object[] { DockStyle.Bottom, 1 };
-        yield return new object[] { DockStyle.Fill, 1 };
-        yield return new object[] { DockStyle.Left, 1 };
-        yield return new object[] { DockStyle.None, 0 };
-        yield return new object[] { DockStyle.Right, 1 };
-        yield return new object[] { DockStyle.Top, 1 };
+        yield return new(DockStyle.Bottom, 1);
+        yield return new(DockStyle.Fill, 1);
+        yield return new(DockStyle.Left, 1);
+        yield return new(DockStyle.None, 0);
+        yield return new(DockStyle.Right, 1);
+        yield return new(DockStyle.Top, 1);
     }
 
     [WinFormsTheory]
@@ -4225,49 +4225,49 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> Control_Dock_SetWithOldValueWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<DockStyle, DockStyle, int>> Control_Dock_SetWithOldValueWithParent_TestData()
     {
-        yield return new object[] { DockStyle.Bottom, DockStyle.Bottom, 0 };
-        yield return new object[] { DockStyle.Fill, DockStyle.Bottom, 1 };
-        yield return new object[] { DockStyle.Left, DockStyle.Bottom, 1 };
-        yield return new object[] { DockStyle.None, DockStyle.Bottom, 1 };
-        yield return new object[] { DockStyle.Right, DockStyle.Bottom, 1 };
-        yield return new object[] { DockStyle.Top, DockStyle.Bottom, 1 };
+        yield return new(DockStyle.Bottom, DockStyle.Bottom, 0);
+        yield return new(DockStyle.Fill, DockStyle.Bottom, 1);
+        yield return new(DockStyle.Left, DockStyle.Bottom, 1);
+        yield return new(DockStyle.None, DockStyle.Bottom, 1);
+        yield return new(DockStyle.Right, DockStyle.Bottom, 1);
+        yield return new(DockStyle.Top, DockStyle.Bottom, 1);
 
-        yield return new object[] { DockStyle.Bottom, DockStyle.Fill, 1 };
-        yield return new object[] { DockStyle.Fill, DockStyle.Fill, 0 };
-        yield return new object[] { DockStyle.Left, DockStyle.Fill, 1 };
-        yield return new object[] { DockStyle.None, DockStyle.Fill, 1 };
-        yield return new object[] { DockStyle.Right, DockStyle.Fill, 1 };
-        yield return new object[] { DockStyle.Top, DockStyle.Fill, 1 };
+        yield return new(DockStyle.Bottom, DockStyle.Fill, 1);
+        yield return new(DockStyle.Fill, DockStyle.Fill, 0);
+        yield return new(DockStyle.Left, DockStyle.Fill, 1);
+        yield return new(DockStyle.None, DockStyle.Fill, 1);
+        yield return new(DockStyle.Right, DockStyle.Fill, 1);
+        yield return new(DockStyle.Top, DockStyle.Fill, 1);
 
-        yield return new object[] { DockStyle.Bottom, DockStyle.Left, 1 };
-        yield return new object[] { DockStyle.Fill, DockStyle.Left, 1 };
-        yield return new object[] { DockStyle.Left, DockStyle.Left, 0 };
-        yield return new object[] { DockStyle.None, DockStyle.Left, 1 };
-        yield return new object[] { DockStyle.Right, DockStyle.Left, 1 };
-        yield return new object[] { DockStyle.Top, DockStyle.Left, 1 };
+        yield return new(DockStyle.Bottom, DockStyle.Left, 1);
+        yield return new(DockStyle.Fill, DockStyle.Left, 1);
+        yield return new(DockStyle.Left, DockStyle.Left, 0);
+        yield return new(DockStyle.None, DockStyle.Left, 1);
+        yield return new(DockStyle.Right, DockStyle.Left, 1);
+        yield return new(DockStyle.Top, DockStyle.Left, 1);
 
-        yield return new object[] { DockStyle.Bottom, DockStyle.None, 1 };
-        yield return new object[] { DockStyle.Fill, DockStyle.None, 1 };
-        yield return new object[] { DockStyle.Left, DockStyle.None, 1 };
-        yield return new object[] { DockStyle.None, DockStyle.None, 0 };
-        yield return new object[] { DockStyle.Right, DockStyle.None, 1 };
-        yield return new object[] { DockStyle.Top, DockStyle.None, 1 };
+        yield return new(DockStyle.Bottom, DockStyle.None, 1);
+        yield return new(DockStyle.Fill, DockStyle.None, 1);
+        yield return new(DockStyle.Left, DockStyle.None, 1);
+        yield return new(DockStyle.None, DockStyle.None, 0);
+        yield return new(DockStyle.Right, DockStyle.None, 1);
+        yield return new(DockStyle.Top, DockStyle.None, 1);
 
-        yield return new object[] { DockStyle.Bottom, DockStyle.Right, 1 };
-        yield return new object[] { DockStyle.Fill, DockStyle.Right, 1 };
-        yield return new object[] { DockStyle.Left, DockStyle.Right, 1 };
-        yield return new object[] { DockStyle.None, DockStyle.Right, 1 };
-        yield return new object[] { DockStyle.Right, DockStyle.Right, 0 };
-        yield return new object[] { DockStyle.Top, DockStyle.Right, 1 };
+        yield return new(DockStyle.Bottom, DockStyle.Right, 1);
+        yield return new(DockStyle.Fill, DockStyle.Right, 1);
+        yield return new(DockStyle.Left, DockStyle.Right, 1);
+        yield return new(DockStyle.None, DockStyle.Right, 1);
+        yield return new(DockStyle.Right, DockStyle.Right, 0);
+        yield return new(DockStyle.Top, DockStyle.Right, 1);
 
-        yield return new object[] { DockStyle.Bottom, DockStyle.Top, 1 };
-        yield return new object[] { DockStyle.Fill, DockStyle.Top, 1 };
-        yield return new object[] { DockStyle.Left, DockStyle.Top, 1 };
-        yield return new object[] { DockStyle.None, DockStyle.Top, 1 };
-        yield return new object[] { DockStyle.Right, DockStyle.Top, 1 };
-        yield return new object[] { DockStyle.Top, DockStyle.Top, 0 };
+        yield return new(DockStyle.Bottom, DockStyle.Top, 1);
+        yield return new(DockStyle.Fill, DockStyle.Top, 1);
+        yield return new(DockStyle.Left, DockStyle.Top, 1);
+        yield return new(DockStyle.None, DockStyle.Top, 1);
+        yield return new(DockStyle.Right, DockStyle.Top, 1);
+        yield return new(DockStyle.Top, DockStyle.Top, 0);
     }
 
     [WinFormsTheory]
@@ -4316,13 +4316,13 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> Dock_SetWithAnchor_TestData()
+    public static IEnumerable<TheoryDataRow<AnchorStyles, DockStyle, AnchorStyles>> Dock_SetWithAnchor_TestData()
     {
         foreach (AnchorStyles anchor in Enum.GetValues(typeof(AnchorStyles)))
         {
             foreach (DockStyle value in Enum.GetValues(typeof(DockStyle)))
             {
-                yield return new object[] { anchor, value, value == DockStyle.None ? anchor : AnchorStyles.Top | AnchorStyles.Left };
+                yield return new(anchor, value, value == DockStyle.None ? anchor : AnchorStyles.Top | AnchorStyles.Left);
             }
         }
     }
@@ -4854,11 +4854,11 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Font_SetWithFontHeight_TestData()
+    public static IEnumerable<TheoryDataRow<Font, int>> Font_SetWithFontHeight_TestData()
     {
         Font font = new("Arial", 8.25f);
-        yield return new object[] { null, 10 };
-        yield return new object[] { font, font.Height };
+        yield return new(null, 10);
+        yield return new(font, font.Height);
     }
 
     [WinFormsTheory]
@@ -4881,11 +4881,11 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Font_SetNonNullOldValueWithFontHeight_TestData()
+    public static IEnumerable<TheoryDataRow<Font, int>> Font_SetNonNullOldValueWithFontHeight_TestData()
     {
         Font font = new("Arial", 8.25f);
-        yield return new object[] { null, Control.DefaultFont.Height };
-        yield return new object[] { font, font.Height };
+        yield return new(null, Control.DefaultFont.Height);
+        yield return new(font, font.Height);
     }
 
     [WinFormsTheory]
@@ -4931,12 +4931,12 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Font_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Font, int>> Font_SetWithHandle_TestData()
     {
         foreach (bool userPaint in new bool[] { true, false })
         {
-            yield return new object[] { userPaint, new Font("Arial", 8.25f), 1 };
-            yield return new object[] { userPaint, null, 0 };
+            yield return new(userPaint, new Font("Arial", 8.25f), 1);
+            yield return new(userPaint, null, 0);
         }
     }
 
@@ -4974,12 +4974,12 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Font_SetWithNonNullOldValueWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Font>> Font_SetWithNonNullOldValueWithHandle_TestData()
     {
         foreach (bool userPaint in new bool[] { true, false })
         {
-            yield return new object[] { userPaint, new Font("Arial", 8.25f) };
-            yield return new object[] { userPaint, null };
+            yield return new(userPaint, new Font("Arial", 8.25f));
+            yield return new(userPaint, null);
         }
     }
 
@@ -5380,11 +5380,11 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ForeColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> ForeColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Red, Color.Red, 1 };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1 };
-        yield return new object[] { Color.Empty, Control.DefaultForeColor, 0 };
+        yield return new(Color.Red, Color.Red, 1);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1);
+        yield return new(Color.Empty, Control.DefaultForeColor, 0);
     }
 
     [WinFormsTheory]
@@ -5766,25 +5766,25 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Height_Set_WithConstrainedSize_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size, int, int, int, int>> Height_Set_WithConstrainedSize_TestData()
     {
-        yield return new object[] { Size.Empty, Size.Empty, 40, 0, 40, 1 };
-        yield return new object[] { new Size(10, 20), Size.Empty, 40, 10, 40, 1 };
-        yield return new object[] { new Size(30, 40), Size.Empty, 40, 30, 40, 0 };
-        yield return new object[] { new Size(31, 40), Size.Empty, 40, 31, 40, 0 };
-        yield return new object[] { new Size(30, 41), Size.Empty, 40, 30, 41, 0 };
-        yield return new object[] { new Size(40, 50), Size.Empty, 40, 40, 50, 0 };
-        yield return new object[] { Size.Empty, new Size(20, 10), 40, 0, 10, 1 };
-        yield return new object[] { Size.Empty, new Size(30, 40), 40, 0, 40, 1 };
-        yield return new object[] { Size.Empty, new Size(31, 40), 40, 0, 40, 1 };
-        yield return new object[] { Size.Empty, new Size(30, 41), 40, 0, 40, 1 };
-        yield return new object[] { Size.Empty, new Size(40, 50), 40, 0, 40, 1 };
-        yield return new object[] { new Size(10, 20), new Size(40, 50), 40, 10, 40, 1 };
-        yield return new object[] { new Size(10, 20), new Size(20, 30), 40, 10, 30, 1 };
-        yield return new object[] { new Size(30, 40), new Size(20, 30), 40, 30, 40, 0 };
-        yield return new object[] { new Size(30, 40), new Size(40, 50), 40, 30, 40, 0 };
-        yield return new object[] { new Size(40, 50), new Size(20, 30), 40, 40, 50, 0 };
-        yield return new object[] { new Size(40, 50), new Size(40, 50), 40, 40, 50, 0 };
+        yield return new(Size.Empty, Size.Empty, 40, 0, 40, 1);
+        yield return new(new Size(10, 20), Size.Empty, 40, 10, 40, 1);
+        yield return new(new Size(30, 40), Size.Empty, 40, 30, 40, 0);
+        yield return new(new Size(31, 40), Size.Empty, 40, 31, 40, 0);
+        yield return new(new Size(30, 41), Size.Empty, 40, 30, 41, 0);
+        yield return new(new Size(40, 50), Size.Empty, 40, 40, 50, 0);
+        yield return new(Size.Empty, new Size(20, 10), 40, 0, 10, 1);
+        yield return new(Size.Empty, new Size(30, 40), 40, 0, 40, 1);
+        yield return new(Size.Empty, new Size(31, 40), 40, 0, 40, 1);
+        yield return new(Size.Empty, new Size(30, 41), 40, 0, 40, 1);
+        yield return new(Size.Empty, new Size(40, 50), 40, 0, 40, 1);
+        yield return new(new Size(10, 20), new Size(40, 50), 40, 10, 40, 1);
+        yield return new(new Size(10, 20), new Size(20, 30), 40, 10, 30, 1);
+        yield return new(new Size(30, 40), new Size(20, 30), 40, 30, 40, 0);
+        yield return new(new Size(30, 40), new Size(40, 50), 40, 30, 40, 0);
+        yield return new(new Size(40, 50), new Size(20, 30), 40, 40, 50, 0);
+        yield return new(new Size(40, 50), new Size(40, 50), 40, 40, 50, 0);
     }
 
     [WinFormsTheory]
@@ -6079,16 +6079,16 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> Height_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int, int, int>> Height_SetWithHandle_TestData()
     {
-        yield return new object[] { true, -4, 0, 0, 0 };
-        yield return new object[] { true, 0, 0, 0, 0 };
-        yield return new object[] { true, 2, 2, 1, 1 };
-        yield return new object[] { true, 40, 40, 1, 1 };
-        yield return new object[] { false, -4, 0, 0, 0 };
-        yield return new object[] { false, 0, 0, 0, 0 };
-        yield return new object[] { false, 2, 2, 1, 0 };
-        yield return new object[] { false, 40, 40, 1, 0 };
+        yield return new(true, -4, 0, 0, 0);
+        yield return new(true, 0, 0, 0, 0);
+        yield return new(true, 2, 2, 1, 1);
+        yield return new(true, 40, 40, 1, 1);
+        yield return new(false, -4, 0, 0, 0);
+        yield return new(false, 0, 0, 0, 0);
+        yield return new(false, 2, 2, 1, 0);
+        yield return new(false, 40, 40, 1, 0);
     }
 
     [WinFormsTheory]
@@ -6190,16 +6190,16 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Height_SetWithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int, int, int, int, int>> Height_SetWithParentWithHandle_TestData()
     {
-        yield return new object[] { true, -4, 0, 0, 0, 1, 2 };
-        yield return new object[] { true, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { true, 2, 2, 1, 1, 2, 2 };
-        yield return new object[] { true, 40, 40, 1, 1, 2, 2 };
-        yield return new object[] { false, -4, 0, 0, 0, 1, 2 };
-        yield return new object[] { false, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { false, 2, 2, 1, 0, 2, 2 };
-        yield return new object[] { false, 40, 40, 1, 0, 2, 2 };
+        yield return new(true, -4, 0, 0, 0, 1, 2);
+        yield return new(true, 0, 0, 0, 0, 0, 0);
+        yield return new(true, 2, 2, 1, 1, 2, 2);
+        yield return new(true, 40, 40, 1, 1, 2, 2);
+        yield return new(false, -4, 0, 0, 0, 1, 2);
+        yield return new(false, 0, 0, 0, 0, 0, 0);
+        yield return new(false, 2, 2, 1, 0, 2, 2);
+        yield return new(false, 40, 40, 1, 0, 2, 2);
     }
 
     [WinFormsTheory]
@@ -6342,22 +6342,22 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> ImeMode_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ImeMode, ImeMode>> ImeMode_Set_TestData()
     {
-        yield return new object[] { ImeMode.Inherit, ImeMode.NoControl };
-        yield return new object[] { ImeMode.NoControl, ImeMode.NoControl };
-        yield return new object[] { ImeMode.On, ImeMode.On };
-        yield return new object[] { ImeMode.Off, ImeMode.Off };
-        yield return new object[] { ImeMode.Disable, ImeMode.Disable };
-        yield return new object[] { ImeMode.Hiragana, ImeMode.Hiragana };
-        yield return new object[] { ImeMode.Katakana, ImeMode.Katakana };
-        yield return new object[] { ImeMode.KatakanaHalf, ImeMode.KatakanaHalf };
-        yield return new object[] { ImeMode.AlphaFull, ImeMode.AlphaFull };
-        yield return new object[] { ImeMode.Alpha, ImeMode.Alpha };
-        yield return new object[] { ImeMode.HangulFull, ImeMode.HangulFull };
-        yield return new object[] { ImeMode.Hangul, ImeMode.Hangul };
-        yield return new object[] { ImeMode.Close, ImeMode.Close };
-        yield return new object[] { ImeMode.OnHalf, ImeMode.On };
+        yield return new(ImeMode.Inherit, ImeMode.NoControl);
+        yield return new(ImeMode.NoControl, ImeMode.NoControl);
+        yield return new(ImeMode.On, ImeMode.On);
+        yield return new(ImeMode.Off, ImeMode.Off);
+        yield return new(ImeMode.Disable, ImeMode.Disable);
+        yield return new(ImeMode.Hiragana, ImeMode.Hiragana);
+        yield return new(ImeMode.Katakana, ImeMode.Katakana);
+        yield return new(ImeMode.KatakanaHalf, ImeMode.KatakanaHalf);
+        yield return new(ImeMode.AlphaFull, ImeMode.AlphaFull);
+        yield return new(ImeMode.Alpha, ImeMode.Alpha);
+        yield return new(ImeMode.HangulFull, ImeMode.HangulFull);
+        yield return new(ImeMode.Hangul, ImeMode.Hangul);
+        yield return new(ImeMode.Close, ImeMode.Close);
+        yield return new(ImeMode.OnHalf, ImeMode.On);
     }
 
     [WinFormsTheory]
@@ -6449,22 +6449,22 @@ public partial class ControlTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.ImeMode = value);
     }
 
-    public static IEnumerable<object[]> ImeModeBase_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ImeMode, ImeMode>> ImeModeBase_Set_TestData()
     {
-        yield return new object[] { ImeMode.Inherit, ImeMode.NoControl };
-        yield return new object[] { ImeMode.NoControl, ImeMode.NoControl };
-        yield return new object[] { ImeMode.On, ImeMode.On };
-        yield return new object[] { ImeMode.Off, ImeMode.Off };
-        yield return new object[] { ImeMode.Disable, ImeMode.Disable };
-        yield return new object[] { ImeMode.Hiragana, ImeMode.Hiragana };
-        yield return new object[] { ImeMode.Katakana, ImeMode.Katakana };
-        yield return new object[] { ImeMode.KatakanaHalf, ImeMode.KatakanaHalf };
-        yield return new object[] { ImeMode.AlphaFull, ImeMode.AlphaFull };
-        yield return new object[] { ImeMode.Alpha, ImeMode.Alpha };
-        yield return new object[] { ImeMode.HangulFull, ImeMode.HangulFull };
-        yield return new object[] { ImeMode.Hangul, ImeMode.Hangul };
-        yield return new object[] { ImeMode.Close, ImeMode.Close };
-        yield return new object[] { ImeMode.OnHalf, ImeMode.OnHalf };
+        yield return new(ImeMode.Inherit, ImeMode.NoControl);
+        yield return new(ImeMode.NoControl, ImeMode.NoControl);
+        yield return new(ImeMode.On, ImeMode.On);
+        yield return new(ImeMode.Off, ImeMode.Off);
+        yield return new(ImeMode.Disable, ImeMode.Disable);
+        yield return new(ImeMode.Hiragana, ImeMode.Hiragana);
+        yield return new(ImeMode.Katakana, ImeMode.Katakana);
+        yield return new(ImeMode.KatakanaHalf, ImeMode.KatakanaHalf);
+        yield return new(ImeMode.AlphaFull, ImeMode.AlphaFull);
+        yield return new(ImeMode.Alpha, ImeMode.Alpha);
+        yield return new(ImeMode.HangulFull, ImeMode.HangulFull);
+        yield return new(ImeMode.Hangul, ImeMode.Hangul);
+        yield return new(ImeMode.Close, ImeMode.Close);
+        yield return new(ImeMode.OnHalf, ImeMode.OnHalf);
     }
 
     [WinFormsTheory]
@@ -6556,17 +6556,25 @@ public partial class ControlTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.ImeModeBase = value);
     }
 
+    // Scenario: without a handle anywhere in the parent chain, InvokeRequired is false even on a worker thread, so
+    // it does not prove that the control can be used there; Invoke from that worker fails instead of marshaling.
     [WinFormsFact]
-    public async Task Control_InvokeRequired_Get_ReturnsExpected()
+    public async Task Control_InvokeRequired_GetWithoutHandle_ReturnsFalseOnWorkerThread()
     {
-        using Control control = new();
-        Assert.NotEqual(IntPtr.Zero, control.Handle);
-        Assert.False(control.InvokeRequired);
+        using Control parent = new();
+        using Control child = new();
+        parent.Controls.Add(child);
+        Assert.False(child.InvokeRequired);
 
-        await Task.Run(() =>
-        {
-            Assert.True(control.InvokeRequired);
-        });
+        (bool parentInvokeRequired, bool childInvokeRequired, Exception invokeException) = await Task.Run(
+            () => (parent.InvokeRequired, child.InvokeRequired, Record.Exception(() => child.Invoke(() => { }))),
+            TestContext.Current.CancellationToken);
+
+        Assert.False(parentInvokeRequired);
+        Assert.False(childInvokeRequired);
+        Assert.IsType<InvalidOperationException>(invokeException);
+        Assert.False(parent.IsHandleCreated);
+        Assert.False(child.IsHandleCreated);
     }
 
     [WinFormsFact]
@@ -6832,13 +6840,13 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> Left_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int>> Left_SetWithHandle_TestData()
     {
         foreach (bool resizeRedraw in new bool[] { true, false })
         {
-            yield return new object[] { resizeRedraw, 0, 0 };
-            yield return new object[] { resizeRedraw, -1, 1 };
-            yield return new object[] { resizeRedraw, 1, 1 };
+            yield return new(resizeRedraw, 0, 0);
+            yield return new(resizeRedraw, -1, 1);
+            yield return new(resizeRedraw, 1, 1);
         }
     }
 
@@ -7133,13 +7141,13 @@ public partial class ControlTests
         Assert.Equal(2, moveCallCount);
     }
 
-    public static IEnumerable<object[]> Location_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Point, int>> Location_Set_TestData()
     {
-        yield return new object[] { new Point(0, 0), 0 };
-        yield return new object[] { new Point(-1, -2), 1 };
-        yield return new object[] { new Point(1, 0), 1 };
-        yield return new object[] { new Point(0, 2), 1 };
-        yield return new object[] { new Point(1, 2), 1 };
+        yield return new(new Point(0, 0), 0);
+        yield return new(new Point(-1, -2), 1);
+        yield return new(new Point(1, 0), 1);
+        yield return new(new Point(0, 2), 1);
+        yield return new(new Point(1, 2), 1);
     }
 
     [WinFormsTheory]
@@ -7313,15 +7321,15 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> Location_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Point, int>> Location_SetWithHandle_TestData()
     {
         foreach (bool resizeRedraw in new bool[] { true, false })
         {
-            yield return new object[] { resizeRedraw, new Point(0, 0), 0 };
-            yield return new object[] { resizeRedraw, new Point(-1, -2), 1 };
-            yield return new object[] { resizeRedraw, new Point(1, 0), 1 };
-            yield return new object[] { resizeRedraw, new Point(0, 2), 1 };
-            yield return new object[] { resizeRedraw, new Point(1, 2), 1 };
+            yield return new(resizeRedraw, new Point(0, 0), 0);
+            yield return new(resizeRedraw, new Point(-1, -2), 1);
+            yield return new(resizeRedraw, new Point(1, 0), 1);
+            yield return new(resizeRedraw, new Point(0, 2), 1);
+            yield return new(resizeRedraw, new Point(1, 2), 1);
         }
     }
 
@@ -7672,11 +7680,11 @@ public partial class ControlTests
         Assert.Equal(3, moveCallCount);
     }
 
-    public static IEnumerable<object[]> Margin_Get_TestData()
+    public static IEnumerable<TheoryDataRow<Control, Padding>> Margin_Get_TestData()
     {
-        yield return new object[] { new Control(), new Padding(3) };
-        yield return new object[] { new NonZeroDefaultMarginControl(), new Padding(1, 2, 3, 4) };
-        yield return new object[] { new ZeroDefaultMarginControl(), Padding.Empty };
+        yield return new(new Control(), new Padding(3));
+        yield return new(new NonZeroDefaultMarginControl(), new Padding(1, 2, 3, 4));
+        yield return new(new ZeroDefaultMarginControl(), Padding.Empty);
     }
 
     [WinFormsTheory]
@@ -7696,12 +7704,12 @@ public partial class ControlTests
         protected override Padding DefaultMargin => Padding.Empty;
     }
 
-    public static IEnumerable<object[]> Margin_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Padding, Padding>> Margin_Set_TestData()
     {
-        yield return new object[] { default(Padding), default(Padding) };
-        yield return new object[] { new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 4) };
-        yield return new object[] { new Padding(1), new Padding(1) };
-        yield return new object[] { new Padding(-1, -2, -3, -4), Padding.Empty };
+        yield return new(default, default);
+        yield return new(new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 4));
+        yield return new(new Padding(1), new Padding(1));
+        yield return new(new Padding(-1, -2, -3, -4), Padding.Empty);
     }
 
     [WinFormsTheory]
@@ -7880,12 +7888,12 @@ public partial class ControlTests
         Assert.False(property.ShouldSerializeValue(control));
     }
 
-    public static IEnumerable<object[]> MaximumSize_Get_TestData()
+    public static IEnumerable<TheoryDataRow<Control, Size>> MaximumSize_Get_TestData()
     {
-        yield return new object[] { new Control(), Size.Empty };
-        yield return new object[] { new NonZeroWidthDefaultMaximumSizeControl(), new Size(10, 0) };
-        yield return new object[] { new NonZeroHeightDefaultMaximumSizeControl(), new Size(0, 20) };
-        yield return new object[] { new NonZeroWidthNonZeroHeightDefaultMaximumSizeControl(), new Size(10, 20) };
+        yield return new(new Control(), Size.Empty);
+        yield return new(new NonZeroWidthDefaultMaximumSizeControl(), new Size(10, 0));
+        yield return new(new NonZeroHeightDefaultMaximumSizeControl(), new Size(0, 20));
+        yield return new(new NonZeroWidthNonZeroHeightDefaultMaximumSizeControl(), new Size(10, 20));
     }
 
     [WinFormsTheory]
@@ -7910,20 +7918,20 @@ public partial class ControlTests
         protected override Size DefaultMaximumSize => new(10, 20);
     }
 
-    public static IEnumerable<object[]> MaximumSize_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Size>> MaximumSize_Set_TestData()
     {
-        yield return new object[] { Size.Empty };
-        yield return new object[] { new Size(-1, -2) };
-        yield return new object[] { new Size(0, 1) };
-        yield return new object[] { new Size(0, 10) };
-        yield return new object[] { new Size(1, 0) };
-        yield return new object[] { new Size(10, 0) };
-        yield return new object[] { new Size(1, 2) };
-        yield return new object[] { new Size(3, 4) };
-        yield return new object[] { new Size(ushort.MaxValue - 1, ushort.MaxValue - 1) };
-        yield return new object[] { new Size(ushort.MaxValue, ushort.MaxValue) };
-        yield return new object[] { new Size(ushort.MaxValue + 1, ushort.MaxValue + 1) };
-        yield return new object[] { new Size(int.MaxValue, int.MaxValue) };
+        yield return new(Size.Empty);
+        yield return new(new Size(-1, -2));
+        yield return new(new Size(0, 1));
+        yield return new(new Size(0, 10));
+        yield return new(new Size(1, 0));
+        yield return new(new Size(10, 0));
+        yield return new(new Size(1, 2));
+        yield return new(new Size(3, 4));
+        yield return new(new Size(ushort.MaxValue - 1, ushort.MaxValue - 1));
+        yield return new(new Size(ushort.MaxValue, ushort.MaxValue));
+        yield return new(new Size(ushort.MaxValue + 1, ushort.MaxValue + 1));
+        yield return new(new Size(int.MaxValue, int.MaxValue));
     }
 
     [WinFormsTheory]
@@ -7973,25 +7981,25 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> MaximumSize_SetWithSize_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size, Size, int>> MaximumSize_SetWithSize_TestData()
     {
-        yield return new object[] { new Size(2, 3), Size.Empty, new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(0, 1), new Size(0, 1), 1 };
-        yield return new object[] { new Size(2, 3), new Size(0, 10), new Size(0, 3), 1 };
-        yield return new object[] { new Size(2, 3), new Size(1, 0), new Size(1, 0), 1 };
-        yield return new object[] { new Size(2, 3), new Size(10, 0), new Size(2, 0), 1 };
-        yield return new object[] { new Size(2, 3), new Size(1, 2), new Size(1, 2), 1 };
-        yield return new object[] { new Size(2, 3), new Size(2, 2), new Size(2, 2), 1 };
-        yield return new object[] { new Size(2, 3), new Size(1, 3), new Size(1, 3), 1 };
-        yield return new object[] { new Size(2, 3), new Size(2, 3), new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(3, 3), new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(2, 4), new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(3, 4), new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(5, 6), new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(ushort.MaxValue, ushort.MaxValue), new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(int.MaxValue, int.MaxValue), new Size(2, 3), 0 };
+        yield return new(new Size(2, 3), Size.Empty, new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(0, 1), new Size(0, 1), 1);
+        yield return new(new Size(2, 3), new Size(0, 10), new Size(0, 3), 1);
+        yield return new(new Size(2, 3), new Size(1, 0), new Size(1, 0), 1);
+        yield return new(new Size(2, 3), new Size(10, 0), new Size(2, 0), 1);
+        yield return new(new Size(2, 3), new Size(1, 2), new Size(1, 2), 1);
+        yield return new(new Size(2, 3), new Size(2, 2), new Size(2, 2), 1);
+        yield return new(new Size(2, 3), new Size(1, 3), new Size(1, 3), 1);
+        yield return new(new Size(2, 3), new Size(2, 3), new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(3, 3), new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(2, 4), new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(3, 4), new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(5, 6), new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(ushort.MaxValue, ushort.MaxValue), new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(int.MaxValue, int.MaxValue), new Size(2, 3), 0);
     }
 
     [WinFormsTheory]
@@ -8082,19 +8090,19 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> MaximumSize_SetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<Size, int>> MaximumSize_SetWithParent_TestData()
     {
-        yield return new object[] { Size.Empty, 0 };
-        yield return new object[] { new Size(0, 1), 1 };
-        yield return new object[] { new Size(0, 10), 1 };
-        yield return new object[] { new Size(1, 0), 1 };
-        yield return new object[] { new Size(10, 0), 1 };
-        yield return new object[] { new Size(-1, -2), 1 };
-        yield return new object[] { new Size(1, 2), 1 };
-        yield return new object[] { new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1 };
-        yield return new object[] { new Size(ushort.MaxValue, ushort.MaxValue), 1 };
-        yield return new object[] { new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), 1 };
-        yield return new object[] { new Size(int.MaxValue, int.MaxValue), 1 };
+        yield return new(Size.Empty, 0);
+        yield return new(new Size(0, 1), 1);
+        yield return new(new Size(0, 10), 1);
+        yield return new(new Size(1, 0), 1);
+        yield return new(new Size(10, 0), 1);
+        yield return new(new Size(-1, -2), 1);
+        yield return new(new Size(1, 2), 1);
+        yield return new(new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1);
+        yield return new(new Size(ushort.MaxValue, ushort.MaxValue), 1);
+        yield return new(new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), 1);
+        yield return new(new Size(int.MaxValue, int.MaxValue), 1);
     }
 
     [WinFormsTheory]
@@ -8137,19 +8145,19 @@ public partial class ControlTests
         parent.Layout -= parentHandler;
     }
 
-    public static IEnumerable<object[]> MaximumSize_SetCustomOldValueWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<Size, int>> MaximumSize_SetCustomOldValueWithParent_TestData()
     {
-        yield return new object[] { Size.Empty, 0 };
-        yield return new object[] { new Size(0, 1), 1 };
-        yield return new object[] { new Size(0, 10), 1 };
-        yield return new object[] { new Size(1, 0), 1 };
-        yield return new object[] { new Size(10, 0), 1 };
-        yield return new object[] { new Size(-1, -2), 1 };
-        yield return new object[] { new Size(1, 2), 0 };
-        yield return new object[] { new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1 };
-        yield return new object[] { new Size(ushort.MaxValue, ushort.MaxValue), 1 };
-        yield return new object[] { new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), 1 };
-        yield return new object[] { new Size(int.MaxValue, int.MaxValue), 1 };
+        yield return new(Size.Empty, 0);
+        yield return new(new Size(0, 1), 1);
+        yield return new(new Size(0, 10), 1);
+        yield return new(new Size(1, 0), 1);
+        yield return new(new Size(10, 0), 1);
+        yield return new(new Size(-1, -2), 1);
+        yield return new(new Size(1, 2), 0);
+        yield return new(new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1);
+        yield return new(new Size(ushort.MaxValue, ushort.MaxValue), 1);
+        yield return new(new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), 1);
+        yield return new(new Size(int.MaxValue, int.MaxValue), 1);
     }
 
     [WinFormsTheory]
@@ -8489,12 +8497,12 @@ public partial class ControlTests
         Assert.False(property.ShouldSerializeValue(control));
     }
 
-    public static IEnumerable<object[]> MinimumSize_Get_TestData()
+    public static IEnumerable<TheoryDataRow<Control, Size>> MinimumSize_Get_TestData()
     {
-        yield return new object[] { new Control(), Size.Empty };
-        yield return new object[] { new NonZeroWidthDefaultMinimumSizeControl(), new Size(10, 0) };
-        yield return new object[] { new NonZeroHeightDefaultMinimumSizeControl(), new Size(0, 20) };
-        yield return new object[] { new NonZeroWidthNonZeroHeightDefaultMinimumSizeControl(), new Size(10, 20) };
+        yield return new(new Control(), Size.Empty);
+        yield return new(new NonZeroWidthDefaultMinimumSizeControl(), new Size(10, 0));
+        yield return new(new NonZeroHeightDefaultMinimumSizeControl(), new Size(0, 20));
+        yield return new(new NonZeroWidthNonZeroHeightDefaultMinimumSizeControl(), new Size(10, 20));
     }
 
     [WinFormsTheory]
@@ -8519,20 +8527,20 @@ public partial class ControlTests
         protected override Size DefaultMinimumSize => new(10, 20);
     }
 
-    public static IEnumerable<object[]> MinimumSize_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size, int>> MinimumSize_Set_TestData()
     {
-        yield return new object[] { Size.Empty, Size.Empty, 0 };
-        yield return new object[] { new Size(0, 1), new Size(0, 1), 1 };
-        yield return new object[] { new Size(0, 10), new Size(0, 10), 1 };
-        yield return new object[] { new Size(1, 0), new Size(1, 0), 1 };
-        yield return new object[] { new Size(10, 0), new Size(10, 0), 1 };
-        yield return new object[] { new Size(-1, -2), Size.Empty, 0 };
-        yield return new object[] { new Size(1, 2), new Size(1, 2), 1 };
-        yield return new object[] { new Size(3, 4), new Size(3, 4), 1 };
-        yield return new object[] { new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1 };
-        yield return new object[] { new Size(ushort.MaxValue, ushort.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1 };
-        yield return new object[] { new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), 1 };
-        yield return new object[] { new Size(int.MaxValue, int.MaxValue), new Size(int.MaxValue, int.MaxValue), 1 };
+        yield return new(Size.Empty, Size.Empty, 0);
+        yield return new(new Size(0, 1), new Size(0, 1), 1);
+        yield return new(new Size(0, 10), new Size(0, 10), 1);
+        yield return new(new Size(1, 0), new Size(1, 0), 1);
+        yield return new(new Size(10, 0), new Size(10, 0), 1);
+        yield return new(new Size(-1, -2), Size.Empty, 0);
+        yield return new(new Size(1, 2), new Size(1, 2), 1);
+        yield return new(new Size(3, 4), new Size(3, 4), 1);
+        yield return new(new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1);
+        yield return new(new Size(ushort.MaxValue, ushort.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1);
+        yield return new(new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), 1);
+        yield return new(new Size(int.MaxValue, int.MaxValue), new Size(int.MaxValue, int.MaxValue), 1);
     }
 
     [WinFormsTheory]
@@ -8563,20 +8571,20 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> MinimumSize_SetWithCustomOldValue_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size, int>> MinimumSize_SetWithCustomOldValue_TestData()
     {
-        yield return new object[] { Size.Empty, new Size(1, 2), 0 };
-        yield return new object[] { new Size(0, 1), new Size(1, 2), 0 };
-        yield return new object[] { new Size(0, 10), new Size(1, 10), 1 };
-        yield return new object[] { new Size(1, 0), new Size(1, 2), 0 };
-        yield return new object[] { new Size(10, 0), new Size(10, 2), 1 };
-        yield return new object[] { new Size(-1, -2), new Size(1, 2), 0 };
-        yield return new object[] { new Size(1, 2), new Size(1, 2), 0 };
-        yield return new object[] { new Size(3, 4), new Size(3, 4), 1 };
-        yield return new object[] { new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1 };
-        yield return new object[] { new Size(ushort.MaxValue, ushort.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1 };
-        yield return new object[] { new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), 1 };
-        yield return new object[] { new Size(int.MaxValue, int.MaxValue), new Size(int.MaxValue, int.MaxValue), 1 };
+        yield return new(Size.Empty, new Size(1, 2), 0);
+        yield return new(new Size(0, 1), new Size(1, 2), 0);
+        yield return new(new Size(0, 10), new Size(1, 10), 1);
+        yield return new(new Size(1, 0), new Size(1, 2), 0);
+        yield return new(new Size(10, 0), new Size(10, 2), 1);
+        yield return new(new Size(-1, -2), new Size(1, 2), 0);
+        yield return new(new Size(1, 2), new Size(1, 2), 0);
+        yield return new(new Size(3, 4), new Size(3, 4), 1);
+        yield return new(new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1);
+        yield return new(new Size(ushort.MaxValue, ushort.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1);
+        yield return new(new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), 1);
+        yield return new(new Size(int.MaxValue, int.MaxValue), new Size(int.MaxValue, int.MaxValue), 1);
     }
 
     [WinFormsTheory]
@@ -8610,26 +8618,26 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> MinimumSize_SetWithSize_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size, Size, int>> MinimumSize_SetWithSize_TestData()
     {
-        yield return new object[] { new Size(2, 3), Size.Empty, new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(0, 1), new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(0, 10), new Size(2, 10), 1 };
-        yield return new object[] { new Size(2, 3), new Size(1, 0), new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(10, 0), new Size(10, 3), 1 };
-        yield return new object[] { new Size(2, 3), new Size(-1, -2), new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(1, 2), new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(2, 2), new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(1, 3), new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(2, 3), new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(3, 3), new Size(3, 3), 1 };
-        yield return new object[] { new Size(2, 3), new Size(2, 4), new Size(2, 4), 1 };
-        yield return new object[] { new Size(2, 3), new Size(3, 4), new Size(3, 4), 1 };
-        yield return new object[] { new Size(2, 3), new Size(5, 6), new Size(5, 6), 1 };
-        yield return new object[] { new Size(2, 3), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1 };
-        yield return new object[] { new Size(2, 3), new Size(ushort.MaxValue, ushort.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1 };
-        yield return new object[] { new Size(2, 3), new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), 1 };
-        yield return new object[] { new Size(2, 3), new Size(int.MaxValue, int.MaxValue), new Size(int.MaxValue, int.MaxValue), 1 };
+        yield return new(new Size(2, 3), Size.Empty, new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(0, 1), new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(0, 10), new Size(2, 10), 1);
+        yield return new(new Size(2, 3), new Size(1, 0), new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(10, 0), new Size(10, 3), 1);
+        yield return new(new Size(2, 3), new Size(-1, -2), new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(1, 2), new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(2, 2), new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(1, 3), new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(2, 3), new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(3, 3), new Size(3, 3), 1);
+        yield return new(new Size(2, 3), new Size(2, 4), new Size(2, 4), 1);
+        yield return new(new Size(2, 3), new Size(3, 4), new Size(3, 4), 1);
+        yield return new(new Size(2, 3), new Size(5, 6), new Size(5, 6), 1);
+        yield return new(new Size(2, 3), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1);
+        yield return new(new Size(2, 3), new Size(ushort.MaxValue, ushort.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1);
+        yield return new(new Size(2, 3), new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), 1);
+        yield return new(new Size(2, 3), new Size(int.MaxValue, int.MaxValue), new Size(int.MaxValue, int.MaxValue), 1);
     }
 
     [WinFormsTheory]
@@ -8726,19 +8734,19 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> MinimumSize_SetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size, int, int>> MinimumSize_SetWithParent_TestData()
     {
-        yield return new object[] { Size.Empty, Size.Empty, 0, 0 };
-        yield return new object[] { new Size(0, 1), new Size(0, 1), 1, 1 };
-        yield return new object[] { new Size(0, 10), new Size(0, 10), 1, 1 };
-        yield return new object[] { new Size(1, 0), new Size(1, 0), 1, 1 };
-        yield return new object[] { new Size(10, 0), new Size(10, 0), 1, 1 };
-        yield return new object[] { new Size(-1, -2), Size.Empty, 0, 1 };
-        yield return new object[] { new Size(1, 2), new Size(1, 2), 1, 1 };
-        yield return new object[] { new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1, 1 };
-        yield return new object[] { new Size(ushort.MaxValue, ushort.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1, 1 };
-        yield return new object[] { new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), 1, 1 };
-        yield return new object[] { new Size(int.MaxValue, int.MaxValue), new Size(int.MaxValue, int.MaxValue), 1, 1 };
+        yield return new(Size.Empty, Size.Empty, 0, 0);
+        yield return new(new Size(0, 1), new Size(0, 1), 1, 1);
+        yield return new(new Size(0, 10), new Size(0, 10), 1, 1);
+        yield return new(new Size(1, 0), new Size(1, 0), 1, 1);
+        yield return new(new Size(10, 0), new Size(10, 0), 1, 1);
+        yield return new(new Size(-1, -2), Size.Empty, 0, 1);
+        yield return new(new Size(1, 2), new Size(1, 2), 1, 1);
+        yield return new(new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1, 1);
+        yield return new(new Size(ushort.MaxValue, ushort.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1, 1);
+        yield return new(new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), 1, 1);
+        yield return new(new Size(int.MaxValue, int.MaxValue), new Size(int.MaxValue, int.MaxValue), 1, 1);
     }
 
     [WinFormsTheory]
@@ -8787,19 +8795,19 @@ public partial class ControlTests
         parent.Layout -= parentHandler;
     }
 
-    public static IEnumerable<object[]> MinimumSize_SetCustomOldValueWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size, int, int>> MinimumSize_SetCustomOldValueWithParent_TestData()
     {
-        yield return new object[] { Size.Empty, new Size(1, 2), 0, 1 };
-        yield return new object[] { new Size(0, 1), new Size(1, 2), 0, 1 };
-        yield return new object[] { new Size(0, 10), new Size(1, 10), 1, 1 };
-        yield return new object[] { new Size(1, 0), new Size(1, 2), 0, 1 };
-        yield return new object[] { new Size(10, 0), new Size(10, 2), 1, 1 };
-        yield return new object[] { new Size(-1, -2), new Size(1, 2), 0, 1 };
-        yield return new object[] { new Size(1, 2), new Size(1, 2), 0, 0 };
-        yield return new object[] { new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1, 1 };
-        yield return new object[] { new Size(ushort.MaxValue, ushort.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1, 1 };
-        yield return new object[] { new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), 1, 1 };
-        yield return new object[] { new Size(int.MaxValue, int.MaxValue), new Size(int.MaxValue, int.MaxValue), 1, 1 };
+        yield return new(Size.Empty, new Size(1, 2), 0, 1);
+        yield return new(new Size(0, 1), new Size(1, 2), 0, 1);
+        yield return new(new Size(0, 10), new Size(1, 10), 1, 1);
+        yield return new(new Size(1, 0), new Size(1, 2), 0, 1);
+        yield return new(new Size(10, 0), new Size(10, 2), 1, 1);
+        yield return new(new Size(-1, -2), new Size(1, 2), 0, 1);
+        yield return new(new Size(1, 2), new Size(1, 2), 0, 0);
+        yield return new(new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1, 1);
+        yield return new(new Size(ushort.MaxValue, ushort.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1, 1);
+        yield return new(new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), 1, 1);
+        yield return new(new Size(int.MaxValue, int.MaxValue), new Size(int.MaxValue, int.MaxValue), 1, 1);
     }
 
     [WinFormsTheory]
@@ -8851,20 +8859,20 @@ public partial class ControlTests
         parent.Layout -= parentHandler;
     }
 
-    public static IEnumerable<object[]> MinimumSize_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size, int>> MinimumSize_SetWithHandle_TestData()
     {
-        yield return new object[] { Size.Empty, Size.Empty, 0 };
-        yield return new object[] { new Size(0, 1), new Size(0, 1), 1 };
-        yield return new object[] { new Size(0, 10), new Size(0, 10), 1 };
-        yield return new object[] { new Size(1, 0), new Size(1, 0), 1 };
-        yield return new object[] { new Size(10, 0), new Size(10, 0), 1 };
-        yield return new object[] { new Size(-1, -2), Size.Empty, 0 };
-        yield return new object[] { new Size(1, 2), new Size(1, 2), 1 };
-        yield return new object[] { new Size(3, 4), new Size(3, 4), 1 };
-        yield return new object[] { new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1 };
-        yield return new object[] { new Size(ushort.MaxValue, ushort.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1 };
-        yield return new object[] { new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), new Size(ushort.MaxValue, ushort.MaxValue), 1 };
-        yield return new object[] { new Size(int.MaxValue, int.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1 };
+        yield return new(Size.Empty, Size.Empty, 0);
+        yield return new(new Size(0, 1), new Size(0, 1), 1);
+        yield return new(new Size(0, 10), new Size(0, 10), 1);
+        yield return new(new Size(1, 0), new Size(1, 0), 1);
+        yield return new(new Size(10, 0), new Size(10, 0), 1);
+        yield return new(new Size(-1, -2), Size.Empty, 0);
+        yield return new(new Size(1, 2), new Size(1, 2), 1);
+        yield return new(new Size(3, 4), new Size(3, 4), 1);
+        yield return new(new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1);
+        yield return new(new Size(ushort.MaxValue, ushort.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1);
+        yield return new(new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), new Size(ushort.MaxValue, ushort.MaxValue), 1);
+        yield return new(new Size(int.MaxValue, int.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1);
     }
 
     [WinFormsTheory]
@@ -8908,20 +8916,20 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> MinimumSize_SetWithCustomOldValueWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size, int>> MinimumSize_SetWithCustomOldValueWithHandle_TestData()
     {
-        yield return new object[] { Size.Empty, new Size(1, 2), 0 };
-        yield return new object[] { new Size(0, 1), new Size(1, 2), 0 };
-        yield return new object[] { new Size(0, 10), new Size(1, 10), 1 };
-        yield return new object[] { new Size(1, 0), new Size(1, 2), 0 };
-        yield return new object[] { new Size(10, 0), new Size(10, 2), 1 };
-        yield return new object[] { new Size(-1, -2), new Size(1, 2), 0 };
-        yield return new object[] { new Size(1, 2), new Size(1, 2), 0 };
-        yield return new object[] { new Size(3, 4), new Size(3, 4), 1 };
-        yield return new object[] { new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1 };
-        yield return new object[] { new Size(ushort.MaxValue, ushort.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1 };
-        yield return new object[] { new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), new Size(ushort.MaxValue, ushort.MaxValue), 1 };
-        yield return new object[] { new Size(int.MaxValue, int.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1 };
+        yield return new(Size.Empty, new Size(1, 2), 0);
+        yield return new(new Size(0, 1), new Size(1, 2), 0);
+        yield return new(new Size(0, 10), new Size(1, 10), 1);
+        yield return new(new Size(1, 0), new Size(1, 2), 0);
+        yield return new(new Size(10, 0), new Size(10, 2), 1);
+        yield return new(new Size(-1, -2), new Size(1, 2), 0);
+        yield return new(new Size(1, 2), new Size(1, 2), 0);
+        yield return new(new Size(3, 4), new Size(3, 4), 1);
+        yield return new(new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1);
+        yield return new(new Size(ushort.MaxValue, ushort.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1);
+        yield return new(new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), new Size(ushort.MaxValue, ushort.MaxValue), 1);
+        yield return new(new Size(int.MaxValue, int.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1);
     }
 
     [WinFormsTheory]
@@ -8968,26 +8976,26 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> MinimumSize_SetWithSizeWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size, Size, int>> MinimumSize_SetWithSizeWithHandle_TestData()
     {
-        yield return new object[] { new Size(2, 3), Size.Empty, new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(0, 1), new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(0, 10), new Size(2, 10), 1 };
-        yield return new object[] { new Size(2, 3), new Size(1, 0), new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(10, 0), new Size(10, 3), 1 };
-        yield return new object[] { new Size(2, 3), new Size(-1, -2), new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(1, 2), new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(2, 2), new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(1, 3), new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(2, 3), new Size(2, 3), 0 };
-        yield return new object[] { new Size(2, 3), new Size(3, 3), new Size(3, 3), 1 };
-        yield return new object[] { new Size(2, 3), new Size(2, 4), new Size(2, 4), 1 };
-        yield return new object[] { new Size(2, 3), new Size(3, 4), new Size(3, 4), 1 };
-        yield return new object[] { new Size(2, 3), new Size(5, 6), new Size(5, 6), 1 };
-        yield return new object[] { new Size(2, 3), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1 };
-        yield return new object[] { new Size(2, 3), new Size(ushort.MaxValue, ushort.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1 };
-        yield return new object[] { new Size(2, 3), new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), new Size(ushort.MaxValue, ushort.MaxValue), 1 };
-        yield return new object[] { new Size(2, 3), new Size(int.MaxValue, int.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1 };
+        yield return new(new Size(2, 3), Size.Empty, new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(0, 1), new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(0, 10), new Size(2, 10), 1);
+        yield return new(new Size(2, 3), new Size(1, 0), new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(10, 0), new Size(10, 3), 1);
+        yield return new(new Size(2, 3), new Size(-1, -2), new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(1, 2), new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(2, 2), new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(1, 3), new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(2, 3), new Size(2, 3), 0);
+        yield return new(new Size(2, 3), new Size(3, 3), new Size(3, 3), 1);
+        yield return new(new Size(2, 3), new Size(2, 4), new Size(2, 4), 1);
+        yield return new(new Size(2, 3), new Size(3, 4), new Size(3, 4), 1);
+        yield return new(new Size(2, 3), new Size(5, 6), new Size(5, 6), 1);
+        yield return new(new Size(2, 3), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1);
+        yield return new(new Size(2, 3), new Size(ushort.MaxValue, ushort.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1);
+        yield return new(new Size(2, 3), new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), new Size(ushort.MaxValue, ushort.MaxValue), 1);
+        yield return new(new Size(2, 3), new Size(int.MaxValue, int.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1);
     }
 
     [WinFormsTheory]
@@ -9034,19 +9042,19 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> MinimumSize_SetWithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size, int, int>> MinimumSize_SetWithParentWithHandle_TestData()
     {
-        yield return new object[] { Size.Empty, Size.Empty, 0, 0 };
-        yield return new object[] { new Size(0, 1), new Size(0, 1), 1, 1 };
-        yield return new object[] { new Size(0, 10), new Size(0, 10), 1, 1 };
-        yield return new object[] { new Size(1, 0), new Size(1, 0), 1, 1 };
-        yield return new object[] { new Size(10, 0), new Size(10, 0), 1, 1 };
-        yield return new object[] { new Size(-1, -2), Size.Empty, 0, 1 };
-        yield return new object[] { new Size(1, 2), new Size(1, 2), 1, 1 };
-        yield return new object[] { new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1, 1 };
-        yield return new object[] { new Size(ushort.MaxValue, ushort.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1, 1 };
-        yield return new object[] { new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), new Size(ushort.MaxValue, ushort.MaxValue), 1, 1 };
-        yield return new object[] { new Size(int.MaxValue, int.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1, 1 };
+        yield return new(Size.Empty, Size.Empty, 0, 0);
+        yield return new(new Size(0, 1), new Size(0, 1), 1, 1);
+        yield return new(new Size(0, 10), new Size(0, 10), 1, 1);
+        yield return new(new Size(1, 0), new Size(1, 0), 1, 1);
+        yield return new(new Size(10, 0), new Size(10, 0), 1, 1);
+        yield return new(new Size(-1, -2), Size.Empty, 0, 1);
+        yield return new(new Size(1, 2), new Size(1, 2), 1, 1);
+        yield return new(new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1, 1);
+        yield return new(new Size(ushort.MaxValue, ushort.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1, 1);
+        yield return new(new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), new Size(ushort.MaxValue, ushort.MaxValue), 1, 1);
+        yield return new(new Size(int.MaxValue, int.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1, 1);
     }
 
     [WinFormsTheory]
@@ -9122,19 +9130,19 @@ public partial class ControlTests
         parent.Layout -= parentHandler;
     }
 
-    public static IEnumerable<object[]> MinimumSize_SetCustomOldValueWithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size, int, int>> MinimumSize_SetCustomOldValueWithParentWithHandle_TestData()
     {
-        yield return new object[] { Size.Empty, new Size(1, 2), 0, 1 };
-        yield return new object[] { new Size(0, 1), new Size(1, 2), 0, 1 };
-        yield return new object[] { new Size(0, 10), new Size(1, 10), 1, 1 };
-        yield return new object[] { new Size(1, 0), new Size(1, 2), 0, 1 };
-        yield return new object[] { new Size(10, 0), new Size(10, 2), 1, 1 };
-        yield return new object[] { new Size(-1, -2), new Size(1, 2), 0, 1 };
-        yield return new object[] { new Size(1, 2), new Size(1, 2), 0, 0 };
-        yield return new object[] { new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1, 1 };
-        yield return new object[] { new Size(ushort.MaxValue, ushort.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1, 1 };
-        yield return new object[] { new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), new Size(ushort.MaxValue, ushort.MaxValue), 1, 1 };
-        yield return new object[] { new Size(int.MaxValue, int.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1, 1 };
+        yield return new(Size.Empty, new Size(1, 2), 0, 1);
+        yield return new(new Size(0, 1), new Size(1, 2), 0, 1);
+        yield return new(new Size(0, 10), new Size(1, 10), 1, 1);
+        yield return new(new Size(1, 0), new Size(1, 2), 0, 1);
+        yield return new(new Size(10, 0), new Size(10, 2), 1, 1);
+        yield return new(new Size(-1, -2), new Size(1, 2), 0, 1);
+        yield return new(new Size(1, 2), new Size(1, 2), 0, 0);
+        yield return new(new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 1, 1);
+        yield return new(new Size(ushort.MaxValue, ushort.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1, 1);
+        yield return new(new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), new Size(ushort.MaxValue, ushort.MaxValue), 1, 1);
+        yield return new(new Size(int.MaxValue, int.MaxValue), new Size(ushort.MaxValue, ushort.MaxValue), 1, 1);
     }
 
     [WinFormsTheory]
@@ -9384,10 +9392,10 @@ public partial class ControlTests
         mockSite.Verify(s => s.Name, Times.Exactly(expectedSiteCallCount * 2));
     }
 
-    public static IEnumerable<object[]> Padding_Get_TestData()
+    public static IEnumerable<TheoryDataRow<Control, Padding>> Padding_Get_TestData()
     {
-        yield return new object[] { new Control(), Padding.Empty };
-        yield return new object[] { new NonZeroDefaultPaddingControl(), new Padding(1, 2, 3, 4) };
+        yield return new(new Control(), Padding.Empty);
+        yield return new(new NonZeroDefaultPaddingControl(), new Padding(1, 2, 3, 4));
     }
 
     [WinFormsTheory]
@@ -9402,12 +9410,12 @@ public partial class ControlTests
         protected override Padding DefaultPadding => new(1, 2, 3, 4);
     }
 
-    public static IEnumerable<object[]> Padding_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Padding, Padding, int, int>> Padding_Set_TestData()
     {
-        yield return new object[] { default(Padding), default(Padding), 0, 0 };
-        yield return new object[] { new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 4), 1, 1 };
-        yield return new object[] { new Padding(1), new Padding(1), 1, 1 };
-        yield return new object[] { new Padding(-1, -2, -3, -4), Padding.Empty, 1, 2 };
+        yield return new(default, default, 0, 0);
+        yield return new(new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 4), 1, 1);
+        yield return new(new Padding(1), new Padding(1), 1, 1);
+        yield return new(new Padding(-1, -2, -3, -4), Padding.Empty, 1, 2);
     }
 
     [WinFormsTheory]
@@ -9482,16 +9490,16 @@ public partial class ControlTests
         parent.Layout -= parentHandler;
     }
 
-    public static IEnumerable<object[]> Padding_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Padding, Padding, int, int, int, int>> Padding_SetWithHandle_TestData()
     {
-        yield return new object[] { false, default(Padding), default(Padding), 0, 0, 0, 0 };
-        yield return new object[] { false, new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 4), 1, 0, 1, 0 };
-        yield return new object[] { false, new Padding(1), new Padding(1), 1, 0, 1, 0 };
-        yield return new object[] { false, new Padding(-1, -2, -3, -4), Padding.Empty, 1, 0, 2, 0 };
-        yield return new object[] { true, default(Padding), default(Padding), 0, 0, 0, 0 };
-        yield return new object[] { true, new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 4), 1, 1, 1, 1 };
-        yield return new object[] { true, new Padding(1), new Padding(1), 1, 1, 1, 1 };
-        yield return new object[] { true, new Padding(-1, -2, -3, -4), Padding.Empty, 1, 1, 2, 2 };
+        yield return new(false, default, default, 0, 0, 0, 0);
+        yield return new(false, new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 4), 1, 0, 1, 0);
+        yield return new(false, new Padding(1), new Padding(1), 1, 0, 1, 0);
+        yield return new(false, new Padding(-1, -2, -3, -4), Padding.Empty, 1, 0, 2, 0);
+        yield return new(true, default, default, 0, 0, 0, 0);
+        yield return new(true, new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 4), 1, 1, 1, 1);
+        yield return new(true, new Padding(1), new Padding(1), 1, 1, 1, 1);
+        yield return new(true, new Padding(-1, -2, -3, -4), Padding.Empty, 1, 1, 2, 2);
     }
 
     [WinFormsTheory]
@@ -9675,11 +9683,11 @@ public partial class ControlTests
         Assert.False(property.ShouldSerializeValue(control));
     }
 
-    public static IEnumerable<object[]> Parent_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Control>> Parent_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Control() };
-        yield return new object[] { new Form() };
+        yield return new(null);
+        yield return new(new Control());
+        yield return new(new Form());
     }
 
     [WinFormsTheory]
@@ -9868,11 +9876,11 @@ public partial class ControlTests
         Assert.Equal(new Size(0, 0), control.PreferredSize);
     }
 
-    public static IEnumerable<object[]> Region_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Region>> Region_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Region() };
-        yield return new object[] { new Region(new Rectangle(1, 2, 3, 4)) };
+        yield return new(null);
+        yield return new(new Region());
+        yield return new(new Region(new Rectangle(1, 2, 3, 4)));
     }
 
     [WinFormsTheory]
@@ -10614,9 +10622,9 @@ public partial class ControlTests
         Assert.Equal(designMode | SystemInformation.MenuAccessKeysUnderlined, control.ShowKeyboardCues);
     }
 
-    public static IEnumerable<object[]> Site_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ISite>> Site_Set_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Mock<ISite> mockNullSite = new(MockBehavior.Strict);
         mockNullSite
@@ -10625,7 +10633,7 @@ public partial class ControlTests
         mockNullSite
             .Setup(s => s.GetService(typeof(AmbientProperties)))
             .Returns(null);
-        yield return new object[] { mockNullSite.Object };
+        yield return new(mockNullSite.Object);
 
         Mock<ISite> mockInvalidSite = new(MockBehavior.Strict);
         mockInvalidSite
@@ -10634,7 +10642,7 @@ public partial class ControlTests
         mockInvalidSite
             .Setup(s => s.GetService(typeof(AmbientProperties)))
             .Returns(new object());
-        yield return new object[] { mockInvalidSite.Object };
+        yield return new(mockInvalidSite.Object);
 
         Mock<ISite> mockSite = new(MockBehavior.Strict);
         mockSite
@@ -10643,7 +10651,7 @@ public partial class ControlTests
         mockSite
             .Setup(s => s.GetService(typeof(AmbientProperties)))
             .Returns(new AmbientProperties());
-        yield return new object[] { mockSite.Object };
+        yield return new(mockSite.Object);
     }
 
     [WinFormsTheory]
@@ -11056,13 +11064,13 @@ public partial class ControlTests
         Assert.Equal(0, fontChangedCallCount);
     }
 
-    public static IEnumerable<object[]> Size_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Size, int>> Size_Set_TestData()
     {
-        yield return new object[] { new Size(-3, -4), 1 };
-        yield return new object[] { new Size(0, 0), 0 };
-        yield return new object[] { new Size(1, 0), 1 };
-        yield return new object[] { new Size(0, 2), 1 };
-        yield return new object[] { new Size(30, 40), 1 };
+        yield return new(new Size(-3, -4), 1);
+        yield return new(new Size(0, 0), 0);
+        yield return new(new Size(1, 0), 1);
+        yield return new(new Size(0, 2), 1);
+        yield return new(new Size(30, 40), 1);
     }
 
     [WinFormsTheory]
@@ -11150,26 +11158,26 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Size_Set_WithConstrainedSize_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size, Size, int, int, int>> Size_Set_WithConstrainedSize_TestData()
     {
-        yield return new object[] { Size.Empty, Size.Empty, new Size(30, 40), 30, 40, 1 };
-        yield return new object[] { new Size(10, 20), Size.Empty, new Size(30, 40), 30, 40, 1 };
-        yield return new object[] { new Size(30, 40), Size.Empty, new Size(30, 40), 30, 40, 0 };
-        yield return new object[] { new Size(31, 40), Size.Empty, new Size(30, 40), 31, 40, 0 };
-        yield return new object[] { new Size(30, 41), Size.Empty, new Size(30, 40), 30, 41, 0 };
-        yield return new object[] { new Size(40, 50), Size.Empty, new Size(30, 40), 40, 50, 0 };
-        yield return new object[] { Size.Empty, new Size(20, 10), new Size(30, 40), 20, 10, 1 };
-        yield return new object[] { Size.Empty, new Size(30, 40), new Size(30, 40), 30, 40, 1 };
-        yield return new object[] { Size.Empty, new Size(31, 40), new Size(30, 40), 30, 40, 1 };
-        yield return new object[] { Size.Empty, new Size(30, 41), new Size(30, 40), 30, 40, 1 };
-        yield return new object[] { Size.Empty, new Size(40, 50), new Size(30, 40), 30, 40, 1 };
-        yield return new object[] { new Size(10, 20), new Size(40, 50), new Size(30, 40), 30, 40, 1 };
-        yield return new object[] { new Size(10, 20), new Size(20, 30), new Size(30, 40), 20, 30, 1 };
-        yield return new object[] { new Size(10, 20), new Size(20, 30), new Size(30, 40), 20, 30, 1 };
-        yield return new object[] { new Size(30, 40), new Size(20, 30), new Size(30, 40), 30, 40, 0 };
-        yield return new object[] { new Size(30, 40), new Size(40, 50), new Size(30, 40), 30, 40, 0 };
-        yield return new object[] { new Size(40, 50), new Size(20, 30), new Size(30, 40), 40, 50, 0 };
-        yield return new object[] { new Size(40, 50), new Size(40, 50), new Size(30, 40), 40, 50, 0 };
+        yield return new(Size.Empty, Size.Empty, new Size(30, 40), 30, 40, 1);
+        yield return new(new Size(10, 20), Size.Empty, new Size(30, 40), 30, 40, 1);
+        yield return new(new Size(30, 40), Size.Empty, new Size(30, 40), 30, 40, 0);
+        yield return new(new Size(31, 40), Size.Empty, new Size(30, 40), 31, 40, 0);
+        yield return new(new Size(30, 41), Size.Empty, new Size(30, 40), 30, 41, 0);
+        yield return new(new Size(40, 50), Size.Empty, new Size(30, 40), 40, 50, 0);
+        yield return new(Size.Empty, new Size(20, 10), new Size(30, 40), 20, 10, 1);
+        yield return new(Size.Empty, new Size(30, 40), new Size(30, 40), 30, 40, 1);
+        yield return new(Size.Empty, new Size(31, 40), new Size(30, 40), 30, 40, 1);
+        yield return new(Size.Empty, new Size(30, 41), new Size(30, 40), 30, 40, 1);
+        yield return new(Size.Empty, new Size(40, 50), new Size(30, 40), 30, 40, 1);
+        yield return new(new Size(10, 20), new Size(40, 50), new Size(30, 40), 30, 40, 1);
+        yield return new(new Size(10, 20), new Size(20, 30), new Size(30, 40), 20, 30, 1);
+        yield return new(new Size(10, 20), new Size(20, 30), new Size(30, 40), 20, 30, 1);
+        yield return new(new Size(30, 40), new Size(20, 30), new Size(30, 40), 30, 40, 0);
+        yield return new(new Size(30, 40), new Size(40, 50), new Size(30, 40), 30, 40, 0);
+        yield return new(new Size(40, 50), new Size(20, 30), new Size(30, 40), 40, 50, 0);
+        yield return new(new Size(40, 50), new Size(40, 50), new Size(30, 40), 40, 50, 0);
     }
 
     [WinFormsTheory]
@@ -11261,14 +11269,14 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Size_SetWithCustomStyle_TestData()
+    public static IEnumerable<TheoryDataRow<Size, int, int, int>> Size_SetWithCustomStyle_TestData()
     {
-        yield return new object[] { new Size(0, 0), 0, 0, 0 };
-        yield return new object[] { new Size(-3, -4), -7, -8, 1 };
-        yield return new object[] { new Size(1, 0), -3, -4, 1 };
-        yield return new object[] { new Size(0, 2), -4, -2, 1 };
-        yield return new object[] { new Size(1, 2), -3, -2, 1 };
-        yield return new object[] { new Size(30, 40), 26, 36, 1 };
+        yield return new(new Size(0, 0), 0, 0, 0);
+        yield return new(new Size(-3, -4), -7, -8, 1);
+        yield return new(new Size(1, 0), -3, -4, 1);
+        yield return new(new Size(0, 2), -4, -2, 1);
+        yield return new(new Size(1, 2), -3, -2, 1);
+        yield return new(new Size(30, 40), 26, 36, 1);
     }
 
     [WinFormsTheory]
@@ -11356,14 +11364,14 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Size_SetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<Size, int, int>> Size_SetWithParent_TestData()
     {
-        yield return new object[] { new Size(0, 0), 0, 0 };
-        yield return new object[] { new Size(-3, -4), 1, 2 };
-        yield return new object[] { new Size(1, 0), 1, 2 };
-        yield return new object[] { new Size(0, 2), 1, 2 };
-        yield return new object[] { new Size(1, 2), 1, 2 };
-        yield return new object[] { new Size(30, 40), 1, 2 };
+        yield return new(new Size(0, 0), 0, 0);
+        yield return new(new Size(-3, -4), 1, 2);
+        yield return new(new Size(1, 0), 1, 2);
+        yield return new(new Size(0, 2), 1, 2);
+        yield return new(new Size(1, 2), 1, 2);
+        yield return new(new Size(30, 40), 1, 2);
     }
 
     [WinFormsTheory]
@@ -11478,21 +11486,21 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> Size_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Size, int, int, int, int>> Size_SetWithHandle_TestData()
     {
-        yield return new object[] { true, new Size(0, 0), 0, 0, 0, 0 };
-        yield return new object[] { true, new Size(-3, -4), 0, 0, 0, 0 };
-        yield return new object[] { true, new Size(1, 0), 1, 0, 1, 1 };
-        yield return new object[] { true, new Size(0, 2), 0, 2, 1, 1 };
-        yield return new object[] { true, new Size(1, 2), 1, 2, 1, 1 };
-        yield return new object[] { true, new Size(30, 40), 30, 40, 1, 1 };
+        yield return new(true, new Size(0, 0), 0, 0, 0, 0);
+        yield return new(true, new Size(-3, -4), 0, 0, 0, 0);
+        yield return new(true, new Size(1, 0), 1, 0, 1, 1);
+        yield return new(true, new Size(0, 2), 0, 2, 1, 1);
+        yield return new(true, new Size(1, 2), 1, 2, 1, 1);
+        yield return new(true, new Size(30, 40), 30, 40, 1, 1);
 
-        yield return new object[] { false, new Size(0, 0), 0, 0, 0, 0 };
-        yield return new object[] { false, new Size(-3, -4), 0, 0, 0, 0 };
-        yield return new object[] { false, new Size(1, 0), 1, 0, 1, 0 };
-        yield return new object[] { false, new Size(0, 2), 0, 2, 1, 0 };
-        yield return new object[] { false, new Size(1, 2), 1, 2, 1, 0 };
-        yield return new object[] { false, new Size(30, 40), 30, 40, 1, 0 };
+        yield return new(false, new Size(0, 0), 0, 0, 0, 0);
+        yield return new(false, new Size(-3, -4), 0, 0, 0, 0);
+        yield return new(false, new Size(1, 0), 1, 0, 1, 0);
+        yield return new(false, new Size(0, 2), 0, 2, 1, 0);
+        yield return new(false, new Size(1, 2), 1, 2, 1, 0);
+        yield return new(false, new Size(30, 40), 30, 40, 1, 0);
     }
 
     [WinFormsTheory]
@@ -11594,21 +11602,21 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Size_SetWithParentHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Size, int, int, int, int, int, int>> Size_SetWithParentHandle_TestData()
     {
-        yield return new object[] { true, new Size(0, 0), 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { true, new Size(-3, -4), 0, 0, 0, 0, 1, 2 };
-        yield return new object[] { true, new Size(1, 0), 1, 0, 1, 1, 2, 2 };
-        yield return new object[] { true, new Size(0, 2), 0, 2, 1, 1, 2, 2 };
-        yield return new object[] { true, new Size(1, 2), 1, 2, 1, 1, 2, 2 };
-        yield return new object[] { true, new Size(30, 40), 30, 40, 1, 1, 2, 2 };
+        yield return new(true, new Size(0, 0), 0, 0, 0, 0, 0, 0);
+        yield return new(true, new Size(-3, -4), 0, 0, 0, 0, 1, 2);
+        yield return new(true, new Size(1, 0), 1, 0, 1, 1, 2, 2);
+        yield return new(true, new Size(0, 2), 0, 2, 1, 1, 2, 2);
+        yield return new(true, new Size(1, 2), 1, 2, 1, 1, 2, 2);
+        yield return new(true, new Size(30, 40), 30, 40, 1, 1, 2, 2);
 
-        yield return new object[] { false, new Size(0, 0), 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { false, new Size(-3, -4), 0, 0, 0, 0, 1, 2 };
-        yield return new object[] { false, new Size(1, 0), 1, 0, 1, 0, 2, 2 };
-        yield return new object[] { false, new Size(0, 2), 0, 2, 1, 0, 2, 2 };
-        yield return new object[] { false, new Size(1, 2), 1, 2, 1, 0, 2, 2 };
-        yield return new object[] { false, new Size(30, 40), 30, 40, 1, 0, 2, 2 };
+        yield return new(false, new Size(0, 0), 0, 0, 0, 0, 0, 0);
+        yield return new(false, new Size(-3, -4), 0, 0, 0, 0, 1, 2);
+        yield return new(false, new Size(1, 0), 1, 0, 1, 0, 2, 2);
+        yield return new(false, new Size(0, 2), 0, 2, 1, 0, 2, 2);
+        yield return new(false, new Size(1, 2), 1, 2, 1, 0, 2, 2);
+        yield return new(false, new Size(30, 40), 30, 40, 1, 0, 2, 2);
     }
 
     [WinFormsTheory]
@@ -12266,13 +12274,13 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> Top_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int>> Top_SetWithHandle_TestData()
     {
         foreach (bool resizeRedraw in new bool[] { true, false })
         {
-            yield return new object[] { resizeRedraw, 0, 0 };
-            yield return new object[] { resizeRedraw, -1, 1 };
-            yield return new object[] { resizeRedraw, 1, 1 };
+            yield return new(resizeRedraw, 0, 0);
+            yield return new(resizeRedraw, -1, 1);
+            yield return new(resizeRedraw, 1, 1);
         }
     }
 
@@ -12761,12 +12769,12 @@ public partial class ControlTests
         Assert.False(parent.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Visible_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool>> Visible_SetWithHandle_TestData()
     {
         foreach (bool userPaint in new bool[] { true, false })
         {
-            yield return new object[] { userPaint, true };
-            yield return new object[] { userPaint, false };
+            yield return new(userPaint, true);
+            yield return new(userPaint, false);
         }
     }
 
@@ -13185,25 +13193,25 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Width_Set_WithConstrainedSize_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size, int, int, int, int>> Width_Set_WithConstrainedSize_TestData()
     {
-        yield return new object[] { Size.Empty, Size.Empty, 30, 30, 0, 1 };
-        yield return new object[] { new Size(10, 20), Size.Empty, 30, 30, 20, 1 };
-        yield return new object[] { new Size(30, 40), Size.Empty, 30, 30, 40, 0 };
-        yield return new object[] { new Size(31, 40), Size.Empty, 30, 31, 40, 0 };
-        yield return new object[] { new Size(30, 41), Size.Empty, 30, 30, 41, 0 };
-        yield return new object[] { new Size(40, 50), Size.Empty, 30, 40, 50, 0 };
-        yield return new object[] { Size.Empty, new Size(20, 10), 30, 20, 0, 1 };
-        yield return new object[] { Size.Empty, new Size(30, 40), 30, 30, 0, 1 };
-        yield return new object[] { Size.Empty, new Size(31, 40), 30, 30, 0, 1 };
-        yield return new object[] { Size.Empty, new Size(30, 41), 30, 30, 0, 1 };
-        yield return new object[] { Size.Empty, new Size(40, 50), 30, 30, 0, 1 };
-        yield return new object[] { new Size(10, 20), new Size(40, 50), 30, 30, 20, 1 };
-        yield return new object[] { new Size(10, 20), new Size(20, 30), 30, 20, 20, 1 };
-        yield return new object[] { new Size(30, 40), new Size(20, 30), 30, 30, 40, 0 };
-        yield return new object[] { new Size(30, 40), new Size(40, 50), 30, 30, 40, 0 };
-        yield return new object[] { new Size(40, 50), new Size(20, 30), 30, 40, 50, 0 };
-        yield return new object[] { new Size(40, 50), new Size(40, 50), 30, 40, 50, 0 };
+        yield return new(Size.Empty, Size.Empty, 30, 30, 0, 1);
+        yield return new(new Size(10, 20), Size.Empty, 30, 30, 20, 1);
+        yield return new(new Size(30, 40), Size.Empty, 30, 30, 40, 0);
+        yield return new(new Size(31, 40), Size.Empty, 30, 31, 40, 0);
+        yield return new(new Size(30, 41), Size.Empty, 30, 30, 41, 0);
+        yield return new(new Size(40, 50), Size.Empty, 30, 40, 50, 0);
+        yield return new(Size.Empty, new Size(20, 10), 30, 20, 0, 1);
+        yield return new(Size.Empty, new Size(30, 40), 30, 30, 0, 1);
+        yield return new(Size.Empty, new Size(31, 40), 30, 30, 0, 1);
+        yield return new(Size.Empty, new Size(30, 41), 30, 30, 0, 1);
+        yield return new(Size.Empty, new Size(40, 50), 30, 30, 0, 1);
+        yield return new(new Size(10, 20), new Size(40, 50), 30, 30, 20, 1);
+        yield return new(new Size(10, 20), new Size(20, 30), 30, 20, 20, 1);
+        yield return new(new Size(30, 40), new Size(20, 30), 30, 30, 40, 0);
+        yield return new(new Size(30, 40), new Size(40, 50), 30, 30, 40, 0);
+        yield return new(new Size(40, 50), new Size(20, 30), 30, 40, 50, 0);
+        yield return new(new Size(40, 50), new Size(40, 50), 30, 40, 50, 0);
     }
 
     [WinFormsTheory]
@@ -13498,16 +13506,16 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> Width_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int, int, int>> Width_SetWithHandle_TestData()
     {
-        yield return new object[] { true, -4, 0, 0, 0 };
-        yield return new object[] { true, 0, 0, 0, 0 };
-        yield return new object[] { true, 2, 2, 1, 1 };
-        yield return new object[] { true, 30, 30, 1, 1 };
-        yield return new object[] { false, -4, 0, 0, 0 };
-        yield return new object[] { false, 0, 0, 0, 0 };
-        yield return new object[] { false, 2, 2, 1, 0 };
-        yield return new object[] { false, 30, 30, 1, 0 };
+        yield return new(true, -4, 0, 0, 0);
+        yield return new(true, 0, 0, 0, 0);
+        yield return new(true, 2, 2, 1, 1);
+        yield return new(true, 30, 30, 1, 1);
+        yield return new(false, -4, 0, 0, 0);
+        yield return new(false, 0, 0, 0, 0);
+        yield return new(false, 2, 2, 1, 0);
+        yield return new(false, 30, 30, 1, 0);
     }
 
     [WinFormsTheory]
@@ -13609,16 +13617,16 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Width_SetWithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int, int, int, int, int>> Width_SetWithParentWithHandle_TestData()
     {
-        yield return new object[] { true, -4, 0, 0, 0, 1, 2 };
-        yield return new object[] { true, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { true, 2, 2, 1, 1, 2, 2 };
-        yield return new object[] { true, 40, 40, 1, 1, 2, 2 };
-        yield return new object[] { false, -4, 0, 0, 0, 1, 2 };
-        yield return new object[] { false, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { false, 2, 2, 1, 0, 2, 2 };
-        yield return new object[] { false, 40, 40, 1, 0, 2, 2 };
+        yield return new(true, -4, 0, 0, 0, 1, 2);
+        yield return new(true, 0, 0, 0, 0, 0, 0);
+        yield return new(true, 2, 2, 1, 1, 2, 2);
+        yield return new(true, 40, 40, 1, 1, 2, 2);
+        yield return new(false, -4, 0, 0, 0, 1, 2);
+        yield return new(false, 0, 0, 0, 0, 0, 0);
+        yield return new(false, 2, 2, 1, 0, 2, 2);
+        yield return new(false, 40, 40, 1, 0, 2, 2);
     }
 
     [WinFormsTheory]

@@ -839,12 +839,12 @@ public class HtmlElementTests
         Assert.Equal($"{Environment.NewLine}<DIV id=id><P>OuterText</P></DIV>", element.OuterHtml);
     }
 
-    public static IEnumerable<object[]> OuterHtml_CustomValueSet_TestData()
+    public static IEnumerable<TheoryDataRow<string, string>> OuterHtml_CustomValueSet_TestData()
     {
-        yield return new object[] { null, $"{Environment.NewLine}<DIV id=id></DIV>" };
-        yield return new object[] { "", $"{Environment.NewLine}<DIV id=id></DIV>" };
-        yield return new object[] { "OuterText", $"{Environment.NewLine}<DIV id=id>OuterText</DIV>" };
-        yield return new object[] { "<p>OuterText</p>", $"{Environment.NewLine}<DIV id=id><P>OuterText</P></DIV>" };
+        yield return new(null, $"{Environment.NewLine}<DIV id=id></DIV>");
+        yield return new("", $"{Environment.NewLine}<DIV id=id></DIV>");
+        yield return new("OuterText", $"{Environment.NewLine}<DIV id=id>OuterText</DIV>");
+        yield return new("<p>OuterText</p>", $"{Environment.NewLine}<DIV id=id><P>OuterText</P></DIV>");
     }
 
     [WinFormsTheory]
@@ -870,12 +870,12 @@ public class HtmlElementTests
         }
     }
 
-    public static IEnumerable<object[]> OuterHtml_Set_TestData()
+    public static IEnumerable<TheoryDataRow<string, string>> OuterHtml_Set_TestData()
     {
-        yield return new object[] { null, $"{Environment.NewLine}<DIV id=id></DIV>" };
-        yield return new object[] { "", $"{Environment.NewLine}<DIV id=id></DIV>" };
-        yield return new object[] { "OuterText", $"{Environment.NewLine}<DIV id=id></DIV>" };
-        yield return new object[] { "<p>OuterText</p>", $"{Environment.NewLine}<DIV id=id></DIV>" };
+        yield return new(null, $"{Environment.NewLine}<DIV id=id></DIV>");
+        yield return new("", $"{Environment.NewLine}<DIV id=id></DIV>");
+        yield return new("OuterText", $"{Environment.NewLine}<DIV id=id></DIV>");
+        yield return new("<p>OuterText</p>", $"{Environment.NewLine}<DIV id=id></DIV>");
     }
 
     [WinFormsTheory]

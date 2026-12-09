@@ -42,7 +42,7 @@ public class ToolStripDropDownButton_ToolStripDropDownButtonAccessibleObjectTest
         Assert.Equal(AccessibleRole.MenuItem, actual);
     }
 
-    public static IEnumerable<object[]> ToolStripDropDownButtonAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> ToolStripDropDownButtonAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -53,7 +53,7 @@ public class ToolStripDropDownButton_ToolStripDropDownButtonAccessibleObjectTest
                 continue; // The test checks custom roles
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 

@@ -45,7 +45,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
         Assert.Equal(AccessibleRole.ListItem, accessibleObject.Role);
     }
 
-    public static IEnumerable<object[]> ListViewItemAccessibleObject_InGroup_Ctor_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool, bool>> ListViewItemAccessibleObject_InGroup_Ctor_TestData()
     {
         foreach (View view in Enum.GetValues(typeof(View)))
         {
@@ -53,7 +53,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
             {
                 foreach (bool createHandle in new[] { true, false })
                 {
-                    yield return new object[] { view, showGroups, createHandle };
+                    yield return new(view, showGroups, createHandle);
                 }
             }
         }
@@ -115,7 +115,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
         Assert.False(list.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ListViewItemAccessibleObject_FragmentNavigate_Parent_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool, bool, bool>> ListViewItemAccessibleObject_FragmentNavigate_Parent_TestData()
     {
         foreach (View view in Enum.GetValues(typeof(View)))
         {
@@ -131,7 +131,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
 
                     foreach (bool showGroups in new[] { true, false })
                     {
-                        yield return new object[] { view, createControl, virtualMode, showGroups };
+                        yield return new(view, createControl, virtualMode, showGroups);
                     }
                 }
             }
@@ -169,7 +169,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
         Assert.Equal(createControl, listView.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ListViewItemAccessibleObject_FragmentNavigate_Sibling_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool, bool>> ListViewItemAccessibleObject_FragmentNavigate_Sibling_TestData()
     {
         foreach (View view in Enum.GetValues(typeof(View)))
         {
@@ -183,7 +183,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
 
                 foreach (bool showGroups in new[] { true, false })
                 {
-                    yield return new object[] { view, virtualMode, showGroups };
+                    yield return new(view, virtualMode, showGroups);
                 }
             }
         }
@@ -283,7 +283,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
         Assert.False(listView.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ListViewItemAccessibleObject_FragmentNavigate_Child_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool, bool, bool>> ListViewItemAccessibleObject_FragmentNavigate_Child_TestData()
     {
         foreach (View view in new View[] { View.List, View.LargeIcon, View.SmallIcon })
         {
@@ -293,7 +293,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
                 {
                     foreach (bool showGroups in new[] { true, false })
                     {
-                        yield return new object[] { view, createControl, virtualMode, showGroups };
+                        yield return new(view, createControl, virtualMode, showGroups);
                     }
                 }
             }
@@ -360,7 +360,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
         Assert.True(listView.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ListViewItemAccessibleObject_FragmentNavigate_Details_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool>> ListViewItemAccessibleObject_FragmentNavigate_Details_TestData()
     {
         foreach (bool createControl in new[] { true, false })
         {
@@ -368,7 +368,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
             {
                 foreach (bool showGroups in new[] { true, false })
                 {
-                    yield return new object[] { createControl, virtualMode, showGroups };
+                    yield return new(createControl, virtualMode, showGroups);
                 }
             }
         }
@@ -533,7 +533,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
         Assert.Equal(createControl, listView.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ListViewItemAccessibleObject_View_ShowGroups_VirtualMode_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool>> ListViewItemAccessibleObject_View_ShowGroups_VirtualMode_TestData()
     {
         foreach (View view in Enum.GetValues(typeof(View)))
         {
@@ -545,8 +545,8 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
 
             foreach (bool showGroups in new[] { true, false })
             {
-                yield return new object[] { view, showGroups };
-                yield return new object[] { view, showGroups };
+                yield return new(view, showGroups);
+                yield return new(view, showGroups);
             }
         }
     }
@@ -622,7 +622,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
         Assert.True(listView.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ListViewItemAccessibleObject_State_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool, AccessibleStates, bool>> ListViewItemAccessibleObject_State_TestData()
     {
         AccessibleStates defaultStates = AccessibleStates.Selectable | AccessibleStates.Focusable | AccessibleStates.MultiSelectable;
         AccessibleStates selectedStates = defaultStates | AccessibleStates.Selected | AccessibleStates.Focused;
@@ -634,7 +634,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
                 foreach (bool createHandle in new[] { true, false })
                 {
                     AccessibleStates expectedState = selected ? selectedStates : defaultStates;
-                    yield return new object[] { view, selected, expectedState, createHandle };
+                    yield return new(view, selected, expectedState, createHandle);
                 }
             }
         }
@@ -663,7 +663,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
         Assert.Equal(createHandle, listView.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ListViewItemAccessibleObject_State_VirtualMode_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool, AccessibleStates, bool>> ListViewItemAccessibleObject_State_VirtualMode_TestData()
     {
         AccessibleStates defaultStates = AccessibleStates.Selectable | AccessibleStates.Focusable | AccessibleStates.MultiSelectable;
         AccessibleStates selectedStates = defaultStates | AccessibleStates.Selected | AccessibleStates.Focused;
@@ -681,7 +681,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
                 foreach (bool createHandle in new[] { true, false })
                 {
                     AccessibleStates expectedState = selected ? selectedStates : defaultStates;
-                    yield return new object[] { view, selected, expectedState, createHandle };
+                    yield return new(view, selected, expectedState, createHandle);
                 }
             }
         }
@@ -727,7 +727,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
         Assert.Equal(createHandle, listView.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ListViewItemAccessibleObject_Bounds_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool, bool>> ListViewItemAccessibleObject_Bounds_TestData()
     {
         foreach (bool virtualMode in new[] { true, false })
         {
@@ -741,7 +741,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
 
                 foreach (bool showGroups in new[] { true, false })
                 {
-                    yield return new object[] { view, showGroups, virtualMode };
+                    yield return new(view, showGroups, virtualMode);
                 }
             }
         }
@@ -803,7 +803,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
         }
     }
 
-    public static IEnumerable<object[]> ListViewItemAccessibleObject_IsTogglePatternSupported_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool, bool, bool, bool>> ListViewItemAccessibleObject_IsTogglePatternSupported_TestData()
     {
         foreach (View view in Enum.GetValues(typeof(View)))
         {
@@ -821,7 +821,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
                     {
                         foreach (bool checkboxes in new[] { true, false })
                         {
-                            yield return new object[] { view, showGroups, createHandle, virtualMode, checkboxes };
+                            yield return new(view, showGroups, createHandle, virtualMode, checkboxes);
                         }
                     }
                 }
@@ -854,7 +854,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
         Assert.Equal(createHandle, listView.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ListViewItemAccessibleObject_ToggleState_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool, bool, bool>> ListViewItemAccessibleObject_ToggleState_TestData()
     {
         foreach (View view in Enum.GetValues(typeof(View)))
         {
@@ -870,7 +870,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
                 {
                     foreach (bool virtualMode in new[] { true, false })
                     {
-                        yield return new object[] { view, showGroups, createHandle, virtualMode };
+                        yield return new(view, showGroups, createHandle, virtualMode);
                     }
                 }
             }
@@ -1680,7 +1680,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
         }
     }
 
-    public static IEnumerable<object[]> ListViewItemAccessibleObject_ReturnExpectedType_TestData()
+    public static IEnumerable<TheoryDataRow<View, View>> ListViewItemAccessibleObject_ReturnExpectedType_TestData()
     {
         foreach (View oldView in Enum.GetValues(typeof(View)))
         {
@@ -1688,7 +1688,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
             {
                 if (oldView != newView)
                 {
-                    yield return new object[] { oldView, newView };
+                    yield return new(oldView, newView);
                 }
             }
         }
@@ -1795,7 +1795,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
         Assert.Throws<InvalidOperationException>(() => accessibleObject.GetChildCount());
     }
 
-    public static IEnumerable<object[]> ListViewItemAccessibleObject_GetPropertyValue_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool, bool, bool, bool, bool, ListViewGroupCollapsedState>> ListViewItemAccessibleObject_GetPropertyValue_TestData()
     {
         foreach (View view in Enum.GetValues(typeof(View)))
         {
@@ -1817,7 +1817,7 @@ public class ListViewItem_ListViewItemAccessibleObjectTests
                             {
                                 foreach (ListViewGroupCollapsedState state in Enum.GetValues(typeof(ListViewGroupCollapsedState)))
                                 {
-                                    yield return new object[] { view, createControl, virtualMode, showGroups, groupsEnabled, itemsInGroup, state };
+                                    yield return new(view, createControl, virtualMode, showGroups, groupsEnabled, itemsInGroup, state);
                                 }
                             }
                         }

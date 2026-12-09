@@ -181,10 +181,10 @@ public class ToolStripDropDownTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> CreateParams_GetDropShadowEnabled_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int>> CreateParams_GetDropShadowEnabled_TestData()
     {
-        yield return new object[] { true, SystemInformation.IsDropShadowEnabled ? 0x20808 : 0x808 };
-        yield return new object[] { false, 0x808 };
+        yield return new(true, SystemInformation.IsDropShadowEnabled ? 0x20808 : 0x808);
+        yield return new(false, 0x808);
     }
 
     [WinFormsTheory]
@@ -212,17 +212,19 @@ public class ToolStripDropDownTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> CreateParams_GetTopLevelOpacity_TestData()
+    public static IEnumerable<TheoryDataRow<bool, double, int, int, int>> CreateParams_GetTopLevelOpacity_TestData()
     {
-        yield return new object[] { true, 1.0, SystemInformation.IsDropShadowEnabled ? 0x20808 : 0x808, -0x7E000000, 0x10000 };
-        yield return new object[] { true, 0.5, SystemInformation.IsDropShadowEnabled ? 0x20008 : 0x8, -0x7E000000, 0x90000 };
-        yield return new object[] { false, 1.0, SystemInformation.IsDropShadowEnabled ? 0x20008 : 0x8, 0x46000000, 0x10000 };
-        yield return new object[] { false, 0.5, SystemInformation.IsDropShadowEnabled ? 0x20008 : 0x8, 0x46000000, 0x10000 };
+        yield return new(true, 1.0, SystemInformation.IsDropShadowEnabled ? 0x20808 : 0x808, -0x7E000000, 0x10000);
+        yield return new(true, 0.5, SystemInformation.IsDropShadowEnabled ? 0x20008 : 0x8, -0x7E000000, 0x90000);
+        yield return new(false, 1.0, SystemInformation.IsDropShadowEnabled ? 0x20008 : 0x8, 0x46000000, 0x10000);
+        yield return new(false, 0.5, SystemInformation.IsDropShadowEnabled ? 0x20008 : 0x8, 0x46000000, 0x10000);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(CreateParams_GetTopLevelOpacity_TestData))]
+#pragma warning disable xUnit1039 // Preserve the original boxed double values for xUnit's conversion to float.
     public void ToolStripDropDown_CreateParams_GetTopLevelOpacity_ReturnsExpected(bool topLevel, float opacity, int expectedClassStyle, int expectedStyle, int expectedExStyle)
+#pragma warning restore xUnit1039
     {
         using SubToolStripDropDown control = new()
         {
@@ -372,15 +374,17 @@ public class ToolStripDropDownTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> AllowTransparency_SetWithOpacity_TestData()
+    public static IEnumerable<TheoryDataRow<bool, ValueType>> AllowTransparency_SetWithOpacity_TestData()
     {
-        yield return new object[] { true, 0.5 };
-        yield return new object[] { false, 1 };
+        yield return new(true, 0.5);
+        yield return new(false, 1);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(AllowTransparency_SetWithOpacity_TestData))]
+#pragma warning disable xUnit1039 // Preserve the original boxed double and int values for xUnit's conversion to float.
     public void ToolStripDropDown_AllowTransparency_SetWithOpacity_GetReturnsExpected(bool value, float expectedOpacity)
+#pragma warning restore xUnit1039
     {
         using ToolStripDropDown control = new()
         {
@@ -471,15 +475,17 @@ public class ToolStripDropDownTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> AllowTransparency_SetWithOpacityWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, ValueType, int>> AllowTransparency_SetWithOpacityWithHandle_TestData()
     {
-        yield return new object[] { true, 0.5, 0 };
-        yield return new object[] { false, 1, 1 };
+        yield return new(true, 0.5, 0);
+        yield return new(false, 1, 1);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(AllowTransparency_SetWithOpacityWithHandle_TestData))]
+#pragma warning disable xUnit1039 // Preserve the original boxed double and int values for xUnit's conversion to float.
     public void ToolStripDropDown_AllowTransparency_SetWithOpacityWithHandle_GetReturnsExpected(bool value, float expectedOpacity, int expectedStyleChangedCallCount)
+#pragma warning restore xUnit1039
     {
         using ToolStripDropDown control = new()
         {
@@ -564,30 +570,30 @@ public class ToolStripDropDownTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Anchor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<AnchorStyles, AnchorStyles, DockStyle>> Anchor_Set_TestData()
     {
-        yield return new object[] { AnchorStyles.Top, AnchorStyles.Top, DockStyle.None };
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom, DockStyle.None };
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, DockStyle.None };
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, DockStyle.None };
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left, DockStyle.None };
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None };
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Right, DockStyle.None };
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None };
+        yield return new(AnchorStyles.Top, AnchorStyles.Top, DockStyle.None);
+        yield return new(AnchorStyles.Top | AnchorStyles.Bottom, AnchorStyles.Top | AnchorStyles.Bottom, DockStyle.None);
+        yield return new(AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, DockStyle.None);
+        yield return new(AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right, DockStyle.None);
+        yield return new(AnchorStyles.Top | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left, DockStyle.None);
+        yield return new(AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None);
+        yield return new(AnchorStyles.Top | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Right, DockStyle.None);
+        yield return new(AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None);
 
-        yield return new object[] { AnchorStyles.Bottom, AnchorStyles.Bottom, DockStyle.None };
-        yield return new object[] { AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Bottom | AnchorStyles.Left, DockStyle.None };
-        yield return new object[] { AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Right, DockStyle.None };
-        yield return new object[] { AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None };
+        yield return new(AnchorStyles.Bottom, AnchorStyles.Bottom, DockStyle.None);
+        yield return new(AnchorStyles.Bottom | AnchorStyles.Left, AnchorStyles.Bottom | AnchorStyles.Left, DockStyle.None);
+        yield return new(AnchorStyles.Bottom | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Right, DockStyle.None);
+        yield return new(AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None);
 
-        yield return new object[] { AnchorStyles.Left, AnchorStyles.Left, DockStyle.None };
-        yield return new object[] { AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Left | AnchorStyles.Right, DockStyle.None };
+        yield return new(AnchorStyles.Left, AnchorStyles.Left, DockStyle.None);
+        yield return new(AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Left | AnchorStyles.Right, DockStyle.None);
 
-        yield return new object[] { AnchorStyles.Right, AnchorStyles.Right, DockStyle.None };
+        yield return new(AnchorStyles.Right, AnchorStyles.Right, DockStyle.None);
 
-        yield return new object[] { AnchorStyles.None, AnchorStyles.None, DockStyle.None };
-        yield return new object[] { (AnchorStyles)(-1), AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None };
-        yield return new object[] { (AnchorStyles)int.MaxValue, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None };
+        yield return new(AnchorStyles.None, AnchorStyles.None, DockStyle.None);
+        yield return new((AnchorStyles)(-1), AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None);
+        yield return new((AnchorStyles)int.MaxValue, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, DockStyle.None);
     }
 
     [WinFormsTheory]
@@ -904,10 +910,10 @@ public class ToolStripDropDownTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> BindingContext_Set_TestData()
+    public static IEnumerable<TheoryDataRow<BindingContext>> BindingContext_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new BindingContext() };
+        yield return new(null);
+        yield return new(new BindingContext());
     }
 
     [WinFormsTheory]
@@ -1044,10 +1050,10 @@ public class ToolStripDropDownTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> ContextMenuStrip_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ContextMenuStrip>> ContextMenuStrip_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ContextMenuStrip() };
+        yield return new(null);
+        yield return new(new ContextMenuStrip());
     }
 
     [WinFormsTheory]
@@ -1109,87 +1115,87 @@ public class ToolStripDropDownTests
         Assert.Equal(3, callCount);
     }
 
-    public static IEnumerable<object[]> DefaultDropDownDirection_Get_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripLayoutStyle, DockStyle, RightToLeft, ToolStripDropDownDirection>> DefaultDropDownDirection_Get_TestData()
     {
-        yield return new object[] { ToolStripLayoutStyle.Flow, DockStyle.None, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.Flow, DockStyle.None, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.Flow, DockStyle.None, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.Flow, DockStyle.Left, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.Flow, DockStyle.Left, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.Flow, DockStyle.Left, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.Flow, DockStyle.Right, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.Flow, DockStyle.Right, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.Flow, DockStyle.Right, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.Flow, DockStyle.Top, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.Flow, DockStyle.Top, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.Flow, DockStyle.Top, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.Flow, DockStyle.Bottom, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.Flow, DockStyle.Bottom, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.Flow, DockStyle.Bottom, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
+        yield return new(ToolStripLayoutStyle.Flow, DockStyle.None, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.Flow, DockStyle.None, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.Flow, DockStyle.None, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.Flow, DockStyle.Left, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.Flow, DockStyle.Left, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.Flow, DockStyle.Left, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.Flow, DockStyle.Right, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.Flow, DockStyle.Right, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.Flow, DockStyle.Right, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.Flow, DockStyle.Top, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.Flow, DockStyle.Top, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.Flow, DockStyle.Top, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.Flow, DockStyle.Bottom, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.Flow, DockStyle.Bottom, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.Flow, DockStyle.Bottom, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
 
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.None, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.None, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.None, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Right, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Right, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Right, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Left, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Left, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Left, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Top, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Top, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Top, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Bottom, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Bottom, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Bottom, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.None, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.None, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.None, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Right, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Right, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Right, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Left, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Left, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Left, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Top, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Top, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Top, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Bottom, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Bottom, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Bottom, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
 
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.None, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.None, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.None, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.Right, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.Right, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.Right, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.Bottom, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.Bottom, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.Bottom, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.None, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.None, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.None, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.Right, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.Right, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.Right, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.Bottom, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.Bottom, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.Bottom, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
 
-        yield return new object[] { ToolStripLayoutStyle.Table, DockStyle.None, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.Table, DockStyle.None, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.Table, DockStyle.None, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.Table, DockStyle.Right, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.Table, DockStyle.Right, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.Table, DockStyle.Right, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.Table, DockStyle.Left, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.Table, DockStyle.Left, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.Table, DockStyle.Left, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.Table, DockStyle.Top, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.Table, DockStyle.Top, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.Table, DockStyle.Top, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.Table, DockStyle.Bottom, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.Table, DockStyle.Bottom, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.Table, DockStyle.Bottom, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
+        yield return new(ToolStripLayoutStyle.Table, DockStyle.None, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.Table, DockStyle.None, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.Table, DockStyle.None, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.Table, DockStyle.Right, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.Table, DockStyle.Right, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.Table, DockStyle.Right, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.Table, DockStyle.Left, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.Table, DockStyle.Left, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.Table, DockStyle.Left, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.Table, DockStyle.Top, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.Table, DockStyle.Top, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.Table, DockStyle.Top, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.Table, DockStyle.Bottom, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.Table, DockStyle.Bottom, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.Table, DockStyle.Bottom, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
 
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.None, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.None, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.None, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Right, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Right, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Right, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Left, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Left, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Left, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Top, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Top, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Top, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Bottom, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Bottom, RightToLeft.No, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Bottom, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.None, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.None, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.None, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Right, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Right, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Right, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Left, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Left, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Left, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Top, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Top, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Top, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Bottom, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Bottom, RightToLeft.No, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Bottom, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
     }
 
     [WinFormsTheory]
@@ -1232,89 +1238,89 @@ public class ToolStripDropDownTests
         Assert.Equal(expected, control.DefaultDropDownDirection);
     }
 
-    public static IEnumerable<object[]> DefaultDropDownDirection_GetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<DockStyle, ToolStripLayoutStyle, DockStyle, RightToLeft, ToolStripDropDownDirection>> DefaultDropDownDirection_GetWithParent_TestData()
     {
         foreach (DockStyle parentDock in new object[] { DockStyle.None, DockStyle.Left, DockStyle.Right, DockStyle.Top, DockStyle.Bottom })
         {
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Flow, DockStyle.None, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Flow, DockStyle.None, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Flow, DockStyle.None, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Flow, DockStyle.Left, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Flow, DockStyle.Left, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Flow, DockStyle.Left, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Flow, DockStyle.Right, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Flow, DockStyle.Right, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Flow, DockStyle.Right, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Flow, DockStyle.Top, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Flow, DockStyle.Top, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Flow, DockStyle.Top, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Flow, DockStyle.Bottom, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Flow, DockStyle.Bottom, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Flow, DockStyle.Bottom, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
+            yield return new(parentDock, ToolStripLayoutStyle.Flow, DockStyle.None, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.Flow, DockStyle.None, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.Flow, DockStyle.None, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.Flow, DockStyle.Left, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.Flow, DockStyle.Left, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.Flow, DockStyle.Left, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.Flow, DockStyle.Right, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.Flow, DockStyle.Right, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.Flow, DockStyle.Right, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.Flow, DockStyle.Top, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.Flow, DockStyle.Top, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.Flow, DockStyle.Top, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.Flow, DockStyle.Bottom, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.Flow, DockStyle.Bottom, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.Flow, DockStyle.Bottom, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
 
-            yield return new object[] { parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.None, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.None, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.None, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Right, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Right, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Right, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Left, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Left, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Left, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Top, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Top, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Top, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Bottom, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Bottom, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Bottom, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
+            yield return new(parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.None, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.None, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.None, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Right, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Right, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Right, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Left, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Left, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Left, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Top, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Top, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Top, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Bottom, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Bottom, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Bottom, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
 
-            yield return new object[] { parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.None, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.None, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.None, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Right, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Right, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Right, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Bottom, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Bottom, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Bottom, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
+            yield return new(parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.None, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.None, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.None, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Right, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Right, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Right, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Bottom, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Bottom, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Bottom, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
 
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Table, DockStyle.None, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Table, DockStyle.None, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Table, DockStyle.None, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Table, DockStyle.Right, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Table, DockStyle.Right, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Table, DockStyle.Right, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Table, DockStyle.Left, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Table, DockStyle.Left, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Table, DockStyle.Left, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Table, DockStyle.Top, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Table, DockStyle.Top, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Table, DockStyle.Top, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Table, DockStyle.Bottom, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Table, DockStyle.Bottom, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.Table, DockStyle.Bottom, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
+            yield return new(parentDock, ToolStripLayoutStyle.Table, DockStyle.None, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.Table, DockStyle.None, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.Table, DockStyle.None, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.Table, DockStyle.Right, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.Table, DockStyle.Right, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.Table, DockStyle.Right, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.Table, DockStyle.Left, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.Table, DockStyle.Left, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.Table, DockStyle.Left, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.Table, DockStyle.Top, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.Table, DockStyle.Top, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.Table, DockStyle.Top, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.Table, DockStyle.Bottom, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.Table, DockStyle.Bottom, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.Table, DockStyle.Bottom, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
 
-            yield return new object[] { parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.None, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.None, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.None, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Right, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Right, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Right, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Left, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Left, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Left, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Top, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Top, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Top, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Bottom, RightToLeft.Yes, ToolStripDropDownDirection.Left };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Bottom, RightToLeft.No, ToolStripDropDownDirection.Right };
-            yield return new object[] { parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Bottom, RightToLeft.Inherit, ToolStripDropDownDirection.Right };
+            yield return new(parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.None, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.None, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.None, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Right, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Right, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Right, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Left, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Left, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Left, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Top, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Top, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Top, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Bottom, RightToLeft.Yes, ToolStripDropDownDirection.Left);
+            yield return new(parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Bottom, RightToLeft.No, ToolStripDropDownDirection.Right);
+            yield return new(parentDock, ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Bottom, RightToLeft.Inherit, ToolStripDropDownDirection.Right);
         }
     }
 
@@ -1370,15 +1376,15 @@ public class ToolStripDropDownTests
         Assert.Equal(expected, control.DefaultDropDownDirection);
     }
 
-    public static IEnumerable<object[]> DefaultDropDownDirection_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripDropDownDirection, ToolStripDropDownDirection>> DefaultDropDownDirection_Set_TestData()
     {
-        yield return new object[] { ToolStripDropDownDirection.AboveLeft, ToolStripDropDownDirection.AboveLeft };
-        yield return new object[] { ToolStripDropDownDirection.AboveRight, ToolStripDropDownDirection.AboveRight };
-        yield return new object[] { ToolStripDropDownDirection.BelowLeft, ToolStripDropDownDirection.BelowLeft };
-        yield return new object[] { ToolStripDropDownDirection.BelowRight, ToolStripDropDownDirection.BelowRight };
-        yield return new object[] { ToolStripDropDownDirection.Default, ToolStripDropDownDirection.Right };
-        yield return new object[] { ToolStripDropDownDirection.Left, ToolStripDropDownDirection.Left };
-        yield return new object[] { ToolStripDropDownDirection.Right, ToolStripDropDownDirection.Right };
+        yield return new(ToolStripDropDownDirection.AboveLeft, ToolStripDropDownDirection.AboveLeft);
+        yield return new(ToolStripDropDownDirection.AboveRight, ToolStripDropDownDirection.AboveRight);
+        yield return new(ToolStripDropDownDirection.BelowLeft, ToolStripDropDownDirection.BelowLeft);
+        yield return new(ToolStripDropDownDirection.BelowRight, ToolStripDropDownDirection.BelowRight);
+        yield return new(ToolStripDropDownDirection.Default, ToolStripDropDownDirection.Right);
+        yield return new(ToolStripDropDownDirection.Left, ToolStripDropDownDirection.Left);
+        yield return new(ToolStripDropDownDirection.Right, ToolStripDropDownDirection.Right);
     }
 
     [WinFormsTheory]
@@ -1808,22 +1814,22 @@ public class ToolStripDropDownTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.GripStyle = value);
     }
 
-    public static IEnumerable<object[]> ImeMode_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ImeMode, ImeMode>> ImeMode_Set_TestData()
     {
-        yield return new object[] { ImeMode.Inherit, ImeMode.NoControl };
-        yield return new object[] { ImeMode.NoControl, ImeMode.NoControl };
-        yield return new object[] { ImeMode.On, ImeMode.On };
-        yield return new object[] { ImeMode.Off, ImeMode.Off };
-        yield return new object[] { ImeMode.Disable, ImeMode.Disable };
-        yield return new object[] { ImeMode.Hiragana, ImeMode.Hiragana };
-        yield return new object[] { ImeMode.Katakana, ImeMode.Katakana };
-        yield return new object[] { ImeMode.KatakanaHalf, ImeMode.KatakanaHalf };
-        yield return new object[] { ImeMode.AlphaFull, ImeMode.AlphaFull };
-        yield return new object[] { ImeMode.Alpha, ImeMode.Alpha };
-        yield return new object[] { ImeMode.HangulFull, ImeMode.HangulFull };
-        yield return new object[] { ImeMode.Hangul, ImeMode.Hangul };
-        yield return new object[] { ImeMode.Close, ImeMode.Close };
-        yield return new object[] { ImeMode.OnHalf, ImeMode.On };
+        yield return new(ImeMode.Inherit, ImeMode.NoControl);
+        yield return new(ImeMode.NoControl, ImeMode.NoControl);
+        yield return new(ImeMode.On, ImeMode.On);
+        yield return new(ImeMode.Off, ImeMode.Off);
+        yield return new(ImeMode.Disable, ImeMode.Disable);
+        yield return new(ImeMode.Hiragana, ImeMode.Hiragana);
+        yield return new(ImeMode.Katakana, ImeMode.Katakana);
+        yield return new(ImeMode.KatakanaHalf, ImeMode.KatakanaHalf);
+        yield return new(ImeMode.AlphaFull, ImeMode.AlphaFull);
+        yield return new(ImeMode.Alpha, ImeMode.Alpha);
+        yield return new(ImeMode.HangulFull, ImeMode.HangulFull);
+        yield return new(ImeMode.Hangul, ImeMode.Hangul);
+        yield return new(ImeMode.Close, ImeMode.Close);
+        yield return new(ImeMode.OnHalf, ImeMode.On);
     }
 
     [WinFormsTheory]
@@ -1915,13 +1921,13 @@ public class ToolStripDropDownTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.ImeMode = value);
     }
 
-    public static IEnumerable<object[]> Location_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Point, Point, int>> Location_Set_TestData()
     {
-        yield return new object[] { new Point(0, 0), new Point(0, 0), 0 };
-        yield return new object[] { new Point(-1, -2), new Point(0, 0), 0 };
-        yield return new object[] { new Point(1, 0), new Point(1, 0), 1 };
-        yield return new object[] { new Point(0, 2), new Point(0, 2), 1 };
-        yield return new object[] { new Point(1, 2), new Point(1, 2), 1 };
+        yield return new(new Point(0, 0), new Point(0, 0), 0);
+        yield return new(new Point(-1, -2), new Point(0, 0), 0);
+        yield return new(new Point(1, 0), new Point(1, 0), 1);
+        yield return new(new Point(0, 2), new Point(0, 2), 1);
+        yield return new(new Point(1, 2), new Point(1, 2), 1);
     }
 
     [WinFormsTheory]
@@ -2007,21 +2013,23 @@ public class ToolStripDropDownTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Opacity_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, ValueType, ValueType, bool>> Opacity_Set_TestData()
     {
         foreach (bool allowTransparency in new bool[] { true, false })
         {
-            yield return new object[] { allowTransparency, 1.1, 1.0, allowTransparency };
-            yield return new object[] { allowTransparency, 1.0, 1.0, allowTransparency };
-            yield return new object[] { allowTransparency, 0.5, 0.5, true };
-            yield return new object[] { allowTransparency, 0, 0, true };
-            yield return new object[] { allowTransparency, -0.1, 0, true };
+            yield return new(allowTransparency, 1.1, 1.0, allowTransparency);
+            yield return new(allowTransparency, 1.0, 1.0, allowTransparency);
+            yield return new(allowTransparency, 0.5, 0.5, true);
+            yield return new(allowTransparency, 0, 0, true);
+            yield return new(allowTransparency, -0.1, 0, true);
         }
     }
 
     [WinFormsTheory]
     [MemberData(nameof(Opacity_Set_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed double and int values for xUnit's conversion to double.
     public void ToolStripDropDown_Opacity_Set_GetReturnsExpected(bool allowTransparency, double value, double expected, bool expectedAllowTransparency)
+#pragma warning restore xUnit1039
     {
         using ToolStripDropDown control = new()
         {
@@ -2041,7 +2049,9 @@ public class ToolStripDropDownTests
 
     [WinFormsTheory]
     [MemberData(nameof(Opacity_Set_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed double and int values for xUnit's conversion to double.
     public void ToolStripDropDown_Opacity_SetTopLevel_GetReturnsExpected(bool allowTransparency, double value, double expected, bool expectedAllowTransparency)
+#pragma warning restore xUnit1039
     {
         using ToolStripDropDown control = new()
         {
@@ -2060,12 +2070,12 @@ public class ToolStripDropDownTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Opacity_SetNotTransparentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, double, double, int>> Opacity_SetNotTransparentWithHandle_TestData()
     {
-        yield return new object[] { true, 1.1, 1.0, 1 };
-        yield return new object[] { true, 1.0, 1.0, 1 };
-        yield return new object[] { false, 1.1, 1.0, 0 };
-        yield return new object[] { false, 1.0, 1.0, 0 };
+        yield return new(true, 1.1, 1.0, 1);
+        yield return new(true, 1.0, 1.0, 1);
+        yield return new(false, 1.1, 1.0, 0);
+        yield return new(false, 1.0, 1.0, 0);
     }
 
     [WinFormsTheory]
@@ -2135,20 +2145,22 @@ public class ToolStripDropDownTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Opacity_SetTransparentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, ValueType, ValueType, int>> Opacity_SetTransparentWithHandle_TestData()
     {
-        yield return new object[] { true, 0.5, 0.5, 0 };
-        yield return new object[] { true, 0, 0, 0 };
-        yield return new object[] { true, -0.1, -0, 0 };
+        yield return new(true, 0.5, 0.5, 0);
+        yield return new(true, 0, 0, 0);
+        yield return new(true, -0.1, -0, 0);
 
-        yield return new object[] { false, 0.5, 0.5, 2 };
-        yield return new object[] { false, 0, 0, 2 };
-        yield return new object[] { false, -0.1, -0, 2 };
+        yield return new(false, 0.5, 0.5, 2);
+        yield return new(false, 0, 0, 2);
+        yield return new(false, -0.1, -0, 2);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(Opacity_SetTransparentWithHandle_TestData))]
+#pragma warning disable xUnit1039 // Preserve the original boxed double and int values for xUnit's conversion to float.
     public void ToolStripDropDown_Opacity_SetTransparentWithHandleSetAllowTransparencyAfter_GetReturnsExpected(bool allowTransparency, float value, float expected, int expectedStyleChangedCallCount)
+#pragma warning restore xUnit1039
     {
         using ToolStripDropDown control = new();
         Assert.NotEqual(IntPtr.Zero, control.Handle);
@@ -2177,24 +2189,26 @@ public class ToolStripDropDownTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Opacity_SetTopLevelWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, ValueType, ValueType, bool, int>> Opacity_SetTopLevelWithHandle_TestData()
     {
-        yield return new object[] { true, 1.1, 1.0, true, 1 };
-        yield return new object[] { true, 1.0, 1.0, true, 1 };
-        yield return new object[] { true, 0.5, 0.5, true, 0 };
-        yield return new object[] { true, 0, 0, true, 0 };
-        yield return new object[] { true, -0.1, 0, true, 0 };
+        yield return new(true, 1.1, 1.0, true, 1);
+        yield return new(true, 1.0, 1.0, true, 1);
+        yield return new(true, 0.5, 0.5, true, 0);
+        yield return new(true, 0, 0, true, 0);
+        yield return new(true, -0.1, 0, true, 0);
 
-        yield return new object[] { false, 1.1, 1.0, false, 0 };
-        yield return new object[] { false, 1.0, 1.0, false, 0 };
-        yield return new object[] { false, 0.5, 0.5, true, 2 };
-        yield return new object[] { false, 0, 0, true, 2 };
-        yield return new object[] { false, -0.1, 0, true, 2 };
+        yield return new(false, 1.1, 1.0, false, 0);
+        yield return new(false, 1.0, 1.0, false, 0);
+        yield return new(false, 0.5, 0.5, true, 2);
+        yield return new(false, 0, 0, true, 2);
+        yield return new(false, -0.1, 0, true, 2);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(Opacity_SetTopLevelWithHandle_TestData))]
+#pragma warning disable xUnit1039 // Preserve the original boxed double and int values for xUnit's conversion to double.
     public void ToolStripDropDown_Opacity_SetTopLevelWithHandle_GetReturnsExpected(bool allowTransparency, double value, double expected, bool expectedAllowTransparency, int expectedStyleChangedCallCount)
+#pragma warning restore xUnit1039
     {
         using ToolStripDropDown control = new()
         {
@@ -2227,11 +2241,11 @@ public class ToolStripDropDownTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Region_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Region>> Region_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Region() };
-        yield return new object[] { new Region(new Rectangle(1, 2, 3, 4)) };
+        yield return new(null);
+        yield return new(new Region());
+        yield return new(new Region(new Rectangle(1, 2, 3, 4)));
     }
 
     [WinFormsTheory]
@@ -2947,13 +2961,13 @@ public class ToolStripDropDownTests
         Assert.NotSame(control.AccessibilityObject, instance);
     }
 
-    public static IEnumerable<object[]> CreateDefaultItem_Button_TestData()
+    public static IEnumerable<TheoryDataRow<string, Image, EventHandler>> CreateDefaultItem_Button_TestData()
     {
         EventHandler onClick = (sender, e) => { };
 
-        yield return new object[] { null, null, null };
-        yield return new object[] { string.Empty, new Bitmap(10, 10), onClick };
-        yield return new object[] { "text", new Bitmap(10, 10), onClick };
+        yield return new(null, null, null);
+        yield return new(string.Empty, new Bitmap(10, 10), onClick);
+        yield return new("text", new Bitmap(10, 10), onClick);
     }
 
     [WinFormsTheory]
@@ -2966,12 +2980,12 @@ public class ToolStripDropDownTests
         Assert.Same(image, button.Image);
     }
 
-    public static IEnumerable<object[]> CreateDefaultItem_Separator_TestData()
+    public static IEnumerable<TheoryDataRow<Image, EventHandler>> CreateDefaultItem_Separator_TestData()
     {
         EventHandler onClick = (sender, e) => { };
 
-        yield return new object[] { null, null };
-        yield return new object[] { new Bitmap(10, 10), onClick };
+        yield return new(null, null);
+        yield return new(new Bitmap(10, 10), onClick);
     }
 
     [WinFormsTheory]
@@ -3678,11 +3692,11 @@ public class ToolStripDropDownTests
         Assert.True(control.GetTopLevel());
     }
 
-    public static IEnumerable<object[]> UICuesEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<UICuesEventArgs>> UICuesEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new UICuesEventArgs(UICues.None) };
-        yield return new object[] { new UICuesEventArgs(UICues.Changed) };
+        yield return new(null);
+        yield return new(new UICuesEventArgs(UICues.None));
+        yield return new(new UICuesEventArgs(UICues.Changed));
     }
 
     [WinFormsTheory]
@@ -3709,12 +3723,12 @@ public class ToolStripDropDownTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnClosed_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripItem, ToolStripDropDownClosedEventArgs>> OnClosed_TestData()
     {
-        yield return new object[] { null, null };
-        yield return new object[] { null, new ToolStripDropDownClosedEventArgs(ToolStripDropDownCloseReason.AppFocusChange) };
-        yield return new object[] { new SubToolStripItem(), null };
-        yield return new object[] { new SubToolStripItem(), new ToolStripDropDownClosedEventArgs(ToolStripDropDownCloseReason.AppFocusChange) };
+        yield return new(null, null);
+        yield return new(null, new ToolStripDropDownClosedEventArgs(ToolStripDropDownCloseReason.AppFocusChange));
+        yield return new(new SubToolStripItem(), null);
+        yield return new(new SubToolStripItem(), new ToolStripDropDownClosedEventArgs(ToolStripDropDownCloseReason.AppFocusChange));
 
         Mock<ISite> mockSite = new(MockBehavior.Strict);
         mockSite
@@ -3727,8 +3741,8 @@ public class ToolStripDropDownTests
         {
             Site = mockSite.Object
         };
-        yield return new object[] { designModeOwnerItem, null };
-        yield return new object[] { designModeOwnerItem, new ToolStripDropDownClosedEventArgs(ToolStripDropDownCloseReason.AppFocusChange) };
+        yield return new(designModeOwnerItem, null);
+        yield return new(designModeOwnerItem, new ToolStripDropDownClosedEventArgs(ToolStripDropDownCloseReason.AppFocusChange));
     }
 
     [WinFormsTheory]
@@ -3802,10 +3816,10 @@ public class ToolStripDropDownTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnClosing_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripDropDownClosingEventArgs>> OnClosing_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ToolStripDropDownClosingEventArgs(ToolStripDropDownCloseReason.AppFocusChange) };
+        yield return new(null);
+        yield return new(new ToolStripDropDownClosingEventArgs(ToolStripDropDownCloseReason.AppFocusChange));
     }
 
     [WinFormsTheory]
@@ -3856,10 +3870,10 @@ public class ToolStripDropDownTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> GiveFeedbackEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<GiveFeedbackEventArgs>> GiveFeedbackEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new GiveFeedbackEventArgs(DragDropEffects.None, true) };
+        yield return new(null);
+        yield return new(new GiveFeedbackEventArgs(DragDropEffects.None, true));
     }
 
     [WinFormsTheory]
@@ -3886,20 +3900,22 @@ public class ToolStripDropDownTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnHandleCreated_TestData()
+    public static IEnumerable<TheoryDataRow<bool, ValueType, EventArgs>> OnHandleCreated_TestData()
     {
         foreach (bool topLevel in new bool[] { true, false })
         {
-            yield return new object[] { topLevel, 1, null };
-            yield return new object[] { topLevel, 1, new EventArgs() };
-            yield return new object[] { topLevel, 0.5, null };
-            yield return new object[] { topLevel, 0.5, new EventArgs() };
+            yield return new(topLevel, 1, null);
+            yield return new(topLevel, 1, new EventArgs());
+            yield return new(topLevel, 0.5, null);
+            yield return new(topLevel, 0.5, new EventArgs());
         }
     }
 
     [WinFormsTheory]
     [MemberData(nameof(OnHandleCreated_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed double and int values for xUnit's conversion to float.
     public void ToolStripDropDown_OnHandleCreated_Invoke_CallsHandleCreated(bool topLevel, float opacity, EventArgs eventArgs)
+#pragma warning restore xUnit1039
     {
         using SubToolStripDropDown control = new()
         {
@@ -3938,7 +3954,9 @@ public class ToolStripDropDownTests
 
     [WinFormsTheory]
     [MemberData(nameof(OnHandleCreated_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed double and int values for xUnit's conversion to float.
     public void ToolStripDropDown_OnHandleCreated_InvokeWithHandle_CallsHandleCreated(bool topLevel, float opacity, EventArgs eventArgs)
+#pragma warning restore xUnit1039
     {
         using SubToolStripDropDown control = new()
         {
@@ -4029,10 +4047,10 @@ public class ToolStripDropDownTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> HelpEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<HelpEventArgs>> HelpEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new HelpEventArgs(new Point(1, 2)) };
+        yield return new(null);
+        yield return new(new HelpEventArgs(new Point(1, 2)));
     }
 
     [WinFormsTheory]
@@ -4131,15 +4149,15 @@ public class ToolStripDropDownTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnLayout_TestData()
+    public static IEnumerable<TheoryDataRow<bool, LayoutEventArgs, int>> OnLayout_TestData()
     {
-        yield return new object[] { true, null, 2 };
-        yield return new object[] { true, new LayoutEventArgs(null, null), 2 };
-        yield return new object[] { true, new LayoutEventArgs(new Control(), "affectedProperty"), 2 };
+        yield return new(true, null, 2);
+        yield return new(true, new LayoutEventArgs(null, null), 2);
+        yield return new(true, new LayoutEventArgs(new Control(), "affectedProperty"), 2);
 
-        yield return new object[] { false, null, 1 };
-        yield return new object[] { false, new LayoutEventArgs(null, null), 1 };
-        yield return new object[] { false, new LayoutEventArgs(new Control(), "affectedProperty"), 1 };
+        yield return new(false, null, 1);
+        yield return new(false, new LayoutEventArgs(null, null), 1);
+        yield return new(false, new LayoutEventArgs(new Control(), "affectedProperty"), 1);
     }
 
     [WinFormsTheory]
@@ -4179,13 +4197,13 @@ public class ToolStripDropDownTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnLayout_WithOverflowButton_TestData()
+    public static IEnumerable<TheoryDataRow<bool, LayoutEventArgs>> OnLayout_WithOverflowButton_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
-            yield return new object[] { autoSize, null };
-            yield return new object[] { autoSize, new LayoutEventArgs(null, null) };
-            yield return new object[] { autoSize, new LayoutEventArgs(new Control(), "affectedProperty") };
+            yield return new(autoSize, null);
+            yield return new(autoSize, new LayoutEventArgs(null, null));
+            yield return new(autoSize, new LayoutEventArgs(new Control(), "affectedProperty"));
         }
     }
 
@@ -4324,15 +4342,15 @@ public class ToolStripDropDownTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnLayout_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, LayoutEventArgs, int, int>> OnLayout_WithHandle_TestData()
     {
-        yield return new object[] { true, null, 2, 3 };
-        yield return new object[] { true, new LayoutEventArgs(null, null), 2, 3 };
-        yield return new object[] { true, new LayoutEventArgs(new Control(), "affectedProperty"), 2, 3 };
+        yield return new(true, null, 2, 3);
+        yield return new(true, new LayoutEventArgs(null, null), 2, 3);
+        yield return new(true, new LayoutEventArgs(new Control(), "affectedProperty"), 2, 3);
 
-        yield return new object[] { false, null, 1, 1 };
-        yield return new object[] { false, new LayoutEventArgs(null, null), 1, 1 };
-        yield return new object[] { false, new LayoutEventArgs(new Control(), "affectedProperty"), 1, 1 };
+        yield return new(false, null, 1, 1);
+        yield return new(false, new LayoutEventArgs(null, null), 1, 1);
+        yield return new(false, new LayoutEventArgs(new Control(), "affectedProperty"), 1, 1);
     }
 
     [WinFormsTheory]
@@ -4489,15 +4507,15 @@ public class ToolStripDropDownTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnLayout_WithItemsWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, LayoutEventArgs, int, int>> OnLayout_WithItemsWithHandle_TestData()
     {
-        yield return new object[] { true, null, 2, 3 };
-        yield return new object[] { true, new LayoutEventArgs(null, null), 2, 3 };
-        yield return new object[] { true, new LayoutEventArgs(new Control(), "affectedProperty"), 2, 3 };
+        yield return new(true, null, 2, 3);
+        yield return new(true, new LayoutEventArgs(null, null), 2, 3);
+        yield return new(true, new LayoutEventArgs(new Control(), "affectedProperty"), 2, 3);
 
-        yield return new object[] { false, null, 1, 1 };
-        yield return new object[] { false, new LayoutEventArgs(null, null), 1, 1 };
-        yield return new object[] { false, new LayoutEventArgs(new Control(), "affectedProperty"), 1, 1 };
+        yield return new(false, null, 1, 1);
+        yield return new(false, new LayoutEventArgs(null, null), 1, 1);
+        yield return new(false, new LayoutEventArgs(new Control(), "affectedProperty"), 1, 1);
     }
 
     [WinFormsTheory]
@@ -4594,12 +4612,12 @@ public class ToolStripDropDownTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnOpened_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripItem, EventArgs>> OnOpened_TestData()
     {
-        yield return new object[] { null, null };
-        yield return new object[] { null, new EventArgs() };
-        yield return new object[] { new SubToolStripItem(), null };
-        yield return new object[] { new SubToolStripItem(), new EventArgs() };
+        yield return new(null, null);
+        yield return new(null, new EventArgs());
+        yield return new(new SubToolStripItem(), null);
+        yield return new(new SubToolStripItem(), new EventArgs());
 
         Mock<ISite> mockSite = new(MockBehavior.Strict);
         mockSite
@@ -4612,8 +4630,8 @@ public class ToolStripDropDownTests
         {
             Site = mockSite.Object
         };
-        yield return new object[] { designModeOwnerItem, null };
-        yield return new object[] { designModeOwnerItem, new EventArgs() };
+        yield return new(designModeOwnerItem, null);
+        yield return new(designModeOwnerItem, new EventArgs());
     }
 
     [WinFormsTheory]
@@ -4687,11 +4705,11 @@ public class ToolStripDropDownTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnOpening_TestData()
+    public static IEnumerable<TheoryDataRow<CancelEventArgs>> OnOpening_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new CancelEventArgs(false) };
-        yield return new object[] { new CancelEventArgs(true) };
+        yield return new(null);
+        yield return new(new CancelEventArgs(false));
+        yield return new(new CancelEventArgs(true));
     }
 
     [WinFormsTheory]
@@ -4718,14 +4736,14 @@ public class ToolStripDropDownTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnScroll_TestData()
+    public static IEnumerable<TheoryDataRow<ScrollEventArgs>> OnScroll_TestData()
     {
         foreach (ScrollEventType eventType in Enum.GetValues(typeof(ScrollEventType)))
         {
             foreach (ScrollOrientation orientation in Enum.GetValues(typeof(ScrollOrientation)))
             {
-                yield return new object[] { new ScrollEventArgs(eventType, 1, 1, orientation) };
-                yield return new object[] { new ScrollEventArgs(eventType, 1, 2, orientation) };
+                yield return new(new ScrollEventArgs(eventType, 1, 1, orientation));
+                yield return new(new ScrollEventArgs(eventType, 1, 2, orientation));
             }
         }
     }
@@ -4815,11 +4833,11 @@ public class ToolStripDropDownTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnValidating_TestData()
+    public static IEnumerable<TheoryDataRow<CancelEventArgs>> OnValidating_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new CancelEventArgs() };
-        yield return new object[] { new CancelEventArgs(true) };
+        yield return new(null);
+        yield return new(new CancelEventArgs());
+        yield return new(new CancelEventArgs(true));
     }
 
     [WinFormsTheory]

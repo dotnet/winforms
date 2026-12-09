@@ -11,11 +11,11 @@ namespace System.ComponentModel.Design.Tests;
 
 public class ExceptionCollectionTests
 {
-    public static IEnumerable<object[]> Ctor_ArrayList_TestData()
+    public static IEnumerable<TheoryDataRow<ArrayList>> Ctor_ArrayList_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ArrayList() };
-        yield return new object[] { new ArrayList { new InvalidOperationException(), new InvalidOperationException(), new InvalidOperationException() } };
+        yield return new(null);
+        yield return new(new ArrayList());
+        yield return new(new ArrayList { new InvalidOperationException(), new InvalidOperationException(), new InvalidOperationException() });
     }
 
     [Theory]

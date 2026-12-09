@@ -10,17 +10,19 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class DrawListViewColumnHeaderEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Graphics_Rectangle_Int_ColumnHeader_ListViewItemStates_Color_Color_Font_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, int, ColumnHeader, object, Color, Color, Font>> Ctor_Graphics_Rectangle_Int_ColumnHeader_ListViewItemStates_Color_Color_Font_TestData()
     {
-        yield return new object[] { Rectangle.Empty, -2, null, (DrawItemState)(ListViewItemStates.Checked - 1), Color.Empty, Color.Empty, null };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), -1, new ColumnHeader(), ListViewItemStates.Checked, Color.Red, Color.Blue, SystemFonts.DefaultFont };
-        yield return new object[] { new Rectangle(-1, 2, -3, -4), 0, new ColumnHeader(), ListViewItemStates.Checked, Color.Red, Color.Blue, SystemFonts.DefaultFont };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), 1, new ColumnHeader(), ListViewItemStates.Checked, Color.Red, Color.Blue, SystemFonts.DefaultFont };
+        yield return new(Rectangle.Empty, -2, null, (DrawItemState)(ListViewItemStates.Checked - 1), Color.Empty, Color.Empty, null);
+        yield return new(new Rectangle(1, 2, 3, 4), -1, new ColumnHeader(), ListViewItemStates.Checked, Color.Red, Color.Blue, SystemFonts.DefaultFont);
+        yield return new(new Rectangle(-1, 2, -3, -4), 0, new ColumnHeader(), ListViewItemStates.Checked, Color.Red, Color.Blue, SystemFonts.DefaultFont);
+        yield return new(new Rectangle(1, 2, 3, 4), 1, new ColumnHeader(), ListViewItemStates.Checked, Color.Red, Color.Blue, SystemFonts.DefaultFont);
     }
 
     [Theory]
     [MemberData(nameof(Ctor_Graphics_Rectangle_Int_ColumnHeader_ListViewItemStates_Color_Color_Font_TestData))]
+#pragma warning disable xUnit1039 // Preserve the original DrawItemState row for xUnit's enum conversion.
     public void DrawListViewColumnHeaderEventArgs_Ctor_Graphics_Rectangle_Int_ColumnHeader_ListViewItemStates_Color_Color_Font(Rectangle bounds, int columnIndex, ColumnHeader header, ListViewItemStates state, Color foreColor, Color backColor, Font font)
+#pragma warning restore xUnit1039
     {
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
@@ -63,11 +65,11 @@ public class DrawListViewColumnHeaderEventArgsTests
         Assert.Equal(!value, e.DrawDefault);
     }
 
-    public static IEnumerable<object[]> Draw_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, ColumnHeader, ListViewItemStates, Color, Color, Font>> Draw_TestData()
     {
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new ColumnHeader(), ListViewItemStates.Default, Color.Red, Color.Blue, SystemFonts.DefaultFont };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new ColumnHeader(), ListViewItemStates.Default, Color.Red, Color.Blue, SystemFonts.DefaultFont };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new ColumnHeader(), ListViewItemStates.Default, Color.Red, Color.Blue, SystemFonts.DefaultFont };
+        yield return new(new Rectangle(1, 2, 3, 4), new ColumnHeader(), ListViewItemStates.Default, Color.Red, Color.Blue, SystemFonts.DefaultFont);
+        yield return new(new Rectangle(1, 2, 3, 4), new ColumnHeader(), ListViewItemStates.Default, Color.Red, Color.Blue, SystemFonts.DefaultFont);
+        yield return new(new Rectangle(1, 2, 3, 4), new ColumnHeader(), ListViewItemStates.Default, Color.Red, Color.Blue, SystemFonts.DefaultFont);
     }
 
     [Theory]
@@ -102,10 +104,10 @@ public class DrawListViewColumnHeaderEventArgsTests
         e.DrawText(TextFormatFlags.Bottom);
     }
 
-    public static IEnumerable<object[]> NullHeader_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, int, ListViewItemStates, Color, Color, Font>> NullHeader_TestData()
     {
-        yield return new object[] { new Rectangle(-1, -2, -3, -4), 0, ListViewItemStates.Default, Color.Empty, Color.Empty, null };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), -1, ListViewItemStates.Checked, Color.Red, Color.Blue, SystemFonts.DefaultFont };
+        yield return new(new Rectangle(-1, -2, -3, -4), 0, ListViewItemStates.Default, Color.Empty, Color.Empty, null);
+        yield return new(new Rectangle(1, 2, 3, 4), -1, ListViewItemStates.Checked, Color.Red, Color.Blue, SystemFonts.DefaultFont);
     }
 
     [Theory]

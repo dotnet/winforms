@@ -10,11 +10,11 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class PaintEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Rectangle_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle>> Ctor_Rectangle_TestData()
     {
-        yield return new object[] { Rectangle.Empty };
-        yield return new object[] { new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(-1, -2, -3, -4) };
+        yield return new(Rectangle.Empty);
+        yield return new(new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(-1, -2, -3, -4));
     }
 
     [Theory]

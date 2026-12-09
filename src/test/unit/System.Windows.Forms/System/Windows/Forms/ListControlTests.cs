@@ -133,10 +133,10 @@ public class ListControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BindingContext_Set_TestData()
+    public static IEnumerable<TheoryDataRow<BindingContext>> BindingContext_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new BindingContext() };
+        yield return new(null);
+        yield return new(new BindingContext());
     }
 
     [WinFormsTheory]
@@ -546,17 +546,17 @@ public class ListControlTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> DataSource_Set_TestData()
+    public static IEnumerable<TheoryDataRow<object>> DataSource_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new List<int>() };
-        yield return new object[] { Array.Empty<int>() };
+        yield return new(null);
+        yield return new(new List<int>());
+        yield return new(Array.Empty<int>());
 
         Mock<IListSource> mockSource = new(MockBehavior.Strict);
         mockSource
             .Setup(s => s.GetList())
             .Returns(new int[] { 1 });
-        yield return new object[] { mockSource.Object };
+        yield return new(mockSource.Object);
     }
 
     [WinFormsTheory]
@@ -1351,10 +1351,10 @@ public class ListControlTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> FormatInfo_Set_TestData()
+    public static IEnumerable<TheoryDataRow<IFormatProvider>> FormatInfo_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { CultureInfo.CurrentCulture };
+        yield return new(null);
+        yield return new(CultureInfo.CurrentCulture);
     }
 
     [WinFormsTheory]
@@ -1937,12 +1937,12 @@ public class ListControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SelectedValue_NoMatchingValue_TestData()
+    public static IEnumerable<TheoryDataRow<object, string>> SelectedValue_NoMatchingValue_TestData()
     {
-        yield return new object[] { new List<DataClass>(), "selected" };
-        yield return new object[] { new List<DataClass> { new() { Value = "NoSuchValue" } }, string.Empty };
-        yield return new object[] { new List<DataClass> { new() { Value = "NoSuchValue" } }, "selected" };
-        yield return new object[] { new List<DataClass> { new() { Value = "NoSuchValue" } }, "nosuchvalue" };
+        yield return new(new List<DataClass>(), "selected");
+        yield return new(new List<DataClass> { new() { Value = "NoSuchValue" } }, string.Empty);
+        yield return new(new List<DataClass> { new() { Value = "NoSuchValue" } }, "selected");
+        yield return new(new List<DataClass> { new() { Value = "NoSuchValue" } }, "nosuchvalue");
     }
 
     [WinFormsTheory]
@@ -2103,62 +2103,54 @@ public class ListControlTests
         Assert.Equal(expected, control.IsInputKey(keyData));
     }
 
-    public static IEnumerable<object[]> FilterItemOnProperty_TestData()
+    public static IEnumerable<TheoryDataRow<SubListControl, object, object>> FilterItemOnProperty_TestData()
     {
-        yield return new object[]
-        {
+        yield return new(
             new SubListControl(),
             null,
             null
-        };
+        );
 
         object item = new();
-        yield return new object[]
-        {
+        yield return new(
             new SubListControl(),
             item,
             item
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new SubListControl { DisplayMember = "Length" },
             "abc",
             3
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new SubListControl { DisplayMember = "length" },
             "abc",
             3
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new SubListControl { DisplayMember = "Path.Length" },
             "abc",
             3
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new SubListControl { DisplayMember = "NoSuchProperty" },
             "abc",
             "abc"
-        };
+        );
 
         DataClass dataClass = new() { Value = 10 };
         List<DataClass> list = [dataClass];
-        yield return new object[]
-        {
+        yield return new(
             new SubListControl
             {
                 DataSource = list
             },
             list,
             list
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new SubListControl
             {
                 BindingContext = [],
@@ -2166,9 +2158,8 @@ public class ListControlTests
             },
             list,
             list
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new SubListControl
             {
                 BindingContext = [],
@@ -2177,9 +2168,8 @@ public class ListControlTests
             },
             list,
             list
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new SubListControl
             {
                 BindingContext = [],
@@ -2188,9 +2178,8 @@ public class ListControlTests
             },
             dataClass,
             10
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new SubListControl
             {
                 BindingContext = [],
@@ -2199,9 +2188,8 @@ public class ListControlTests
             },
             dataClass,
             10
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new SubListControl
             {
                 BindingContext = [],
@@ -2210,7 +2198,7 @@ public class ListControlTests
             },
             dataClass,
             dataClass
-        };
+        );
     }
 
     [WinFormsTheory]
@@ -2220,58 +2208,51 @@ public class ListControlTests
         Assert.Equal(expected, control.FilterItemOnProperty(item));
     }
 
-    public static IEnumerable<object[]> FilterItemOnProperty_String_TestData()
+    public static IEnumerable<TheoryDataRow<SubListControl, object, string, object>> FilterItemOnProperty_String_TestData()
     {
-        yield return new object[]
-        {
+        yield return new(
             new SubListControl(),
             null,
             "Field",
             null
-        };
+        );
 
         object item = new();
-        yield return new object[]
-        {
+        yield return new(
             new SubListControl(),
             item,
             null,
             item
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new SubListControl(),
             item,
             string.Empty,
             item
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new SubListControl(),
             "abc",
             "Length",
             3
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new SubListControl(),
             "abc",
             "length",
             3
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new SubListControl(),
             "abc",
             "NoSuchProperty",
             "abc"
-        };
+        );
 
         DataClass dataClass = new() { Value = 10 };
         List<DataClass> list = [dataClass];
-        yield return new object[]
-        {
+        yield return new(
             new SubListControl
             {
                 BindingContext = [],
@@ -2280,9 +2261,8 @@ public class ListControlTests
             list,
             "NoSuchField",
             list
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new SubListControl
             {
                 BindingContext = [],
@@ -2291,9 +2271,8 @@ public class ListControlTests
             list,
             "Value",
             list
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new SubListControl
             {
                 BindingContext = [],
@@ -2302,9 +2281,8 @@ public class ListControlTests
             dataClass,
             "Value",
             10
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new SubListControl
             {
                 BindingContext = [],
@@ -2313,9 +2291,8 @@ public class ListControlTests
             dataClass,
             "value",
             10
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new SubListControl
             {
                 BindingContext = [],
@@ -2324,7 +2301,7 @@ public class ListControlTests
             dataClass,
             "NoSuchProperty",
             dataClass
-        };
+        );
     }
 
     [WinFormsTheory]
@@ -2334,50 +2311,47 @@ public class ListControlTests
         Assert.Equal(expected, control.FilterItemOnProperty(item, field));
     }
 
-    public static IEnumerable<object[]> GetItemText_TestData()
+    public static IEnumerable<TheoryDataRow<ListControl, object, object>> GetItemText_TestData()
     {
-        yield return new object[]
-        {
+        yield return new(
             new SubListControl(), null, string.Empty
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new SubListControl(),
             "abc",
             "abc"
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new SubListControl
             {
                 DisplayMember = "Length"
             },
             "abc",
             3
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new SubListControl
             {
                 DisplayMember = "Value"
             },
             new DataClass { Value = 1 },
             "1"
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new SubListControl
             {
                 DisplayMember = "Value"
             },
             new DataClass { Value = null },
             string.Empty
-        };
+        );
     }
 
     [WinFormsTheory]
     [MemberData(nameof(GetItemText_TestData))]
+#pragma warning disable xUnit1039 // The integer row is converted to string by xUnit before invoking the test.
     public void ListControl_GetItemText_Invoke_ReturnsExpected(ListControl control, object item, string expected)
+#pragma warning restore xUnit1039
     {
         Assert.Equal(expected, control.GetItemText(item));
 
@@ -2385,13 +2359,13 @@ public class ListControlTests
         Assert.Equal(expected, control.GetItemText(item));
     }
 
-    public static IEnumerable<object[]> GetItemText_HasHandler_TestData()
+    public static IEnumerable<TheoryDataRow<object, object, object>> GetItemText_HasHandler_TestData()
     {
         DataClass item = new() { Value = 3 };
-        yield return new object[] { item, null, "3" };
-        yield return new object[] { item, new(), "3" };
-        yield return new object[] { item, item, "3" };
-        yield return new object[] { item, "custom", "custom" };
+        yield return new(item, null, "3");
+        yield return new(item, new(), "3");
+        yield return new(item, item, "3");
+        yield return new(item, "custom", "custom");
     }
 
     [WinFormsTheory]
@@ -2427,13 +2401,13 @@ public class ListControlTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> GetItemText_HasHandlerFormattingDisabled_TestData()
+    public static IEnumerable<TheoryDataRow<object, object>> GetItemText_HasHandlerFormattingDisabled_TestData()
     {
         DataClass item = new() { Value = 3 };
-        yield return new object[] { item, null };
-        yield return new object[] { item, new() };
-        yield return new object[] { item, item };
-        yield return new object[] { item, "custom" };
+        yield return new(item, null);
+        yield return new(item, new());
+        yield return new(item, item);
+        yield return new(item, "custom");
     }
 
     [WinFormsTheory]
@@ -2669,11 +2643,11 @@ public class ListControlTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnFormat_TestData()
+    public static IEnumerable<TheoryDataRow<ListControlConvertEventArgs>> OnFormat_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ListControlConvertEventArgs(null, null, null) };
-        yield return new object[] { new ListControlConvertEventArgs(new object(), typeof(int), new object()) };
+        yield return new(null);
+        yield return new(new ListControlConvertEventArgs(null, null, null));
+        yield return new(new ListControlConvertEventArgs(new object(), typeof(int), new object()));
     }
 
     [WinFormsTheory]

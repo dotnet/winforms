@@ -25,16 +25,16 @@ public class ListViewSubItemTests
         Assert.Empty(subItem.Text);
     }
 
-    public static IEnumerable<object[]> Ctor_ListViewItem_String_TestData()
+    public static IEnumerable<TheoryDataRow<ListViewItem, string, string>> Ctor_ListViewItem_String_TestData()
     {
-        yield return new object[] { null, null, string.Empty };
-        yield return new object[] { new ListViewItem(), string.Empty, string.Empty };
-        yield return new object[] { new ListViewItem(), "reasonable", "reasonable" };
-        yield return new object[] { new ListViewItem() { BackColor = Color.Yellow, ForeColor = Color.Yellow, Font = SystemFonts.StatusFont }, "reasonable", "reasonable" };
+        yield return new(null, null, string.Empty);
+        yield return new(new ListViewItem(), string.Empty, string.Empty);
+        yield return new(new ListViewItem(), "reasonable", "reasonable");
+        yield return new(new ListViewItem() { BackColor = Color.Yellow, ForeColor = Color.Yellow, Font = SystemFonts.StatusFont }, "reasonable", "reasonable");
 
         ListViewItem item = new();
         Assert.Null(item.ListView);
-        yield return new object[] { item, "reasonable", "reasonable" };
+        yield return new(item, "reasonable", "reasonable");
     }
 
     [WinFormsTheory]
@@ -51,16 +51,16 @@ public class ListViewSubItemTests
         Assert.Equal(expectedText, subItem.Text);
     }
 
-    public static IEnumerable<object[]> Ctor_ListViewItem_String_Color_Color_Font_TestData()
+    public static IEnumerable<TheoryDataRow<ListViewItem, string, Color, Color, Font, Color, Color, string>> Ctor_ListViewItem_String_Color_Color_Font_TestData()
     {
-        yield return new object[] { null, null, Color.Empty, Color.Empty, null, SystemColors.WindowText, SystemColors.Window, string.Empty };
-        yield return new object[] { new ListViewItem(), string.Empty, Color.Red, Color.Blue, SystemFonts.MenuFont, Color.Red, Color.Blue, string.Empty };
-        yield return new object[] { new ListViewItem(), "reasonable", Color.Red, Color.Blue, SystemFonts.MenuFont, Color.Red, Color.Blue, "reasonable" };
-        yield return new object[] { new ListViewItem() { BackColor = Color.Yellow, ForeColor = Color.Yellow, Font = SystemFonts.StatusFont }, string.Empty, Color.Red, Color.Blue, SystemFonts.MenuFont, Color.Red, Color.Blue, string.Empty };
+        yield return new(null, null, Color.Empty, Color.Empty, null, SystemColors.WindowText, SystemColors.Window, string.Empty);
+        yield return new(new ListViewItem(), string.Empty, Color.Red, Color.Blue, SystemFonts.MenuFont, Color.Red, Color.Blue, string.Empty);
+        yield return new(new ListViewItem(), "reasonable", Color.Red, Color.Blue, SystemFonts.MenuFont, Color.Red, Color.Blue, "reasonable");
+        yield return new(new ListViewItem() { BackColor = Color.Yellow, ForeColor = Color.Yellow, Font = SystemFonts.StatusFont }, string.Empty, Color.Red, Color.Blue, SystemFonts.MenuFont, Color.Red, Color.Blue, string.Empty);
 
         ListViewItem item = new();
         Assert.Null(item.ListView);
-        yield return new object[] { item, "reasonable", Color.Red, Color.Blue, SystemFonts.MenuFont, Color.Red, Color.Blue, "reasonable" };
+        yield return new(item, "reasonable", Color.Red, Color.Blue, SystemFonts.MenuFont, Color.Red, Color.Blue, "reasonable");
     }
 
     [WinFormsTheory]
@@ -131,10 +131,10 @@ public class ListViewSubItemTests
         Assert.Equal(SystemColors.Window, subItem.BackColor);
     }
 
-    public static IEnumerable<object[]> BackColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> BackColor_Set_TestData()
     {
-        yield return new object[] { Color.Red, Color.Red };
-        yield return new object[] { Color.Empty, SystemColors.Window };
+        yield return new(Color.Red, Color.Red);
+        yield return new(Color.Empty, SystemColors.Window);
     }
 
     [WinFormsTheory]
@@ -152,10 +152,10 @@ public class ListViewSubItemTests
         Assert.Equal(expected, subItem.BackColor);
     }
 
-    public static IEnumerable<object[]> BackColor_SetWithListView_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> BackColor_SetWithListView_TestData()
     {
-        yield return new object[] { Color.Green, Color.Green };
-        yield return new object[] { Color.Empty, Color.Red };
+        yield return new(Color.Green, Color.Green);
+        yield return new(Color.Empty, Color.Red);
     }
 
     [WinFormsTheory]
@@ -380,12 +380,12 @@ public class ListViewSubItemTests
         Assert.Equal(SystemColors.WindowText, subItem.ForeColor);
     }
 
-    public static IEnumerable<object[]> ForeColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> ForeColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.WindowText };
-        yield return new object[] { Color.White, Color.White };
-        yield return new object[] { Color.Black, Color.Black };
-        yield return new object[] { Color.Red, Color.Red };
+        yield return new(Color.Empty, SystemColors.WindowText);
+        yield return new(Color.White, Color.White);
+        yield return new(Color.Black, Color.Black);
+        yield return new(Color.Red, Color.Red);
     }
 
     [WinFormsTheory]
@@ -403,10 +403,10 @@ public class ListViewSubItemTests
         Assert.Equal(expected, subItem.ForeColor);
     }
 
-    public static IEnumerable<object[]> ForeColor_SetWithListView_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> ForeColor_SetWithListView_TestData()
     {
-        yield return new object[] { Color.Green, Color.Green };
-        yield return new object[] { Color.Empty, Color.Red };
+        yield return new(Color.Green, Color.Green);
+        yield return new(Color.Empty, Color.Red);
     }
 
     [WinFormsTheory]
@@ -529,10 +529,10 @@ public class ListViewSubItemTests
         Assert.Equal(expected, subItem.Text);
     }
 
-    public static IEnumerable<object[]> ResetStyle_Owner_TestData()
+    public static IEnumerable<TheoryDataRow<ListViewItem>> ResetStyle_Owner_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ListViewItem() };
+        yield return new(null);
+        yield return new(new ListViewItem());
     }
 
     [WinFormsTheory]
@@ -568,10 +568,10 @@ public class ListViewSubItemTests
         Assert.Equal(SystemColors.WindowText, subItem.ForeColor);
     }
 
-    public static IEnumerable<object[]> Serialize_Deserialize_TestData()
+    public static IEnumerable<TheoryDataRow<ListViewItem.ListViewSubItem>> Serialize_Deserialize_TestData()
     {
-        yield return new object[] { new ListViewItem.ListViewSubItem() };
-        yield return new object[] { new ListViewItem.ListViewSubItem(null, "header", Color.Red, Color.Blue, SystemFonts.MenuFont) { Name = "name", Tag = "tag" } };
+        yield return new(new ListViewItem.ListViewSubItem());
+        yield return new(new ListViewItem.ListViewSubItem(null, "header", Color.Red, Color.Blue, SystemFonts.MenuFont) { Name = "name", Tag = "tag" });
     }
 
     [WinFormsTheory]
