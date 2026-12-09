@@ -11,7 +11,7 @@ namespace System.ComponentModel.Design.Serialization.Tests;
 
 public class CodeDomAbsoluteDeltaSerializationTests
 {
-    [Theory]
+    [WinFormsTheory]
     [InlineData(0, false)]
     [InlineData(7, true)]
     public void CodeDomSerializer_SerializeMember_SimpleProperty_EmitsOnlyNonDefaultValue(int count, bool expectAssignment)
@@ -33,7 +33,7 @@ public class CodeDomAbsoluteDeltaSerializationTests
         }
     }
 
-    [Fact]
+    [WinFormsFact]
     public void CodeDomSerializer_SerializeMemberAbsolute_DefaultSimpleProperty_EmitsNoAssignment()
     {
         // The absolute context only forces content members; a plain property at its default value still produces
@@ -46,7 +46,7 @@ public class CodeDomAbsoluteDeltaSerializationTests
         Assert.Empty(SerializeMember(widget, nameof(Widget.Caption), absolute: true));
     }
 
-    [Fact]
+    [WinFormsFact]
     public void CodeDomSerializer_SerializeMemberAbsolute_NonDefaultSimpleProperty_EmitsSameAssignmentAsDelta()
     {
         // For a modified simple property, absolute and delta member serialization produce the same assignment.
@@ -61,7 +61,7 @@ public class CodeDomAbsoluteDeltaSerializationTests
         Assert.Equal(delta, absolute);
     }
 
-    [Fact]
+    [WinFormsFact]
     public void CodeDomSerializer_SerializeMember_EmptyContentCollection_EmitsNothingButAbsoluteEmitsClear()
     {
         // An empty content collection is unmodified, so delta serialization omits it, while member-absolute
@@ -74,7 +74,7 @@ public class CodeDomAbsoluteDeltaSerializationTests
         Assert.Equal(["widget.Items.Clear();"], SerializeMember(widget, nameof(Widget.Items), absolute: true));
     }
 
-    [Fact]
+    [WinFormsFact]
     public void CodeDomSerializer_SerializeMember_PopulatedContentCollection_AbsoluteClearsBeforeAdding()
     {
         // A populated content collection is serialized in both modes; only the absolute form clears the existing
@@ -102,7 +102,7 @@ public class CodeDomAbsoluteDeltaSerializationTests
         Assert.Equal(["widget.Items.Clear();", .. delta], absolute);
     }
 
-    [Fact]
+    [WinFormsFact]
     public void CodeDomSerializer_SerializeMemberAbsolute_EmptyContentCollection_RendersClearInVisualBasic()
     {
         // The absolute Clear() statement is a language-neutral CodeDOM invocation that also renders as Visual Basic.
@@ -123,7 +123,7 @@ public class CodeDomAbsoluteDeltaSerializationTests
         Assert.Equal(["widget.Items.Clear"], Render(provider, statements));
     }
 
-    [Fact]
+    [WinFormsFact]
     public void CodeDomSerializer_SerializeAndSerializeAbsolute_DifferOnlyByUnmodifiedContentMembers()
     {
         // Whole-object delta serialization omits unmodified members. Whole-object absolute serialization adds a
@@ -147,7 +147,7 @@ public class CodeDomAbsoluteDeltaSerializationTests
         Assert.Equal(delta.Length + 2, absolute.Length);
     }
 
-    [Theory]
+    [WinFormsTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void CodeDomSerializer_SerializeMember_UnsupportedMemberDescriptor_ThrowsNotSupportedException(bool absolute)
@@ -175,7 +175,7 @@ public class CodeDomAbsoluteDeltaSerializationTests
         }
     }
 
-    [Theory]
+    [WinFormsTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void CodeDomSerializer_SerializeMember_EventWithoutBindingService_ReturnsEmptyStatements(bool absolute)
@@ -201,7 +201,7 @@ public class CodeDomAbsoluteDeltaSerializationTests
         }
     }
 
-    [Theory]
+    [WinFormsTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void CodeDomSerializer_SerializeMember_BoundEvent_EmitsAttachStatement(bool absolute)
@@ -245,7 +245,7 @@ public class CodeDomAbsoluteDeltaSerializationTests
         }
     }
 
-    [Theory]
+    [WinFormsTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void CodeDomSerializer_SerializeMember_NullArguments_ThrowArgumentNullException(bool absolute)
@@ -265,7 +265,7 @@ public class CodeDomAbsoluteDeltaSerializationTests
             : serializer.SerializeMember(m, o, d);
     }
 
-    [Fact]
+    [WinFormsFact]
     public void CodeDomSerializer_SerializeAbsoluteAndSerializeMemberAbsolute_PushScopedAbsoluteContext()
     {
         // SerializeAbsolute exposes an all-members absolute context to Serialize, SerializeMemberAbsolute exposes a
@@ -302,7 +302,7 @@ public class CodeDomAbsoluteDeltaSerializationTests
         }
     }
 
-    [Theory]
+    [WinFormsTheory]
     [InlineData(false, new string[0], new[] { "stale" })]
     [InlineData(true, new string[0], new string[0])]
     [InlineData(false, new[] { "a", "b" }, new[] { "stale", "a", "b" })]
@@ -350,7 +350,7 @@ public class CodeDomAbsoluteDeltaSerializationTests
         Assert.Same(target, Assert.Single(targetContainer.Components.Cast<IComponent>()));
     }
 
-    [Theory]
+    [WinFormsTheory]
     [InlineData(false, true, 0)]
     [InlineData(true, true, 0)]
     [InlineData(false, false, 3)]
