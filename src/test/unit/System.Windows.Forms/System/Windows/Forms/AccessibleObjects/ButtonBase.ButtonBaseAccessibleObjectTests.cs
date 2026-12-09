@@ -206,7 +206,7 @@ public class ButtonBase_ButtonBaseAccessibleObjectTests
         Assert.Equal(createControl, buttonBase.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ButtonBaseAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> ButtonBaseAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -217,7 +217,7 @@ public class ButtonBase_ButtonBaseAccessibleObjectTests
                 continue; // The test checks custom roles
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 

@@ -10,14 +10,14 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class MeasureItemEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Graphics_Int_Int_TestData()
+    public static IEnumerable<TheoryDataRow<Graphics, int, int>> Ctor_Graphics_Int_Int_TestData()
     {
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
 
-        yield return new object[] { null, -1, -1 };
-        yield return new object[] { graphics, 0, 0 };
-        yield return new object[] { graphics, 1, 2 };
+        yield return new(null, -1, -1);
+        yield return new(graphics, 0, 0);
+        yield return new(graphics, 1, 2);
     }
 
     [Theory]
@@ -31,14 +31,14 @@ public class MeasureItemEventArgsTests
         Assert.Equal(0, e.ItemWidth);
     }
 
-    public static IEnumerable<object[]> Ctor_Graphics_Int_TestData()
+    public static IEnumerable<TheoryDataRow<Graphics, int>> Ctor_Graphics_Int_TestData()
     {
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
 
-        yield return new object[] { null, -1 };
-        yield return new object[] { graphics, 0 };
-        yield return new object[] { graphics, 1 };
+        yield return new(null, -1);
+        yield return new(graphics, 0);
+        yield return new(graphics, 1);
     }
 
     [Theory]

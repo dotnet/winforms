@@ -11,10 +11,10 @@ namespace System.Drawing.Design.Tests;
 // NB: doesn't require thread affinity
 public class PaintValueEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_ITypeDescriptorContext_Object_Rectangle_TestData()
+    public static IEnumerable<TheoryDataRow<ITypeDescriptorContext, object, Rectangle>> Ctor_ITypeDescriptorContext_Object_Rectangle_TestData()
     {
-        yield return new object[] { null, null, Rectangle.Empty };
-        yield return new object[] { new Mock<ITypeDescriptorContext>(MockBehavior.Strict).Object, new(), new Rectangle(1, 2, 3, 4) };
+        yield return new(null, null, Rectangle.Empty);
+        yield return new(new Mock<ITypeDescriptorContext>(MockBehavior.Strict).Object, new(), new Rectangle(1, 2, 3, 4));
     }
 
     [Theory]

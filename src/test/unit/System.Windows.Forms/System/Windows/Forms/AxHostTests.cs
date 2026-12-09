@@ -410,10 +410,10 @@ public class AxHostTests
         Assert.Same(grandparent, control.ContainingControl);
     }
 
-    public static IEnumerable<object[]> ContainingControl_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ContainerControl>> ContainingControl_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ContainerControl() };
+        yield return new(null);
+        yield return new(new ContainerControl());
     }
 
     [WinFormsTheory]
@@ -872,11 +872,11 @@ public class AxHostTests
         Assert.Same(ocx, control.GetOcx());
     }
 
-    public static IEnumerable<object[]> Text_Set_TestData()
+    public static IEnumerable<TheoryDataRow<string, string>> Text_Set_TestData()
     {
-        yield return new object[] { null, string.Empty };
-        yield return new object[] { string.Empty, string.Empty };
-        yield return new object[] { "text", "text" };
+        yield return new(null, string.Empty);
+        yield return new(string.Empty, string.Empty);
+        yield return new("text", "text");
     }
 
     [WinFormsTheory]
@@ -1275,17 +1275,17 @@ public class AxHostTests
         Assert.False(control.Created);
     }
 
-    public static IEnumerable<object[]> DoVerb_TestData()
+    public static IEnumerable<TheoryDataRow<int>> DoVerb_TestData()
     {
-        yield return new object[] { 1 };
-        yield return new object[] { 0 };
-        yield return new object[] { -1 };
-        yield return new object[] { -2 };
-        yield return new object[] { -3 };
-        yield return new object[] { -4 };
-        yield return new object[] { -5 };
-        yield return new object[] { -6 };
-        yield return new object[] { -7 };
+        yield return new(1);
+        yield return new(0);
+        yield return new(-1);
+        yield return new(-2);
+        yield return new(-3);
+        yield return new(-4);
+        yield return new(-5);
+        yield return new(-6);
+        yield return new(-7);
     }
 
     [WinFormsTheory]
@@ -2063,14 +2063,14 @@ public class AxHostTests
         Assert.Null(control.GetOcx());
     }
 
-    public static IEnumerable<object[]> InvokeEditMode_Site_TestData()
+    public static IEnumerable<TheoryDataRow<bool, object, int>> InvokeEditMode_Site_TestData()
     {
-        yield return new object[] { true, null, 2 };
-        yield return new object[] { true, new(), 2 };
+        yield return new(true, null, 2);
+        yield return new(true, new object(), 2);
 
-        yield return new object[] { false, null, 1 };
-        yield return new object[] { false, new(), 1 };
-        yield return new object[] { false, new Mock<ISelectionService>(MockBehavior.Strict).Object, 1 };
+        yield return new(false, null, 1);
+        yield return new(false, new object(), 1);
+        yield return new(false, new Mock<ISelectionService>(MockBehavior.Strict).Object, 1);
     }
 
     [WinFormsTheory]
@@ -2114,14 +2114,14 @@ public class AxHostTests
         mockSite.Verify(s => s.GetService(typeof(ISelectionService)), Times.Exactly(expectedCallCount));
     }
 
-    public static IEnumerable<object[]> InvokeEditMode_SiteWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<bool, object, int>> InvokeEditMode_SiteWithParent_TestData()
     {
-        yield return new object[] { true, null, 3 };
-        yield return new object[] { true, new(), 3 };
+        yield return new(true, null, 3);
+        yield return new(true, new object(), 3);
 
-        yield return new object[] { false, null, 1 };
-        yield return new object[] { false, new(), 1 };
-        yield return new object[] { false, new Mock<ISelectionService>(MockBehavior.Strict).Object, 1 };
+        yield return new(false, null, 1);
+        yield return new(false, new object(), 1);
+        yield return new(false, new Mock<ISelectionService>(MockBehavior.Strict).Object, 1);
     }
 
     [WinFormsTheory]
@@ -2347,14 +2347,14 @@ public class AxHostTests
         mockSelectionService.Verify(s => s.GetComponentSelected(control), Times.Once());
     }
 
-    public static IEnumerable<object[]> InvokeEditMode_SiteWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, object, int>> InvokeEditMode_SiteWithHandle_TestData()
     {
-        yield return new object[] { true, null, 3 };
-        yield return new object[] { true, new(), 3 };
+        yield return new(true, null, 3);
+        yield return new(true, new object(), 3);
 
-        yield return new object[] { false, null, 1 };
-        yield return new object[] { false, new(), 1 };
-        yield return new object[] { false, new Mock<ISelectionService>(MockBehavior.Strict).Object, 1 };
+        yield return new(false, null, 1);
+        yield return new(false, new object(), 1);
+        yield return new(false, new Mock<ISelectionService>(MockBehavior.Strict).Object, 1);
     }
 
     [WinFormsTheory]
@@ -2981,11 +2981,11 @@ public class AxHostTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> GetEvents_AttributeArray_TestData()
+    public static IEnumerable<TheoryDataRow<Attribute[]>> GetEvents_AttributeArray_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { Array.Empty<Attribute>() };
-        yield return new object[] { new Attribute[] { null } };
+        yield return new(null);
+        yield return new(Array.Empty<Attribute>());
+        yield return new(new Attribute[] { null });
     }
 
     [WinFormsTheory]
@@ -3178,12 +3178,12 @@ public class AxHostTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> GetProperties_AttributeArray_TestData()
+    public static IEnumerable<TheoryDataRow<Attribute[]>> GetProperties_AttributeArray_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { Array.Empty<Attribute>() };
+        yield return new(null);
+        yield return new(Array.Empty<Attribute>());
 #if false
-        yield return new object[] { new Attribute[] { null } };
+        yield return new(new Attribute[] { null });
 #endif
     }
 
@@ -3333,12 +3333,12 @@ public class AxHostTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> GetPropertyOwner_TestData()
+    public static IEnumerable<TheoryDataRow<PropertyDescriptor>> GetPropertyOwner_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         PropertyDescriptor descriptor = TypeDescriptor.GetProperties(typeof(string))[nameof(string.Length)];
-        yield return new object[] { descriptor };
+        yield return new(descriptor);
     }
 
     [WinFormsTheory]

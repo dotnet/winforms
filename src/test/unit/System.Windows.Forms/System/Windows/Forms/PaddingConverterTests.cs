@@ -24,12 +24,12 @@ public class PaddingConverterTests
         Assert.Equal(expected, converter.CanConvertFrom(sourceType));
     }
 
-    public static IEnumerable<object[]> ConvertFrom_TestData()
+    public static IEnumerable<TheoryDataRow<string, object>> ConvertFrom_TestData()
     {
-        yield return new object[] { "1,2,3,4", new Padding(1, 2, 3, 4) };
-        yield return new object[] { "  1 , 1,  1, 1 ", new Padding(1) };
-        yield return new object[] { "   ", null };
-        yield return new object[] { string.Empty, null };
+        yield return new("1,2,3,4", new Padding(1, 2, 3, 4));
+        yield return new("  1 , 1,  1, 1 ", new Padding(1));
+        yield return new("   ", null);
+        yield return new(string.Empty, null);
     }
 
     [Theory]
@@ -124,12 +124,12 @@ public class PaddingConverterTests
         Assert.Throws<NotSupportedException>(() => converter.ConvertTo(default(Padding), destinationType));
     }
 
-    public static IEnumerable<object[]> CreateInstance_TestData()
+    public static IEnumerable<TheoryDataRow<Padding, int, Padding>> CreateInstance_TestData()
     {
-        yield return new object[] { new Padding(1), 1, new Padding(1, 2, 3, 4) };
-        yield return new object[] { new Padding(1), 2, new Padding(2) };
-        yield return new object[] { new Padding(1, 2, 3, 4), -1, new Padding(1, 2, 3, 4) };
-        yield return new object[] { new Padding(1, 2, 3, 4), 1, new Padding(1) };
+        yield return new(new Padding(1), 1, new Padding(1, 2, 3, 4));
+        yield return new(new Padding(1), 2, new Padding(2));
+        yield return new(new Padding(1, 2, 3, 4), -1, new Padding(1, 2, 3, 4));
+        yield return new(new Padding(1, 2, 3, 4), 1, new Padding(1));
     }
 
     [Theory]
@@ -180,10 +180,9 @@ public class PaddingConverterTests
         Assert.Throws<ArgumentNullException>("propertyValues", () => converter.CreateInstance(new Mock<ITypeDescriptorContext>(MockBehavior.Strict).Object, null));
     }
 
-    public static IEnumerable<object[]> CreateInstance_InvalidPropertyValueType_TestData()
+    public static IEnumerable<TheoryDataRow<IDictionary>> CreateInstance_InvalidPropertyValueType_TestData()
     {
-        yield return new object[]
-        {
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), new object() },
@@ -191,10 +190,8 @@ public class PaddingConverterTests
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Right), 3 },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
-        yield return new object[]
-        {
+            });
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), null },
@@ -202,21 +199,17 @@ public class PaddingConverterTests
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Right), 3 },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
-        yield return new object[]
-        {
+            });
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.Left), 2 },
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Right), 3 },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
+            });
 
-        yield return new object[]
-        {
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
@@ -224,10 +217,8 @@ public class PaddingConverterTests
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Right), 3 },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
-        yield return new object[]
-        {
+            });
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
@@ -235,21 +226,17 @@ public class PaddingConverterTests
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Right), 3 },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
-        yield return new object[]
-        {
+            });
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Right), 3 },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
+            });
 
-        yield return new object[]
-        {
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
@@ -257,10 +244,8 @@ public class PaddingConverterTests
                 { nameof(Padding.Top), new object() },
                 { nameof(Padding.Right), 3 },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
-        yield return new object[]
-        {
+            });
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
@@ -268,21 +253,17 @@ public class PaddingConverterTests
                 { nameof(Padding.Top), null },
                 { nameof(Padding.Right), 3 },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
-        yield return new object[]
-        {
+            });
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
                 { nameof(Padding.Left), 2 },
                 { nameof(Padding.Right), 3 },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
+            });
 
-        yield return new object[]
-        {
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
@@ -290,10 +271,8 @@ public class PaddingConverterTests
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Right), new object() },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
-        yield return new object[]
-        {
+            });
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
@@ -301,21 +280,17 @@ public class PaddingConverterTests
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Right), null },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
-        yield return new object[]
-        {
+            });
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
                 { nameof(Padding.Left), 2 },
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
+            });
 
-        yield return new object[]
-        {
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
@@ -323,10 +298,8 @@ public class PaddingConverterTests
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Right), 3 },
                 { nameof(Padding.Bottom), new object() }
-            }
-        };
-        yield return new object[]
-        {
+            });
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
@@ -334,18 +307,15 @@ public class PaddingConverterTests
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Right), 3 },
                 { nameof(Padding.Bottom), null }
-            }
-        };
-        yield return new object[]
-        {
+            });
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
                 { nameof(Padding.Left), 2 },
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Right), 3 }
-            }
-        };
+            });
     }
 
     [Theory]

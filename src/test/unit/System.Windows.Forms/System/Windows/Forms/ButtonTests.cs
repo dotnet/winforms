@@ -200,47 +200,47 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> CreateParams_GetIsDefault_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, RightToLeft, ContentAlignment, int, int>> CreateParams_GetIsDefault_TestData()
     {
         foreach (FlatStyle flatStyle in new FlatStyle[] { FlatStyle.Flat, FlatStyle.Popup, FlatStyle.Standard })
         {
             foreach (ContentAlignment textAlign in Enum.GetValues(typeof(ContentAlignment)))
             {
-                yield return new object[] { flatStyle, RightToLeft.Yes, textAlign, 0x5601000B, 0x7000 };
-                yield return new object[] { flatStyle, RightToLeft.No, textAlign, 0x5601000B, 0 };
-                yield return new object[] { flatStyle, RightToLeft.Inherit, textAlign, 0x5601000B, 0 };
+                yield return new(flatStyle, RightToLeft.Yes, textAlign, 0x5601000B, 0x7000);
+                yield return new(flatStyle, RightToLeft.No, textAlign, 0x5601000B, 0);
+                yield return new(flatStyle, RightToLeft.Inherit, textAlign, 0x5601000B, 0);
             }
         }
 
-        yield return new object[] { FlatStyle.System, RightToLeft.Yes, ContentAlignment.BottomLeft, 0x56012A00, 0x6000 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Yes, ContentAlignment.BottomCenter, 0x56012B00, 0x6000 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Yes, ContentAlignment.BottomRight, 0x56012900, 0x6000 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Yes, ContentAlignment.MiddleLeft, 0x56012E00, 0x6000 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Yes, ContentAlignment.MiddleCenter, 0x56012F00, 0x6000 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Yes, ContentAlignment.MiddleRight, 0x56012D00, 0x6000 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Yes, ContentAlignment.TopLeft, 0x56012600, 0x6000 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Yes, ContentAlignment.TopCenter, 0x56012700, 0x6000 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Yes, ContentAlignment.TopRight, 0x56012500, 0x6000 };
+        yield return new(FlatStyle.System, RightToLeft.Yes, ContentAlignment.BottomLeft, 0x56012A00, 0x6000);
+        yield return new(FlatStyle.System, RightToLeft.Yes, ContentAlignment.BottomCenter, 0x56012B00, 0x6000);
+        yield return new(FlatStyle.System, RightToLeft.Yes, ContentAlignment.BottomRight, 0x56012900, 0x6000);
+        yield return new(FlatStyle.System, RightToLeft.Yes, ContentAlignment.MiddleLeft, 0x56012E00, 0x6000);
+        yield return new(FlatStyle.System, RightToLeft.Yes, ContentAlignment.MiddleCenter, 0x56012F00, 0x6000);
+        yield return new(FlatStyle.System, RightToLeft.Yes, ContentAlignment.MiddleRight, 0x56012D00, 0x6000);
+        yield return new(FlatStyle.System, RightToLeft.Yes, ContentAlignment.TopLeft, 0x56012600, 0x6000);
+        yield return new(FlatStyle.System, RightToLeft.Yes, ContentAlignment.TopCenter, 0x56012700, 0x6000);
+        yield return new(FlatStyle.System, RightToLeft.Yes, ContentAlignment.TopRight, 0x56012500, 0x6000);
 
-        yield return new object[] { FlatStyle.System, RightToLeft.No, ContentAlignment.BottomLeft, 0x56012900, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.No, ContentAlignment.BottomCenter, 0x56012B00, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.No, ContentAlignment.BottomRight, 0x56012A00, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.No, ContentAlignment.MiddleLeft, 0x56012D00, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.No, ContentAlignment.MiddleCenter, 0x56012F00, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.No, ContentAlignment.MiddleRight, 0x56012E00, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.No, ContentAlignment.TopLeft, 0x56012500, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.No, ContentAlignment.TopCenter, 0x56012700, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.No, ContentAlignment.TopRight, 0x56012600, 0 };
+        yield return new(FlatStyle.System, RightToLeft.No, ContentAlignment.BottomLeft, 0x56012900, 0);
+        yield return new(FlatStyle.System, RightToLeft.No, ContentAlignment.BottomCenter, 0x56012B00, 0);
+        yield return new(FlatStyle.System, RightToLeft.No, ContentAlignment.BottomRight, 0x56012A00, 0);
+        yield return new(FlatStyle.System, RightToLeft.No, ContentAlignment.MiddleLeft, 0x56012D00, 0);
+        yield return new(FlatStyle.System, RightToLeft.No, ContentAlignment.MiddleCenter, 0x56012F00, 0);
+        yield return new(FlatStyle.System, RightToLeft.No, ContentAlignment.MiddleRight, 0x56012E00, 0);
+        yield return new(FlatStyle.System, RightToLeft.No, ContentAlignment.TopLeft, 0x56012500, 0);
+        yield return new(FlatStyle.System, RightToLeft.No, ContentAlignment.TopCenter, 0x56012700, 0);
+        yield return new(FlatStyle.System, RightToLeft.No, ContentAlignment.TopRight, 0x56012600, 0);
 
-        yield return new object[] { FlatStyle.System, RightToLeft.Inherit, ContentAlignment.BottomLeft, 0x56012900, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Inherit, ContentAlignment.BottomCenter, 0x56012B00, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Inherit, ContentAlignment.BottomRight, 0x56012A00, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Inherit, ContentAlignment.MiddleLeft, 0x56012D00, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Inherit, ContentAlignment.MiddleCenter, 0x56012F00, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Inherit, ContentAlignment.MiddleRight, 0x56012E00, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Inherit, ContentAlignment.TopLeft, 0x56012500, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Inherit, ContentAlignment.TopCenter, 0x56012700, 0 };
-        yield return new object[] { FlatStyle.System, RightToLeft.Inherit, ContentAlignment.TopRight, 0x56012600, 0 };
+        yield return new(FlatStyle.System, RightToLeft.Inherit, ContentAlignment.BottomLeft, 0x56012900, 0);
+        yield return new(FlatStyle.System, RightToLeft.Inherit, ContentAlignment.BottomCenter, 0x56012B00, 0);
+        yield return new(FlatStyle.System, RightToLeft.Inherit, ContentAlignment.BottomRight, 0x56012A00, 0);
+        yield return new(FlatStyle.System, RightToLeft.Inherit, ContentAlignment.MiddleLeft, 0x56012D00, 0);
+        yield return new(FlatStyle.System, RightToLeft.Inherit, ContentAlignment.MiddleCenter, 0x56012F00, 0);
+        yield return new(FlatStyle.System, RightToLeft.Inherit, ContentAlignment.MiddleRight, 0x56012E00, 0);
+        yield return new(FlatStyle.System, RightToLeft.Inherit, ContentAlignment.TopLeft, 0x56012500, 0);
+        yield return new(FlatStyle.System, RightToLeft.Inherit, ContentAlignment.TopCenter, 0x56012700, 0);
+        yield return new(FlatStyle.System, RightToLeft.Inherit, ContentAlignment.TopRight, 0x56012600, 0);
     }
 
     [WinFormsTheory]
@@ -747,13 +747,13 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.Equal(3, callCount);
     }
 
-    public static IEnumerable<object[]> Text_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, string, string>> Text_Set_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
-            yield return new object[] { autoSize, null, string.Empty };
-            yield return new object[] { autoSize, string.Empty, string.Empty };
-            yield return new object[] { autoSize, "text", "text" };
+            yield return new(autoSize, null, string.Empty);
+            yield return new(autoSize, string.Empty, string.Empty);
+            yield return new(autoSize, "text", "text");
         }
     }
 
@@ -780,11 +780,11 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Text_SetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<bool, string, string, int>> Text_SetWithParent_TestData()
     {
-        yield return new object[] { true, null, string.Empty, 0 };
-        yield return new object[] { true, string.Empty, string.Empty, 0 };
-        yield return new object[] { true, "text", "text", 1 };
+        yield return new(true, null, string.Empty, 0);
+        yield return new(true, string.Empty, string.Empty, 0);
+        yield return new(true, "text", "text", 1);
     }
 
     [WinFormsTheory]
@@ -833,13 +833,13 @@ public class ButtonTests : AbstractButtonBaseTests
         }
     }
 
-    public static IEnumerable<object[]> Text_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, string, string, int>> Text_SetWithHandle_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
-            yield return new object[] { autoSize, null, string.Empty, 0 };
-            yield return new object[] { autoSize, string.Empty, string.Empty, 0 };
-            yield return new object[] { autoSize, "text", "text", 1 };
+            yield return new(autoSize, null, string.Empty, 0);
+            yield return new(autoSize, string.Empty, string.Empty, 0);
+            yield return new(autoSize, "text", "text", 1);
         }
     }
 
@@ -875,11 +875,11 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Text_SetWithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, string, string, int>> Text_SetWithParentWithHandle_TestData()
     {
-        yield return new object[] { true, null, string.Empty, 0 };
-        yield return new object[] { true, string.Empty, string.Empty, 0 };
-        yield return new object[] { true, "text", "text", 1 };
+        yield return new(true, null, string.Empty, 0);
+        yield return new(true, string.Empty, string.Empty, 0);
+        yield return new(true, "text", "text", 1);
     }
 
     [WinFormsTheory]
@@ -1165,33 +1165,33 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.Equal(AutoSizeMode.GrowOnly, control.GetAutoSizeMode());
     }
 
-    public static IEnumerable<object[]> GetPreferredSize_System_TestData()
+    public static IEnumerable<TheoryDataRow<AutoSizeMode, Size, Size>> GetPreferredSize_System_TestData()
     {
-        yield return new object[] { AutoSizeMode.GrowAndShrink, Size.Empty, new Size(14, 9) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(-1, -2), new Size(14, 9) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(-2, -1), new Size(14, 9) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(-1, -1), new Size(14, 9) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(1, 2), new Size(14, 9) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(2, 1), new Size(14, 9) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(1, 1), new Size(14, 9) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(10, 20), new Size(14, 9) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(30, 40), new Size(14, 9) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(30, int.MaxValue), new Size(14, 9) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, 40), new Size(14, 9) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, int.MaxValue), new Size(14, 9) };
+        yield return new(AutoSizeMode.GrowAndShrink, Size.Empty, new Size(14, 9));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(-1, -2), new Size(14, 9));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(-2, -1), new Size(14, 9));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(-1, -1), new Size(14, 9));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(1, 2), new Size(14, 9));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(2, 1), new Size(14, 9));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(1, 1), new Size(14, 9));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(10, 20), new Size(14, 9));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(30, 40), new Size(14, 9));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(30, int.MaxValue), new Size(14, 9));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, 40), new Size(14, 9));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, int.MaxValue), new Size(14, 9));
 
-        yield return new object[] { AutoSizeMode.GrowOnly, Size.Empty, new Size(75, 23) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(-1, -2), new Size(75, 23) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(-2, -1), new Size(75, 23) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(-1, -1), new Size(75, 23) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(1, 2), new Size(75, 23) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(2, 1), new Size(75, 23) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(1, 1), new Size(75, 23) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(10, 20), new Size(75, 23) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(30, 40), new Size(75, 23) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(30, int.MaxValue), new Size(75, 23) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(int.MaxValue, 40), new Size(75, 23) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(int.MaxValue, int.MaxValue), new Size(75, 23) };
+        yield return new(AutoSizeMode.GrowOnly, Size.Empty, new Size(75, 23));
+        yield return new(AutoSizeMode.GrowOnly, new Size(-1, -2), new Size(75, 23));
+        yield return new(AutoSizeMode.GrowOnly, new Size(-2, -1), new Size(75, 23));
+        yield return new(AutoSizeMode.GrowOnly, new Size(-1, -1), new Size(75, 23));
+        yield return new(AutoSizeMode.GrowOnly, new Size(1, 2), new Size(75, 23));
+        yield return new(AutoSizeMode.GrowOnly, new Size(2, 1), new Size(75, 23));
+        yield return new(AutoSizeMode.GrowOnly, new Size(1, 1), new Size(75, 23));
+        yield return new(AutoSizeMode.GrowOnly, new Size(10, 20), new Size(75, 23));
+        yield return new(AutoSizeMode.GrowOnly, new Size(30, 40), new Size(75, 23));
+        yield return new(AutoSizeMode.GrowOnly, new Size(30, int.MaxValue), new Size(75, 23));
+        yield return new(AutoSizeMode.GrowOnly, new Size(int.MaxValue, 40), new Size(75, 23));
+        yield return new(AutoSizeMode.GrowOnly, new Size(int.MaxValue, int.MaxValue), new Size(75, 23));
     }
 
     [ActiveIssue("https://github.com/dotnet/winforms/issues/3647")]
@@ -1214,33 +1214,33 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> GetPreferredSize_SystemWithPadding_TestData()
+    public static IEnumerable<TheoryDataRow<AutoSizeMode, Size, Size>> GetPreferredSize_SystemWithPadding_TestData()
     {
-        yield return new object[] { AutoSizeMode.GrowAndShrink, Size.Empty, new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(-1, -2), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(-2, -1), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(-1, -1), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(1, 2), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(2, 1), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(1, 1), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(10, 20), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(30, 40), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(30, int.MaxValue), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, 40), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, int.MaxValue), new Size(18, 15) };
+        yield return new(AutoSizeMode.GrowAndShrink, Size.Empty, new Size(18, 15));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(-1, -2), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(-2, -1), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(-1, -1), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(1, 2), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(2, 1), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(1, 1), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(10, 20), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(30, 40), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(30, int.MaxValue), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, 40), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, int.MaxValue), new Size(18, 15));
 
-        yield return new object[] { AutoSizeMode.GrowOnly, Size.Empty, new Size(75, 23) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(-1, -2), new Size(75, 23) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(-2, -1), new Size(75, 23) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(-1, -1), new Size(75, 23) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(1, 2), new Size(75, 23) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(2, 1), new Size(75, 23) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(1, 1), new Size(75, 23) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(10, 20), new Size(75, 23) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(30, 40), new Size(75, 23) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(30, int.MaxValue), new Size(75, 23) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(int.MaxValue, 40), new Size(75, 23) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(int.MaxValue, int.MaxValue), new Size(75, 23) };
+        yield return new(AutoSizeMode.GrowOnly, Size.Empty, new Size(75, 23));
+        yield return new(AutoSizeMode.GrowOnly, new Size(-1, -2), new Size(75, 23));
+        yield return new(AutoSizeMode.GrowOnly, new Size(-2, -1), new Size(75, 23));
+        yield return new(AutoSizeMode.GrowOnly, new Size(-1, -1), new Size(75, 23));
+        yield return new(AutoSizeMode.GrowOnly, new Size(1, 2), new Size(75, 23));
+        yield return new(AutoSizeMode.GrowOnly, new Size(2, 1), new Size(75, 23));
+        yield return new(AutoSizeMode.GrowOnly, new Size(1, 1), new Size(75, 23));
+        yield return new(AutoSizeMode.GrowOnly, new Size(10, 20), new Size(75, 23));
+        yield return new(AutoSizeMode.GrowOnly, new Size(30, 40), new Size(75, 23));
+        yield return new(AutoSizeMode.GrowOnly, new Size(30, int.MaxValue), new Size(75, 23));
+        yield return new(AutoSizeMode.GrowOnly, new Size(int.MaxValue, 40), new Size(75, 23));
+        yield return new(AutoSizeMode.GrowOnly, new Size(int.MaxValue, int.MaxValue), new Size(75, 23));
     }
 
     [ActiveIssue("https://github.com/dotnet/winforms/issues/3647")]
@@ -1264,33 +1264,33 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> GetPreferredSize_SystemWithPaddingSmallSize_TestData()
+    public static IEnumerable<TheoryDataRow<AutoSizeMode, Size, Size>> GetPreferredSize_SystemWithPaddingSmallSize_TestData()
     {
-        yield return new object[] { AutoSizeMode.GrowAndShrink, Size.Empty, new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(-1, -2), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(-2, -1), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(-1, -1), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(1, 2), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(2, 1), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(1, 1), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(10, 20), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(30, 40), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(30, int.MaxValue), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, 40), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, int.MaxValue), new Size(18, 15) };
+        yield return new(AutoSizeMode.GrowAndShrink, Size.Empty, new Size(18, 15));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(-1, -2), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(-2, -1), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(-1, -1), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(1, 2), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(2, 1), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(1, 1), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(10, 20), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(30, 40), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(30, int.MaxValue), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, 40), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, int.MaxValue), new Size(18, 15));
 
-        yield return new object[] { AutoSizeMode.GrowOnly, Size.Empty, new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(-1, -2), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(-2, -1), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(-1, -1), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(1, 2), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(2, 1), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(1, 1), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(10, 20), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(30, 40), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(30, int.MaxValue), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(int.MaxValue, 40), new Size(18, 15) };
-        yield return new object[] { AutoSizeMode.GrowOnly, new Size(int.MaxValue, int.MaxValue), new Size(18, 15) };
+        yield return new(AutoSizeMode.GrowOnly, Size.Empty, new Size(18, 15));
+        yield return new(AutoSizeMode.GrowOnly, new Size(-1, -2), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowOnly, new Size(-2, -1), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowOnly, new Size(-1, -1), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowOnly, new Size(1, 2), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowOnly, new Size(2, 1), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowOnly, new Size(1, 1), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowOnly, new Size(10, 20), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowOnly, new Size(30, 40), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowOnly, new Size(30, int.MaxValue), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowOnly, new Size(int.MaxValue, 40), new Size(18, 15));
+        yield return new(AutoSizeMode.GrowOnly, new Size(int.MaxValue, int.MaxValue), new Size(18, 15));
     }
 
     [ActiveIssue("https://github.com/dotnet/winforms/issues/3647")]
@@ -1315,15 +1315,15 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> GetPreferredSize_SystemWithText_TestData()
+    public static IEnumerable<TheoryDataRow<Size>> GetPreferredSize_SystemWithText_TestData()
     {
-        yield return new object[] { Size.Empty };
-        yield return new object[] { new Size(-1, -2) };
-        yield return new object[] { new Size(-2, -1) };
-        yield return new object[] { new Size(-1, -1) };
-        yield return new object[] { new Size(1, 2) };
-        yield return new object[] { new Size(2, 1) };
-        yield return new object[] { new Size(1, 1) };
+        yield return new(Size.Empty);
+        yield return new(new Size(-1, -2));
+        yield return new(new Size(-2, -1));
+        yield return new(new Size(-1, -1));
+        yield return new(new Size(1, 2));
+        yield return new(new Size(2, 1));
+        yield return new(new Size(1, 1));
     }
 
     [ActiveIssue("https://github.com/dotnet/winforms/issues/3647")]
@@ -1374,61 +1374,61 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> GetPreferredSize_Flat_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, AutoSizeMode, Size, Size>> GetPreferredSize_Flat_TestData()
     {
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, Size.Empty, new Size(8, 8) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(-1, -2), new Size(8, 8) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(-2, -1), new Size(8, 8) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(-1, -1), new Size(8, 8) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(1, 2), new Size(8, 8) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(2, 1), new Size(8, 8) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(1, 1), new Size(8, 8) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(10, 20), new Size(8, 8) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(30, 40), new Size(8, 8) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(30, int.MaxValue), new Size(8, 8) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, 40), new Size(8, 8) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, int.MaxValue), new Size(8, 8) };
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, Size.Empty, new Size(8, 8));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(-1, -2), new Size(8, 8));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(-2, -1), new Size(8, 8));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(-1, -1), new Size(8, 8));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(1, 2), new Size(8, 8));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(2, 1), new Size(8, 8));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(1, 1), new Size(8, 8));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(10, 20), new Size(8, 8));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(30, 40), new Size(8, 8));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(30, int.MaxValue), new Size(8, 8));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, 40), new Size(8, 8));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, int.MaxValue), new Size(8, 8));
 
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, Size.Empty, new Size(6, 6) };
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(-1, -2), new Size(6, 6) };
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(-2, -1), new Size(6, 6) };
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(-1, -1), new Size(6, 6) };
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(1, 2), new Size(6, 6) };
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(2, 1), new Size(6, 6) };
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(1, 1), new Size(6, 6) };
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(10, 20), new Size(6, 6) };
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(30, 40), new Size(6, 6) };
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(30, int.MaxValue), new Size(6, 6) };
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, 40), new Size(6, 6) };
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, int.MaxValue), new Size(6, 6) };
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, Size.Empty, new Size(6, 6));
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(-1, -2), new Size(6, 6));
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(-2, -1), new Size(6, 6));
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(-1, -1), new Size(6, 6));
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(1, 2), new Size(6, 6));
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(2, 1), new Size(6, 6));
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(1, 1), new Size(6, 6));
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(10, 20), new Size(6, 6));
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(30, 40), new Size(6, 6));
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(30, int.MaxValue), new Size(6, 6));
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, 40), new Size(6, 6));
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, int.MaxValue), new Size(6, 6));
 
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, Size.Empty, new Size(6, 6) };
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(-1, -2), new Size(6, 6) };
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(-2, -1), new Size(6, 6) };
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(-1, -1), new Size(6, 6) };
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(1, 2), new Size(6, 6) };
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(2, 1), new Size(6, 6) };
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(1, 1), new Size(6, 6) };
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(10, 20), new Size(6, 6) };
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(30, 40), new Size(6, 6) };
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(30, int.MaxValue), new Size(6, 6) };
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, 40), new Size(6, 6) };
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, int.MaxValue), new Size(6, 6) };
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, Size.Empty, new Size(6, 6));
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(-1, -2), new Size(6, 6));
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(-2, -1), new Size(6, 6));
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(-1, -1), new Size(6, 6));
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(1, 2), new Size(6, 6));
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(2, 1), new Size(6, 6));
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(1, 1), new Size(6, 6));
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(10, 20), new Size(6, 6));
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(30, 40), new Size(6, 6));
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(30, int.MaxValue), new Size(6, 6));
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, 40), new Size(6, 6));
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, int.MaxValue), new Size(6, 6));
 
         foreach (FlatStyle flatStyle in new FlatStyle[] { FlatStyle.Flat, FlatStyle.Popup, FlatStyle.Standard })
         {
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, Size.Empty, new Size(75, 23) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(-1, -2), new Size(75, 23) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(-2, -1), new Size(75, 23) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(-1, -1), new Size(75, 23) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(1, 2), new Size(75, 23) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(2, 1), new Size(75, 23) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(1, 1), new Size(75, 23) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(10, 20), new Size(75, 23) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(30, 40), new Size(75, 23) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(30, int.MaxValue), new Size(75, 23) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(int.MaxValue, 40), new Size(75, 23) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(int.MaxValue, int.MaxValue), new Size(75, 23) };
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, Size.Empty, new Size(75, 23));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(-1, -2), new Size(75, 23));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(-2, -1), new Size(75, 23));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(-1, -1), new Size(75, 23));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(1, 2), new Size(75, 23));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(2, 1), new Size(75, 23));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(1, 1), new Size(75, 23));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(10, 20), new Size(75, 23));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(30, 40), new Size(75, 23));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(30, int.MaxValue), new Size(75, 23));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(int.MaxValue, 40), new Size(75, 23));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(int.MaxValue, int.MaxValue), new Size(75, 23));
         }
     }
 
@@ -1452,61 +1452,61 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> GetPreferredSize_FlatWithPadding_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, AutoSizeMode, Size, Size>> GetPreferredSize_FlatWithPadding_TestData()
     {
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, Size.Empty, new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(-1, -2), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(-2, -1), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(-1, -1), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(1, 2), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(2, 1), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(1, 1), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(10, 20), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(30, 40), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(30, int.MaxValue), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, 40), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, int.MaxValue), new Size(12, 14) };
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, Size.Empty, new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(-1, -2), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(-2, -1), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(-1, -1), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(1, 2), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(2, 1), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(1, 1), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(10, 20), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(30, 40), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(30, int.MaxValue), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, 40), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, int.MaxValue), new Size(12, 14));
 
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, Size.Empty, new Size(10, 12) };
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(-1, -2), new Size(10, 12) };
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(-2, -1), new Size(10, 12) };
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(-1, -1), new Size(10, 12) };
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(1, 2), new Size(10, 12) };
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(2, 1), new Size(10, 12) };
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(1, 1), new Size(10, 12) };
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(10, 20), new Size(10, 12) };
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(30, 40), new Size(10, 12) };
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(30, int.MaxValue), new Size(10, 12) };
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, 40), new Size(10, 12) };
-        yield return new object[] { FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, int.MaxValue), new Size(10, 12) };
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, Size.Empty, new Size(10, 12));
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(-1, -2), new Size(10, 12));
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(-2, -1), new Size(10, 12));
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(-1, -1), new Size(10, 12));
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(1, 2), new Size(10, 12));
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(2, 1), new Size(10, 12));
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(1, 1), new Size(10, 12));
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(10, 20), new Size(10, 12));
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(30, 40), new Size(10, 12));
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(30, int.MaxValue), new Size(10, 12));
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, 40), new Size(10, 12));
+        yield return new(FlatStyle.Popup, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, int.MaxValue), new Size(10, 12));
 
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, Size.Empty, new Size(10, 12) };
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(-1, -2), new Size(10, 12) };
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(-2, -1), new Size(10, 12) };
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(-1, -1), new Size(10, 12) };
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(1, 2), new Size(10, 12) };
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(2, 1), new Size(10, 12) };
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(1, 1), new Size(10, 12) };
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(10, 20), new Size(10, 12) };
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(30, 40), new Size(10, 12) };
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(30, int.MaxValue), new Size(10, 12) };
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, 40), new Size(10, 12) };
-        yield return new object[] { FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, int.MaxValue), new Size(10, 12) };
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, Size.Empty, new Size(10, 12));
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(-1, -2), new Size(10, 12));
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(-2, -1), new Size(10, 12));
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(-1, -1), new Size(10, 12));
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(1, 2), new Size(10, 12));
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(2, 1), new Size(10, 12));
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(1, 1), new Size(10, 12));
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(10, 20), new Size(10, 12));
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(30, 40), new Size(10, 12));
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(30, int.MaxValue), new Size(10, 12));
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, 40), new Size(10, 12));
+        yield return new(FlatStyle.Standard, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, int.MaxValue), new Size(10, 12));
 
         foreach (FlatStyle flatStyle in new FlatStyle[] { FlatStyle.Flat, FlatStyle.Popup, FlatStyle.Standard })
         {
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, Size.Empty, new Size(75, 23) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(-1, -2), new Size(75, 23) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(-2, -1), new Size(75, 23) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(-1, -1), new Size(75, 23) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(1, 2), new Size(75, 23) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(2, 1), new Size(75, 23) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(1, 1), new Size(75, 23) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(10, 20), new Size(75, 23) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(30, 40), new Size(75, 23) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(30, int.MaxValue), new Size(75, 23) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(int.MaxValue, 40), new Size(75, 23) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(int.MaxValue, int.MaxValue), new Size(75, 23) };
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, Size.Empty, new Size(75, 23));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(-1, -2), new Size(75, 23));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(-2, -1), new Size(75, 23));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(-1, -1), new Size(75, 23));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(1, 2), new Size(75, 23));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(2, 1), new Size(75, 23));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(1, 1), new Size(75, 23));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(10, 20), new Size(75, 23));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(30, 40), new Size(75, 23));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(30, int.MaxValue), new Size(75, 23));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(int.MaxValue, 40), new Size(75, 23));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(int.MaxValue, int.MaxValue), new Size(75, 23));
         }
     }
 
@@ -1531,61 +1531,61 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> GetPreferredSize_FlatWithPaddingSmallSize_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, AutoSizeMode, Size, Size>> GetPreferredSize_FlatWithPaddingSmallSize_TestData()
     {
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, Size.Empty, new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(-1, -2), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(-2, -1), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(-1, -1), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(1, 2), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(2, 1), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(1, 1), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(10, 20), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(30, 40), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(30, int.MaxValue), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, 40), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, int.MaxValue), new Size(12, 14) };
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, Size.Empty, new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(-1, -2), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(-2, -1), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(-1, -1), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(1, 2), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(2, 1), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(1, 1), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(10, 20), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(30, 40), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(30, int.MaxValue), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, 40), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, int.MaxValue), new Size(12, 14));
 
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowOnly, Size.Empty, new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowOnly, new Size(-1, -2), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowOnly, new Size(-2, -1), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowOnly, new Size(-1, -1), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowOnly, new Size(1, 2), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowOnly, new Size(2, 1), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowOnly, new Size(1, 1), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowOnly, new Size(10, 20), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowOnly, new Size(30, 40), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowOnly, new Size(30, int.MaxValue), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowOnly, new Size(int.MaxValue, 40), new Size(12, 14) };
-        yield return new object[] { FlatStyle.Flat, AutoSizeMode.GrowOnly, new Size(int.MaxValue, int.MaxValue), new Size(12, 14) };
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowOnly, Size.Empty, new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowOnly, new Size(-1, -2), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowOnly, new Size(-2, -1), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowOnly, new Size(-1, -1), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowOnly, new Size(1, 2), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowOnly, new Size(2, 1), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowOnly, new Size(1, 1), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowOnly, new Size(10, 20), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowOnly, new Size(30, 40), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowOnly, new Size(30, int.MaxValue), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowOnly, new Size(int.MaxValue, 40), new Size(12, 14));
+        yield return new(FlatStyle.Flat, AutoSizeMode.GrowOnly, new Size(int.MaxValue, int.MaxValue), new Size(12, 14));
 
         foreach (FlatStyle flatStyle in new FlatStyle[] { FlatStyle.Popup, FlatStyle.Standard })
         {
-            yield return new object[] { flatStyle, AutoSizeMode.GrowAndShrink, Size.Empty, new Size(10, 12) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowAndShrink, new Size(-1, -2), new Size(10, 12) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowAndShrink, new Size(-2, -1), new Size(10, 12) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowAndShrink, new Size(-1, -1), new Size(10, 12) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowAndShrink, new Size(1, 2), new Size(10, 12) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowAndShrink, new Size(2, 1), new Size(10, 12) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowAndShrink, new Size(1, 1), new Size(10, 12) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowAndShrink, new Size(10, 20), new Size(10, 12) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowAndShrink, new Size(30, 40), new Size(10, 12) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowAndShrink, new Size(30, int.MaxValue), new Size(10, 12) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, 40), new Size(10, 12) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, int.MaxValue), new Size(10, 12) };
+            yield return new(flatStyle, AutoSizeMode.GrowAndShrink, Size.Empty, new Size(10, 12));
+            yield return new(flatStyle, AutoSizeMode.GrowAndShrink, new Size(-1, -2), new Size(10, 12));
+            yield return new(flatStyle, AutoSizeMode.GrowAndShrink, new Size(-2, -1), new Size(10, 12));
+            yield return new(flatStyle, AutoSizeMode.GrowAndShrink, new Size(-1, -1), new Size(10, 12));
+            yield return new(flatStyle, AutoSizeMode.GrowAndShrink, new Size(1, 2), new Size(10, 12));
+            yield return new(flatStyle, AutoSizeMode.GrowAndShrink, new Size(2, 1), new Size(10, 12));
+            yield return new(flatStyle, AutoSizeMode.GrowAndShrink, new Size(1, 1), new Size(10, 12));
+            yield return new(flatStyle, AutoSizeMode.GrowAndShrink, new Size(10, 20), new Size(10, 12));
+            yield return new(flatStyle, AutoSizeMode.GrowAndShrink, new Size(30, 40), new Size(10, 12));
+            yield return new(flatStyle, AutoSizeMode.GrowAndShrink, new Size(30, int.MaxValue), new Size(10, 12));
+            yield return new(flatStyle, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, 40), new Size(10, 12));
+            yield return new(flatStyle, AutoSizeMode.GrowAndShrink, new Size(int.MaxValue, int.MaxValue), new Size(10, 12));
 
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, Size.Empty, new Size(10, 12) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(-1, -2), new Size(10, 12) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(-2, -1), new Size(10, 12) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(-1, -1), new Size(10, 12) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(1, 2), new Size(10, 12) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(2, 1), new Size(10, 12) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(1, 1), new Size(10, 12) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(10, 20), new Size(10, 12) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(30, 40), new Size(10, 12) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(30, int.MaxValue), new Size(10, 12) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(int.MaxValue, 40), new Size(10, 12) };
-            yield return new object[] { flatStyle, AutoSizeMode.GrowOnly, new Size(int.MaxValue, int.MaxValue), new Size(10, 12) };
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, Size.Empty, new Size(10, 12));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(-1, -2), new Size(10, 12));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(-2, -1), new Size(10, 12));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(-1, -1), new Size(10, 12));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(1, 2), new Size(10, 12));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(2, 1), new Size(10, 12));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(1, 1), new Size(10, 12));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(10, 20), new Size(10, 12));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(30, 40), new Size(10, 12));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(30, int.MaxValue), new Size(10, 12));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(int.MaxValue, 40), new Size(10, 12));
+            yield return new(flatStyle, AutoSizeMode.GrowOnly, new Size(int.MaxValue, int.MaxValue), new Size(10, 12));
         }
     }
 
@@ -1611,15 +1611,15 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> GetPreferredSize_FlatWithText_TestData()
+    public static IEnumerable<TheoryDataRow<Size>> GetPreferredSize_FlatWithText_TestData()
     {
-        yield return new object[] { Size.Empty };
-        yield return new object[] { new Size(-1, -2) };
-        yield return new object[] { new Size(-2, -1) };
-        yield return new object[] { new Size(-1, -1) };
-        yield return new object[] { new Size(1, 2) };
-        yield return new object[] { new Size(2, 1) };
-        yield return new object[] { new Size(1, 1) };
+        yield return new(Size.Empty);
+        yield return new(new Size(-1, -2));
+        yield return new(new Size(-2, -1));
+        yield return new(new Size(-1, -1));
+        yield return new(new Size(1, 2));
+        yield return new(new Size(2, 1));
+        yield return new(new Size(1, 1));
     }
 
     [ActiveIssue("https://github.com/dotnet/winforms/issues/3647")]
@@ -1803,12 +1803,12 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.False(control.GetTopLevel());
     }
 
-    public static IEnumerable<object[]> NotifyDefault_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool>> NotifyDefault_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
-            yield return new object[] { flatStyle, true };
-            yield return new object[] { flatStyle, false };
+            yield return new(flatStyle, true);
+            yield return new(flatStyle, false);
         }
     }
 
@@ -1836,17 +1836,17 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> NotifyDefault_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, bool, int, int, int, int>> NotifyDefault_WithHandle_TestData()
     {
-        yield return new object[] { FlatStyle.Flat, true, 1, 0, 2, 0 };
-        yield return new object[] { FlatStyle.Popup, true, 1, 0, 2, 0 };
-        yield return new object[] { FlatStyle.Standard, true, 1, 0, 2, 0 };
-        yield return new object[] { FlatStyle.System, true, 1, 1, 2, 2 };
+        yield return new(FlatStyle.Flat, true, 1, 0, 2, 0);
+        yield return new(FlatStyle.Popup, true, 1, 0, 2, 0);
+        yield return new(FlatStyle.Standard, true, 1, 0, 2, 0);
+        yield return new(FlatStyle.System, true, 1, 1, 2, 2);
 
-        yield return new object[] { FlatStyle.Flat, false, 0, 0, 1, 0 };
-        yield return new object[] { FlatStyle.Popup, false, 0, 0, 1, 0 };
-        yield return new object[] { FlatStyle.Standard, false, 0, 0, 1, 0 };
-        yield return new object[] { FlatStyle.System, false, 0, 0, 1, 1 };
+        yield return new(FlatStyle.Flat, false, 0, 0, 1, 0);
+        yield return new(FlatStyle.Popup, false, 0, 0, 1, 0);
+        yield return new(FlatStyle.Standard, false, 0, 0, 1, 0);
+        yield return new(FlatStyle.System, false, 0, 0, 1, 1);
     }
 
     [WinFormsTheory]
@@ -2246,19 +2246,19 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnMouseDown_TestData()
+    public static IEnumerable<TheoryDataRow<bool, MouseEventArgs>> OnMouseDown_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
-            yield return new object[] { enabled, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0) };
-            yield return new object[] { enabled, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0) };
-            yield return new object[] { enabled, new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0) };
-            yield return new object[] { enabled, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0) };
-            yield return new object[] { enabled, new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0) };
-            yield return new object[] { enabled, new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0) };
-            yield return new object[] { enabled, new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0) };
-            yield return new object[] { enabled, new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0) };
-            yield return new object[] { enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0) };
+            yield return new(enabled, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0));
+            yield return new(enabled, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0));
+            yield return new(enabled, new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0));
+            yield return new(enabled, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0));
+            yield return new(enabled, new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0));
+            yield return new(enabled, new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0));
+            yield return new(enabled, new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0));
+            yield return new(enabled, new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0));
+            yield return new(enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0));
         }
     }
 
@@ -2291,19 +2291,19 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnMouseDown_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, MouseEventArgs, int>> OnMouseDown_WithHandle_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
-            yield return new object[] { enabled, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0), 0 };
-            yield return new object[] { enabled, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0), 1 };
-            yield return new object[] { enabled, new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0), 0 };
-            yield return new object[] { enabled, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0), 1 };
-            yield return new object[] { enabled, new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0), 0 };
-            yield return new object[] { enabled, new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0), 1 };
-            yield return new object[] { enabled, new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0), 0 };
-            yield return new object[] { enabled, new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0), 1 };
-            yield return new object[] { enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0), 0 };
+            yield return new(enabled, new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0), 0);
+            yield return new(enabled, new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0), 1);
+            yield return new(enabled, new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0), 0);
+            yield return new(enabled, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0), 1);
+            yield return new(enabled, new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0), 0);
+            yield return new(enabled, new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0), 1);
+            yield return new(enabled, new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0), 0);
+            yield return new(enabled, new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0), 1);
+            yield return new(enabled, new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0), 0);
         }
     }
 
@@ -2356,7 +2356,7 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.Throws<NullReferenceException>(() => control.OnMouseDown(null));
     }
 
-    public static IEnumerable<object[]> OnMouseEnter_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, string, EventArgs>> OnMouseEnter_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
@@ -2364,8 +2364,8 @@ public class ButtonTests : AbstractButtonBaseTests
             {
                 foreach (string text in new string[] { null, string.Empty, "text" })
                 {
-                    yield return new object[] { enabled, autoEllipsis, text, null };
-                    yield return new object[] { enabled, autoEllipsis, text, new EventArgs() };
+                    yield return new(enabled, autoEllipsis, text, null);
+                    yield return new(enabled, autoEllipsis, text, new EventArgs());
                 }
             }
         }
@@ -2549,7 +2549,7 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnMouseLeave_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, string, EventArgs>> OnMouseLeave_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
@@ -2557,8 +2557,8 @@ public class ButtonTests : AbstractButtonBaseTests
             {
                 foreach (string text in new string[] { null, string.Empty, "text" })
                 {
-                    yield return new object[] { enabled, autoEllipsis, text, null };
-                    yield return new object[] { enabled, autoEllipsis, text, new EventArgs() };
+                    yield return new(enabled, autoEllipsis, text, null);
+                    yield return new(enabled, autoEllipsis, text, new EventArgs());
                 }
             }
         }
@@ -2639,18 +2639,18 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnMouseUp_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, MouseEventArgs>> OnMouseUp_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.None, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.Left, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.Right, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.None, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.Left, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.Right, 1, 2, 3, 4) };
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.None, 1, 2, 3, 4));
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.Left, 1, 2, 3, 4));
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4));
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.Right, 1, 2, 3, 4));
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.None, 1, 2, 3, 4));
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.Left, 1, 2, 3, 4));
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4));
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.Right, 1, 2, 3, 4));
         }
     }
 
@@ -2691,18 +2691,18 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnMouseUp_MouseDown_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, MouseEventArgs, bool>> OnMouseUp_MouseDown_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.None, 1, 2, 3, 4), false };
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.Left, 1, 2, 3, 4), true };
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4), false };
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.Right, 1, 2, 3, 4), false };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.None, 1, 2, 3, 4), false };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.Left, 1, 2, 3, 4), true };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4), false };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.Right, 1, 2, 3, 4), false };
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.None, 1, 2, 3, 4), false);
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.Left, 1, 2, 3, 4), true);
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4), false);
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.Right, 1, 2, 3, 4), false);
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.None, 1, 2, 3, 4), false);
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.Left, 1, 2, 3, 4), true);
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4), false);
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.Right, 1, 2, 3, 4), false);
         }
     }
 
@@ -2794,19 +2794,19 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnMouseUp_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, MouseEventArgs, int>> OnMouseUp_WithHandle_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
             int expectedCallCount = flatStyle != FlatStyle.System ? 1 : 0;
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.None, 1, 2, 3, 4), 0 };
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.Left, 1, 2, 3, 4), expectedCallCount };
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4), 0 };
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.Right, 1, 2, 3, 4), 0 };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.None, 1, 2, 3, 4), 0 };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.Left, 1, 2, 3, 4), expectedCallCount };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4), 0 };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.Right, 1, 2, 3, 4), 0 };
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.None, 1, 2, 3, 4), 0);
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.Left, 1, 2, 3, 4), expectedCallCount);
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4), 0);
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.Right, 1, 2, 3, 4), 0);
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.None, 1, 2, 3, 4), 0);
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.Left, 1, 2, 3, 4), expectedCallCount);
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4), 0);
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.Right, 1, 2, 3, 4), 0);
         }
     }
 
@@ -2868,12 +2868,12 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.Throws<NullReferenceException>(() => control.OnMouseUp(null));
     }
 
-    public static IEnumerable<object[]> OnTextChanged_TestData()
+    public static IEnumerable<TheoryDataRow<bool, EventArgs>> OnTextChanged_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
-            yield return new object[] { autoSize, null };
-            yield return new object[] { autoSize, new EventArgs() };
+            yield return new(autoSize, null);
+            yield return new(autoSize, new EventArgs());
         }
     }
 
@@ -2910,12 +2910,12 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnTextChanged_WithParent_TestData()
+    public static IEnumerable<TheoryDataRow<bool, EventArgs, int>> OnTextChanged_WithParent_TestData()
     {
-        yield return new object[] { true, null, 1 };
-        yield return new object[] { true, new EventArgs(), 1 };
-        yield return new object[] { false, null, 0 };
-        yield return new object[] { false, new EventArgs(), 0 };
+        yield return new(true, null, 1);
+        yield return new(true, new EventArgs(), 1);
+        yield return new(false, null, 0);
+        yield return new(false, new EventArgs(), 0);
     }
 
     [WinFormsTheory]
@@ -3360,14 +3360,14 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.Equal("System.Windows.Forms.Button, Text: Text", control.ToString());
     }
 
-    public static IEnumerable<object[]> WndProc_EraseBkgndWithoutHandleWithoutWParam_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool, IntPtr>> WndProc_EraseBkgndWithoutHandleWithoutWParam_TestData()
     {
         foreach (bool opaque in new bool[] { true, false })
         {
-            yield return new object[] { true, true, opaque, IntPtr.Zero };
-            yield return new object[] { true, false, opaque, IntPtr.Zero };
-            yield return new object[] { false, true, opaque, IntPtr.Zero };
-            yield return new object[] { false, false, opaque, IntPtr.Zero };
+            yield return new(true, true, opaque, IntPtr.Zero);
+            yield return new(true, false, opaque, IntPtr.Zero);
+            yield return new(false, true, opaque, IntPtr.Zero);
+            yield return new(false, false, opaque, IntPtr.Zero);
         }
     }
 
@@ -3396,7 +3396,7 @@ public class ButtonTests : AbstractButtonBaseTests
         }
     }
 
-    public static IEnumerable<object[]> WndProc_EraseBkgnd_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool>> WndProc_EraseBkgnd_TestData()
     {
         foreach (bool userPaint in new bool[] { true, false })
         {
@@ -3404,7 +3404,7 @@ public class ButtonTests : AbstractButtonBaseTests
             {
                 foreach (bool opaque in new bool[] { true, false })
                 {
-                    yield return new object[] { userPaint, allPaintingInWmPaint, opaque };
+                    yield return new(userPaint, allPaintingInWmPaint, opaque);
                 }
             }
         }
@@ -3558,27 +3558,27 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> WndProc_ReflectCommandWithoutHandle_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, IntPtr, IntPtr, int>> WndProc_ReflectCommandWithoutHandle_TestData()
     {
-        yield return new object[] { FlatStyle.Flat, IntPtr.Zero, (IntPtr)250, 1 };
-        yield return new object[] { FlatStyle.Flat, PARAM.FromLowHigh(0, (int)PInvoke.BN_CLICKED), (IntPtr)250, 1 };
-        yield return new object[] { FlatStyle.Flat, PARAM.FromLowHigh(123, (int)PInvoke.BN_CLICKED), (IntPtr)250, 1 };
-        yield return new object[] { FlatStyle.Flat, PARAM.FromLowHigh(123, 456), (IntPtr)250, 0 };
+        yield return new(FlatStyle.Flat, IntPtr.Zero, (IntPtr)250, 1);
+        yield return new(FlatStyle.Flat, PARAM.FromLowHigh(0, (int)PInvoke.BN_CLICKED), (IntPtr)250, 1);
+        yield return new(FlatStyle.Flat, PARAM.FromLowHigh(123, (int)PInvoke.BN_CLICKED), (IntPtr)250, 1);
+        yield return new(FlatStyle.Flat, PARAM.FromLowHigh(123, 456), (IntPtr)250, 0);
 
-        yield return new object[] { FlatStyle.Popup, IntPtr.Zero, (IntPtr)250, 1 };
-        yield return new object[] { FlatStyle.Popup, PARAM.FromLowHigh(0, (int)PInvoke.BN_CLICKED), (IntPtr)250, 1 };
-        yield return new object[] { FlatStyle.Popup, PARAM.FromLowHigh(123, (int)PInvoke.BN_CLICKED), (IntPtr)250, 1 };
-        yield return new object[] { FlatStyle.Popup, PARAM.FromLowHigh(123, 456), (IntPtr)250, 0 };
+        yield return new(FlatStyle.Popup, IntPtr.Zero, (IntPtr)250, 1);
+        yield return new(FlatStyle.Popup, PARAM.FromLowHigh(0, (int)PInvoke.BN_CLICKED), (IntPtr)250, 1);
+        yield return new(FlatStyle.Popup, PARAM.FromLowHigh(123, (int)PInvoke.BN_CLICKED), (IntPtr)250, 1);
+        yield return new(FlatStyle.Popup, PARAM.FromLowHigh(123, 456), (IntPtr)250, 0);
 
-        yield return new object[] { FlatStyle.Standard, IntPtr.Zero, (IntPtr)250, 1 };
-        yield return new object[] { FlatStyle.Standard, PARAM.FromLowHigh(0, (int)PInvoke.BN_CLICKED), (IntPtr)250, 1 };
-        yield return new object[] { FlatStyle.Standard, PARAM.FromLowHigh(123, (int)PInvoke.BN_CLICKED), (IntPtr)250, 1 };
-        yield return new object[] { FlatStyle.Standard, PARAM.FromLowHigh(123, 456), (IntPtr)250, 0 };
+        yield return new(FlatStyle.Standard, IntPtr.Zero, (IntPtr)250, 1);
+        yield return new(FlatStyle.Standard, PARAM.FromLowHigh(0, (int)PInvoke.BN_CLICKED), (IntPtr)250, 1);
+        yield return new(FlatStyle.Standard, PARAM.FromLowHigh(123, (int)PInvoke.BN_CLICKED), (IntPtr)250, 1);
+        yield return new(FlatStyle.Standard, PARAM.FromLowHigh(123, 456), (IntPtr)250, 0);
 
-        yield return new object[] { FlatStyle.System, IntPtr.Zero, (IntPtr)250, 1 };
-        yield return new object[] { FlatStyle.System, PARAM.FromLowHigh(0, (int)PInvoke.BN_CLICKED), (IntPtr)250, 1 };
-        yield return new object[] { FlatStyle.System, PARAM.FromLowHigh(123, (int)PInvoke.BN_CLICKED), (IntPtr)250, 1 };
-        yield return new object[] { FlatStyle.System, PARAM.FromLowHigh(123, 456), (IntPtr)250, 0 };
+        yield return new(FlatStyle.System, IntPtr.Zero, (IntPtr)250, 1);
+        yield return new(FlatStyle.System, PARAM.FromLowHigh(0, (int)PInvoke.BN_CLICKED), (IntPtr)250, 1);
+        yield return new(FlatStyle.System, PARAM.FromLowHigh(123, (int)PInvoke.BN_CLICKED), (IntPtr)250, 1);
+        yield return new(FlatStyle.System, PARAM.FromLowHigh(123, 456), (IntPtr)250, 0);
     }
 
     [WinFormsFact]

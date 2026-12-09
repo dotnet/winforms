@@ -53,10 +53,10 @@ public class DataGridViewColumnTests
         Assert.Equal(100, column.Width);
     }
 
-    public static IEnumerable<object[]> Ctor_DataGridViewCell_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewCell>> Ctor_DataGridViewCell_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new SubDataGridViewCell() };
+        yield return new((DataGridViewCell)null);
+        yield return new(new SubDataGridViewCell());
     }
 
     [WinFormsTheory]
@@ -139,7 +139,7 @@ public class DataGridViewColumnTests
         Assert.Equal(100, column.Width);
     }
 
-    public static IEnumerable<object[]> AutoSizeMode_SetWithDataGridView_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewAutoSizeColumnsMode, bool, bool, DataGridViewAutoSizeColumnMode, DataGridViewAutoSizeColumnMode>> AutoSizeMode_SetWithDataGridView_TestData()
     {
         foreach (DataGridViewAutoSizeColumnsMode dataGridMode in Enum.GetValues(typeof(DataGridViewAutoSizeColumnsMode)))
         {
@@ -157,22 +157,22 @@ public class DataGridViewColumnTests
                         continue;
                     }
 
-                    yield return new object[] { dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.AllCells, DataGridViewAutoSizeColumnMode.AllCells };
-                    yield return new object[] { dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.AllCellsExceptHeader, DataGridViewAutoSizeColumnMode.AllCellsExceptHeader };
-                    yield return new object[] { dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.DisplayedCells, DataGridViewAutoSizeColumnMode.DisplayedCells };
-                    yield return new object[] { dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.DisplayedCellsExceptHeader, DataGridViewAutoSizeColumnMode.DisplayedCellsExceptHeader };
-                    yield return new object[] { dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.None, DataGridViewAutoSizeColumnMode.None };
+                    yield return new(dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.AllCells, DataGridViewAutoSizeColumnMode.AllCells);
+                    yield return new(dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.AllCellsExceptHeader, DataGridViewAutoSizeColumnMode.AllCellsExceptHeader);
+                    yield return new(dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.DisplayedCells, DataGridViewAutoSizeColumnMode.DisplayedCells);
+                    yield return new(dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.DisplayedCellsExceptHeader, DataGridViewAutoSizeColumnMode.DisplayedCellsExceptHeader);
+                    yield return new(dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.None, DataGridViewAutoSizeColumnMode.None);
                 }
 
-                yield return new object[] { dataGridMode, columnHeadersVisible, false, DataGridViewAutoSizeColumnMode.Fill, DataGridViewAutoSizeColumnMode.Fill };
+                yield return new(dataGridMode, columnHeadersVisible, false, DataGridViewAutoSizeColumnMode.Fill, DataGridViewAutoSizeColumnMode.Fill);
             }
 
             if (dataGridMode != DataGridViewAutoSizeColumnsMode.Fill)
             {
-                yield return new object[] { dataGridMode, true, true, DataGridViewAutoSizeColumnMode.ColumnHeader, DataGridViewAutoSizeColumnMode.ColumnHeader };
+                yield return new(dataGridMode, true, true, DataGridViewAutoSizeColumnMode.ColumnHeader, DataGridViewAutoSizeColumnMode.ColumnHeader);
             }
 
-            yield return new object[] { dataGridMode, true, false, DataGridViewAutoSizeColumnMode.ColumnHeader, DataGridViewAutoSizeColumnMode.ColumnHeader };
+            yield return new(dataGridMode, true, false, DataGridViewAutoSizeColumnMode.ColumnHeader, DataGridViewAutoSizeColumnMode.ColumnHeader);
         }
     }
 
@@ -204,7 +204,7 @@ public class DataGridViewColumnTests
         Assert.Equal(100, column.Width);
     }
 
-    public static IEnumerable<object[]> AutoSizeMode_SetWithDataGridViewNotVisible_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewAutoSizeColumnsMode, bool, bool, DataGridViewAutoSizeColumnMode, DataGridViewAutoSizeColumnMode>> AutoSizeMode_SetWithDataGridViewNotVisible_TestData()
     {
         foreach (DataGridViewAutoSizeColumnsMode dataGridMode in Enum.GetValues(typeof(DataGridViewAutoSizeColumnsMode)))
         {
@@ -212,13 +212,13 @@ public class DataGridViewColumnTests
             {
                 foreach (bool frozen in new bool[] { true, false })
                 {
-                    yield return new object[] { dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.AllCells, DataGridViewAutoSizeColumnMode.AllCells };
-                    yield return new object[] { dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.AllCellsExceptHeader, DataGridViewAutoSizeColumnMode.AllCellsExceptHeader };
-                    yield return new object[] { dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.ColumnHeader, DataGridViewAutoSizeColumnMode.ColumnHeader };
-                    yield return new object[] { dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.DisplayedCells, DataGridViewAutoSizeColumnMode.DisplayedCells };
-                    yield return new object[] { dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.DisplayedCellsExceptHeader, DataGridViewAutoSizeColumnMode.DisplayedCellsExceptHeader };
-                    yield return new object[] { dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.Fill, DataGridViewAutoSizeColumnMode.Fill };
-                    yield return new object[] { dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.None, DataGridViewAutoSizeColumnMode.None };
+                    yield return new(dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.AllCells, DataGridViewAutoSizeColumnMode.AllCells);
+                    yield return new(dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.AllCellsExceptHeader, DataGridViewAutoSizeColumnMode.AllCellsExceptHeader);
+                    yield return new(dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.ColumnHeader, DataGridViewAutoSizeColumnMode.ColumnHeader);
+                    yield return new(dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.DisplayedCells, DataGridViewAutoSizeColumnMode.DisplayedCells);
+                    yield return new(dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.DisplayedCellsExceptHeader, DataGridViewAutoSizeColumnMode.DisplayedCellsExceptHeader);
+                    yield return new(dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.Fill, DataGridViewAutoSizeColumnMode.Fill);
+                    yield return new(dataGridMode, columnHeadersVisible, frozen, DataGridViewAutoSizeColumnMode.None, DataGridViewAutoSizeColumnMode.None);
                 }
             }
         }
@@ -364,13 +364,13 @@ public class DataGridViewColumnTests
         Assert.Equal(DataGridViewAutoSizeColumnMode.AllCells, column.InheritedAutoSizeMode);
     }
 
-    public static IEnumerable<object[]> AutoSizeMode_SetWithOldValue_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewAutoSizeColumnMode, DataGridViewAutoSizeColumnMode>> AutoSizeMode_SetWithOldValue_TestData()
     {
         foreach (DataGridViewAutoSizeColumnMode oldValue in Enum.GetValues(typeof(DataGridViewAutoSizeColumnMode)))
         {
             foreach (DataGridViewAutoSizeColumnMode value in Enum.GetValues(typeof(DataGridViewAutoSizeColumnMode)))
             {
-                yield return new object[] { oldValue, value };
+                yield return new(oldValue, value);
             }
         }
     }
@@ -396,22 +396,22 @@ public class DataGridViewColumnTests
         Assert.Equal(100, column.Width);
     }
 
-    public static IEnumerable<object[]> AutoSizeMode_SetWithWidth_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewAutoSizeColumnMode, DataGridViewAutoSizeColumnMode, int>> AutoSizeMode_SetWithWidth_TestData()
     {
         foreach (DataGridViewAutoSizeColumnMode previous in new DataGridViewAutoSizeColumnMode[] { DataGridViewAutoSizeColumnMode.NotSet, DataGridViewAutoSizeColumnMode.None, DataGridViewAutoSizeColumnMode.Fill })
         {
-            yield return new object[] { previous, DataGridViewAutoSizeColumnMode.AllCells, 20 };
-            yield return new object[] { previous, DataGridViewAutoSizeColumnMode.AllCellsExceptHeader, 20 };
-            yield return new object[] { previous, DataGridViewAutoSizeColumnMode.None, 20 };
-            yield return new object[] { previous, DataGridViewAutoSizeColumnMode.NotSet, 20 };
-            yield return new object[] { previous, DataGridViewAutoSizeColumnMode.Fill, 20 };
+            yield return new(previous, DataGridViewAutoSizeColumnMode.AllCells, 20);
+            yield return new(previous, DataGridViewAutoSizeColumnMode.AllCellsExceptHeader, 20);
+            yield return new(previous, DataGridViewAutoSizeColumnMode.None, 20);
+            yield return new(previous, DataGridViewAutoSizeColumnMode.NotSet, 20);
+            yield return new(previous, DataGridViewAutoSizeColumnMode.Fill, 20);
         }
 
-        yield return new object[] { DataGridViewAutoSizeColumnMode.AllCells, DataGridViewAutoSizeColumnMode.AllCells, 10 };
-        yield return new object[] { DataGridViewAutoSizeColumnMode.AllCells, DataGridViewAutoSizeColumnMode.AllCellsExceptHeader, 10 };
-        yield return new object[] { DataGridViewAutoSizeColumnMode.AllCells, DataGridViewAutoSizeColumnMode.None, 20 };
-        yield return new object[] { DataGridViewAutoSizeColumnMode.AllCells, DataGridViewAutoSizeColumnMode.NotSet, 20 };
-        yield return new object[] { DataGridViewAutoSizeColumnMode.AllCells, DataGridViewAutoSizeColumnMode.Fill, 20 };
+        yield return new(DataGridViewAutoSizeColumnMode.AllCells, DataGridViewAutoSizeColumnMode.AllCells, 10);
+        yield return new(DataGridViewAutoSizeColumnMode.AllCells, DataGridViewAutoSizeColumnMode.AllCellsExceptHeader, 10);
+        yield return new(DataGridViewAutoSizeColumnMode.AllCells, DataGridViewAutoSizeColumnMode.None, 20);
+        yield return new(DataGridViewAutoSizeColumnMode.AllCells, DataGridViewAutoSizeColumnMode.NotSet, 20);
+        yield return new(DataGridViewAutoSizeColumnMode.AllCells, DataGridViewAutoSizeColumnMode.Fill, 20);
     }
 
     [WinFormsTheory]
@@ -493,10 +493,10 @@ public class DataGridViewColumnTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => column.AutoSizeMode = value);
     }
 
-    public static IEnumerable<object[]> CellTemplate_Set_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewCell>> CellTemplate_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new SubDataGridViewCell() };
+        yield return new((DataGridViewCell)null);
+        yield return new(new SubDataGridViewCell());
     }
 
     [WinFormsTheory]
@@ -516,10 +516,10 @@ public class DataGridViewColumnTests
         Assert.Same(value?.GetType(), column.CellType);
     }
 
-    public static IEnumerable<object[]> ContextMenuStrip_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ContextMenuStrip>> ContextMenuStrip_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ContextMenuStrip() };
+        yield return new((ContextMenuStrip)null);
+        yield return new(new ContextMenuStrip());
     }
 
     [WinFormsTheory]
@@ -735,14 +735,14 @@ public class DataGridViewColumnTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> DefaultCellStyle_Set_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewCellStyle, DataGridViewCellStyle>> DefaultCellStyle_Set_TestData()
     {
-        yield return new object[] { null, new DataGridViewCellStyle() };
+        yield return new(null, new DataGridViewCellStyle());
 
         DataGridViewCellStyle style1 = new() { Alignment = DataGridViewContentAlignment.MiddleCenter };
         DataGridViewCellStyle style2 = new() { Alignment = DataGridViewContentAlignment.BottomLeft };
-        yield return new object[] { style1, style1 };
-        yield return new object[] { style2, style2 };
+        yield return new(style1, style1);
+        yield return new(style2, style2);
     }
 
     [WinFormsTheory]
@@ -911,11 +911,11 @@ public class DataGridViewColumnTests
         Assert.Equal(5, callCount);
     }
 
-    public static IEnumerable<object[]> DefaultHeaderCellType_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Type, Type>> DefaultHeaderCellType_Set_TestData()
     {
-        yield return new object[] { null, typeof(DataGridViewColumnHeaderCell) };
-        yield return new object[] { typeof(DataGridViewRowHeaderCell), typeof(DataGridViewRowHeaderCell) };
-        yield return new object[] { typeof(DataGridViewColumnHeaderCell), typeof(DataGridViewColumnHeaderCell) };
+        yield return new(null, typeof(DataGridViewColumnHeaderCell));
+        yield return new(typeof(DataGridViewRowHeaderCell), typeof(DataGridViewRowHeaderCell));
+        yield return new(typeof(DataGridViewColumnHeaderCell), typeof(DataGridViewColumnHeaderCell));
     }
 
     [WinFormsTheory]
@@ -1026,11 +1026,11 @@ public class DataGridViewColumnTests
         Assert.False(column.Displayed);
     }
 
-    public static IEnumerable<object[]> DividerWidth_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int>> DividerWidth_Set_TestData()
     {
-        yield return new object[] { 0 };
-        yield return new object[] { 1 };
-        yield return new object[] { 65536 };
+        yield return new(0);
+        yield return new(1);
+        yield return new(65536);
     }
 
     [WinFormsTheory]
@@ -1147,14 +1147,14 @@ public class DataGridViewColumnTests
         Assert.False(control.Columns[0].Frozen);
     }
 
-    public static IEnumerable<object[]> Frozen_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, DataGridViewAutoSizeColumnMode, bool>> Frozen_Set_TestData()
     {
         foreach (bool visible in new bool[] { true, false })
         {
             foreach (DataGridViewAutoSizeColumnMode autoSizeMode in Enum.GetValues(typeof(DataGridViewAutoSizeColumnMode)))
             {
-                yield return new object[] { visible, autoSizeMode, true };
-                yield return new object[] { visible, autoSizeMode, false };
+                yield return new(visible, autoSizeMode, true);
+                yield return new(visible, autoSizeMode, false);
             }
         }
     }
@@ -1183,7 +1183,7 @@ public class DataGridViewColumnTests
         Assert.Equal(autoSizeMode, column.AutoSizeMode);
     }
 
-    public static IEnumerable<object[]> Frozen_SetWithDataGridView_TestData()
+    public static IEnumerable<TheoryDataRow<bool, DataGridViewAutoSizeColumnMode, bool, object, object>> Frozen_SetWithDataGridView_TestData()
     {
         foreach (bool visible in new bool[] { true, false })
         {
@@ -1194,20 +1194,22 @@ public class DataGridViewColumnTests
                     continue;
                 }
 
-                yield return new object[] { visible, autoSizeMode, true, autoSizeMode, autoSizeMode };
-                yield return new object[] { visible, autoSizeMode, false, autoSizeMode, autoSizeMode };
+                yield return new(visible, autoSizeMode, true, autoSizeMode, autoSizeMode);
+                yield return new(visible, autoSizeMode, false, autoSizeMode, autoSizeMode);
             }
         }
 
-        yield return new object[] { true, DataGridViewAutoSizeColumnMode.Fill, true, DataGridViewAutoSizeColumnsMode.None, DataGridViewAutoSizeColumnsMode.None };
-        yield return new object[] { true, DataGridViewAutoSizeColumnMode.Fill, false, DataGridViewAutoSizeColumnsMode.Fill, DataGridViewAutoSizeColumnsMode.None };
-        yield return new object[] { false, DataGridViewAutoSizeColumnMode.Fill, true, DataGridViewAutoSizeColumnsMode.Fill, DataGridViewAutoSizeColumnsMode.Fill };
-        yield return new object[] { false, DataGridViewAutoSizeColumnMode.Fill, false, DataGridViewAutoSizeColumnsMode.Fill, DataGridViewAutoSizeColumnsMode.Fill };
+        yield return new(true, DataGridViewAutoSizeColumnMode.Fill, true, DataGridViewAutoSizeColumnsMode.None, DataGridViewAutoSizeColumnsMode.None);
+        yield return new(true, DataGridViewAutoSizeColumnMode.Fill, false, DataGridViewAutoSizeColumnsMode.Fill, DataGridViewAutoSizeColumnsMode.None);
+        yield return new(false, DataGridViewAutoSizeColumnMode.Fill, true, DataGridViewAutoSizeColumnsMode.Fill, DataGridViewAutoSizeColumnsMode.Fill);
+        yield return new(false, DataGridViewAutoSizeColumnMode.Fill, false, DataGridViewAutoSizeColumnsMode.Fill, DataGridViewAutoSizeColumnsMode.Fill);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(Frozen_SetWithDataGridView_TestData))]
+#pragma warning disable xUnit1039 // Preserve rows containing both column-mode enum types for xUnit's conversion.
     public void DataGridViewColumn_Frozen_SetWithDataGridView_GetReturnsExpected(bool visible, DataGridViewAutoSizeColumnMode autoSizeMode, bool value, DataGridViewAutoSizeColumnMode expectedAutoSizeMode1, DataGridViewAutoSizeColumnMode expectedAutoSizeMode2)
+#pragma warning restore xUnit1039
     {
         using DataGridView control = new()
         {
@@ -1548,14 +1550,14 @@ public class DataGridViewColumnTests
         Assert.True(control.Columns[0].Visible);
     }
 
-    public static IEnumerable<object[]> Visible_Set_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewAutoSizeColumnMode, bool, bool>> Visible_Set_TestData()
     {
         foreach (DataGridViewAutoSizeColumnMode autoSizeMode in Enum.GetValues(typeof(DataGridViewAutoSizeColumnMode)))
         {
             foreach (bool frozen in new bool[] { true, false })
             {
-                yield return new object[] { autoSizeMode, frozen, true };
-                yield return new object[] { autoSizeMode, frozen, false };
+                yield return new(autoSizeMode, frozen, true);
+                yield return new(autoSizeMode, frozen, false);
             }
         }
     }
@@ -1584,7 +1586,7 @@ public class DataGridViewColumnTests
         Assert.Equal(autoSizeMode, column.AutoSizeMode);
     }
 
-    public static IEnumerable<object[]> Visible_SetWithDataGridView_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, DataGridViewAutoSizeColumnMode, bool, DataGridViewAutoSizeColumnMode, DataGridViewAutoSizeColumnMode>> Visible_SetWithDataGridView_TestData()
     {
         foreach (bool visible in new bool[] { true, false })
         {
@@ -1597,8 +1599,8 @@ public class DataGridViewColumnTests
                         continue;
                     }
 
-                    yield return new object[] { visible, columnHeadersVisible, autoSizeMode, true, autoSizeMode, autoSizeMode };
-                    yield return new object[] { visible, columnHeadersVisible, autoSizeMode, false, autoSizeMode, autoSizeMode };
+                    yield return new(visible, columnHeadersVisible, autoSizeMode, true, autoSizeMode, autoSizeMode);
+                    yield return new(visible, columnHeadersVisible, autoSizeMode, false, autoSizeMode, autoSizeMode);
                 }
             }
         }
@@ -1744,15 +1746,15 @@ public class DataGridViewColumnTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> GetPreferred_WithoutDataGridView_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewAutoSizeColumnMode, bool>> GetPreferred_WithoutDataGridView_TestData()
     {
         foreach (bool fixedHeight in new bool[] { true, false })
         {
-            yield return new object[] { DataGridViewAutoSizeColumnMode.ColumnHeader, fixedHeight };
-            yield return new object[] { DataGridViewAutoSizeColumnMode.AllCellsExceptHeader, fixedHeight };
-            yield return new object[] { DataGridViewAutoSizeColumnMode.AllCells, fixedHeight };
-            yield return new object[] { DataGridViewAutoSizeColumnMode.DisplayedCellsExceptHeader, fixedHeight };
-            yield return new object[] { DataGridViewAutoSizeColumnMode.DisplayedCells, fixedHeight };
+            yield return new(DataGridViewAutoSizeColumnMode.ColumnHeader, fixedHeight);
+            yield return new(DataGridViewAutoSizeColumnMode.AllCellsExceptHeader, fixedHeight);
+            yield return new(DataGridViewAutoSizeColumnMode.AllCells, fixedHeight);
+            yield return new(DataGridViewAutoSizeColumnMode.DisplayedCellsExceptHeader, fixedHeight);
+            yield return new(DataGridViewAutoSizeColumnMode.DisplayedCells, fixedHeight);
         }
     }
 

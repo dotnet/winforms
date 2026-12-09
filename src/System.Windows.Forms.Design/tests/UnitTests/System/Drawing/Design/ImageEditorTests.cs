@@ -18,15 +18,15 @@ public class ImageEditorTests
         Assert.False(editor.IsDropDownResizable);
     }
 
-    public static IEnumerable<object[]> CreateExtensionsString_TestData()
+    public static IEnumerable<TheoryDataRow<string[], string, string>> CreateExtensionsString_TestData()
     {
-        yield return new object[] { null, ",", null };
-        yield return new object[] { Array.Empty<string>(), ",", null };
-        yield return new object[] { new string[] { "a", "b", "c" }, ",", "*.a,*.b,*.c" };
-        yield return new object[] { new string[] { "a", "b", "c" }, "", "*.a*.b*.c" };
-        yield return new object[] { new string[] { "a", "b", "c" }, null, "*.a*.b*.c" };
-        yield return new object[] { new string[] { null, null, null }, ",", "" };
-        yield return new object[] { new string[] { string.Empty, string.Empty, string.Empty }, ",", "" };
+        yield return new(null, ",", null);
+        yield return new(Array.Empty<string>(), ",", null);
+        yield return new(new string[] { "a", "b", "c" }, ",", "*.a,*.b,*.c");
+        yield return new(new string[] { "a", "b", "c" }, "", "*.a*.b*.c");
+        yield return new(new string[] { "a", "b", "c" }, null, "*.a*.b*.c");
+        yield return new(new string[] { null, null, null }, ",", "");
+        yield return new(new string[] { string.Empty, string.Empty, string.Empty }, ",", "");
     }
 
     [Theory]
@@ -173,10 +173,10 @@ public class ImageEditorTests
         editor.PaintValue(e);
     }
 
-    public static IEnumerable<object[]> PaintValue_InvalidArgsValue_TestData()
+    public static IEnumerable<TheoryDataRow<object>> PaintValue_InvalidArgsValue_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new(new object());
     }
 
     [Theory]
