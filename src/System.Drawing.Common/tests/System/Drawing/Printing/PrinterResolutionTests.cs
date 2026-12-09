@@ -82,12 +82,12 @@ public class PrinterResolutionTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => resolution.Kind = value);
     }
 
-    public static IEnumerable<object[]> ToString_TestData()
+    public static IEnumerable<TheoryDataRow<PrinterResolution, string>> ToString_TestData()
     {
-        yield return new object[] { new PrinterResolution(), "[PrinterResolution X=0 Y=0]" };
-        yield return new object[] { new PrinterResolution { X = -1, Y = -2 }, "[PrinterResolution X=-1 Y=-2]" };
-        yield return new object[] { new PrinterResolution { Kind = PrinterResolutionKind.High }, "[PrinterResolution High]" };
-        yield return new object[] { new PrinterResolution { X = 1, Y = 2, Kind = PrinterResolutionKind.High }, "[PrinterResolution High]" };
+        yield return new(new PrinterResolution(), "[PrinterResolution X=0 Y=0]");
+        yield return new(new PrinterResolution { X = -1, Y = -2 }, "[PrinterResolution X=-1 Y=-2]");
+        yield return new(new PrinterResolution { Kind = PrinterResolutionKind.High }, "[PrinterResolution High]");
+        yield return new(new PrinterResolution { X = 1, Y = 2, Kind = PrinterResolutionKind.High }, "[PrinterResolution High]");
     }
 
     [Theory]

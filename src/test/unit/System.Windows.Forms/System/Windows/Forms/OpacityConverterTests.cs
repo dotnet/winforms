@@ -23,17 +23,17 @@ public class OpacityConverterTests
         Assert.Equal(expected, converter.CanConvertFrom(sourceType));
     }
 
-    public static IEnumerable<object[]> ConvertFrom_TestData()
+    public static IEnumerable<TheoryDataRow<string, double>> ConvertFrom_TestData()
     {
-        yield return new object[] { "0%", 0.0 };
-        yield return new object[] { "100%", 1.0 };
-        yield return new object[] { "90%", 0.9 };
-        yield return new object[] { "  90  %  ", 0.9 };
-        yield return new object[] { "0.0", 0.0 };
-        yield return new object[] { "0.9", 0.9 };
-        yield return new object[] { "1.0", 1.0 };
-        yield return new object[] { "1.2%", 0.012 };
-        yield return new object[] { "1.1", 0.011 };
+        yield return new("0%", 0.0);
+        yield return new("100%", 1.0);
+        yield return new("90%", 0.9);
+        yield return new("  90  %  ", 0.9);
+        yield return new("0.0", 0.0);
+        yield return new("0.9", 0.9);
+        yield return new("1.0", 1.0);
+        yield return new("1.2%", 0.012);
+        yield return new("1.1", 0.011);
     }
 
     [Theory]

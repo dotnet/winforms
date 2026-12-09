@@ -47,7 +47,7 @@ public class ListViewItemConverterTests
         Assert.Equal(expected, converter.CanConvertTo(destinationType));
     }
 
-    public static IEnumerable<object[]> ConvertTo_InstanceDescriptor_TestData()
+    public static IEnumerable<TheoryDataRow<ListViewItem, Type[], object[]>> ConvertTo_InstanceDescriptor_TestData()
     {
         ListViewGroup group = new();
         var subItem1 = new ListViewItem.ListViewSubItem(null, "text1");
@@ -66,190 +66,160 @@ public class ListViewItemConverterTests
         };
 
         // Simple.
-        yield return new object[]
-        {
+        yield return new(
             new ListViewItem(),
             new Type[] { typeof(string) },
             new object[] { string.Empty }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem(group),
             new Type[] { typeof(string) },
             new object[] { string.Empty }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem("text"),
             new Type[] { typeof(string) },
             new object[] { "text" }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem("text", group),
             new Type[] { typeof(string) },
             new object[] { "text" }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem("text", "imageKey"),
             new Type[] { typeof(string), typeof(string) },
             new object[] { "text", "imageKey" }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem("text", 1),
             new Type[] { typeof(string), typeof(int) },
             new object[] { "text", 1 }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem("text", "imageKey", group),
             new Type[] { typeof(string), typeof(string) },
             new object[] { "text", "imageKey" }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem("text", 1, group),
             new Type[] { typeof(string), typeof(int) },
             new object[] { "text", 1 }
-        };
+        );
 
         // Item.
-        yield return new object[]
-        {
+        yield return new(
             new ListViewItem([subItem1], "imageKey"),
             new Type[] { typeof(string), typeof(string) },
             new object[] { "text1", "imageKey" }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem([subItem1], 1),
             new Type[] { typeof(string), typeof(int) },
             new object[] { "text1", 1 }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem([subItem1], "imageKey", group),
             new Type[] { typeof(string), typeof(string) },
             new object[] { "text1", "imageKey" }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem([subItem1], 1, group),
             new Type[] { typeof(string), typeof(int) },
             new object[] { "text1", 1 }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem([subItem1, subItem2], "imageKey"),
             new Type[] { typeof(string[]), typeof(string) },
             new object[] { new string[] { "text1", "text2" }, "imageKey" }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem([subItem1, subItem2], 1),
             new Type[] { typeof(string[]), typeof(int) },
             new object[] { new string[] { "text1", "text2" }, 1 }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem([subItem1, subItem2], "imageKey", group),
             new Type[] { typeof(string[]), typeof(string) },
             new object[] { new string[] { "text1", "text2" }, "imageKey" }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem([subItem1, subItem2], 1, group),
             new Type[] { typeof(string[]), typeof(int) },
             new object[] { new string[] { "text1", "text2" }, 1 }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem([subItem1, subItem2, subItem3, subItem4, subItem5], "imageKey"),
             new Type[] { typeof(ListViewItem.ListViewSubItem[]), typeof(string) },
             new object[] { new ListViewItem.ListViewSubItem[] { subItem1, subItem2, subItem3, subItem4, subItem5 }, "imageKey" }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem([subItem1, subItem2, subItem3, subItem4, subItem5], 1),
             new Type[] { typeof(ListViewItem.ListViewSubItem[]), typeof(int) },
             new object[] { new ListViewItem.ListViewSubItem[] { subItem1, subItem2, subItem3, subItem4, subItem5 }, 1 }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem([subItem1, subItem2, subItem3, subItem4, subItem5], "imageKey", group),
             new Type[] { typeof(ListViewItem.ListViewSubItem[]), typeof(string) },
             new object[] { new ListViewItem.ListViewSubItem[] { subItem1, subItem2, subItem3, subItem4, subItem5 }, "imageKey" }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem([subItem1, subItem2, subItem3, subItem4, subItem5], 1, group),
             new Type[] { typeof(ListViewItem.ListViewSubItem[]), typeof(int) },
             new object[] { new ListViewItem.ListViewSubItem[] { subItem1, subItem2, subItem3, subItem4, subItem5 }, 1 }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem([subItem3], 1),
             new Type[] { typeof(string[]), typeof(int), typeof(Color), typeof(Color), typeof(Font) },
             new object[] { new string[] { "text3" }, 1, Color.Blue, Color.Empty, null }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem([subItem4], 1),
             new Type[] { typeof(string[]), typeof(int), typeof(Color), typeof(Color), typeof(Font) },
             new object[] { new string[] { "text4" }, 1, Color.Empty, Color.Blue, null }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem([subItem5], 1),
             new Type[] { typeof(string[]), typeof(int), typeof(Color), typeof(Color), typeof(Font) },
             new object[] { new string[] { "text5" }, 1, Color.Empty, Color.Empty, SystemFonts.MenuFont }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem([subItem3], "imageKey"),
             new Type[] { typeof(string[]), typeof(string), typeof(Color), typeof(Color), typeof(Font) },
             new object[] { new string[] { "text3" }, "imageKey", Color.Blue, Color.Empty, null }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem([subItem4], "imageKey"),
             new Type[] { typeof(string[]), typeof(string), typeof(Color), typeof(Color), typeof(Font) },
             new object[] { new string[] { "text4" }, "imageKey", Color.Empty, Color.Blue, null }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem([subItem5], "imageKey"),
             new Type[] { typeof(string[]), typeof(string), typeof(Color), typeof(Color), typeof(Font) },
             new object[] { new string[] { "text5" }, "imageKey", Color.Empty, Color.Empty, SystemFonts.MenuFont }
-        };
+        );
 
         // Custom style - text.
-        yield return new object[]
-        {
+        yield return new(
             new ListViewItem(["text"], "imageKey", Color.Red, Color.Blue, SystemFonts.MenuFont),
             new Type[] { typeof(string[]), typeof(string), typeof(Color), typeof(Color), typeof(Font) },
             new object[] { new string[] { "text" }, "imageKey", Color.Red, Color.Blue, SystemFonts.MenuFont }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem(["text"], 1, Color.Red, Color.Blue, SystemFonts.MenuFont),
             new Type[] { typeof(string[]), typeof(int), typeof(Color), typeof(Color), typeof(Font) },
             new object[] { new string[] { "text" }, 1, Color.Red, Color.Blue, SystemFonts.MenuFont }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem(["text"], "imageKey", Color.Red, Color.Blue, SystemFonts.MenuFont, group),
             new Type[] { typeof(string[]), typeof(string), typeof(Color), typeof(Color), typeof(Font) },
             new object[] { new string[] { "text" }, "imageKey", Color.Red, Color.Blue, SystemFonts.MenuFont }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewItem(["text"], 1, Color.Red, Color.Blue, SystemFonts.MenuFont, group),
             new Type[] { typeof(string[]), typeof(int), typeof(Color), typeof(Color), typeof(Font) },
             new object[] { new string[] { "text" }, 1, Color.Red, Color.Blue, SystemFonts.MenuFont }
-        };
+        );
     }
 
     [Theory]

@@ -369,10 +369,10 @@ public class PrinterSettingsTests
         Assert.NotNull(printerSettings.PrinterResolutions);
     }
 
-    public static IEnumerable<object[]> IsDirectPrintingSupported_ImageFormatSupported_TestData()
+    public static IEnumerable<TheoryDataRow<ImageFormat>> IsDirectPrintingSupported_ImageFormatSupported_TestData()
     {
-        yield return new object[] { ImageFormat.Jpeg };
-        yield return new object[] { ImageFormat.Png };
+        yield return new(ImageFormat.Jpeg);
+        yield return new(ImageFormat.Png);
     }
 
     [Theory(Skip = "Condition not met", SkipType = typeof(Helpers), SkipUnless = nameof(Helpers.AnyInstalledPrinters))]
@@ -383,16 +383,16 @@ public class PrinterSettingsTests
         _ = printerSettings.IsDirectPrintingSupported(imageFormat);
     }
 
-    public static IEnumerable<object[]> IsDirectPrintingSupported_ImageFormatNotSupported_TestData()
+    public static IEnumerable<TheoryDataRow<ImageFormat>> IsDirectPrintingSupported_ImageFormatNotSupported_TestData()
     {
-        yield return new object[] { ImageFormat.Emf };
-        yield return new object[] { ImageFormat.Exif };
-        yield return new object[] { ImageFormat.Gif };
-        yield return new object[] { ImageFormat.Icon };
-        yield return new object[] { ImageFormat.MemoryBmp };
-        yield return new object[] { ImageFormat.Tiff };
-        yield return new object[] { ImageFormat.Wmf };
-        yield return new object[] { ImageFormat.Bmp };
+        yield return new(ImageFormat.Emf);
+        yield return new(ImageFormat.Exif);
+        yield return new(ImageFormat.Gif);
+        yield return new(ImageFormat.Icon);
+        yield return new(ImageFormat.MemoryBmp);
+        yield return new(ImageFormat.Tiff);
+        yield return new(ImageFormat.Wmf);
+        yield return new(ImageFormat.Bmp);
     }
 
     [Theory]

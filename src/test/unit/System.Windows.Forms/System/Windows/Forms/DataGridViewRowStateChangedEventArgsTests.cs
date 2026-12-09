@@ -8,10 +8,10 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class DataGridViewRowStateChangedEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_DataGridViewRow_DataGridViewElementStates_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewRow, DataGridViewElementStates>> Ctor_DataGridViewRow_DataGridViewElementStates_TestData()
     {
-        yield return new object[] { new DataGridViewRow(), (DataGridViewElementStates)7 };
-        yield return new object[] { new DataGridViewRow(), DataGridViewElementStates.Displayed };
+        yield return new(new DataGridViewRow(), (DataGridViewElementStates)7);
+        yield return new(new DataGridViewRow(), DataGridViewElementStates.Displayed);
     }
 
     [Theory]

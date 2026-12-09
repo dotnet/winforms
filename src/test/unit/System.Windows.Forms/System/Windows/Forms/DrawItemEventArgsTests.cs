@@ -10,13 +10,13 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class DrawItemEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Graphics_Font_Rectangle_Int_DrawItemState_TestData()
+    public static IEnumerable<TheoryDataRow<Font, Rectangle, int, DrawItemState, Color, Color>> Ctor_Graphics_Font_Rectangle_Int_DrawItemState_TestData()
     {
-        yield return new object[] { null, Rectangle.Empty, -2, DrawItemState.None - 1, SystemColors.HighlightText, SystemColors.Highlight };
-        yield return new object[] { SystemFonts.DefaultFont, new Rectangle(1, 2, 3, 4), -1, DrawItemState.None, SystemColors.WindowText, SystemColors.Window };
-        yield return new object[] { SystemFonts.DefaultFont, new Rectangle(-1, 2, -3, -4), 0, DrawItemState.Selected, SystemColors.HighlightText, SystemColors.Highlight };
-        yield return new object[] { SystemFonts.DefaultFont, new Rectangle(1, 2, 3, 4), 1, DrawItemState.Focus, SystemColors.WindowText, SystemColors.Window };
-        yield return new object[] { SystemFonts.DefaultFont, new Rectangle(1, 2, 3, 4), 1, DrawItemState.Focus | DrawItemState.NoFocusRect, SystemColors.WindowText, SystemColors.Window };
+        yield return new(null, Rectangle.Empty, -2, DrawItemState.None - 1, SystemColors.HighlightText, SystemColors.Highlight);
+        yield return new(SystemFonts.DefaultFont, new Rectangle(1, 2, 3, 4), -1, DrawItemState.None, SystemColors.WindowText, SystemColors.Window);
+        yield return new(SystemFonts.DefaultFont, new Rectangle(-1, 2, -3, -4), 0, DrawItemState.Selected, SystemColors.HighlightText, SystemColors.Highlight);
+        yield return new(SystemFonts.DefaultFont, new Rectangle(1, 2, 3, 4), 1, DrawItemState.Focus, SystemColors.WindowText, SystemColors.Window);
+        yield return new(SystemFonts.DefaultFont, new Rectangle(1, 2, 3, 4), 1, DrawItemState.Focus | DrawItemState.NoFocusRect, SystemColors.WindowText, SystemColors.Window);
     }
 
     [Theory]
@@ -35,13 +35,13 @@ public class DrawItemEventArgsTests
         Assert.Equal(expectedBackColor, e.BackColor);
     }
 
-    public static IEnumerable<object[]> Ctor_Graphics_Font_Rectangle_Int_DrawItemState_Color_Color_TestData()
+    public static IEnumerable<TheoryDataRow<Font, Rectangle, int, DrawItemState, Color, Color>> Ctor_Graphics_Font_Rectangle_Int_DrawItemState_Color_Color_TestData()
     {
-        yield return new object[] { null, Rectangle.Empty, -2, DrawItemState.None - 1, Color.Empty, Color.Empty };
-        yield return new object[] { SystemFonts.DefaultFont, new Rectangle(1, 2, 3, 4), -1, DrawItemState.None, Color.Red, Color.Blue };
-        yield return new object[] { SystemFonts.DefaultFont, new Rectangle(-1, 2, -3, -4), 0, DrawItemState.Selected, Color.Red, Color.Blue };
-        yield return new object[] { SystemFonts.DefaultFont, new Rectangle(1, 2, 3, 4), 1, DrawItemState.Focus, Color.Red, Color.Blue };
-        yield return new object[] { SystemFonts.DefaultFont, new Rectangle(1, 2, 3, 4), 1, DrawItemState.Focus | DrawItemState.NoFocusRect, Color.Red, Color.Blue };
+        yield return new(null, Rectangle.Empty, -2, DrawItemState.None - 1, Color.Empty, Color.Empty);
+        yield return new(SystemFonts.DefaultFont, new Rectangle(1, 2, 3, 4), -1, DrawItemState.None, Color.Red, Color.Blue);
+        yield return new(SystemFonts.DefaultFont, new Rectangle(-1, 2, -3, -4), 0, DrawItemState.Selected, Color.Red, Color.Blue);
+        yield return new(SystemFonts.DefaultFont, new Rectangle(1, 2, 3, 4), 1, DrawItemState.Focus, Color.Red, Color.Blue);
+        yield return new(SystemFonts.DefaultFont, new Rectangle(1, 2, 3, 4), 1, DrawItemState.Focus | DrawItemState.NoFocusRect, Color.Red, Color.Blue);
     }
 
     [Theory]
@@ -68,20 +68,20 @@ public class DrawItemEventArgsTests
         Assert.Throws<ArgumentNullException>("graphics", () => new DrawItemEventArgs(null, SystemFonts.DefaultFont, new Rectangle(1, 2, 3, 4), 0, DrawItemState.None, Color.Red, Color.Blue));
     }
 
-    public static IEnumerable<object[]> Draw_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, DrawItemState>> Draw_TestData()
     {
-        yield return new object[] { new Rectangle(1, 2, 3, 4), DrawItemState.None };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), DrawItemState.Selected };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), DrawItemState.Focus };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), DrawItemState.Focus | DrawItemState.Selected };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), DrawItemState.Focus | DrawItemState.NoFocusRect };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), DrawItemState.Focus | DrawItemState.NoFocusRect | DrawItemState.Selected };
-        yield return new object[] { new Rectangle(-1, -2, -3, -4), DrawItemState.None };
-        yield return new object[] { new Rectangle(-1, -2, -3, -4), DrawItemState.Selected };
-        yield return new object[] { new Rectangle(-1, -2, -3, -4), DrawItemState.Focus };
-        yield return new object[] { new Rectangle(-1, -2, -3, -4), DrawItemState.Focus | DrawItemState.Selected };
-        yield return new object[] { new Rectangle(-1, -2, -3, -4), DrawItemState.Focus | DrawItemState.NoFocusRect };
-        yield return new object[] { new Rectangle(-1, -2, -3, -4), DrawItemState.Focus | DrawItemState.NoFocusRect | DrawItemState.Selected };
+        yield return new(new Rectangle(1, 2, 3, 4), DrawItemState.None);
+        yield return new(new Rectangle(1, 2, 3, 4), DrawItemState.Selected);
+        yield return new(new Rectangle(1, 2, 3, 4), DrawItemState.Focus);
+        yield return new(new Rectangle(1, 2, 3, 4), DrawItemState.Focus | DrawItemState.Selected);
+        yield return new(new Rectangle(1, 2, 3, 4), DrawItemState.Focus | DrawItemState.NoFocusRect);
+        yield return new(new Rectangle(1, 2, 3, 4), DrawItemState.Focus | DrawItemState.NoFocusRect | DrawItemState.Selected);
+        yield return new(new Rectangle(-1, -2, -3, -4), DrawItemState.None);
+        yield return new(new Rectangle(-1, -2, -3, -4), DrawItemState.Selected);
+        yield return new(new Rectangle(-1, -2, -3, -4), DrawItemState.Focus);
+        yield return new(new Rectangle(-1, -2, -3, -4), DrawItemState.Focus | DrawItemState.Selected);
+        yield return new(new Rectangle(-1, -2, -3, -4), DrawItemState.Focus | DrawItemState.NoFocusRect);
+        yield return new(new Rectangle(-1, -2, -3, -4), DrawItemState.Focus | DrawItemState.NoFocusRect | DrawItemState.Selected);
     }
 
     [Theory]

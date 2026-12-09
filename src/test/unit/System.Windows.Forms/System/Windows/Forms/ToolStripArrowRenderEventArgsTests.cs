@@ -16,13 +16,13 @@ public class ToolStripArrowRenderEventArgsTests
         Assert.Throws<ArgumentNullException>(() => new ToolStripArrowRenderEventArgs(null, toolStripButton, Rectangle.Empty, Color.Empty, ArrowDirection.Up));
     }
 
-    public static IEnumerable<object[]> Ctor_Graphics_ToolStripItem_Rectangle_Color_ArrowDirection_TestData()
+    public static IEnumerable<TheoryDataRow<Graphics, ToolStripItem, Rectangle, Color, ArrowDirection>> Ctor_Graphics_ToolStripItem_Rectangle_Color_ArrowDirection_TestData()
     {
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
-        yield return new object[] { graphics, null, Rectangle.Empty, Color.Empty, ArrowDirection.Down + 1 };
-        yield return new object[] { graphics, new ToolStripButton(), new Rectangle(1, 2, 3, 4), Color.Blue, ArrowDirection.Down };
-        yield return new object[] { graphics, new ToolStripButton(), new Rectangle(-1, -2, -3, -4), Color.Blue, ArrowDirection.Down };
+        yield return new(graphics, null, Rectangle.Empty, Color.Empty, ArrowDirection.Down + 1);
+        yield return new(graphics, new ToolStripButton(), new Rectangle(1, 2, 3, 4), Color.Blue, ArrowDirection.Down);
+        yield return new(graphics, new ToolStripButton(), new Rectangle(-1, -2, -3, -4), Color.Blue, ArrowDirection.Down);
     }
 
     [WinFormsTheory]
@@ -37,11 +37,11 @@ public class ToolStripArrowRenderEventArgsTests
         Assert.Equal(arrowDirection, e.Direction);
     }
 
-    public static IEnumerable<object[]> ArrowRectangle_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle>> ArrowRectangle_TestData()
     {
-        yield return new object[] { Rectangle.Empty };
-        yield return new object[] { new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(-1, -2, -3, -4) };
+        yield return new(Rectangle.Empty);
+        yield return new(new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(-1, -2, -3, -4));
     }
 
     [WinFormsTheory]
@@ -58,10 +58,10 @@ public class ToolStripArrowRenderEventArgsTests
         Assert.Equal(value, e.ArrowRectangle);
     }
 
-    public static IEnumerable<object[]> ArrowColor_TestData()
+    public static IEnumerable<TheoryDataRow<Color>> ArrowColor_TestData()
     {
-        yield return new object[] { Color.Empty };
-        yield return new object[] { Color.Red };
+        yield return new(Color.Empty);
+        yield return new(Color.Red);
     }
 
     [WinFormsTheory]

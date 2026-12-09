@@ -7,14 +7,14 @@ namespace System.Drawing.Tests;
 
 public class SystemFontsTests
 {
-    public static IEnumerable<object[]> SystemFonts_TestData()
+    public static IEnumerable<TheoryDataRow<Func<Font>>> SystemFonts_TestData()
     {
-        yield return new object[] { () => SystemFonts.CaptionFont };
-        yield return new object[] { () => SystemFonts.IconTitleFont };
-        yield return new object[] { () => SystemFonts.MenuFont };
-        yield return new object[] { () => SystemFonts.MessageBoxFont };
-        yield return new object[] { () => SystemFonts.SmallCaptionFont };
-        yield return new object[] { () => SystemFonts.StatusFont };
+        yield return new(() => SystemFonts.CaptionFont);
+        yield return new(() => SystemFonts.IconTitleFont);
+        yield return new(() => SystemFonts.MenuFont);
+        yield return new(() => SystemFonts.MessageBoxFont);
+        yield return new(() => SystemFonts.SmallCaptionFont);
+        yield return new(() => SystemFonts.StatusFont);
     }
 
     [Theory]
@@ -31,7 +31,7 @@ public class SystemFontsTests
         Assert.Equal(font.Name, otherFont.Name);
     }
 
-    public static IEnumerable<object[]> SystemFonts_WindowsNames_TestData()
+    public static IEnumerable<TheoryDataRow<Func<Font>, string, string>> SystemFonts_WindowsNames_TestData()
     {
         int userLangId = GetUserDefaultLCID();
         SystemFontList fonts = (userLangId & 0x3ff) switch
@@ -123,16 +123,16 @@ public class SystemFontsTests
         public string SmallCaptionFont { get; set; }
         public string StatusFont { get; set; }
 
-        public IEnumerable<object[]> ToTestData()
+        public IEnumerable<TheoryDataRow<Func<Font>, string, string>> ToTestData()
         {
-            return new[]
+            return new TheoryDataRow<Func<Font>, string, string>[]
             {
-            new object[] { () => SystemFonts.CaptionFont, nameof(CaptionFont), CaptionFont},
-            [(() => SystemFonts.IconTitleFont), nameof(IconTitleFont), IconTitleFont],
-            [(() => SystemFonts.MenuFont), nameof(MenuFont), MenuFont],
-            [(() => SystemFonts.MessageBoxFont), nameof(MessageBoxFont), MessageBoxFont],
-            [(() => SystemFonts.SmallCaptionFont), nameof(SmallCaptionFont), SmallCaptionFont],
-            [(() => SystemFonts.StatusFont), nameof(StatusFont), StatusFont]
+                new(() => SystemFonts.CaptionFont, nameof(CaptionFont), CaptionFont),
+                new(() => SystemFonts.IconTitleFont, nameof(IconTitleFont), IconTitleFont),
+                new(() => SystemFonts.MenuFont, nameof(MenuFont), MenuFont),
+                new(() => SystemFonts.MessageBoxFont, nameof(MessageBoxFont), MessageBoxFont),
+                new(() => SystemFonts.SmallCaptionFont, nameof(SmallCaptionFont), SmallCaptionFont),
+                new(() => SystemFonts.StatusFont, nameof(StatusFont), StatusFont)
             };
         }
     }

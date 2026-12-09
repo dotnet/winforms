@@ -22,13 +22,13 @@ public class DECIMALTests
         Assert.Equal(0m, dec.ToDecimal());
     }
 
-    public static IEnumerable<object[]> DECIMAL_ToDecimal_TestData()
+    public static IEnumerable<TheoryDataRow<double, decimal>> DECIMAL_ToDecimal_TestData()
     {
-        yield return new object[] { (double)int.MinValue, (decimal)int.MinValue };
-        yield return new object[] { -1.2, -1.2m };
-        yield return new object[] { 0d, 0m };
-        yield return new object[] { 1.2, 1.2m };
-        yield return new object[] { (double)int.MaxValue, (decimal)int.MaxValue };
+        yield return new((double)int.MinValue, (decimal)int.MinValue);
+        yield return new(-1.2, -1.2m);
+        yield return new(0d, 0m);
+        yield return new(1.2, 1.2m);
+        yield return new((double)int.MaxValue, (decimal)int.MaxValue);
     }
 
     [Theory]

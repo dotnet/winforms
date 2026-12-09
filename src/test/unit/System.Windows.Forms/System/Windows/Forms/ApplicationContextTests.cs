@@ -16,10 +16,10 @@ public class ApplicationContextTests
         Assert.Null(context.Tag);
     }
 
-    public static IEnumerable<object[]> Ctor_Form_TestData()
+    public static IEnumerable<TheoryDataRow<Form>> Ctor_Form_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Form() };
+        yield return new(null);
+        yield return new(new Form());
     }
 
     [WinFormsTheory]
@@ -350,10 +350,10 @@ public class ApplicationContextTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> OnMainFormClosed_TestData()
+    public static IEnumerable<TheoryDataRow<object, EventArgs>> OnMainFormClosed_TestData()
     {
-        yield return new object[] { null, null };
-        yield return new object[] { new(), new EventArgs() };
+        yield return new(null, null);
+        yield return new(new object(), new EventArgs());
     }
 
     [WinFormsTheory]

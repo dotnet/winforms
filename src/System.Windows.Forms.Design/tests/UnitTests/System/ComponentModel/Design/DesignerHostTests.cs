@@ -184,9 +184,9 @@ public class DesignerHostTests
         Assert.Equal(0, activatedCallCount);
     }
 
-    public static IEnumerable<object[]> Add_InvalidNameCreationServiceParentProvider_TestData()
+    public static IEnumerable<TheoryDataRow<IServiceProvider>> Add_InvalidNameCreationServiceParentProvider_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Mock<IServiceProvider> nullMockServiceProvider = new(MockBehavior.Strict);
         nullMockServiceProvider
@@ -207,7 +207,7 @@ public class DesignerHostTests
         nullMockServiceProvider
             .Setup(p => p.GetService(typeof(IInheritanceService)))
             .Returns(new object());
-        yield return new object[] { nullMockServiceProvider.Object };
+        yield return new(nullMockServiceProvider.Object);
 
         Mock<IServiceProvider> invalidMockServiceProvider = new(MockBehavior.Strict);
         invalidMockServiceProvider
@@ -228,14 +228,14 @@ public class DesignerHostTests
         invalidMockServiceProvider
             .Setup(p => p.GetService(typeof(IInheritanceService)))
             .Returns(new object());
-        yield return new object[] { invalidMockServiceProvider.Object };
+        yield return new(invalidMockServiceProvider.Object);
     }
 
-    public static IEnumerable<object[]> Add_ComponentParentProvider_TestData()
+    public static IEnumerable<TheoryDataRow<IServiceProvider, string>> Add_ComponentParentProvider_TestData()
     {
-        foreach (object[] testData in Add_InvalidNameCreationServiceParentProvider_TestData())
+        foreach (TheoryDataRow<IServiceProvider> testData in Add_InvalidNameCreationServiceParentProvider_TestData())
         {
-            yield return new object[] { testData[0], string.Empty };
+            yield return new(testData.Data, string.Empty);
         }
 
         foreach (string name in new string[] { null, string.Empty, "name" })
@@ -263,7 +263,7 @@ public class DesignerHostTests
             mockServiceProvider
                 .Setup(p => p.GetService(typeof(INameCreationService)))
                 .Returns(mockNameCreationService.Object);
-            yield return new object[] { mockServiceProvider.Object, name };
+            yield return new(mockServiceProvider.Object, name);
         }
     }
 
@@ -377,22 +377,22 @@ public class DesignerHostTests
         Assert.Empty(component4.Site.Name);
     }
 
-    public static IEnumerable<object[]> Add_IExtenderProviderServiceWithoutDefault_TestData()
+    public static IEnumerable<TheoryDataRow<Component, int>> Add_IExtenderProviderServiceWithoutDefault_TestData()
     {
-        yield return new object[] { new RootDesignerComponent(), 0 };
-        yield return new object[] { new RootExtenderProviderDesignerComponent(), 1 };
+        yield return new(new RootDesignerComponent(), 0);
+        yield return new(new RootExtenderProviderDesignerComponent(), 1);
 
         RootExtenderProviderDesignerComponent readOnlyComponent = new();
         TypeDescriptor.AddAttributes(readOnlyComponent, new InheritanceAttribute(InheritanceLevel.InheritedReadOnly));
-        yield return new object[] { readOnlyComponent, 0 };
+        yield return new(readOnlyComponent, 0);
 
         RootExtenderProviderDesignerComponent inheritedComponent = new();
         TypeDescriptor.AddAttributes(inheritedComponent, new InheritanceAttribute(InheritanceLevel.Inherited));
-        yield return new object[] { inheritedComponent, 1 };
+        yield return new(inheritedComponent, 1);
 
         RootExtenderProviderDesignerComponent notInheritedComponent = new();
         TypeDescriptor.AddAttributes(notInheritedComponent, new InheritanceAttribute(InheritanceLevel.NotInherited));
-        yield return new object[] { notInheritedComponent, 1 };
+        yield return new(notInheritedComponent, 1);
     }
 
     [WinFormsTheory]
@@ -448,22 +448,22 @@ public class DesignerHostTests
         mockExtenderProviderService.Verify(s => s.AddExtenderProvider(component as IExtenderProvider), Times.Exactly(expectedCallCount));
     }
 
-    public static IEnumerable<object[]> Add_IExtenderProviderServiceWithDefault_TestData()
+    public static IEnumerable<TheoryDataRow<Component>> Add_IExtenderProviderServiceWithDefault_TestData()
     {
-        yield return new object[] { new RootDesignerComponent() };
-        yield return new object[] { new RootExtenderProviderDesignerComponent() };
+        yield return new(new RootDesignerComponent());
+        yield return new(new RootExtenderProviderDesignerComponent());
 
         RootExtenderProviderDesignerComponent readOnlyComponent = new();
         TypeDescriptor.AddAttributes(readOnlyComponent, new InheritanceAttribute(InheritanceLevel.InheritedReadOnly));
-        yield return new object[] { readOnlyComponent };
+        yield return new(readOnlyComponent);
 
         RootExtenderProviderDesignerComponent inheritedComponent = new();
         TypeDescriptor.AddAttributes(inheritedComponent, new InheritanceAttribute(InheritanceLevel.Inherited));
-        yield return new object[] { inheritedComponent };
+        yield return new(inheritedComponent);
 
         RootExtenderProviderDesignerComponent notInheritedComponent = new();
         TypeDescriptor.AddAttributes(notInheritedComponent, new InheritanceAttribute(InheritanceLevel.NotInherited));
-        yield return new object[] { notInheritedComponent };
+        yield return new(notInheritedComponent);
     }
 
     [WinFormsTheory]
@@ -518,9 +518,9 @@ public class DesignerHostTests
         mockExtenderProviderService.Verify(s => s.AddExtenderProvider(component as IExtenderProvider), Times.Never());
     }
 
-    public static IEnumerable<object[]> InvalidIExtenderProviderService_TestData()
+    public static IEnumerable<TheoryDataRow<Mock<IServiceProvider>>> InvalidIExtenderProviderService_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Mock<IServiceProvider> nullMockServiceProvider = new(MockBehavior.Strict);
         nullMockServiceProvider
@@ -539,7 +539,7 @@ public class DesignerHostTests
             .Setup(p => p.GetService(typeof(IExtenderProviderService)))
             .Returns(null)
             .Verifiable();
-        yield return new object[] { nullMockServiceProvider };
+        yield return new(nullMockServiceProvider);
 
         Mock<IServiceProvider> invalidMockServiceProvider = new(MockBehavior.Strict);
         invalidMockServiceProvider
@@ -558,7 +558,7 @@ public class DesignerHostTests
             .Setup(p => p.GetService(typeof(IExtenderProviderService)))
             .Returns(new object())
             .Verifiable();
-        yield return new object[] { invalidMockServiceProvider };
+        yield return new(invalidMockServiceProvider);
     }
 
     [WinFormsTheory]
@@ -1244,17 +1244,17 @@ public class DesignerHostTests
         Assert.Same(otherService, surface.GetService(typeof(object)));
     }
 
-    public static IEnumerable<object[]> AddComponentISiteName_Set_TestData()
+    public static IEnumerable<TheoryDataRow<IServiceProvider, string, string, string>> AddComponentISiteName_Set_TestData()
     {
-        foreach (object[] testData in Add_InvalidNameCreationServiceParentProvider_TestData())
+        foreach (TheoryDataRow<IServiceProvider> testData in Add_InvalidNameCreationServiceParentProvider_TestData())
         {
             foreach (string oldName in new string[] { null, string.Empty, "oldName" })
             {
-                yield return new object[] { testData[0], oldName, null, string.Empty };
-                yield return new object[] { testData[0], oldName, string.Empty, string.Empty };
-                yield return new object[] { testData[0], oldName, "name", "name" };
-                yield return new object[] { testData[0], oldName, "ldName", "ldName" };
-                yield return new object[] { testData[0], oldName, "ldName", "ldName" };
+                yield return new(testData.Data, oldName, null, string.Empty);
+                yield return new(testData.Data, oldName, string.Empty, string.Empty);
+                yield return new(testData.Data, oldName, "name", "name");
+                yield return new(testData.Data, oldName, "ldName", "ldName");
+                yield return new(testData.Data, oldName, "ldName", "ldName");
             }
         }
     }
@@ -1313,33 +1313,33 @@ public class DesignerHostTests
         Assert.Same(value ?? string.Empty, component1.Site.Name);
     }
 
-    public static IEnumerable<object[]> AddComponentISiteName_SetWithNamespaceInRootComponentClassName_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, string, string, string>> AddComponentISiteName_SetWithNamespaceInRootComponentClassName_TestData()
     {
-        yield return new object[] { string.Empty, "oldName", null, string.Empty, string.Empty };
-        yield return new object[] { string.Empty, "oldName", string.Empty, string.Empty, string.Empty };
-        yield return new object[] { string.Empty, "oldName", "newName", "newName", "newName" };
+        yield return new(string.Empty, "oldName", null, string.Empty, string.Empty);
+        yield return new(string.Empty, "oldName", string.Empty, string.Empty, string.Empty);
+        yield return new(string.Empty, "oldName", "newName", "newName", "newName");
 
-        yield return new object[] { "oldName", "oldName", null, string.Empty, string.Empty };
-        yield return new object[] { "oldName", "oldName", string.Empty, string.Empty, string.Empty };
-        yield return new object[] { "oldName", "oldName", "newName", "newName", "newName" };
-        yield return new object[] { "oldName", "oldName", "oldName", "oldName", "oldName" };
+        yield return new("oldName", "oldName", null, string.Empty, string.Empty);
+        yield return new("oldName", "oldName", string.Empty, string.Empty, string.Empty);
+        yield return new("oldName", "oldName", "newName", "newName", "newName");
+        yield return new("oldName", "oldName", "oldName", "oldName", "oldName");
 
-        yield return new object[] { "namespace.oldName", "oldName", null, string.Empty, "namespace." };
-        yield return new object[] { "namespace.oldName", "oldName", string.Empty, string.Empty, "namespace." };
-        yield return new object[] { "namespace.oldName", "oldName", "newName", "newName", "namespace.newName" };
-        yield return new object[] { "namespace.oldName", "oldName", "oldName", "oldName", "namespace.oldName" };
-        yield return new object[] { "namespace.oldName", "ldName", "ldName", "ldName", "namespace.oldName" };
+        yield return new("namespace.oldName", "oldName", null, string.Empty, "namespace.");
+        yield return new("namespace.oldName", "oldName", string.Empty, string.Empty, "namespace.");
+        yield return new("namespace.oldName", "oldName", "newName", "newName", "namespace.newName");
+        yield return new("namespace.oldName", "oldName", "oldName", "oldName", "namespace.oldName");
+        yield return new("namespace.oldName", "ldName", "ldName", "ldName", "namespace.oldName");
 
-        yield return new object[] { "namespace.oldName", "namespace.oldName", null, string.Empty, string.Empty };
-        yield return new object[] { "namespace.oldName", "namespace.oldName", string.Empty, string.Empty, string.Empty };
-        yield return new object[] { "namespace.oldName", "namespace.oldName", "newName", "newName", "newName" };
-        yield return new object[] { "namespace.oldName", "namespace.oldName", "oldName", "oldName", "oldName" };
-        yield return new object[] { "namespace.oldName", "namespace.oldName", "ldName", "ldName", "ldName" };
+        yield return new("namespace.oldName", "namespace.oldName", null, string.Empty, string.Empty);
+        yield return new("namespace.oldName", "namespace.oldName", string.Empty, string.Empty, string.Empty);
+        yield return new("namespace.oldName", "namespace.oldName", "newName", "newName", "newName");
+        yield return new("namespace.oldName", "namespace.oldName", "oldName", "oldName", "oldName");
+        yield return new("namespace.oldName", "namespace.oldName", "ldName", "ldName", "ldName");
 
-        yield return new object[] { "namespace.oldName", "name", null, string.Empty, string.Empty };
-        yield return new object[] { "namespace.oldName", "name", string.Empty, string.Empty, string.Empty };
-        yield return new object[] { "namespace.oldName", "name", "newName", "newName", "newName" };
-        yield return new object[] { "namespace.oldName", "name", "oldName", "oldName", "oldName" };
+        yield return new("namespace.oldName", "name", null, string.Empty, string.Empty);
+        yield return new("namespace.oldName", "name", string.Empty, string.Empty, string.Empty);
+        yield return new("namespace.oldName", "name", "newName", "newName", "newName");
+        yield return new("namespace.oldName", "name", "oldName", "oldName", "oldName");
     }
 
     [WinFormsTheory]
@@ -1642,10 +1642,10 @@ public class DesignerHostTests
         Assert.Equal(1, componentAddedCallCount);
     }
 
-    public static IEnumerable<object[]> Add_NoRootDesigner_TestData()
+    public static IEnumerable<TheoryDataRow<IComponent>> Add_NoRootDesigner_TestData()
     {
-        yield return new object[] { new Component() };
-        yield return new object[] { new DesignerComponent() };
+        yield return new(new Component());
+        yield return new(new DesignerComponent());
     }
 
     [WinFormsTheory]
@@ -2184,36 +2184,36 @@ public class DesignerHostTests
         Assert.Throws<InvalidOperationException>(transaction1.Commit);
     }
 
-    public static IEnumerable<object[]> DesignerHost_EndLoad_TestData()
+    public static IEnumerable<TheoryDataRow<string, bool, ICollection>> DesignerHost_EndLoad_TestData()
     {
-        yield return new object[] { null, true, null };
-        yield return new object[] { null, true, Array.Empty<object>() };
-        yield return new object[] { null, true, new object[] { new InvalidOperationException() } };
-        yield return new object[] { null, true, new object[] { "abc" } };
-        yield return new object[] { null, true, new object[] { null } };
-        yield return new object[] { null, false, null };
-        yield return new object[] { null, false, Array.Empty<object>() };
-        yield return new object[] { null, false, new object[] { new InvalidOperationException() } };
-        yield return new object[] { null, false, new object[] { "abc" } };
-        yield return new object[] { null, false, new object[] { null } };
-        yield return new object[] { string.Empty, true, null };
-        yield return new object[] { string.Empty, true, Array.Empty<object>() };
-        yield return new object[] { string.Empty, true, new object[] { new InvalidOperationException() } };
-        yield return new object[] { string.Empty, true, new object[] { "abc" } };
-        yield return new object[] { string.Empty, true, new object[] { null } };
-        yield return new object[] { string.Empty, false, null };
-        yield return new object[] { string.Empty, false, Array.Empty<object>() };
-        yield return new object[] { string.Empty, false, new object[] { new InvalidOperationException() } };
-        yield return new object[] { string.Empty, false, new object[] { "abc" } };
-        yield return new object[] { string.Empty, false, new object[] { null } };
-        yield return new object[] { "baseClassName", true, null };
-        yield return new object[] { "baseClassName", true, new object[] { new InvalidOperationException() } };
-        yield return new object[] { "baseClassName", true, new object[] { "abc" } };
-        yield return new object[] { "baseClassName", true, new object[] { null } };
-        yield return new object[] { "baseClassName", false, null };
-        yield return new object[] { "baseClassName", false, new object[] { new InvalidOperationException() } };
-        yield return new object[] { "baseClassName", false, new object[] { "abc" } };
-        yield return new object[] { "baseClassName", false, new object[] { null } };
+        yield return new(null, true, null);
+        yield return new(null, true, Array.Empty<object>());
+        yield return new(null, true, new object[] { new InvalidOperationException() });
+        yield return new(null, true, new object[] { "abc" });
+        yield return new(null, true, new object[] { null });
+        yield return new(null, false, null);
+        yield return new(null, false, Array.Empty<object>());
+        yield return new(null, false, new object[] { new InvalidOperationException() });
+        yield return new(null, false, new object[] { "abc" });
+        yield return new(null, false, new object[] { null });
+        yield return new(string.Empty, true, null);
+        yield return new(string.Empty, true, Array.Empty<object>());
+        yield return new(string.Empty, true, new object[] { new InvalidOperationException() });
+        yield return new(string.Empty, true, new object[] { "abc" });
+        yield return new(string.Empty, true, new object[] { null });
+        yield return new(string.Empty, false, null);
+        yield return new(string.Empty, false, Array.Empty<object>());
+        yield return new(string.Empty, false, new object[] { new InvalidOperationException() });
+        yield return new(string.Empty, false, new object[] { "abc" });
+        yield return new(string.Empty, false, new object[] { null });
+        yield return new("baseClassName", true, null);
+        yield return new("baseClassName", true, new object[] { new InvalidOperationException() });
+        yield return new("baseClassName", true, new object[] { "abc" });
+        yield return new("baseClassName", true, new object[] { null });
+        yield return new("baseClassName", false, null);
+        yield return new("baseClassName", false, new object[] { new InvalidOperationException() });
+        yield return new("baseClassName", false, new object[] { "abc" });
+        yield return new("baseClassName", false, new object[] { null });
     }
 
     [WinFormsTheory]
@@ -2275,12 +2275,12 @@ public class DesignerHostTests
         Assert.Throws<ArgumentNullException>("component", () => host.GetDesigner(null));
     }
 
-    public static IEnumerable<object[]> GetService_InvalidLoader_TestData()
+    public static IEnumerable<TheoryDataRow<DesignerLoader, object>> GetService_InvalidLoader_TestData()
     {
         Mock<DesignerLoader> mockLoader = new(MockBehavior.Strict);
         mockLoader
             .Setup(l => l.BeginLoad(It.IsAny<IDesignerLoaderHost>()));
-        yield return new object[] { mockLoader.Object, null };
+        yield return new(mockLoader.Object, null);
 
         Mock<DesignerLoader> mockNullServiceProviderLoader = new(MockBehavior.Strict);
         mockNullServiceProviderLoader
@@ -2289,7 +2289,7 @@ public class DesignerHostTests
             .As<IServiceProvider>()
             .Setup(p => p.GetService(typeof(IMultitargetHelperService)))
             .Returns(null);
-        yield return new object[] { mockNullServiceProviderLoader.Object, null };
+        yield return new(mockNullServiceProviderLoader.Object, null);
 
         object o = new();
         Mock<DesignerLoader> mockInvalidServiceProviderLoader = new(MockBehavior.Strict);
@@ -2299,7 +2299,7 @@ public class DesignerHostTests
             .As<IServiceProvider>()
             .Setup(p => p.GetService(typeof(IMultitargetHelperService)))
             .Returns(o);
-        yield return new object[] { mockInvalidServiceProviderLoader.Object, o };
+        yield return new(mockInvalidServiceProviderLoader.Object, o);
     }
 
     [WinFormsTheory]
@@ -2401,10 +2401,10 @@ public class DesignerHostTests
         mockTypeResolutionService.Verify(s => s.GetType(typeName), Times.Once());
     }
 
-    public static IEnumerable<object[]> GetType_InvalidTypeResolutionService_TestData()
+    public static IEnumerable<TheoryDataRow<object>> GetType_InvalidTypeResolutionService_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new(new());
     }
 
     [WinFormsTheory]
@@ -2432,23 +2432,23 @@ public class DesignerHostTests
 
     private static readonly IDesignerHost s_placeholderHost = new Mock<IDesignerHost>(MockBehavior.Strict).Object;
 
-    public static IEnumerable<object[]> ChangeActiveDesigner_TestData()
+    public static IEnumerable<TheoryDataRow<ActiveDesignerEventArgs, int, int, int>> ChangeActiveDesigner_TestData()
     {
         IDesignerLoaderHost2 otherHost = new SubDesignSurface().Host;
 
-        yield return new object[] { null, 0, 0, 0 };
+        yield return new(null, 0, 0, 0);
 
-        yield return new object[] { new ActiveDesignerEventArgs(s_placeholderHost, s_placeholderHost), 0, 1, 1 };
-        yield return new object[] { new ActiveDesignerEventArgs(s_placeholderHost, otherHost), 0, 1, 1 };
-        yield return new object[] { new ActiveDesignerEventArgs(s_placeholderHost, null), 0, 1, 1 };
+        yield return new(new ActiveDesignerEventArgs(s_placeholderHost, s_placeholderHost), 0, 1, 1);
+        yield return new(new ActiveDesignerEventArgs(s_placeholderHost, otherHost), 0, 1, 1);
+        yield return new(new ActiveDesignerEventArgs(s_placeholderHost, null), 0, 1, 1);
 
-        yield return new object[] { new ActiveDesignerEventArgs(otherHost, s_placeholderHost), 1, 0, 0 };
-        yield return new object[] { new ActiveDesignerEventArgs(otherHost, otherHost), 0, 0, 0 };
-        yield return new object[] { new ActiveDesignerEventArgs(otherHost, null), 0, 0, 0 };
+        yield return new(new ActiveDesignerEventArgs(otherHost, s_placeholderHost), 1, 0, 0);
+        yield return new(new ActiveDesignerEventArgs(otherHost, otherHost), 0, 0, 0);
+        yield return new(new ActiveDesignerEventArgs(otherHost, null), 0, 0, 0);
 
-        yield return new object[] { new ActiveDesignerEventArgs(null, s_placeholderHost), 1, 0, 0 };
-        yield return new object[] { new ActiveDesignerEventArgs(null, otherHost), 0, 0, 0 };
-        yield return new object[] { new ActiveDesignerEventArgs(null, null), 0, 0, 0 };
+        yield return new(new ActiveDesignerEventArgs(null, s_placeholderHost), 1, 0, 0);
+        yield return new(new ActiveDesignerEventArgs(null, otherHost), 0, 0, 0);
+        yield return new(new ActiveDesignerEventArgs(null, null), 0, 0, 0);
     }
 
     [WinFormsTheory]
@@ -2568,22 +2568,22 @@ public class DesignerHostTests
         Assert.Null(component.Site);
     }
 
-    public static IEnumerable<object[]> Remove_IExtenderProviderServiceWithoutDefault_TestData()
+    public static IEnumerable<TheoryDataRow<Component, int, int>> Remove_IExtenderProviderServiceWithoutDefault_TestData()
     {
-        yield return new object[] { new RootDesignerComponent(), 0, 0 };
-        yield return new object[] { new RootExtenderProviderDesignerComponent(), 1, 1 };
+        yield return new(new RootDesignerComponent(), 0, 0);
+        yield return new(new RootExtenderProviderDesignerComponent(), 1, 1);
 
         RootExtenderProviderDesignerComponent readOnlyComponent = new();
         TypeDescriptor.AddAttributes(readOnlyComponent, new InheritanceAttribute(InheritanceLevel.InheritedReadOnly));
-        yield return new object[] { readOnlyComponent, 0, 1 };
+        yield return new(readOnlyComponent, 0, 1);
 
         RootExtenderProviderDesignerComponent inheritedComponent = new();
         TypeDescriptor.AddAttributes(inheritedComponent, new InheritanceAttribute(InheritanceLevel.Inherited));
-        yield return new object[] { inheritedComponent, 1, 1 };
+        yield return new(inheritedComponent, 1, 1);
 
         RootExtenderProviderDesignerComponent notInheritedComponent = new();
         TypeDescriptor.AddAttributes(notInheritedComponent, new InheritanceAttribute(InheritanceLevel.NotInherited));
-        yield return new object[] { notInheritedComponent, 1, 1 };
+        yield return new(notInheritedComponent, 1, 1);
     }
 
     [WinFormsTheory]
@@ -2638,22 +2638,22 @@ public class DesignerHostTests
         mockExtenderProviderService.Verify(s => s.RemoveExtenderProvider(component as IExtenderProvider), Times.Exactly(expectedRemoveCallCount));
     }
 
-    public static IEnumerable<object[]> Remove_IExtenderProviderServiceWithDefault_TestData()
+    public static IEnumerable<TheoryDataRow<Component>> Remove_IExtenderProviderServiceWithDefault_TestData()
     {
-        yield return new object[] { new RootDesignerComponent() };
-        yield return new object[] { new RootExtenderProviderDesignerComponent() };
+        yield return new(new RootDesignerComponent());
+        yield return new(new RootExtenderProviderDesignerComponent());
 
         RootExtenderProviderDesignerComponent readOnlyComponent = new();
         TypeDescriptor.AddAttributes(readOnlyComponent, new InheritanceAttribute(InheritanceLevel.InheritedReadOnly));
-        yield return new object[] { readOnlyComponent };
+        yield return new(readOnlyComponent);
 
         RootExtenderProviderDesignerComponent inheritedComponent = new();
         TypeDescriptor.AddAttributes(inheritedComponent, new InheritanceAttribute(InheritanceLevel.Inherited));
-        yield return new object[] { inheritedComponent };
+        yield return new(inheritedComponent);
 
         RootExtenderProviderDesignerComponent notInheritedComponent = new();
         TypeDescriptor.AddAttributes(notInheritedComponent, new InheritanceAttribute(InheritanceLevel.NotInherited));
-        yield return new object[] { notInheritedComponent };
+        yield return new(notInheritedComponent);
     }
 
     [WinFormsTheory]
@@ -2920,10 +2920,10 @@ public class DesignerHostTests
         Assert.Throws<ObjectDisposedException>(() => host.RemoveService(typeof(object), false));
     }
 
-    public static IEnumerable<object[]> OnComponentChanging_TestData()
+    public static IEnumerable<TheoryDataRow<object, MemberDescriptor>> OnComponentChanging_TestData()
     {
-        yield return new object[] { null, null };
-        yield return new object[] { new(), TypeDescriptor.GetProperties(typeof(string))[0] };
+        yield return new(null, null);
+        yield return new(new(), TypeDescriptor.GetProperties(typeof(string))[0]);
     }
 
     [WinFormsTheory]
@@ -2990,10 +2990,10 @@ public class DesignerHostTests
         Assert.Equal(0, callCount);
     }
 
-    public static IEnumerable<object[]> OnComponentChanged_TestData()
+    public static IEnumerable<TheoryDataRow<object, MemberDescriptor, object, object>> OnComponentChanged_TestData()
     {
-        yield return new object[] { null, null, null, null };
-        yield return new object[] { new(), TypeDescriptor.GetProperties(typeof(string))[0], new(), new() };
+        yield return new(null, null, null, null);
+        yield return new(new(), TypeDescriptor.GetProperties(typeof(string))[0], new(), new());
     }
 
     [WinFormsTheory]

@@ -293,10 +293,10 @@ public class TreeNodeTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BackColor_SetWithTreeViewWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, int>> BackColor_SetWithTreeViewWithHandle_TestData()
     {
-        yield return new object[] { Color.Empty, 0 };
-        yield return new object[] { Color.Red, 1 };
+        yield return new(Color.Empty, 0);
+        yield return new(Color.Red, 1);
     }
 
     [WinFormsTheory]
@@ -330,11 +330,11 @@ public class TreeNodeTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> BackColor_SetWithCustomOldValue_TestData()
+    public static IEnumerable<TheoryDataRow<Color>> BackColor_SetWithCustomOldValue_TestData()
     {
-        yield return new object[] { Color.Empty };
-        yield return new object[] { Color.Blue };
-        yield return new object[] { Color.Red };
+        yield return new(Color.Empty);
+        yield return new(Color.Blue);
+        yield return new(Color.Red);
     }
 
     [WinFormsTheory]
@@ -375,11 +375,11 @@ public class TreeNodeTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BackColor_SetWithCustomOldValueWithTreeViewWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, int>> BackColor_SetWithCustomOldValueWithTreeViewWithHandle_TestData()
     {
-        yield return new object[] { Color.Empty, 1 };
-        yield return new object[] { Color.Red, 1 };
-        yield return new object[] { Color.Blue, 0 };
+        yield return new(Color.Empty, 1);
+        yield return new(Color.Red, 1);
+        yield return new(Color.Blue, 0);
     }
 
     [WinFormsTheory]
@@ -488,27 +488,27 @@ public class TreeNodeTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Bounds_Get_CustomGetItemRect_TestData()
+    public static IEnumerable<TheoryDataRow<object, Rectangle>> Bounds_Get_CustomGetItemRect_TestData()
     {
-        yield return new object[] { default(RECT), Rectangle.Empty };
-        yield return new object[] { new RECT(1, 2, 3, 4), new Rectangle(1, 2, 2, 2) };
+        yield return new(default(RECT), Rectangle.Empty);
+        yield return new(new RECT(1, 2, 3, 4), new Rectangle(1, 2, 2, 2));
 
-        yield return new object[] { new RECT(0, 1, 3, 4), new Rectangle(0, 1, 3, 3) };
-        yield return new object[] { new RECT(1, 0, 3, 4), new Rectangle(1, 0, 2, 4) };
-        yield return new object[] { new RECT(1, 2, 0, 4), new Rectangle(1, 2, -1, 2) };
-        yield return new object[] { new RECT(1, 2, 3, 0), new Rectangle(1, 2, 2, -2) };
-        yield return new object[] { new RECT(0, 0, 3, 4), new Rectangle(0, 0, 3, 4) };
+        yield return new(new RECT(0, 1, 3, 4), new Rectangle(0, 1, 3, 3));
+        yield return new(new RECT(1, 0, 3, 4), new Rectangle(1, 0, 2, 4));
+        yield return new(new RECT(1, 2, 0, 4), new Rectangle(1, 2, -1, 2));
+        yield return new(new RECT(1, 2, 3, 0), new Rectangle(1, 2, 2, -2));
+        yield return new(new RECT(0, 0, 3, 4), new Rectangle(0, 0, 3, 4));
 
-        yield return new object[] { new RECT(-1, 0, 3, 4), new Rectangle(-1, 0, 4, 4) };
-        yield return new object[] { new RECT(1, -2, 3, 4), new Rectangle(1, -2, 2, 6) };
-        yield return new object[] { new RECT(1, 2, -3, 4), new Rectangle(1, 2, -4, 2) };
-        yield return new object[] { new RECT(1, 2, 3, -4), new Rectangle(1, 2, 2, -6) };
-        yield return new object[] { new RECT(-3, -4, -1, -2), new Rectangle(-3, -4, 2, 2) };
+        yield return new(new RECT(-1, 0, 3, 4), new Rectangle(-1, 0, 4, 4));
+        yield return new(new RECT(1, -2, 3, 4), new Rectangle(1, -2, 2, 6));
+        yield return new(new RECT(1, 2, -3, 4), new Rectangle(1, 2, -4, 2));
+        yield return new(new RECT(1, 2, 3, -4), new Rectangle(1, 2, 2, -6));
+        yield return new(new RECT(-3, -4, -1, -2), new Rectangle(-3, -4, 2, 2));
 
-        yield return new object[] { new RECT(1, 118, 3, 4), new Rectangle(1, 118, 2, -114) };
-        yield return new object[] { new RECT(1, 117, 3, 4), new Rectangle(1, 117, 2, -113) };
-        yield return new object[] { new RECT(94, 2, 3, 4), new Rectangle(94, 2, -91, 2) };
-        yield return new object[] { new RECT(93, 2, 3, 4), new Rectangle(93, 2, -90, 2) };
+        yield return new(new RECT(1, 118, 3, 4), new Rectangle(1, 118, 2, -114));
+        yield return new(new RECT(1, 117, 3, 4), new Rectangle(1, 117, 2, -113));
+        yield return new(new RECT(94, 2, 3, 4), new Rectangle(94, 2, -91, 2));
+        yield return new(new RECT(93, 2, 3, 4), new Rectangle(93, 2, -90, 2));
     }
 
     [WinFormsTheory]
@@ -734,10 +734,10 @@ public class TreeNodeTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ForeColor_SetWithTreeViewWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, int>> ForeColor_SetWithTreeViewWithHandle_TestData()
     {
-        yield return new object[] { Color.Empty, 0 };
-        yield return new object[] { Color.Red, 1 };
+        yield return new(Color.Empty, 0);
+        yield return new(Color.Red, 1);
     }
 
     [WinFormsTheory]
@@ -771,11 +771,11 @@ public class TreeNodeTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> ForeColor_SetWithCustomOldValue_TestData()
+    public static IEnumerable<TheoryDataRow<Color>> ForeColor_SetWithCustomOldValue_TestData()
     {
-        yield return new object[] { Color.Empty };
-        yield return new object[] { Color.Blue };
-        yield return new object[] { Color.Red };
+        yield return new(Color.Empty);
+        yield return new(Color.Blue);
+        yield return new(Color.Red);
     }
 
     [WinFormsTheory]
@@ -816,11 +816,11 @@ public class TreeNodeTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ForeColor_SetWithCustomOldValueWithTreeViewWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, int>> ForeColor_SetWithCustomOldValueWithTreeViewWithHandle_TestData()
     {
-        yield return new object[] { Color.Empty, 1 };
-        yield return new object[] { Color.Red, 1 };
-        yield return new object[] { Color.Blue, 0 };
+        yield return new(Color.Empty, 1);
+        yield return new(Color.Red, 1);
+        yield return new(Color.Blue, 0);
     }
 
     [WinFormsTheory]
@@ -958,14 +958,14 @@ public class TreeNodeTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> TreeNode_ImageIndex_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int>> TreeNode_ImageIndex_TestData()
     {
         // { image index, expected index without image, expected index with image }
-        yield return new object[] { -2, -2, -2 };
-        yield return new object[] { -1, -1, -1 };
-        yield return new object[] { 0, -1, 0 };
-        yield return new object[] { 1, -1, 0 };
-        yield return new object[] { 2, -1, 0 };
+        yield return new(-2, -2, -2);
+        yield return new(-1, -1, -1);
+        yield return new(0, -1, 0);
+        yield return new(1, -1, 0);
+        yield return new(2, -1, 0);
     }
 
     [WinFormsTheory]
@@ -1932,27 +1932,27 @@ public class TreeNodeTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> IsVisible_Get_CustomGetItemRect_TestData()
+    public static IEnumerable<TheoryDataRow<object, bool>> IsVisible_Get_CustomGetItemRect_TestData()
     {
-        yield return new object[] { default(RECT), false };
-        yield return new object[] { new RECT(1, 2, 3, 4), true };
+        yield return new(default(RECT), false);
+        yield return new(new RECT(1, 2, 3, 4), true);
 
-        yield return new object[] { new RECT(0, 1, 3, 4), true };
-        yield return new object[] { new RECT(1, 0, 3, 4), true };
-        yield return new object[] { new RECT(1, 2, 0, 4), false };
-        yield return new object[] { new RECT(1, 2, 3, 0), false };
-        yield return new object[] { new RECT(0, 0, 3, 4), true };
+        yield return new(new RECT(0, 1, 3, 4), true);
+        yield return new(new RECT(1, 0, 3, 4), true);
+        yield return new(new RECT(1, 2, 0, 4), false);
+        yield return new(new RECT(1, 2, 3, 0), false);
+        yield return new(new RECT(0, 0, 3, 4), true);
 
-        yield return new object[] { new RECT(-1, 0, 3, 4), true };
-        yield return new object[] { new RECT(1, -2, 3, 4), true };
-        yield return new object[] { new RECT(1, 2, -3, 4), false };
-        yield return new object[] { new RECT(1, 2, 3, -4), false };
-        yield return new object[] { new RECT(-3, -4, -1, -2), false };
+        yield return new(new RECT(-1, 0, 3, 4), true);
+        yield return new(new RECT(1, -2, 3, 4), true);
+        yield return new(new RECT(1, 2, -3, 4), false);
+        yield return new(new RECT(1, 2, 3, -4), false);
+        yield return new(new RECT(-3, -4, -1, -2), false);
 
-        yield return new object[] { new RECT(1, 118, 3, 4), false };
-        yield return new object[] { new RECT(1, 117, 3, 4), false };
-        yield return new object[] { new RECT(94, 2, 3, 4), true };
-        yield return new object[] { new RECT(93, 2, 3, 4), true };
+        yield return new(new RECT(1, 118, 3, 4), false);
+        yield return new(new RECT(1, 117, 3, 4), false);
+        yield return new(new RECT(94, 2, 3, 4), true);
+        yield return new(new RECT(93, 2, 3, 4), true);
     }
 
     [WinFormsTheory]
@@ -2355,10 +2355,10 @@ public class TreeNodeTests
         }
     }
 
-    public static IEnumerable<object[]> NextVisibleNode_InvalidGetNextItem_TestData()
+    public static IEnumerable<TheoryDataRow<IntPtr>> NextVisibleNode_InvalidGetNextItem_TestData()
     {
-        yield return new object[] { IntPtr.Zero };
-        yield return new object[] { (IntPtr)1 };
+        yield return new(IntPtr.Zero);
+        yield return new((IntPtr)1);
     }
 
     [WinFormsTheory]
@@ -2748,10 +2748,10 @@ public class TreeNodeTests
         }
     }
 
-    public static IEnumerable<object[]> PrevVisibleNode_InvalidGetPreviousItemResult_TestData()
+    public static IEnumerable<TheoryDataRow<IntPtr>> PrevVisibleNode_InvalidGetPreviousItemResult_TestData()
     {
-        yield return new object[] { IntPtr.Zero };
-        yield return new object[] { (IntPtr)1 };
+        yield return new(IntPtr.Zero);
+        yield return new((IntPtr)1);
     }
 
     [WinFormsTheory]
@@ -2829,10 +2829,10 @@ public class TreeNodeTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> NodeFont_SetWithTreeViewWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Font, int>> NodeFont_SetWithTreeViewWithHandle_TestData()
     {
-        yield return new object[] { null, 0 };
-        yield return new object[] { new Font("Arial", 8.25f), 1 };
+        yield return new(null, 0);
+        yield return new(new Font("Arial", 8.25f), 1);
     }
 
     [WinFormsTheory]
@@ -2906,10 +2906,10 @@ public class TreeNodeTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> NodeFont_SetWithCustomOldValueWithTreeViewWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Font, int>> NodeFont_SetWithCustomOldValueWithTreeViewWithHandle_TestData()
     {
-        yield return new object[] { null, 1 };
-        yield return new object[] { new Font("Arial", 8.25f), 1 };
+        yield return new(null, 1);
+        yield return new(new Font("Arial", 8.25f), 1);
     }
 
     [WinFormsTheory]
@@ -3654,15 +3654,15 @@ public class TreeNodeTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> StateImageIndex_SetWithTreeView_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int>> StateImageIndex_SetWithTreeView_TestData()
     {
         foreach (bool checkBoxes in new bool[] { true, false })
         {
-            yield return new object[] { checkBoxes, -1, -1 };
-            yield return new object[] { checkBoxes, 0, 0 };
-            yield return new object[] { checkBoxes, 1, 0 };
-            yield return new object[] { checkBoxes, 2, 0 };
-            yield return new object[] { checkBoxes, 14, 0 };
+            yield return new(checkBoxes, -1, -1);
+            yield return new(checkBoxes, 0, 0);
+            yield return new(checkBoxes, 1, 0);
+            yield return new(checkBoxes, 2, 0);
+            yield return new(checkBoxes, 14, 0);
         }
     }
 
@@ -3735,15 +3735,15 @@ public class TreeNodeTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> StateImageIndex_SetWithTreeViewNotEmptyList_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int>> StateImageIndex_SetWithTreeViewNotEmptyList_TestData()
     {
         foreach (bool checkBoxes in new bool[] { true, false })
         {
-            yield return new object[] { checkBoxes, -1, -1 };
-            yield return new object[] { checkBoxes, 0, 0 };
-            yield return new object[] { checkBoxes, 1, 1 };
-            yield return new object[] { checkBoxes, 2, 1 };
-            yield return new object[] { checkBoxes, 14, 1 };
+            yield return new(checkBoxes, -1, -1);
+            yield return new(checkBoxes, 0, 0);
+            yield return new(checkBoxes, 1, 1);
+            yield return new(checkBoxes, 2, 1);
+            yield return new(checkBoxes, 14, 1);
         }
     }
 
@@ -3776,15 +3776,15 @@ public class TreeNodeTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> StateImageIndex_SetWithTreeViewWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int>> StateImageIndex_SetWithTreeViewWithHandle_TestData()
     {
         foreach (bool checkBoxes in new bool[] { true, false })
         {
-            yield return new object[] { checkBoxes, -1, checkBoxes ? 1 : 0 };
-            yield return new object[] { checkBoxes, 0, checkBoxes ? 1 : 0 };
-            yield return new object[] { checkBoxes, 1, checkBoxes ? 1 : 0 };
-            yield return new object[] { checkBoxes, 2, checkBoxes ? 1 : 0 };
-            yield return new object[] { checkBoxes, 14, checkBoxes ? 1 : 0 };
+            yield return new(checkBoxes, -1, checkBoxes ? 1 : 0);
+            yield return new(checkBoxes, 0, checkBoxes ? 1 : 0);
+            yield return new(checkBoxes, 1, checkBoxes ? 1 : 0);
+            yield return new(checkBoxes, 2, checkBoxes ? 1 : 0);
+            yield return new(checkBoxes, 14, checkBoxes ? 1 : 0);
         }
     }
 
@@ -4060,13 +4060,13 @@ public class TreeNodeTests
         Assert.Equal(ImageList.Indexer.DefaultIndex, node.StateImageIndex);
     }
 
-    public static IEnumerable<object[]> StateImageKey_SetWithTreeView_TestData()
+    public static IEnumerable<TheoryDataRow<bool, string, string>> StateImageKey_SetWithTreeView_TestData()
     {
         foreach (bool checkBoxes in new bool[] { true, false })
         {
-            yield return new object[] { checkBoxes, null, string.Empty };
-            yield return new object[] { checkBoxes, string.Empty, string.Empty };
-            yield return new object[] { checkBoxes, "text", "text" };
+            yield return new(checkBoxes, null, string.Empty);
+            yield return new(checkBoxes, string.Empty, string.Empty);
+            yield return new(checkBoxes, "text", "text");
         }
     }
 
@@ -4124,16 +4124,16 @@ public class TreeNodeTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> StateImageKey_SetWithTreeViewWithImageList_TestData()
+    public static IEnumerable<TheoryDataRow<bool, string, string>> StateImageKey_SetWithTreeViewWithImageList_TestData()
     {
         foreach (bool checkBoxes in new bool[] { true, false })
         {
-            yield return new object[] { checkBoxes, null, "" };
-            yield return new object[] { checkBoxes, "", "" };
-            yield return new object[] { checkBoxes, "Image1", "Image1" };
-            yield return new object[] { checkBoxes, "image1", "image1" };
-            yield return new object[] { checkBoxes, "Image2", "Image2" };
-            yield return new object[] { checkBoxes, "NoSuchImage", "NoSuchImage" };
+            yield return new(checkBoxes, null, "");
+            yield return new(checkBoxes, "", "");
+            yield return new(checkBoxes, "Image1", "Image1");
+            yield return new(checkBoxes, "image1", "image1");
+            yield return new(checkBoxes, "Image2", "Image2");
+            yield return new(checkBoxes, "NoSuchImage", "NoSuchImage");
         }
     }
 
@@ -4371,13 +4371,13 @@ public class TreeNodeTests
         Assert.Equal(expected, node.Text);
     }
 
-    public static IEnumerable<object[]> Text_SetWithTreeView_TestData()
+    public static IEnumerable<TheoryDataRow<bool, string, string>> Text_SetWithTreeView_TestData()
     {
         foreach (bool scrollable in new bool[] { true, false })
         {
-            yield return new object[] { scrollable, null, string.Empty };
-            yield return new object[] { scrollable, string.Empty, string.Empty };
-            yield return new object[] { scrollable, "text", "text" };
+            yield return new(scrollable, null, string.Empty);
+            yield return new(scrollable, string.Empty, string.Empty);
+            yield return new(scrollable, "text", "text");
         }
     }
 

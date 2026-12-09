@@ -9,14 +9,14 @@ namespace System.Windows.Forms.Tests;
 
 public class ToolStripSeparatorRenderEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Null_Graphics_ToolStripSeparator_TestData()
+    public static IEnumerable<TheoryDataRow<Graphics, ToolStripSeparator>> Ctor_Null_Graphics_ToolStripSeparator_TestData()
     {
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
 
-        yield return new object[] { null, null };
-        yield return new object[] { null, new ToolStripSeparator() };
-        yield return new object[] { graphics, null };
+        yield return new(null, null);
+        yield return new(null, new ToolStripSeparator());
+        yield return new(graphics, null);
     }
 
     [WinFormsTheory]
@@ -26,12 +26,12 @@ public class ToolStripSeparatorRenderEventArgsTests
         Assert.Throws<ArgumentNullException>(() => new ToolStripSeparatorRenderEventArgs(g, toolStripSeparator, true));
     }
 
-    public static IEnumerable<object[]> Ctor_Graphics_ToolStripItem_Bool_TestData()
+    public static IEnumerable<TheoryDataRow<Graphics, ToolStripSeparator, bool>> Ctor_Graphics_ToolStripItem_Bool_TestData()
     {
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
-        yield return new object[] { graphics, new ToolStripSeparator(), true };
-        yield return new object[] { graphics, new ToolStripSeparator(), false };
+        yield return new(graphics, new ToolStripSeparator(), true);
+        yield return new(graphics, new ToolStripSeparator(), false);
     }
 
     [WinFormsTheory]

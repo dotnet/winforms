@@ -19,11 +19,11 @@ public class MultilineStringEditorTests
         Assert.False(editor.IsDropDownResizable);
     }
 
-    public static IEnumerable<object[]> EditValue_TestData()
+    public static IEnumerable<TheoryDataRow<object>> EditValue_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { "value" };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new("value");
+        yield return new(new object());
     }
 
     [Theory]

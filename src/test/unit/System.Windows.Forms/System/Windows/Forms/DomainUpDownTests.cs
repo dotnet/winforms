@@ -668,12 +668,12 @@ public class DomainUpDownTests : IDisposable
         callCount.Should().Be(2);
     }
 
-    public static IEnumerable<object[]> Sorted_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool>> Sorted_Set_TestData()
     {
         foreach (bool userEdit in new bool[] { true, false })
         {
-            yield return new object[] { userEdit, true };
-            yield return new object[] { userEdit, false };
+            yield return new(userEdit, true);
+            yield return new(userEdit, false);
         }
     }
 
@@ -707,12 +707,12 @@ public class DomainUpDownTests : IDisposable
         _sub.IsHandleCreated.Should().BeFalse();
     }
 
-    public static IEnumerable<object[]> Sorted_WithItems_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, string[]>> Sorted_WithItems_TestData()
     {
         foreach (bool userEdit in new bool[] { true, false })
         {
-            yield return new object[] { userEdit, true, new string[] { "a", "a", "B", "c", "d" } };
-            yield return new object[] { userEdit, false, new string[] { "c", "B", "a", "a", "d" } };
+            yield return new(userEdit, true, new string[] { "a", "a", "B", "c", "d" });
+            yield return new(userEdit, false, new string[] { "c", "B", "a", "a", "d" });
         }
     }
 
@@ -750,12 +750,12 @@ public class DomainUpDownTests : IDisposable
         _sub.IsHandleCreated.Should().BeFalse();
     }
 
-    public static IEnumerable<object[]> Sorted_WithItemsWithSelection_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, string[], int>> Sorted_WithItemsWithSelection_TestData()
     {
-        yield return new object[] { true, true, new string[] { "a", "a", "B", "c", "d" }, -1 };
-        yield return new object[] { false, true, new string[] { "a", "a", "B", "c", "d" }, 1 };
-        yield return new object[] { true, false, new string[] { "c", "B", "a", "a", "d" }, -1 };
-        yield return new object[] { false, false, new string[] { "c", "B", "a", "a", "d" }, 1 };
+        yield return new(true, true, new string[] { "a", "a", "B", "c", "d" }, -1);
+        yield return new(false, true, new string[] { "a", "a", "B", "c", "d" }, 1);
+        yield return new(true, false, new string[] { "c", "B", "a", "a", "d" }, -1);
+        yield return new(false, false, new string[] { "c", "B", "a", "a", "d" }, 1);
     }
 
     [WinFormsTheory]
@@ -1020,13 +1020,13 @@ public class DomainUpDownTests : IDisposable
         _sub.AccessibilityObject.Should().NotBeSameAs(instance);
     }
 
-    public static IEnumerable<object[]> DownButton_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool>> DownButton_TestData()
     {
         foreach (bool userEdit in new bool[] { true, false })
         {
             foreach (bool wrap in new bool[] { true, false })
             {
-                yield return new object[] { userEdit, wrap };
+                yield return new(userEdit, wrap);
             }
         }
     }
@@ -1067,12 +1067,12 @@ public class DomainUpDownTests : IDisposable
         _sub.UserEdit.Should().Be(userEdit);
     }
 
-    public static IEnumerable<object[]> DownButton_WithItems_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, int>> DownButton_WithItems_TestData()
     {
-        yield return new object[] { true, true, 0 };
-        yield return new object[] { true, false, 2 };
-        yield return new object[] { false, true, 0 };
-        yield return new object[] { false, false, 2 };
+        yield return new(true, true, 0);
+        yield return new(true, false, 2);
+        yield return new(false, true, 0);
+        yield return new(false, false, 2);
     }
 
     [WinFormsTheory]
@@ -1192,10 +1192,10 @@ public class DomainUpDownTests : IDisposable
         act.Should().Throw<NullReferenceException>();
     }
 
-    public static IEnumerable<object[]> OnChanged_TestData()
+    public static IEnumerable<TheoryDataRow<object, EventArgs>> OnChanged_TestData()
     {
-        yield return new object[] { null, null };
-        yield return new object[] { new(), new EventArgs() };
+        yield return new(null, null);
+        yield return new(new(), new EventArgs());
     }
 
     [WinFormsTheory]
@@ -1244,13 +1244,13 @@ public class DomainUpDownTests : IDisposable
         callCount.Should().Be(1);
     }
 
-    public static IEnumerable<object[]> UpButton_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool>> UpButton_TestData()
     {
         foreach (bool userEdit in new bool[] { true, false })
         {
             foreach (bool wrap in new bool[] { true, false })
             {
-                yield return new object[] { userEdit, wrap };
+                yield return new(userEdit, wrap);
             }
         }
     }
@@ -1291,12 +1291,12 @@ public class DomainUpDownTests : IDisposable
         _sub.UserEdit.Should().Be(userEdit);
     }
 
-    public static IEnumerable<object[]> UpButton_WithItems_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, int, int>> UpButton_WithItems_TestData()
     {
-        yield return new object[] { true, true, 2, 1 };
-        yield return new object[] { true, false, 0, 0 };
-        yield return new object[] { false, true, 2, 1 };
-        yield return new object[] { false, false, 0, 0 };
+        yield return new(true, true, 2, 1);
+        yield return new(true, false, 0, 0);
+        yield return new(false, true, 2, 1);
+        yield return new(false, false, 0, 0);
     }
 
     [WinFormsTheory]

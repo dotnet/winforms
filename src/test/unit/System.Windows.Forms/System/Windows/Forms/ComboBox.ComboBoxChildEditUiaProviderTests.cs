@@ -10,7 +10,7 @@ namespace System.Windows.Forms.Tests;
 
 public class ComboBox_ComboBoxChildEditUiaProviderTests
 {
-    public static IEnumerable<object[]> ComboBoxChildEditUiaProvider_FragmentNavigate_PreviousSibling_ReturnsExpected_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle, bool, bool, bool>> ComboBoxChildEditUiaProvider_FragmentNavigate_PreviousSibling_ReturnsExpected_TestData()
     {
         foreach (ComboBoxStyle comboBoxStyle in Enum.GetValues(typeof(ComboBoxStyle)))
         {
@@ -25,7 +25,7 @@ public class ComboBox_ComboBoxChildEditUiaProviderTests
                 foreach (bool droppedDown in new[] { true, false })
                 {
                     bool childListDisplayed = droppedDown || comboBoxStyle == ComboBoxStyle.Simple;
-                    yield return new object[] { comboBoxStyle, createControl, droppedDown, childListDisplayed };
+                    yield return new(comboBoxStyle, createControl, droppedDown, childListDisplayed);
                 }
             }
         }
@@ -58,7 +58,7 @@ public class ComboBox_ComboBoxChildEditUiaProviderTests
         Assert.True(comboBox.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ComboBoxChildAccessibleObject_FragmentNavigate_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle, bool, bool>> ComboBoxChildAccessibleObject_FragmentNavigate_TestData()
     {
         foreach (ComboBoxStyle comboBoxStyle in Enum.GetValues(typeof(ComboBoxStyle)))
         {
@@ -72,7 +72,7 @@ public class ComboBox_ComboBoxChildEditUiaProviderTests
             {
                 foreach (bool droppedDown in new[] { true, false })
                 {
-                    yield return new object[] { comboBoxStyle, createControl, droppedDown };
+                    yield return new(comboBoxStyle, createControl, droppedDown);
                 }
             }
         }
