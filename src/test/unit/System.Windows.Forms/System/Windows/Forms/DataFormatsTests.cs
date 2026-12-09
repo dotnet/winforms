@@ -10,29 +10,29 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public partial class DataFormatsTests
 {
-    public static IEnumerable<object[]> KnownFormats_TestData()
+    public static IEnumerable<TheoryDataRow<string, string>> KnownFormats_TestData()
     {
-        yield return new object[] { DataFormats.Bitmap, "Bitmap" };
-        yield return new object[] { DataFormats.CommaSeparatedValue, "Csv" };
-        yield return new object[] { DataFormats.Dib, "DeviceIndependentBitmap" };
-        yield return new object[] { DataFormats.Dif, "DataInterchangeFormat" };
-        yield return new object[] { DataFormats.EnhancedMetafile, "EnhancedMetafile" };
-        yield return new object[] { DataFormats.FileDrop, "FileDrop" };
-        yield return new object[] { DataFormats.Html, "HTML Format" };
-        yield return new object[] { DataFormats.Locale, "Locale" };
-        yield return new object[] { DataFormats.MetafilePict, "MetaFilePict" };
-        yield return new object[] { DataFormats.OemText, "OEMText" };
-        yield return new object[] { DataFormats.Palette, "Palette" };
-        yield return new object[] { DataFormats.PenData, "PenData" };
-        yield return new object[] { DataFormats.Riff, "RiffAudio" };
-        yield return new object[] { DataFormats.Rtf, "Rich Text Format" };
-        yield return new object[] { DataFormats.Serializable, "PersistentObject" };
-        yield return new object[] { DataFormats.StringFormat, "System.String" };
-        yield return new object[] { DataFormats.SymbolicLink, "SymbolicLink" };
-        yield return new object[] { DataFormats.Text, "Text" };
-        yield return new object[] { DataFormats.Tiff, "TaggedImageFileFormat" };
-        yield return new object[] { DataFormats.UnicodeText, "UnicodeText" };
-        yield return new object[] { DataFormats.WaveAudio, "WaveAudio" };
+        yield return new(DataFormats.Bitmap, "Bitmap");
+        yield return new(DataFormats.CommaSeparatedValue, "Csv");
+        yield return new(DataFormats.Dib, "DeviceIndependentBitmap");
+        yield return new(DataFormats.Dif, "DataInterchangeFormat");
+        yield return new(DataFormats.EnhancedMetafile, "EnhancedMetafile");
+        yield return new(DataFormats.FileDrop, "FileDrop");
+        yield return new(DataFormats.Html, "HTML Format");
+        yield return new(DataFormats.Locale, "Locale");
+        yield return new(DataFormats.MetafilePict, "MetaFilePict");
+        yield return new(DataFormats.OemText, "OEMText");
+        yield return new(DataFormats.Palette, "Palette");
+        yield return new(DataFormats.PenData, "PenData");
+        yield return new(DataFormats.Riff, "RiffAudio");
+        yield return new(DataFormats.Rtf, "Rich Text Format");
+        yield return new(DataFormats.Serializable, "PersistentObject");
+        yield return new(DataFormats.StringFormat, "System.String");
+        yield return new(DataFormats.SymbolicLink, "SymbolicLink");
+        yield return new(DataFormats.Text, "Text");
+        yield return new(DataFormats.Tiff, "TaggedImageFileFormat");
+        yield return new(DataFormats.UnicodeText, "UnicodeText");
+        yield return new(DataFormats.WaveAudio, "WaveAudio");
     }
 
     [Theory]
@@ -42,24 +42,24 @@ public partial class DataFormatsTests
         Assert.Equal(expected, value);
     }
 
-    public static IEnumerable<object[]> GetFormat_KnownString_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, int>> GetFormat_KnownString_TestData()
     {
-        yield return new object[] { DataFormats.Bitmap, "Bitmap", 2 };
-        yield return new object[] { DataFormats.Dib, "DeviceIndependentBitmap", 8 };
-        yield return new object[] { DataFormats.Dif, "DataInterchangeFormat", 5 };
-        yield return new object[] { DataFormats.EnhancedMetafile, "EnhancedMetafile", 14 };
-        yield return new object[] { DataFormats.FileDrop, "FileDrop", 15 };
-        yield return new object[] { DataFormats.Locale, "Locale", 16 };
-        yield return new object[] { DataFormats.MetafilePict, "MetaFilePict", 3 };
-        yield return new object[] { DataFormats.OemText, "OEMText", 7 };
-        yield return new object[] { DataFormats.Palette, "Palette", 9 };
-        yield return new object[] { DataFormats.PenData, "PenData", 10 };
-        yield return new object[] { DataFormats.Riff, "RiffAudio", 11 };
-        yield return new object[] { DataFormats.SymbolicLink, "SymbolicLink", 4 };
-        yield return new object[] { DataFormats.Text, "Text", 1 };
-        yield return new object[] { DataFormats.Tiff, "TaggedImageFileFormat", 6 };
-        yield return new object[] { DataFormats.UnicodeText, "UnicodeText", 13 };
-        yield return new object[] { DataFormats.WaveAudio, "WaveAudio", 12 };
+        yield return new(DataFormats.Bitmap, "Bitmap", 2);
+        yield return new(DataFormats.Dib, "DeviceIndependentBitmap", 8);
+        yield return new(DataFormats.Dif, "DataInterchangeFormat", 5);
+        yield return new(DataFormats.EnhancedMetafile, "EnhancedMetafile", 14);
+        yield return new(DataFormats.FileDrop, "FileDrop", 15);
+        yield return new(DataFormats.Locale, "Locale", 16);
+        yield return new(DataFormats.MetafilePict, "MetaFilePict", 3);
+        yield return new(DataFormats.OemText, "OEMText", 7);
+        yield return new(DataFormats.Palette, "Palette", 9);
+        yield return new(DataFormats.PenData, "PenData", 10);
+        yield return new(DataFormats.Riff, "RiffAudio", 11);
+        yield return new(DataFormats.SymbolicLink, "SymbolicLink", 4);
+        yield return new(DataFormats.Text, "Text", 1);
+        yield return new(DataFormats.Tiff, "TaggedImageFileFormat", 6);
+        yield return new(DataFormats.UnicodeText, "UnicodeText", 13);
+        yield return new(DataFormats.WaveAudio, "WaveAudio", 12);
     }
 
     [Theory]
@@ -75,14 +75,14 @@ public partial class DataFormatsTests
         Assert.Same(result, DataFormats.GetFormat(format));
     }
 
-    public static IEnumerable<object[]> GetFormat_UnknownString_TestData()
+    public static IEnumerable<TheoryDataRow<string, string>> GetFormat_UnknownString_TestData()
     {
-        yield return new object[] { DataFormats.CommaSeparatedValue, "Csv" };
-        yield return new object[] { DataFormats.Html, "HTML Format" };
-        yield return new object[] { DataFormats.Rtf, "Rich Text Format" };
-        yield return new object[] { DataFormats.Serializable, "PersistentObject" };
-        yield return new object[] { DataFormats.StringFormat, "System.String" };
-        yield return new object[] { "Custom", "Custom" };
+        yield return new(DataFormats.CommaSeparatedValue, "Csv");
+        yield return new(DataFormats.Html, "HTML Format");
+        yield return new(DataFormats.Rtf, "Rich Text Format");
+        yield return new(DataFormats.Serializable, "PersistentObject");
+        yield return new(DataFormats.StringFormat, "System.String");
+        yield return new("Custom", "Custom");
     }
 
     [Theory]
@@ -111,9 +111,9 @@ public partial class DataFormatsTests
         Assert.Throws<ArgumentNullException>("format", () => DataFormats.GetFormat(null));
     }
 
-    public static IEnumerable<object[]> GetFormat_InvalidFormat_TestData()
+    public static IEnumerable<TheoryDataRow<string>> GetFormat_InvalidFormat_TestData()
     {
-        yield return new object[] { new string('a', 256) };
+        yield return new(new string('a', 256));
     }
 
     [Theory]
@@ -123,33 +123,35 @@ public partial class DataFormatsTests
         Assert.Throws<Win32Exception>(() => DataFormats.GetFormat(format));
     }
 
-    public static IEnumerable<object[]> GetFormat_Int_TestData()
+    public static IEnumerable<TheoryDataRow<object, string>> GetFormat_Int_TestData()
     {
-        yield return new object[] { 2, "Bitmap" };
-        yield return new object[] { 8, "DeviceIndependentBitmap" };
-        yield return new object[] { 5, "DataInterchangeFormat" };
-        yield return new object[] { 14, "EnhancedMetafile" };
-        yield return new object[] { 15, "FileDrop" };
-        yield return new object[] { 16, "Locale" };
-        yield return new object[] { 3, "MetaFilePict" };
-        yield return new object[] { 7, "OEMText" };
-        yield return new object[] { 9, "Palette" };
-        yield return new object[] { 10, "PenData" };
-        yield return new object[] { 11, "RiffAudio" };
-        yield return new object[] { 4, "SymbolicLink" };
-        yield return new object[] { 1, "Text" };
-        yield return new object[] { 6, "TaggedImageFileFormat" };
-        yield return new object[] { 13, "UnicodeText" };
-        yield return new object[] { 12, "WaveAudio" };
-        yield return new object[] { 12 & 0xFFFFFFFF, "WaveAudio" };
+        yield return new(2, "Bitmap");
+        yield return new(8, "DeviceIndependentBitmap");
+        yield return new(5, "DataInterchangeFormat");
+        yield return new(14, "EnhancedMetafile");
+        yield return new(15, "FileDrop");
+        yield return new(16, "Locale");
+        yield return new(3, "MetaFilePict");
+        yield return new(7, "OEMText");
+        yield return new(9, "Palette");
+        yield return new(10, "PenData");
+        yield return new(11, "RiffAudio");
+        yield return new(4, "SymbolicLink");
+        yield return new(1, "Text");
+        yield return new(6, "TaggedImageFileFormat");
+        yield return new(13, "UnicodeText");
+        yield return new(12, "WaveAudio");
+        yield return new(12 & 0xFFFFFFFF, "WaveAudio");
 
-        yield return new object[] { -1, "Format65535" };
-        yield return new object[] { 1234, "Format1234" };
+        yield return new(-1, "Format65535");
+        yield return new(1234, "Format1234");
     }
 
     [Theory]
     [MemberData(nameof(GetFormat_Int_TestData))]
+#pragma warning disable xUnit1039 // Preserve the original boxed uint row; xUnit converts it to the int parameter.
     public void DataFormats_GetFormat_InvokeId_ReturnsExpected(int id, string expectedName)
+#pragma warning restore xUnit1039
     {
         DataFormats.Format result = DataFormats.GetFormat(id);
         Assert.Equal(result, DataFormats.GetFormat(id));

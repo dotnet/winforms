@@ -190,11 +190,11 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Ctor_String_Int_Int_Int_Int_TestData()
+    public static IEnumerable<TheoryDataRow<string, int, int, int, int, string>> Ctor_String_Int_Int_Int_Int_TestData()
     {
-        yield return new object[] { null, -1, -2, -3, -4, string.Empty };
-        yield return new object[] { string.Empty, 0, 0, 0, 0, string.Empty };
-        yield return new object[] { "Text", 1, 2, 3, 4, "Text" };
+        yield return new(null, -1, -2, -3, -4, string.Empty);
+        yield return new(string.Empty, 0, 0, 0, 0, string.Empty);
+        yield return new("Text", 1, 2, 3, 4, "Text");
     }
 
     [WinFormsTheory]
@@ -286,11 +286,11 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Ctor_Control_String_TestData()
+    public static IEnumerable<TheoryDataRow<Control, string, string>> Ctor_Control_String_TestData()
     {
-        yield return new object[] { null, null, string.Empty };
-        yield return new object[] { new Control(), string.Empty, string.Empty };
-        yield return new object[] { new Control(), "text", "text" };
+        yield return new(null, null, string.Empty);
+        yield return new(new Control(), string.Empty, string.Empty);
+        yield return new(new Control(), "text", "text");
     }
 
     [WinFormsTheory]
@@ -382,11 +382,11 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Ctor_Control_String_Int_Int_Int_Int_TestData()
+    public static IEnumerable<TheoryDataRow<Control, string, int, int, int, int, string>> Ctor_Control_String_Int_Int_Int_Int_TestData()
     {
-        yield return new object[] { null, null, -1, -2, -3, -4, string.Empty };
-        yield return new object[] { new Control(), string.Empty, 0, 0, 0, 0, string.Empty };
-        yield return new object[] { new Control(), "text", 1, 2, 3, 4, "text" };
+        yield return new(null, null, -1, -2, -3, -4, string.Empty);
+        yield return new(new Control(), string.Empty, 0, 0, 0, 0, string.Empty);
+        yield return new(new Control(), "text", 1, 2, 3, 4, "text");
     }
 
     [WinFormsTheory]

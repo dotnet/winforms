@@ -12,7 +12,184 @@ public partial class ControlTests
     {
         public void EnsureHandle() => _ = Handle;
         public void DestroyTestHandle() => DestroyHandle();
+        public void RecreateTestHandle() => RecreateHandle();
     }
+
+    // Scenario: destroying or disposing the marshaling handle cancels queued invocations
+    // when their cancellation token is linked to handle destruction.
+    [WinFormsTheory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    [InlineData(3, false)]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    [InlineData(3, true)]
+    public async Task InvokeAsync_Queued_HandleDestroyed_CancelsWithoutRunning(int overload, bool dispose)
+    {
+        using CancellationTokenSource cancellation = new();
+        using TestControl control = new();
+        control.EnsureHandle();
+        control.HandleDestroyed += (_, _) =>
+        {
+            if (!control.RecreatingHandle)
+            {
+                cancellation.Cancel();
+            }
+        };
+        int callbackCount = 0;
+
+        Task operation = QueueInvocation(control, overload, () => callbackCount++, cancellation.Token);
+
+        Assert.False(operation.IsCompleted);
+        Assert.Equal(0, callbackCount);
+
+        if (dispose)
+        {
+            control.Dispose();
+        }
+        else
+        {
+            control.DestroyTestHandle();
+        }
+
+        Assert.False(control.IsHandleCreated);
+        Assert.Equal(dispose, control.IsDisposed);
+        Assert.True(cancellation.IsCancellationRequested);
+        OperationCanceledException exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => operation.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+        Assert.Equal(cancellation.Token, exception.CancellationToken);
+        Assert.True(operation.IsCanceled);
+        Assert.Equal(0, callbackCount);
+    }
+
+    // Scenario: permanently losing the marshaling handle completes a queued BeginInvoke
+    // with an ObjectDisposedException rather than executing the callback.
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BeginInvoke_Queued_HandleDestroyed_CompletesWithException(bool dispose)
+    {
+        using TestControl control = new();
+        control.EnsureHandle();
+        int callbackCount = 0;
+        IAsyncResult operation = control.BeginInvoke(() => callbackCount++);
+        using WaitHandle waitHandle = operation.AsyncWaitHandle;
+
+        Assert.False(operation.IsCompleted);
+        Assert.False(waitHandle.WaitOne(0));
+        if (dispose)
+        {
+            control.Dispose();
+        }
+        else
+        {
+            control.DestroyTestHandle();
+        }
+
+        Assert.False(control.IsHandleCreated);
+        Assert.Equal(dispose, control.IsDisposed);
+        Assert.True(operation.IsCompleted);
+        Assert.True(waitHandle.WaitOne(0));
+        Assert.Throws<ObjectDisposedException>(() => control.EndInvoke(operation));
+        Assert.Equal(0, callbackCount);
+    }
+
+    // Scenario: queued invocations survive handle recreation without canceling the operation
+    // and run once on the recreated handle.
+    [WinFormsTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task InvokeAsync_Queued_HandleRecreated_ExecutesOnce(int overload)
+    {
+        using CancellationTokenSource cancellation = new();
+        using TestControl control = new();
+        control.EnsureHandle();
+        control.HandleDestroyed += (_, _) =>
+        {
+            if (!control.RecreatingHandle)
+            {
+                cancellation.Cancel();
+            }
+        };
+        int callbackCount = 0;
+        int callbackThread = 0;
+        int ownerThread = Environment.CurrentManagedThreadId;
+        Task operation = QueueInvocation(control, overload, () =>
+        {
+            callbackCount++;
+            callbackThread = Environment.CurrentManagedThreadId;
+        }, cancellation.Token);
+
+        Assert.False(operation.IsCompleted);
+        control.RecreateTestHandle();
+        Assert.True(control.IsHandleCreated);
+        Assert.False(cancellation.IsCancellationRequested);
+        Assert.False(operation.IsCompleted);
+
+        await operation.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        if (operation is Task<int> result)
+        {
+            Assert.Equal(42, await result.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+        }
+
+        Assert.Equal(1, callbackCount);
+        Assert.Equal(ownerThread, callbackThread);
+    }
+
+    // Scenario: recreating a marshaling handle preserves queued callbacks and executes them once.
+    [WinFormsFact]
+    public async Task BeginInvoke_Queued_HandleRecreated_ExecutesOnce()
+    {
+        using TestControl control = new();
+        control.EnsureHandle();
+        int callbackCount = 0;
+        int callbackThread = 0;
+        int ownerThread = Environment.CurrentManagedThreadId;
+        TaskCompletionSource callback = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IAsyncResult operation = control.BeginInvoke(() =>
+        {
+            callbackCount++;
+            callbackThread = Environment.CurrentManagedThreadId;
+            callback.SetResult();
+        });
+
+        Assert.False(operation.IsCompleted);
+        control.RecreateTestHandle();
+        Assert.True(control.IsHandleCreated);
+        Assert.False(operation.IsCompleted);
+
+        await callback.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        Assert.True(operation.IsCompleted);
+        Assert.Null(control.EndInvoke(operation));
+        Assert.Equal(1, callbackCount);
+        Assert.Equal(ownerThread, callbackThread);
+    }
+
+    private static Task QueueInvocation(TestControl control, int overload, Action callback, CancellationToken token)
+        => overload switch
+        {
+            0 => control.InvokeAsync(callback, token),
+            1 => control.InvokeAsync(() =>
+            {
+                callback();
+                return 42;
+            }, token),
+            2 => control.InvokeAsync((CancellationToken _) =>
+            {
+                callback();
+                return ValueTask.CompletedTask;
+            }, token),
+            3 => control.InvokeAsync((CancellationToken _) =>
+            {
+                callback();
+                return ValueTask.FromResult(42);
+            }, token),
+            _ => throw new ArgumentOutOfRangeException(nameof(overload))
+        };
 
     [WinFormsFact]
     public async Task InvokeAsync_Action_ExecutesOnUIThread()

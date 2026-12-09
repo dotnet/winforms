@@ -449,10 +449,10 @@ public class ListViewTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> BackColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> BackColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.Window };
-        yield return new object[] { Color.Red, Color.Red };
+        yield return new(Color.Empty, SystemColors.Window);
+        yield return new(Color.Red, Color.Red);
     }
 
     [WinFormsTheory]
@@ -472,10 +472,10 @@ public class ListViewTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BackColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> BackColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.Window, 0 };
-        yield return new object[] { Color.Red, Color.Red, 1 };
+        yield return new(Color.Empty, SystemColors.Window, 0);
+        yield return new(Color.Red, Color.Red, 1);
     }
 
     [WinFormsTheory]
@@ -792,7 +792,7 @@ public class ListViewTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => listView.BorderStyle = value);
     }
 
-    public static IEnumerable<object[]> CheckBoxes_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, View, ListViewAlignment, ImageList, bool>> CheckBoxes_Set_TestData()
     {
         foreach (bool useCompatibleStateImageBehavior in new bool[] { true, false })
         {
@@ -802,10 +802,10 @@ public class ListViewTests
                 {
                     foreach (bool value in new bool[] { true, false })
                     {
-                        yield return new object[] { useCompatibleStateImageBehavior, View.Details, alignment, imageListFactory(), value };
-                        yield return new object[] { useCompatibleStateImageBehavior, View.LargeIcon, alignment, imageListFactory(), value };
-                        yield return new object[] { useCompatibleStateImageBehavior, View.List, alignment, imageListFactory(), value };
-                        yield return new object[] { useCompatibleStateImageBehavior, View.SmallIcon, alignment, imageListFactory(), value };
+                        yield return new(useCompatibleStateImageBehavior, View.Details, alignment, imageListFactory(), value);
+                        yield return new(useCompatibleStateImageBehavior, View.LargeIcon, alignment, imageListFactory(), value);
+                        yield return new(useCompatibleStateImageBehavior, View.List, alignment, imageListFactory(), value);
+                        yield return new(useCompatibleStateImageBehavior, View.SmallIcon, alignment, imageListFactory(), value);
                     }
                 }
             }
@@ -900,54 +900,54 @@ public class ListViewTests
         Assert.False(listView.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> CheckBoxes_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, View, ListViewAlignment, ImageList, bool, int, int, int, int>> CheckBoxes_SetWithHandle_TestData()
     {
         foreach (ListViewAlignment alignment in Enum.GetValues(typeof(ListViewAlignment)))
         {
             foreach (Func<ImageList> imageListFactory in new Func<ImageList>[] { () => new ImageList(), () => null })
             {
-                yield return new object[] { true, View.Details, alignment, imageListFactory(), true, 1, 0, 2, 0 };
-                yield return new object[] { true, View.LargeIcon, alignment, imageListFactory(), true, 1, 0, 2, 0 };
-                yield return new object[] { true, View.List, alignment, imageListFactory(), true, 1, 0, 2, 0 };
-                yield return new object[] { true, View.SmallIcon, alignment, imageListFactory(), true, 1, 0, 2, 0 };
-                yield return new object[] { true, View.Details, alignment, imageListFactory(), false, 0, 0, 1, 0 };
-                yield return new object[] { true, View.LargeIcon, alignment, imageListFactory(), false, 0, 0, 1, 0 };
-                yield return new object[] { true, View.List, alignment, imageListFactory(), false, 0, 0, 1, 0 };
-                yield return new object[] { true, View.SmallIcon, alignment, imageListFactory(), false, 0, 0, 1, 0 };
+                yield return new(true, View.Details, alignment, imageListFactory(), true, 1, 0, 2, 0);
+                yield return new(true, View.LargeIcon, alignment, imageListFactory(), true, 1, 0, 2, 0);
+                yield return new(true, View.List, alignment, imageListFactory(), true, 1, 0, 2, 0);
+                yield return new(true, View.SmallIcon, alignment, imageListFactory(), true, 1, 0, 2, 0);
+                yield return new(true, View.Details, alignment, imageListFactory(), false, 0, 0, 1, 0);
+                yield return new(true, View.LargeIcon, alignment, imageListFactory(), false, 0, 0, 1, 0);
+                yield return new(true, View.List, alignment, imageListFactory(), false, 0, 0, 1, 0);
+                yield return new(true, View.SmallIcon, alignment, imageListFactory(), false, 0, 0, 1, 0);
             }
 
             if (alignment != ListViewAlignment.Left)
             {
-                yield return new object[] { false, View.Details, alignment, null, true, 1, 0, 2, 0 };
-                yield return new object[] { false, View.LargeIcon, alignment, null, true, 2, 1, 3, 1 };
-                yield return new object[] { false, View.List, alignment, null, true, 1, 1, 2, 1 };
-                yield return new object[] { false, View.SmallIcon, alignment, null, true, 2, 1, 3, 1 };
-                yield return new object[] { false, View.Details, alignment, null, false, 0, 0, 1, 0 };
-                yield return new object[] { false, View.LargeIcon, alignment, null, false, 0, 0, 2, 1 };
-                yield return new object[] { false, View.List, alignment, null, false, 0, 0, 1, 1 };
-                yield return new object[] { false, View.SmallIcon, alignment, null, false, 0, 0, 2, 1 };
+                yield return new(false, View.Details, alignment, null, true, 1, 0, 2, 0);
+                yield return new(false, View.LargeIcon, alignment, null, true, 2, 1, 3, 1);
+                yield return new(false, View.List, alignment, null, true, 1, 1, 2, 1);
+                yield return new(false, View.SmallIcon, alignment, null, true, 2, 1, 3, 1);
+                yield return new(false, View.Details, alignment, null, false, 0, 0, 1, 0);
+                yield return new(false, View.LargeIcon, alignment, null, false, 0, 0, 2, 1);
+                yield return new(false, View.List, alignment, null, false, 0, 0, 1, 1);
+                yield return new(false, View.SmallIcon, alignment, null, false, 0, 0, 2, 1);
 
-                yield return new object[] { false, View.Details, alignment, new ImageList(), true, 1, 0, 2, 1 };
-                yield return new object[] { false, View.LargeIcon, alignment, new ImageList(), true, 2, 1, 4, 2 };
-                yield return new object[] { false, View.List, alignment, new ImageList(), true, 1, 1, 2, 2 };
-                yield return new object[] { false, View.SmallIcon, alignment, new ImageList(), true, 2, 1, 4, 2 };
-                yield return new object[] { false, View.Details, alignment, new ImageList(), false, 0, 0, 1, 0 };
-                yield return new object[] { false, View.LargeIcon, alignment, new ImageList(), false, 0, 0, 2, 1 };
-                yield return new object[] { false, View.List, alignment, new ImageList(), false, 0, 0, 1, 1 };
-                yield return new object[] { false, View.SmallIcon, alignment, new ImageList(), false, 0, 0, 2, 1 };
+                yield return new(false, View.Details, alignment, new ImageList(), true, 1, 0, 2, 1);
+                yield return new(false, View.LargeIcon, alignment, new ImageList(), true, 2, 1, 4, 2);
+                yield return new(false, View.List, alignment, new ImageList(), true, 1, 1, 2, 2);
+                yield return new(false, View.SmallIcon, alignment, new ImageList(), true, 2, 1, 4, 2);
+                yield return new(false, View.Details, alignment, new ImageList(), false, 0, 0, 1, 0);
+                yield return new(false, View.LargeIcon, alignment, new ImageList(), false, 0, 0, 2, 1);
+                yield return new(false, View.List, alignment, new ImageList(), false, 0, 0, 1, 1);
+                yield return new(false, View.SmallIcon, alignment, new ImageList(), false, 0, 0, 2, 1);
             }
         }
 
         foreach (Func<ImageList> imageListFactory in new Func<ImageList>[] { () => new ImageList(), () => null })
         {
-            yield return new object[] { false, View.Details, ListViewAlignment.Left, imageListFactory(), true, 1, 0, 2, 1 };
-            yield return new object[] { false, View.LargeIcon, ListViewAlignment.Left, imageListFactory(), true, 2, 1, 4, 2 };
-            yield return new object[] { false, View.List, ListViewAlignment.Left, imageListFactory(), true, 1, 1, 2, 2 };
-            yield return new object[] { false, View.SmallIcon, ListViewAlignment.Left, imageListFactory(), true, 2, 1, 4, 2 };
-            yield return new object[] { false, View.Details, ListViewAlignment.Left, imageListFactory(), false, 0, 0, 1, 0 };
-            yield return new object[] { false, View.LargeIcon, ListViewAlignment.Left, imageListFactory(), false, 0, 0, 2, 1 };
-            yield return new object[] { false, View.List, ListViewAlignment.Left, imageListFactory(), false, 0, 0, 1, 1 };
-            yield return new object[] { false, View.SmallIcon, ListViewAlignment.Left, imageListFactory(), false, 0, 0, 2, 1 };
+            yield return new(false, View.Details, ListViewAlignment.Left, imageListFactory(), true, 1, 0, 2, 1);
+            yield return new(false, View.LargeIcon, ListViewAlignment.Left, imageListFactory(), true, 2, 1, 4, 2);
+            yield return new(false, View.List, ListViewAlignment.Left, imageListFactory(), true, 1, 1, 2, 2);
+            yield return new(false, View.SmallIcon, ListViewAlignment.Left, imageListFactory(), true, 2, 1, 4, 2);
+            yield return new(false, View.Details, ListViewAlignment.Left, imageListFactory(), false, 0, 0, 1, 0);
+            yield return new(false, View.LargeIcon, ListViewAlignment.Left, imageListFactory(), false, 0, 0, 2, 1);
+            yield return new(false, View.List, ListViewAlignment.Left, imageListFactory(), false, 0, 0, 1, 1);
+            yield return new(false, View.SmallIcon, ListViewAlignment.Left, imageListFactory(), false, 0, 0, 2, 1);
         }
     }
 
@@ -1215,10 +1215,10 @@ public class ListViewTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> FocusedItem_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ListViewItem, bool?>> FocusedItem_Set_TestData()
     {
-        yield return new object[] { new ListViewItem(), false };
-        yield return new object[] { null, null };
+        yield return new(new ListViewItem(), false);
+        yield return new(null, null);
     }
 
     [WinFormsTheory]
@@ -1305,13 +1305,13 @@ public class ListViewTests
         Assert.True(value.Focused);
     }
 
-    public static IEnumerable<object[]> ForeColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> ForeColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.WindowText };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3) };
-        yield return new object[] { Color.White, Color.White };
-        yield return new object[] { Color.Black, Color.Black };
-        yield return new object[] { Color.Red, Color.Red };
+        yield return new(Color.Empty, SystemColors.WindowText);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3));
+        yield return new(Color.White, Color.White);
+        yield return new(Color.Black, Color.Black);
+        yield return new(Color.Red, Color.Red);
     }
 
     [WinFormsTheory]
@@ -1331,13 +1331,13 @@ public class ListViewTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ForeColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> ForeColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.WindowText, 0 };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1 };
-        yield return new object[] { Color.White, Color.White, 1 };
-        yield return new object[] { Color.Black, Color.Black, 1 };
-        yield return new object[] { Color.Red, Color.Red, 1 };
+        yield return new(Color.Empty, SystemColors.WindowText, 0);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1);
+        yield return new(Color.White, Color.White, 1);
+        yield return new(Color.Black, Color.Black, 1);
+        yield return new(Color.Red, Color.Red, 1);
     }
 
     [WinFormsTheory]
@@ -1534,7 +1534,7 @@ public class ListViewTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> GroupImageList_Set_GetReturnsExpected()
+    public static IEnumerable<TheoryDataRow<bool, bool, View, ImageList>> GroupImageList_Set_GetReturnsExpected()
     {
         foreach (bool autoArrange in new bool[] { true, false })
         {
@@ -1542,15 +1542,15 @@ public class ListViewTests
             {
                 foreach (View view in new View[] { View.Details, View.LargeIcon, View.List, View.SmallIcon })
                 {
-                    yield return new object[] { autoArrange, virtualMode, view, null };
-                    yield return new object[] { autoArrange, virtualMode, view, new ImageList() };
-                    yield return new object[] { autoArrange, virtualMode, view, CreateImageListNonEmpty() };
+                    yield return new(autoArrange, virtualMode, view, null);
+                    yield return new(autoArrange, virtualMode, view, new ImageList());
+                    yield return new(autoArrange, virtualMode, view, CreateImageListNonEmpty());
                 }
             }
 
-            yield return new object[] { autoArrange, false, View.Tile, null };
-            yield return new object[] { autoArrange, false, View.Tile, new ImageList() };
-            yield return new object[] { autoArrange, false, View.Tile, CreateImageListNonEmpty() };
+            yield return new(autoArrange, false, View.Tile, null);
+            yield return new(autoArrange, false, View.Tile, new ImageList());
+            yield return new(autoArrange, false, View.Tile, CreateImageListNonEmpty());
         }
     }
 
@@ -1598,55 +1598,55 @@ public class ListViewTests
         Assert.False(listView.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> GroupImageList_SetWithHandle_GetReturnsExpected()
+    public static IEnumerable<TheoryDataRow<bool, bool, View, ImageList>> GroupImageList_SetWithHandle_GetReturnsExpected()
     {
-        yield return new object[] { true, false, View.Details, null };
-        yield return new object[] { true, false, View.Details, new ImageList() };
-        yield return new object[] { true, false, View.Details, CreateImageListNonEmpty() };
-        yield return new object[] { true, false, View.LargeIcon, null };
-        yield return new object[] { true, false, View.LargeIcon, new ImageList() };
-        yield return new object[] { true, false, View.LargeIcon, CreateImageListNonEmpty() };
-        yield return new object[] { true, false, View.List, null };
-        yield return new object[] { true, false, View.List, new ImageList() };
-        yield return new object[] { true, false, View.List, CreateImageListNonEmpty() };
-        yield return new object[] { true, false, View.SmallIcon, null };
-        yield return new object[] { true, false, View.SmallIcon, new ImageList() };
-        yield return new object[] { true, false, View.SmallIcon, CreateImageListNonEmpty() };
-        yield return new object[] { true, false, View.Tile, null };
-        yield return new object[] { true, false, View.Tile, new ImageList() };
-        yield return new object[] { true, false, View.Tile, CreateImageListNonEmpty() };
+        yield return new(true, false, View.Details, null);
+        yield return new(true, false, View.Details, new ImageList());
+        yield return new(true, false, View.Details, CreateImageListNonEmpty());
+        yield return new(true, false, View.LargeIcon, null);
+        yield return new(true, false, View.LargeIcon, new ImageList());
+        yield return new(true, false, View.LargeIcon, CreateImageListNonEmpty());
+        yield return new(true, false, View.List, null);
+        yield return new(true, false, View.List, new ImageList());
+        yield return new(true, false, View.List, CreateImageListNonEmpty());
+        yield return new(true, false, View.SmallIcon, null);
+        yield return new(true, false, View.SmallIcon, new ImageList());
+        yield return new(true, false, View.SmallIcon, CreateImageListNonEmpty());
+        yield return new(true, false, View.Tile, null);
+        yield return new(true, false, View.Tile, new ImageList());
+        yield return new(true, false, View.Tile, CreateImageListNonEmpty());
 
         foreach (bool autoArrange in new bool[] { true, false })
         {
-            yield return new object[] { autoArrange, true, View.Details, null };
-            yield return new object[] { autoArrange, true, View.Details, new ImageList() };
-            yield return new object[] { autoArrange, true, View.Details, CreateImageListNonEmpty() };
-            yield return new object[] { autoArrange, true, View.LargeIcon, null };
-            yield return new object[] { autoArrange, true, View.LargeIcon, new ImageList() };
-            yield return new object[] { autoArrange, true, View.LargeIcon, CreateImageListNonEmpty() };
-            yield return new object[] { autoArrange, true, View.List, null };
-            yield return new object[] { autoArrange, true, View.List, new ImageList() };
-            yield return new object[] { autoArrange, true, View.List, CreateImageListNonEmpty() };
-            yield return new object[] { autoArrange, true, View.SmallIcon, null };
-            yield return new object[] { autoArrange, true, View.SmallIcon, new ImageList() };
-            yield return new object[] { autoArrange, true, View.SmallIcon, CreateImageListNonEmpty() };
+            yield return new(autoArrange, true, View.Details, null);
+            yield return new(autoArrange, true, View.Details, new ImageList());
+            yield return new(autoArrange, true, View.Details, CreateImageListNonEmpty());
+            yield return new(autoArrange, true, View.LargeIcon, null);
+            yield return new(autoArrange, true, View.LargeIcon, new ImageList());
+            yield return new(autoArrange, true, View.LargeIcon, CreateImageListNonEmpty());
+            yield return new(autoArrange, true, View.List, null);
+            yield return new(autoArrange, true, View.List, new ImageList());
+            yield return new(autoArrange, true, View.List, CreateImageListNonEmpty());
+            yield return new(autoArrange, true, View.SmallIcon, null);
+            yield return new(autoArrange, true, View.SmallIcon, new ImageList());
+            yield return new(autoArrange, true, View.SmallIcon, CreateImageListNonEmpty());
         }
 
-        yield return new object[] { false, false, View.Details, null };
-        yield return new object[] { false, false, View.Details, new ImageList() };
-        yield return new object[] { false, false, View.Details, CreateImageListNonEmpty() };
-        yield return new object[] { false, false, View.LargeIcon, null };
-        yield return new object[] { false, false, View.LargeIcon, new ImageList() };
-        yield return new object[] { false, false, View.LargeIcon, CreateImageListNonEmpty() };
-        yield return new object[] { false, false, View.List, null };
-        yield return new object[] { false, false, View.List, new ImageList() };
-        yield return new object[] { false, false, View.List, CreateImageListNonEmpty() };
-        yield return new object[] { false, false, View.SmallIcon, null };
-        yield return new object[] { false, false, View.SmallIcon, new ImageList() };
-        yield return new object[] { false, false, View.SmallIcon, CreateImageListNonEmpty() };
-        yield return new object[] { false, false, View.Tile, null };
-        yield return new object[] { false, false, View.Tile, new ImageList() };
-        yield return new object[] { false, false, View.Tile, CreateImageListNonEmpty() };
+        yield return new(false, false, View.Details, null);
+        yield return new(false, false, View.Details, new ImageList());
+        yield return new(false, false, View.Details, CreateImageListNonEmpty());
+        yield return new(false, false, View.LargeIcon, null);
+        yield return new(false, false, View.LargeIcon, new ImageList());
+        yield return new(false, false, View.LargeIcon, CreateImageListNonEmpty());
+        yield return new(false, false, View.List, null);
+        yield return new(false, false, View.List, new ImageList());
+        yield return new(false, false, View.List, CreateImageListNonEmpty());
+        yield return new(false, false, View.SmallIcon, null);
+        yield return new(false, false, View.SmallIcon, new ImageList());
+        yield return new(false, false, View.SmallIcon, CreateImageListNonEmpty());
+        yield return new(false, false, View.Tile, null);
+        yield return new(false, false, View.Tile, new ImageList());
+        yield return new(false, false, View.Tile, CreateImageListNonEmpty());
     }
 
     [WinFormsTheory]
@@ -1684,55 +1684,55 @@ public class ListViewTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> GroupImageList_SetWithHandleWithNonNullOldValue_GetReturnsExpected()
+    public static IEnumerable<TheoryDataRow<bool, bool, View, ImageList>> GroupImageList_SetWithHandleWithNonNullOldValue_GetReturnsExpected()
     {
-        yield return new object[] { true, false, View.Details, null };
-        yield return new object[] { true, false, View.Details, new ImageList() };
-        yield return new object[] { true, false, View.Details, CreateImageListNonEmpty() };
-        yield return new object[] { true, false, View.LargeIcon, null };
-        yield return new object[] { true, false, View.LargeIcon, new ImageList() };
-        yield return new object[] { true, false, View.LargeIcon, CreateImageListNonEmpty() };
-        yield return new object[] { true, false, View.List, null };
-        yield return new object[] { true, false, View.List, new ImageList() };
-        yield return new object[] { true, false, View.List, CreateImageListNonEmpty() };
-        yield return new object[] { true, false, View.SmallIcon, null };
-        yield return new object[] { true, false, View.SmallIcon, new ImageList() };
-        yield return new object[] { true, false, View.SmallIcon, CreateImageListNonEmpty() };
-        yield return new object[] { true, false, View.Tile, null };
-        yield return new object[] { true, false, View.Tile, new ImageList() };
-        yield return new object[] { true, false, View.Tile, CreateImageListNonEmpty() };
+        yield return new(true, false, View.Details, null);
+        yield return new(true, false, View.Details, new ImageList());
+        yield return new(true, false, View.Details, CreateImageListNonEmpty());
+        yield return new(true, false, View.LargeIcon, null);
+        yield return new(true, false, View.LargeIcon, new ImageList());
+        yield return new(true, false, View.LargeIcon, CreateImageListNonEmpty());
+        yield return new(true, false, View.List, null);
+        yield return new(true, false, View.List, new ImageList());
+        yield return new(true, false, View.List, CreateImageListNonEmpty());
+        yield return new(true, false, View.SmallIcon, null);
+        yield return new(true, false, View.SmallIcon, new ImageList());
+        yield return new(true, false, View.SmallIcon, CreateImageListNonEmpty());
+        yield return new(true, false, View.Tile, null);
+        yield return new(true, false, View.Tile, new ImageList());
+        yield return new(true, false, View.Tile, CreateImageListNonEmpty());
 
         foreach (bool autoArrange in new bool[] { true, false })
         {
-            yield return new object[] { autoArrange, true, View.Details, null };
-            yield return new object[] { autoArrange, true, View.Details, new ImageList() };
-            yield return new object[] { autoArrange, true, View.Details, CreateImageListNonEmpty() };
-            yield return new object[] { autoArrange, true, View.LargeIcon, null };
-            yield return new object[] { autoArrange, true, View.LargeIcon, new ImageList() };
-            yield return new object[] { autoArrange, true, View.LargeIcon, CreateImageListNonEmpty() };
-            yield return new object[] { autoArrange, true, View.List, null };
-            yield return new object[] { autoArrange, true, View.List, new ImageList() };
-            yield return new object[] { autoArrange, true, View.List, CreateImageListNonEmpty() };
-            yield return new object[] { autoArrange, true, View.SmallIcon, null };
-            yield return new object[] { autoArrange, true, View.SmallIcon, new ImageList() };
-            yield return new object[] { autoArrange, true, View.SmallIcon, CreateImageListNonEmpty() };
+            yield return new(autoArrange, true, View.Details, null);
+            yield return new(autoArrange, true, View.Details, new ImageList());
+            yield return new(autoArrange, true, View.Details, CreateImageListNonEmpty());
+            yield return new(autoArrange, true, View.LargeIcon, null);
+            yield return new(autoArrange, true, View.LargeIcon, new ImageList());
+            yield return new(autoArrange, true, View.LargeIcon, CreateImageListNonEmpty());
+            yield return new(autoArrange, true, View.List, null);
+            yield return new(autoArrange, true, View.List, new ImageList());
+            yield return new(autoArrange, true, View.List, CreateImageListNonEmpty());
+            yield return new(autoArrange, true, View.SmallIcon, null);
+            yield return new(autoArrange, true, View.SmallIcon, new ImageList());
+            yield return new(autoArrange, true, View.SmallIcon, CreateImageListNonEmpty());
         }
 
-        yield return new object[] { false, false, View.Details, null };
-        yield return new object[] { false, false, View.Details, new ImageList() };
-        yield return new object[] { false, false, View.Details, CreateImageListNonEmpty() };
-        yield return new object[] { false, false, View.LargeIcon, null };
-        yield return new object[] { false, false, View.LargeIcon, new ImageList() };
-        yield return new object[] { false, false, View.LargeIcon, CreateImageListNonEmpty() };
-        yield return new object[] { false, false, View.List, null };
-        yield return new object[] { false, false, View.List, new ImageList() };
-        yield return new object[] { false, false, View.List, CreateImageListNonEmpty() };
-        yield return new object[] { false, false, View.SmallIcon, null };
-        yield return new object[] { false, false, View.SmallIcon, new ImageList() };
-        yield return new object[] { false, false, View.SmallIcon, CreateImageListNonEmpty() };
-        yield return new object[] { false, false, View.Tile, null };
-        yield return new object[] { false, false, View.Tile, new ImageList() };
-        yield return new object[] { false, false, View.Tile, CreateImageListNonEmpty() };
+        yield return new(false, false, View.Details, null);
+        yield return new(false, false, View.Details, new ImageList());
+        yield return new(false, false, View.Details, CreateImageListNonEmpty());
+        yield return new(false, false, View.LargeIcon, null);
+        yield return new(false, false, View.LargeIcon, new ImageList());
+        yield return new(false, false, View.LargeIcon, CreateImageListNonEmpty());
+        yield return new(false, false, View.List, null);
+        yield return new(false, false, View.List, new ImageList());
+        yield return new(false, false, View.List, CreateImageListNonEmpty());
+        yield return new(false, false, View.SmallIcon, null);
+        yield return new(false, false, View.SmallIcon, new ImageList());
+        yield return new(false, false, View.SmallIcon, CreateImageListNonEmpty());
+        yield return new(false, false, View.Tile, null);
+        yield return new(false, false, View.Tile, new ImageList());
+        yield return new(false, false, View.Tile, CreateImageListNonEmpty());
     }
 
     [WinFormsTheory]
@@ -1988,12 +1988,12 @@ public class ListViewTests
         Assert.Equal(version, (int)PInvokeCore.SendMessage(control, PInvoke.CCM_GETVERSION));
     }
 
-    public static IEnumerable<object[]> Handle_CustomGetVersion_TestData()
+    public static IEnumerable<TheoryDataRow<IntPtr, int>> Handle_CustomGetVersion_TestData()
     {
-        yield return new object[] { IntPtr.Zero, 1 };
-        yield return new object[] { (IntPtr)4, 1 };
-        yield return new object[] { (IntPtr)5, 0 };
-        yield return new object[] { (IntPtr)6, 0 };
+        yield return new(IntPtr.Zero, 1);
+        yield return new((IntPtr)4, 1);
+        yield return new((IntPtr)5, 0);
+        yield return new((IntPtr)6, 0);
     }
 
     [WinFormsTheory]
@@ -2479,7 +2479,7 @@ public class ListViewTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> LargeImageList_Set_GetReturnsExpected()
+    public static IEnumerable<TheoryDataRow<bool, bool, View, ImageList>> LargeImageList_Set_GetReturnsExpected()
     {
         foreach (bool autoArrange in new bool[] { true, false })
         {
@@ -2487,15 +2487,15 @@ public class ListViewTests
             {
                 foreach (View view in new View[] { View.Details, View.LargeIcon, View.List, View.SmallIcon })
                 {
-                    yield return new object[] { autoArrange, virtualMode, view, null };
-                    yield return new object[] { autoArrange, virtualMode, view, new ImageList() };
-                    yield return new object[] { autoArrange, virtualMode, view, CreateImageListNonEmpty() };
+                    yield return new(autoArrange, virtualMode, view, null);
+                    yield return new(autoArrange, virtualMode, view, new ImageList());
+                    yield return new(autoArrange, virtualMode, view, CreateImageListNonEmpty());
                 }
             }
 
-            yield return new object[] { autoArrange, false, View.Tile, null };
-            yield return new object[] { autoArrange, false, View.Tile, new ImageList() };
-            yield return new object[] { autoArrange, false, View.Tile, CreateImageListNonEmpty() };
+            yield return new(autoArrange, false, View.Tile, null);
+            yield return new(autoArrange, false, View.Tile, new ImageList());
+            yield return new(autoArrange, false, View.Tile, CreateImageListNonEmpty());
         }
     }
 
@@ -2542,55 +2542,55 @@ public class ListViewTests
         Assert.False(listView.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> LargeImageList_SetWithHandle_GetReturnsExpected()
+    public static IEnumerable<TheoryDataRow<bool, bool, View, ImageList, int>> LargeImageList_SetWithHandle_GetReturnsExpected()
     {
-        yield return new object[] { true, false, View.Details, null, 0 };
-        yield return new object[] { true, false, View.Details, new ImageList(), 0 };
-        yield return new object[] { true, false, View.Details, CreateImageListNonEmpty(), 0 };
-        yield return new object[] { true, false, View.LargeIcon, null, 0 };
-        yield return new object[] { true, false, View.LargeIcon, new ImageList(), 1 };
-        yield return new object[] { true, false, View.LargeIcon, CreateImageListNonEmpty(), 1 };
-        yield return new object[] { true, false, View.List, null, 0 };
-        yield return new object[] { true, false, View.List, new ImageList(), 0 };
-        yield return new object[] { true, false, View.List, CreateImageListNonEmpty(), 0 };
-        yield return new object[] { true, false, View.SmallIcon, null, 0 };
-        yield return new object[] { true, false, View.SmallIcon, new ImageList(), 1 };
-        yield return new object[] { true, false, View.SmallIcon, CreateImageListNonEmpty(), 1 };
-        yield return new object[] { true, false, View.Tile, null, 0 };
-        yield return new object[] { true, false, View.Tile, new ImageList(), 0 };
-        yield return new object[] { true, false, View.Tile, CreateImageListNonEmpty(), 0 };
+        yield return new(true, false, View.Details, null, 0);
+        yield return new(true, false, View.Details, new ImageList(), 0);
+        yield return new(true, false, View.Details, CreateImageListNonEmpty(), 0);
+        yield return new(true, false, View.LargeIcon, null, 0);
+        yield return new(true, false, View.LargeIcon, new ImageList(), 1);
+        yield return new(true, false, View.LargeIcon, CreateImageListNonEmpty(), 1);
+        yield return new(true, false, View.List, null, 0);
+        yield return new(true, false, View.List, new ImageList(), 0);
+        yield return new(true, false, View.List, CreateImageListNonEmpty(), 0);
+        yield return new(true, false, View.SmallIcon, null, 0);
+        yield return new(true, false, View.SmallIcon, new ImageList(), 1);
+        yield return new(true, false, View.SmallIcon, CreateImageListNonEmpty(), 1);
+        yield return new(true, false, View.Tile, null, 0);
+        yield return new(true, false, View.Tile, new ImageList(), 0);
+        yield return new(true, false, View.Tile, CreateImageListNonEmpty(), 0);
 
         foreach (bool autoArrange in new bool[] { true, false })
         {
-            yield return new object[] { autoArrange, true, View.Details, null, 0 };
-            yield return new object[] { autoArrange, true, View.Details, new ImageList(), 0 };
-            yield return new object[] { autoArrange, true, View.Details, CreateImageListNonEmpty(), 0 };
-            yield return new object[] { autoArrange, true, View.LargeIcon, null, 0 };
-            yield return new object[] { autoArrange, true, View.LargeIcon, new ImageList(), 0 };
-            yield return new object[] { autoArrange, true, View.LargeIcon, CreateImageListNonEmpty(), 0 };
-            yield return new object[] { autoArrange, true, View.List, null, 0 };
-            yield return new object[] { autoArrange, true, View.List, new ImageList(), 0 };
-            yield return new object[] { autoArrange, true, View.List, CreateImageListNonEmpty(), 0 };
-            yield return new object[] { autoArrange, true, View.SmallIcon, null, 0 };
-            yield return new object[] { autoArrange, true, View.SmallIcon, new ImageList(), 0 };
-            yield return new object[] { autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 0 };
+            yield return new(autoArrange, true, View.Details, null, 0);
+            yield return new(autoArrange, true, View.Details, new ImageList(), 0);
+            yield return new(autoArrange, true, View.Details, CreateImageListNonEmpty(), 0);
+            yield return new(autoArrange, true, View.LargeIcon, null, 0);
+            yield return new(autoArrange, true, View.LargeIcon, new ImageList(), 0);
+            yield return new(autoArrange, true, View.LargeIcon, CreateImageListNonEmpty(), 0);
+            yield return new(autoArrange, true, View.List, null, 0);
+            yield return new(autoArrange, true, View.List, new ImageList(), 0);
+            yield return new(autoArrange, true, View.List, CreateImageListNonEmpty(), 0);
+            yield return new(autoArrange, true, View.SmallIcon, null, 0);
+            yield return new(autoArrange, true, View.SmallIcon, new ImageList(), 0);
+            yield return new(autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 0);
         }
 
-        yield return new object[] { false, false, View.Details, null, 0 };
-        yield return new object[] { false, false, View.Details, new ImageList(), 0 };
-        yield return new object[] { false, false, View.Details, CreateImageListNonEmpty(), 0 };
-        yield return new object[] { false, false, View.LargeIcon, null, 0 };
-        yield return new object[] { false, false, View.LargeIcon, new ImageList(), 0 };
-        yield return new object[] { false, false, View.LargeIcon, CreateImageListNonEmpty(), 0 };
-        yield return new object[] { false, false, View.List, null, 0 };
-        yield return new object[] { false, false, View.List, new ImageList(), 0 };
-        yield return new object[] { false, false, View.List, CreateImageListNonEmpty(), 0 };
-        yield return new object[] { false, false, View.SmallIcon, null, 0 };
-        yield return new object[] { false, false, View.SmallIcon, new ImageList(), 0 };
-        yield return new object[] { false, false, View.SmallIcon, CreateImageListNonEmpty(), 0 };
-        yield return new object[] { false, false, View.Tile, null, 0 };
-        yield return new object[] { false, false, View.Tile, new ImageList(), 0 };
-        yield return new object[] { false, false, View.Tile, CreateImageListNonEmpty(), 0 };
+        yield return new(false, false, View.Details, null, 0);
+        yield return new(false, false, View.Details, new ImageList(), 0);
+        yield return new(false, false, View.Details, CreateImageListNonEmpty(), 0);
+        yield return new(false, false, View.LargeIcon, null, 0);
+        yield return new(false, false, View.LargeIcon, new ImageList(), 0);
+        yield return new(false, false, View.LargeIcon, CreateImageListNonEmpty(), 0);
+        yield return new(false, false, View.List, null, 0);
+        yield return new(false, false, View.List, new ImageList(), 0);
+        yield return new(false, false, View.List, CreateImageListNonEmpty(), 0);
+        yield return new(false, false, View.SmallIcon, null, 0);
+        yield return new(false, false, View.SmallIcon, new ImageList(), 0);
+        yield return new(false, false, View.SmallIcon, CreateImageListNonEmpty(), 0);
+        yield return new(false, false, View.Tile, null, 0);
+        yield return new(false, false, View.Tile, new ImageList(), 0);
+        yield return new(false, false, View.Tile, CreateImageListNonEmpty(), 0);
     }
 
     [WinFormsTheory]
@@ -2627,55 +2627,55 @@ public class ListViewTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> LargeImageList_SetWithHandleWithNonNullOldValue_GetReturnsExpected()
+    public static IEnumerable<TheoryDataRow<bool, bool, View, ImageList, int>> LargeImageList_SetWithHandleWithNonNullOldValue_GetReturnsExpected()
     {
-        yield return new object[] { true, false, View.Details, null, 0 };
-        yield return new object[] { true, false, View.Details, new ImageList(), 0 };
-        yield return new object[] { true, false, View.Details, CreateImageListNonEmpty(), 0 };
-        yield return new object[] { true, false, View.LargeIcon, null, 1 };
-        yield return new object[] { true, false, View.LargeIcon, new ImageList(), 1 };
-        yield return new object[] { true, false, View.LargeIcon, CreateImageListNonEmpty(), 1 };
-        yield return new object[] { true, false, View.List, null, 0 };
-        yield return new object[] { true, false, View.List, new ImageList(), 0 };
-        yield return new object[] { true, false, View.List, CreateImageListNonEmpty(), 0 };
-        yield return new object[] { true, false, View.SmallIcon, null, 1 };
-        yield return new object[] { true, false, View.SmallIcon, new ImageList(), 1 };
-        yield return new object[] { true, false, View.SmallIcon, CreateImageListNonEmpty(), 1 };
-        yield return new object[] { true, false, View.Tile, null, 0 };
-        yield return new object[] { true, false, View.Tile, new ImageList(), 0 };
-        yield return new object[] { true, false, View.Tile, CreateImageListNonEmpty(), 0 };
+        yield return new(true, false, View.Details, null, 0);
+        yield return new(true, false, View.Details, new ImageList(), 0);
+        yield return new(true, false, View.Details, CreateImageListNonEmpty(), 0);
+        yield return new(true, false, View.LargeIcon, null, 1);
+        yield return new(true, false, View.LargeIcon, new ImageList(), 1);
+        yield return new(true, false, View.LargeIcon, CreateImageListNonEmpty(), 1);
+        yield return new(true, false, View.List, null, 0);
+        yield return new(true, false, View.List, new ImageList(), 0);
+        yield return new(true, false, View.List, CreateImageListNonEmpty(), 0);
+        yield return new(true, false, View.SmallIcon, null, 1);
+        yield return new(true, false, View.SmallIcon, new ImageList(), 1);
+        yield return new(true, false, View.SmallIcon, CreateImageListNonEmpty(), 1);
+        yield return new(true, false, View.Tile, null, 0);
+        yield return new(true, false, View.Tile, new ImageList(), 0);
+        yield return new(true, false, View.Tile, CreateImageListNonEmpty(), 0);
 
         foreach (bool autoArrange in new bool[] { true, false })
         {
-            yield return new object[] { autoArrange, true, View.Details, null, 0 };
-            yield return new object[] { autoArrange, true, View.Details, new ImageList(), 0 };
-            yield return new object[] { autoArrange, true, View.Details, CreateImageListNonEmpty(), 0 };
-            yield return new object[] { autoArrange, true, View.LargeIcon, null, 0 };
-            yield return new object[] { autoArrange, true, View.LargeIcon, new ImageList(), 0 };
-            yield return new object[] { autoArrange, true, View.LargeIcon, CreateImageListNonEmpty(), 0 };
-            yield return new object[] { autoArrange, true, View.List, null, 0 };
-            yield return new object[] { autoArrange, true, View.List, new ImageList(), 0 };
-            yield return new object[] { autoArrange, true, View.List, CreateImageListNonEmpty(), 0 };
-            yield return new object[] { autoArrange, true, View.SmallIcon, null, 0 };
-            yield return new object[] { autoArrange, true, View.SmallIcon, new ImageList(), 0 };
-            yield return new object[] { autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 0 };
+            yield return new(autoArrange, true, View.Details, null, 0);
+            yield return new(autoArrange, true, View.Details, new ImageList(), 0);
+            yield return new(autoArrange, true, View.Details, CreateImageListNonEmpty(), 0);
+            yield return new(autoArrange, true, View.LargeIcon, null, 0);
+            yield return new(autoArrange, true, View.LargeIcon, new ImageList(), 0);
+            yield return new(autoArrange, true, View.LargeIcon, CreateImageListNonEmpty(), 0);
+            yield return new(autoArrange, true, View.List, null, 0);
+            yield return new(autoArrange, true, View.List, new ImageList(), 0);
+            yield return new(autoArrange, true, View.List, CreateImageListNonEmpty(), 0);
+            yield return new(autoArrange, true, View.SmallIcon, null, 0);
+            yield return new(autoArrange, true, View.SmallIcon, new ImageList(), 0);
+            yield return new(autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 0);
         }
 
-        yield return new object[] { false, false, View.Details, null, 0 };
-        yield return new object[] { false, false, View.Details, new ImageList(), 0 };
-        yield return new object[] { false, false, View.Details, CreateImageListNonEmpty(), 0 };
-        yield return new object[] { false, false, View.LargeIcon, null, 0 };
-        yield return new object[] { false, false, View.LargeIcon, new ImageList(), 0 };
-        yield return new object[] { false, false, View.LargeIcon, CreateImageListNonEmpty(), 0 };
-        yield return new object[] { false, false, View.List, null, 0 };
-        yield return new object[] { false, false, View.List, new ImageList(), 0 };
-        yield return new object[] { false, false, View.List, CreateImageListNonEmpty(), 0 };
-        yield return new object[] { false, false, View.SmallIcon, null, 0 };
-        yield return new object[] { false, false, View.SmallIcon, new ImageList(), 0 };
-        yield return new object[] { false, false, View.SmallIcon, CreateImageListNonEmpty(), 0 };
-        yield return new object[] { false, false, View.Tile, null, 0 };
-        yield return new object[] { false, false, View.Tile, new ImageList(), 0 };
-        yield return new object[] { false, false, View.Tile, CreateImageListNonEmpty(), 0 };
+        yield return new(false, false, View.Details, null, 0);
+        yield return new(false, false, View.Details, new ImageList(), 0);
+        yield return new(false, false, View.Details, CreateImageListNonEmpty(), 0);
+        yield return new(false, false, View.LargeIcon, null, 0);
+        yield return new(false, false, View.LargeIcon, new ImageList(), 0);
+        yield return new(false, false, View.LargeIcon, CreateImageListNonEmpty(), 0);
+        yield return new(false, false, View.List, null, 0);
+        yield return new(false, false, View.List, new ImageList(), 0);
+        yield return new(false, false, View.List, CreateImageListNonEmpty(), 0);
+        yield return new(false, false, View.SmallIcon, null, 0);
+        yield return new(false, false, View.SmallIcon, new ImageList(), 0);
+        yield return new(false, false, View.SmallIcon, CreateImageListNonEmpty(), 0);
+        yield return new(false, false, View.Tile, null, 0);
+        yield return new(false, false, View.Tile, new ImageList(), 0);
+        yield return new(false, false, View.Tile, CreateImageListNonEmpty(), 0);
     }
 
     [WinFormsTheory]
@@ -3143,7 +3143,7 @@ public class ListViewTests
         Assert.Equal(expectedCreatedCallCount + 1, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SmallImageList_Set_GetReturnsExpected()
+    public static IEnumerable<TheoryDataRow<bool, bool, View, ImageList>> SmallImageList_Set_GetReturnsExpected()
     {
         foreach (bool autoArrange in new bool[] { true, false })
         {
@@ -3151,15 +3151,15 @@ public class ListViewTests
             {
                 foreach (View view in new View[] { View.Details, View.LargeIcon, View.List, View.SmallIcon })
                 {
-                    yield return new object[] { autoArrange, virtualMode, view, null };
-                    yield return new object[] { autoArrange, virtualMode, view, new ImageList() };
-                    yield return new object[] { autoArrange, virtualMode, view, CreateImageListNonEmpty() };
+                    yield return new(autoArrange, virtualMode, view, null);
+                    yield return new(autoArrange, virtualMode, view, new ImageList());
+                    yield return new(autoArrange, virtualMode, view, CreateImageListNonEmpty());
                 }
             }
 
-            yield return new object[] { autoArrange, false, View.Tile, null };
-            yield return new object[] { autoArrange, false, View.Tile, new ImageList() };
-            yield return new object[] { autoArrange, false, View.Tile, CreateImageListNonEmpty() };
+            yield return new(autoArrange, false, View.Tile, null);
+            yield return new(autoArrange, false, View.Tile, new ImageList());
+            yield return new(autoArrange, false, View.Tile, CreateImageListNonEmpty());
         }
     }
 
@@ -3206,80 +3206,80 @@ public class ListViewTests
         Assert.False(listView.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SmallImageList_SetWithHandle_GetReturnsExpected()
+    public static IEnumerable<TheoryDataRow<bool, bool, View, ImageList, int, int>> SmallImageList_SetWithHandle_GetReturnsExpected()
     {
-        yield return new object[] { true, false, View.Details, null, 0, 0 };
-        yield return new object[] { true, false, View.Details, new ImageList(), 1, 0 };
-        yield return new object[] { true, false, View.Details, CreateImageListNonEmpty(), 1, 0 };
-        yield return new object[] { true, false, View.LargeIcon, null, 0, 0 };
-        yield return new object[] { true, false, View.LargeIcon, new ImageList(), 1, 0 };
-        yield return new object[] { true, false, View.LargeIcon, CreateImageListNonEmpty(), 1, 0 };
-        yield return new object[] { true, false, View.List, null, 0, 0 };
-        yield return new object[] { true, false, View.List, new ImageList(), 0, 0 };
-        yield return new object[] { true, false, View.List, CreateImageListNonEmpty(), 0, 0 };
-        yield return new object[] { true, false, View.Tile, null, 0, 0 };
-        yield return new object[] { true, false, View.Tile, new ImageList(), 0, 0 };
-        yield return new object[] { true, false, View.Tile, CreateImageListNonEmpty(), 0, 0 };
+        yield return new(true, false, View.Details, null, 0, 0);
+        yield return new(true, false, View.Details, new ImageList(), 1, 0);
+        yield return new(true, false, View.Details, CreateImageListNonEmpty(), 1, 0);
+        yield return new(true, false, View.LargeIcon, null, 0, 0);
+        yield return new(true, false, View.LargeIcon, new ImageList(), 1, 0);
+        yield return new(true, false, View.LargeIcon, CreateImageListNonEmpty(), 1, 0);
+        yield return new(true, false, View.List, null, 0, 0);
+        yield return new(true, false, View.List, new ImageList(), 0, 0);
+        yield return new(true, false, View.List, CreateImageListNonEmpty(), 0, 0);
+        yield return new(true, false, View.Tile, null, 0, 0);
+        yield return new(true, false, View.Tile, new ImageList(), 0, 0);
+        yield return new(true, false, View.Tile, CreateImageListNonEmpty(), 0, 0);
 
         foreach (bool autoArrange in new bool[] { true, false })
         {
-            yield return new object[] { autoArrange, true, View.Details, null, 0, 0 };
-            yield return new object[] { autoArrange, true, View.Details, new ImageList(), 1, 0 };
-            yield return new object[] { autoArrange, true, View.Details, CreateImageListNonEmpty(), 1, 0 };
-            yield return new object[] { autoArrange, true, View.LargeIcon, null, 0, 0 };
-            yield return new object[] { autoArrange, true, View.LargeIcon, new ImageList(), 0, 0 };
-            yield return new object[] { autoArrange, true, View.LargeIcon, CreateImageListNonEmpty(), 0, 0 };
-            yield return new object[] { autoArrange, true, View.List, null, 0, 0 };
-            yield return new object[] { autoArrange, true, View.List, new ImageList(), 0, 0 };
-            yield return new object[] { autoArrange, true, View.List, CreateImageListNonEmpty(), 0, 0 };
+            yield return new(autoArrange, true, View.Details, null, 0, 0);
+            yield return new(autoArrange, true, View.Details, new ImageList(), 1, 0);
+            yield return new(autoArrange, true, View.Details, CreateImageListNonEmpty(), 1, 0);
+            yield return new(autoArrange, true, View.LargeIcon, null, 0, 0);
+            yield return new(autoArrange, true, View.LargeIcon, new ImageList(), 0, 0);
+            yield return new(autoArrange, true, View.LargeIcon, CreateImageListNonEmpty(), 0, 0);
+            yield return new(autoArrange, true, View.List, null, 0, 0);
+            yield return new(autoArrange, true, View.List, new ImageList(), 0, 0);
+            yield return new(autoArrange, true, View.List, CreateImageListNonEmpty(), 0, 0);
         }
 
-        yield return new object[] { false, false, View.Details, null, 0, 0 };
-        yield return new object[] { false, false, View.Details, new ImageList(), 1, 0 };
-        yield return new object[] { false, false, View.Details, CreateImageListNonEmpty(), 1, 0 };
-        yield return new object[] { false, false, View.LargeIcon, null, 0, 0 };
-        yield return new object[] { false, false, View.LargeIcon, new ImageList(), 0, 0 };
-        yield return new object[] { false, false, View.LargeIcon, CreateImageListNonEmpty(), 0, 0 };
-        yield return new object[] { false, false, View.List, null, 0, 0 };
-        yield return new object[] { false, false, View.List, new ImageList(), 0, 0 };
-        yield return new object[] { false, false, View.List, CreateImageListNonEmpty(), 0, 0 };
-        yield return new object[] { false, false, View.Tile, null, 0, 0 };
-        yield return new object[] { false, false, View.Tile, new ImageList(), 0, 0 };
-        yield return new object[] { false, false, View.Tile, CreateImageListNonEmpty(), 0, 0 };
+        yield return new(false, false, View.Details, null, 0, 0);
+        yield return new(false, false, View.Details, new ImageList(), 1, 0);
+        yield return new(false, false, View.Details, CreateImageListNonEmpty(), 1, 0);
+        yield return new(false, false, View.LargeIcon, null, 0, 0);
+        yield return new(false, false, View.LargeIcon, new ImageList(), 0, 0);
+        yield return new(false, false, View.LargeIcon, CreateImageListNonEmpty(), 0, 0);
+        yield return new(false, false, View.List, null, 0, 0);
+        yield return new(false, false, View.List, new ImageList(), 0, 0);
+        yield return new(false, false, View.List, CreateImageListNonEmpty(), 0, 0);
+        yield return new(false, false, View.Tile, null, 0, 0);
+        yield return new(false, false, View.Tile, new ImageList(), 0, 0);
+        yield return new(false, false, View.Tile, CreateImageListNonEmpty(), 0, 0);
 
         if (Application.UseVisualStyles)
         {
-            yield return new object[] { true, false, View.SmallIcon, null, 0, 0 };
-            yield return new object[] { true, false, View.SmallIcon, new ImageList(), 2, 0 };
-            yield return new object[] { true, false, View.SmallIcon, CreateImageListNonEmpty(), 2, 0 };
+            yield return new(true, false, View.SmallIcon, null, 0, 0);
+            yield return new(true, false, View.SmallIcon, new ImageList(), 2, 0);
+            yield return new(true, false, View.SmallIcon, CreateImageListNonEmpty(), 2, 0);
 
             foreach (bool autoArrange in new bool[] { true, false })
             {
-                yield return new object[] { autoArrange, true, View.SmallIcon, null, 0, 0 };
-                yield return new object[] { autoArrange, true, View.SmallIcon, new ImageList(), 0, 0 };
-                yield return new object[] { autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 0, 0 };
+                yield return new(autoArrange, true, View.SmallIcon, null, 0, 0);
+                yield return new(autoArrange, true, View.SmallIcon, new ImageList(), 0, 0);
+                yield return new(autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 0, 0);
             }
 
-            yield return new object[] { false, false, View.SmallIcon, null, 0, 0 };
-            yield return new object[] { false, false, View.SmallIcon, new ImageList(), 0, 0 };
-            yield return new object[] { false, false, View.SmallIcon, CreateImageListNonEmpty(), 0, 0 };
+            yield return new(false, false, View.SmallIcon, null, 0, 0);
+            yield return new(false, false, View.SmallIcon, new ImageList(), 0, 0);
+            yield return new(false, false, View.SmallIcon, CreateImageListNonEmpty(), 0, 0);
         }
         else
         {
-            yield return new object[] { true, false, View.SmallIcon, null, 0, 0 };
-            yield return new object[] { true, false, View.SmallIcon, new ImageList(), 4, 2 };
-            yield return new object[] { true, false, View.SmallIcon, CreateImageListNonEmpty(), 4, 2 };
+            yield return new(true, false, View.SmallIcon, null, 0, 0);
+            yield return new(true, false, View.SmallIcon, new ImageList(), 4, 2);
+            yield return new(true, false, View.SmallIcon, CreateImageListNonEmpty(), 4, 2);
 
             foreach (bool autoArrange in new bool[] { true, false })
             {
-                yield return new object[] { autoArrange, true, View.SmallIcon, null, 0, 0 };
-                yield return new object[] { autoArrange, true, View.SmallIcon, new ImageList(), 2, 2 };
-                yield return new object[] { autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 2, 2 };
+                yield return new(autoArrange, true, View.SmallIcon, null, 0, 0);
+                yield return new(autoArrange, true, View.SmallIcon, new ImageList(), 2, 2);
+                yield return new(autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 2, 2);
             }
 
-            yield return new object[] { false, false, View.SmallIcon, null, 0, 0 };
-            yield return new object[] { false, false, View.SmallIcon, new ImageList(), 2, 2 };
-            yield return new object[] { false, false, View.SmallIcon, CreateImageListNonEmpty(), 2, 2 };
+            yield return new(false, false, View.SmallIcon, null, 0, 0);
+            yield return new(false, false, View.SmallIcon, new ImageList(), 2, 2);
+            yield return new(false, false, View.SmallIcon, CreateImageListNonEmpty(), 2, 2);
         }
     }
 
@@ -3317,80 +3317,80 @@ public class ListViewTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SmallImageList_SetWithHandleWithNonNullOldValue_GetReturnsExpected()
+    public static IEnumerable<TheoryDataRow<bool, bool, View, ImageList, int, int>> SmallImageList_SetWithHandleWithNonNullOldValue_GetReturnsExpected()
     {
-        yield return new object[] { true, false, View.Details, null, 1, 0 };
-        yield return new object[] { true, false, View.Details, new ImageList(), 1, 0 };
-        yield return new object[] { true, false, View.Details, CreateImageListNonEmpty(), 1, 0 };
-        yield return new object[] { true, false, View.LargeIcon, null, 1, 0 };
-        yield return new object[] { true, false, View.LargeIcon, new ImageList(), 1, 0 };
-        yield return new object[] { true, false, View.LargeIcon, CreateImageListNonEmpty(), 1, 0 };
-        yield return new object[] { true, false, View.List, null, 0, 0 };
-        yield return new object[] { true, false, View.List, new ImageList(), 0, 0 };
-        yield return new object[] { true, false, View.List, CreateImageListNonEmpty(), 0, 0 };
-        yield return new object[] { true, false, View.Tile, null, 0, 0 };
-        yield return new object[] { true, false, View.Tile, new ImageList(), 0, 0 };
-        yield return new object[] { true, false, View.Tile, CreateImageListNonEmpty(), 0, 0 };
+        yield return new(true, false, View.Details, null, 1, 0);
+        yield return new(true, false, View.Details, new ImageList(), 1, 0);
+        yield return new(true, false, View.Details, CreateImageListNonEmpty(), 1, 0);
+        yield return new(true, false, View.LargeIcon, null, 1, 0);
+        yield return new(true, false, View.LargeIcon, new ImageList(), 1, 0);
+        yield return new(true, false, View.LargeIcon, CreateImageListNonEmpty(), 1, 0);
+        yield return new(true, false, View.List, null, 0, 0);
+        yield return new(true, false, View.List, new ImageList(), 0, 0);
+        yield return new(true, false, View.List, CreateImageListNonEmpty(), 0, 0);
+        yield return new(true, false, View.Tile, null, 0, 0);
+        yield return new(true, false, View.Tile, new ImageList(), 0, 0);
+        yield return new(true, false, View.Tile, CreateImageListNonEmpty(), 0, 0);
 
         foreach (bool autoArrange in new bool[] { true, false })
         {
-            yield return new object[] { autoArrange, true, View.Details, null, 1, 0 };
-            yield return new object[] { autoArrange, true, View.Details, new ImageList(), 1, 0 };
-            yield return new object[] { autoArrange, true, View.Details, CreateImageListNonEmpty(), 1, 0 };
-            yield return new object[] { autoArrange, true, View.LargeIcon, null, 0, 0 };
-            yield return new object[] { autoArrange, true, View.LargeIcon, new ImageList(), 0, 0 };
-            yield return new object[] { autoArrange, true, View.LargeIcon, CreateImageListNonEmpty(), 0, 0 };
-            yield return new object[] { autoArrange, true, View.List, null, 0, 0 };
-            yield return new object[] { autoArrange, true, View.List, new ImageList(), 0, 0 };
-            yield return new object[] { autoArrange, true, View.List, CreateImageListNonEmpty(), 0, 0 };
+            yield return new(autoArrange, true, View.Details, null, 1, 0);
+            yield return new(autoArrange, true, View.Details, new ImageList(), 1, 0);
+            yield return new(autoArrange, true, View.Details, CreateImageListNonEmpty(), 1, 0);
+            yield return new(autoArrange, true, View.LargeIcon, null, 0, 0);
+            yield return new(autoArrange, true, View.LargeIcon, new ImageList(), 0, 0);
+            yield return new(autoArrange, true, View.LargeIcon, CreateImageListNonEmpty(), 0, 0);
+            yield return new(autoArrange, true, View.List, null, 0, 0);
+            yield return new(autoArrange, true, View.List, new ImageList(), 0, 0);
+            yield return new(autoArrange, true, View.List, CreateImageListNonEmpty(), 0, 0);
         }
 
-        yield return new object[] { false, false, View.Details, null, 1, 0 };
-        yield return new object[] { false, false, View.Details, new ImageList(), 1, 0 };
-        yield return new object[] { false, false, View.Details, CreateImageListNonEmpty(), 1, 0 };
-        yield return new object[] { false, false, View.LargeIcon, null, 0, 0 };
-        yield return new object[] { false, false, View.LargeIcon, new ImageList(), 0, 0 };
-        yield return new object[] { false, false, View.LargeIcon, CreateImageListNonEmpty(), 0, 0 };
-        yield return new object[] { false, false, View.List, null, 0, 0 };
-        yield return new object[] { false, false, View.List, new ImageList(), 0, 0 };
-        yield return new object[] { false, false, View.List, CreateImageListNonEmpty(), 0, 0 };
-        yield return new object[] { false, false, View.Tile, null, 0, 0 };
-        yield return new object[] { false, false, View.Tile, new ImageList(), 0, 0 };
-        yield return new object[] { false, false, View.Tile, CreateImageListNonEmpty(), 0, 0 };
+        yield return new(false, false, View.Details, null, 1, 0);
+        yield return new(false, false, View.Details, new ImageList(), 1, 0);
+        yield return new(false, false, View.Details, CreateImageListNonEmpty(), 1, 0);
+        yield return new(false, false, View.LargeIcon, null, 0, 0);
+        yield return new(false, false, View.LargeIcon, new ImageList(), 0, 0);
+        yield return new(false, false, View.LargeIcon, CreateImageListNonEmpty(), 0, 0);
+        yield return new(false, false, View.List, null, 0, 0);
+        yield return new(false, false, View.List, new ImageList(), 0, 0);
+        yield return new(false, false, View.List, CreateImageListNonEmpty(), 0, 0);
+        yield return new(false, false, View.Tile, null, 0, 0);
+        yield return new(false, false, View.Tile, new ImageList(), 0, 0);
+        yield return new(false, false, View.Tile, CreateImageListNonEmpty(), 0, 0);
 
         if (Application.UseVisualStyles)
         {
-            yield return new object[] { true, false, View.SmallIcon, null, 2, 0 };
-            yield return new object[] { true, false, View.SmallIcon, new ImageList(), 2, 0 };
-            yield return new object[] { true, false, View.SmallIcon, CreateImageListNonEmpty(), 2, 0 };
+            yield return new(true, false, View.SmallIcon, null, 2, 0);
+            yield return new(true, false, View.SmallIcon, new ImageList(), 2, 0);
+            yield return new(true, false, View.SmallIcon, CreateImageListNonEmpty(), 2, 0);
 
             foreach (bool autoArrange in new bool[] { true, false })
             {
-                yield return new object[] { autoArrange, true, View.SmallIcon, null, 0, 0 };
-                yield return new object[] { autoArrange, true, View.SmallIcon, new ImageList(), 0, 0 };
-                yield return new object[] { autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 0, 0 };
+                yield return new(autoArrange, true, View.SmallIcon, null, 0, 0);
+                yield return new(autoArrange, true, View.SmallIcon, new ImageList(), 0, 0);
+                yield return new(autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 0, 0);
             }
 
-            yield return new object[] { false, false, View.SmallIcon, null, 0, 0 };
-            yield return new object[] { false, false, View.SmallIcon, new ImageList(), 0, 0 };
-            yield return new object[] { false, false, View.SmallIcon, CreateImageListNonEmpty(), 0, 0 };
+            yield return new(false, false, View.SmallIcon, null, 0, 0);
+            yield return new(false, false, View.SmallIcon, new ImageList(), 0, 0);
+            yield return new(false, false, View.SmallIcon, CreateImageListNonEmpty(), 0, 0);
         }
         else
         {
-            yield return new object[] { true, false, View.SmallIcon, null, 4, 2 };
-            yield return new object[] { true, false, View.SmallIcon, new ImageList(), 4, 2 };
-            yield return new object[] { true, false, View.SmallIcon, CreateImageListNonEmpty(), 4, 2 };
+            yield return new(true, false, View.SmallIcon, null, 4, 2);
+            yield return new(true, false, View.SmallIcon, new ImageList(), 4, 2);
+            yield return new(true, false, View.SmallIcon, CreateImageListNonEmpty(), 4, 2);
 
             foreach (bool autoArrange in new bool[] { true, false })
             {
-                yield return new object[] { autoArrange, true, View.SmallIcon, null, 2, 2 };
-                yield return new object[] { autoArrange, true, View.SmallIcon, new ImageList(), 2, 2 };
-                yield return new object[] { autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 2, 2 };
+                yield return new(autoArrange, true, View.SmallIcon, null, 2, 2);
+                yield return new(autoArrange, true, View.SmallIcon, new ImageList(), 2, 2);
+                yield return new(autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 2, 2);
             }
 
-            yield return new object[] { false, false, View.SmallIcon, null, 2, 2 };
-            yield return new object[] { false, false, View.SmallIcon, new ImageList(), 2, 2 };
-            yield return new object[] { false, false, View.SmallIcon, CreateImageListNonEmpty(), 2, 2 };
+            yield return new(false, false, View.SmallIcon, null, 2, 2);
+            yield return new(false, false, View.SmallIcon, new ImageList(), 2, 2);
+            yield return new(false, false, View.SmallIcon, CreateImageListNonEmpty(), 2, 2);
         }
     }
 
@@ -3496,7 +3496,7 @@ public class ListViewTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> StateImageList_Set_GetReturnsExpected()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool, bool, View, ImageList>> StateImageList_Set_GetReturnsExpected()
     {
         foreach (bool useCompatibleStateImageBehavior in new bool[] { true, false })
         {
@@ -3508,21 +3508,21 @@ public class ListViewTests
                     {
                         foreach (View view in new View[] { View.Details, View.LargeIcon, View.List, View.SmallIcon })
                         {
-                            yield return new object[] { useCompatibleStateImageBehavior, checkBoxes, autoArrange, virtualMode, view, null };
-                            yield return new object[] { useCompatibleStateImageBehavior, checkBoxes, autoArrange, virtualMode, view, new ImageList() };
-                            yield return new object[] { useCompatibleStateImageBehavior, checkBoxes, autoArrange, virtualMode, view, CreateImageListNonEmpty() };
+                            yield return new(useCompatibleStateImageBehavior, checkBoxes, autoArrange, virtualMode, view, null);
+                            yield return new(useCompatibleStateImageBehavior, checkBoxes, autoArrange, virtualMode, view, new ImageList());
+                            yield return new(useCompatibleStateImageBehavior, checkBoxes, autoArrange, virtualMode, view, CreateImageListNonEmpty());
                         }
                     }
                 }
             }
 
-            yield return new object[] { useCompatibleStateImageBehavior, false, true, false, View.Tile, null };
-            yield return new object[] { useCompatibleStateImageBehavior, false, true, false, View.Tile, new ImageList() };
-            yield return new object[] { useCompatibleStateImageBehavior, false, true, false, View.Tile, CreateImageListNonEmpty() };
+            yield return new(useCompatibleStateImageBehavior, false, true, false, View.Tile, null);
+            yield return new(useCompatibleStateImageBehavior, false, true, false, View.Tile, new ImageList());
+            yield return new(useCompatibleStateImageBehavior, false, true, false, View.Tile, CreateImageListNonEmpty());
 
-            yield return new object[] { useCompatibleStateImageBehavior, false, false, false, View.Tile, null };
-            yield return new object[] { useCompatibleStateImageBehavior, false, false, false, View.Tile, new ImageList() };
-            yield return new object[] { useCompatibleStateImageBehavior, false, false, false, View.Tile, CreateImageListNonEmpty() };
+            yield return new(useCompatibleStateImageBehavior, false, false, false, View.Tile, null);
+            yield return new(useCompatibleStateImageBehavior, false, false, false, View.Tile, new ImageList());
+            yield return new(useCompatibleStateImageBehavior, false, false, false, View.Tile, CreateImageListNonEmpty());
         }
     }
 
@@ -3573,153 +3573,153 @@ public class ListViewTests
         Assert.False(listView.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> StateImageList_SetWithHandle_GetReturnsExpected()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool, bool, View, ImageList, int, int>> StateImageList_SetWithHandle_GetReturnsExpected()
     {
         // UseCompatibleStateImageBehavior true
         foreach (bool checkBoxes in new bool[] { true, false })
         {
-            yield return new object[] { true, checkBoxes, true, false, View.Details, null, 0, 0 };
-            yield return new object[] { true, checkBoxes, true, false, View.Details, new ImageList(), 0, 0 };
-            yield return new object[] { true, checkBoxes, true, false, View.Details, CreateImageListNonEmpty(), 0, 0 };
-            yield return new object[] { true, checkBoxes, true, false, View.LargeIcon, null, 0, 0 };
-            yield return new object[] { true, checkBoxes, true, false, View.LargeIcon, new ImageList(), 0, 0 };
-            yield return new object[] { true, checkBoxes, true, false, View.LargeIcon, CreateImageListNonEmpty(), 0, 0 };
-            yield return new object[] { true, checkBoxes, true, false, View.List, null, 0, 0 };
-            yield return new object[] { true, checkBoxes, true, false, View.List, new ImageList(), 0, 0 };
-            yield return new object[] { true, checkBoxes, true, false, View.List, CreateImageListNonEmpty(), 0, 0 };
-            yield return new object[] { true, checkBoxes, true, false, View.SmallIcon, null, 0, 0 };
-            yield return new object[] { true, checkBoxes, true, false, View.SmallIcon, new ImageList(), 0, 0 };
-            yield return new object[] { true, checkBoxes, true, false, View.SmallIcon, CreateImageListNonEmpty(), 0, 0 };
+            yield return new(true, checkBoxes, true, false, View.Details, null, 0, 0);
+            yield return new(true, checkBoxes, true, false, View.Details, new ImageList(), 0, 0);
+            yield return new(true, checkBoxes, true, false, View.Details, CreateImageListNonEmpty(), 0, 0);
+            yield return new(true, checkBoxes, true, false, View.LargeIcon, null, 0, 0);
+            yield return new(true, checkBoxes, true, false, View.LargeIcon, new ImageList(), 0, 0);
+            yield return new(true, checkBoxes, true, false, View.LargeIcon, CreateImageListNonEmpty(), 0, 0);
+            yield return new(true, checkBoxes, true, false, View.List, null, 0, 0);
+            yield return new(true, checkBoxes, true, false, View.List, new ImageList(), 0, 0);
+            yield return new(true, checkBoxes, true, false, View.List, CreateImageListNonEmpty(), 0, 0);
+            yield return new(true, checkBoxes, true, false, View.SmallIcon, null, 0, 0);
+            yield return new(true, checkBoxes, true, false, View.SmallIcon, new ImageList(), 0, 0);
+            yield return new(true, checkBoxes, true, false, View.SmallIcon, CreateImageListNonEmpty(), 0, 0);
 
             foreach (bool autoArrange in new bool[] { true, false })
             {
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.Details, null, 0, 0 };
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.Details, new ImageList(), 0, 0 };
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.Details, CreateImageListNonEmpty(), 0, 0 };
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.LargeIcon, null, 0, 0 };
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.LargeIcon, new ImageList(), 0, 0 };
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.LargeIcon, CreateImageListNonEmpty(), 0, 0 };
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.List, null, 0, 0 };
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.List, new ImageList(), 0, 0 };
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.List, CreateImageListNonEmpty(), 0, 0 };
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.SmallIcon, null, 0, 0 };
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.SmallIcon, new ImageList(), 0, 0 };
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 0, 0 };
+                yield return new(true, checkBoxes, autoArrange, true, View.Details, null, 0, 0);
+                yield return new(true, checkBoxes, autoArrange, true, View.Details, new ImageList(), 0, 0);
+                yield return new(true, checkBoxes, autoArrange, true, View.Details, CreateImageListNonEmpty(), 0, 0);
+                yield return new(true, checkBoxes, autoArrange, true, View.LargeIcon, null, 0, 0);
+                yield return new(true, checkBoxes, autoArrange, true, View.LargeIcon, new ImageList(), 0, 0);
+                yield return new(true, checkBoxes, autoArrange, true, View.LargeIcon, CreateImageListNonEmpty(), 0, 0);
+                yield return new(true, checkBoxes, autoArrange, true, View.List, null, 0, 0);
+                yield return new(true, checkBoxes, autoArrange, true, View.List, new ImageList(), 0, 0);
+                yield return new(true, checkBoxes, autoArrange, true, View.List, CreateImageListNonEmpty(), 0, 0);
+                yield return new(true, checkBoxes, autoArrange, true, View.SmallIcon, null, 0, 0);
+                yield return new(true, checkBoxes, autoArrange, true, View.SmallIcon, new ImageList(), 0, 0);
+                yield return new(true, checkBoxes, autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 0, 0);
             }
 
-            yield return new object[] { true, checkBoxes, false, false, View.Details, null, 0, 0 };
-            yield return new object[] { true, checkBoxes, false, false, View.Details, new ImageList(), 0, 0 };
-            yield return new object[] { true, checkBoxes, false, false, View.Details, CreateImageListNonEmpty(), 0, 0 };
-            yield return new object[] { true, checkBoxes, false, false, View.LargeIcon, null, 0, 0 };
-            yield return new object[] { true, checkBoxes, false, false, View.LargeIcon, new ImageList(), 0, 0 };
-            yield return new object[] { true, checkBoxes, false, false, View.LargeIcon, CreateImageListNonEmpty(), 0, 0 };
-            yield return new object[] { true, checkBoxes, false, false, View.List, null, 0, 0 };
-            yield return new object[] { true, checkBoxes, false, false, View.List, new ImageList(), 0, 0 };
-            yield return new object[] { true, checkBoxes, false, false, View.List, CreateImageListNonEmpty(), 0, 0 };
-            yield return new object[] { true, checkBoxes, false, false, View.SmallIcon, null, 0, 0 };
-            yield return new object[] { true, checkBoxes, false, false, View.SmallIcon, new ImageList(), 0, 0 };
-            yield return new object[] { true, checkBoxes, false, false, View.SmallIcon, CreateImageListNonEmpty(), 0, 0 };
+            yield return new(true, checkBoxes, false, false, View.Details, null, 0, 0);
+            yield return new(true, checkBoxes, false, false, View.Details, new ImageList(), 0, 0);
+            yield return new(true, checkBoxes, false, false, View.Details, CreateImageListNonEmpty(), 0, 0);
+            yield return new(true, checkBoxes, false, false, View.LargeIcon, null, 0, 0);
+            yield return new(true, checkBoxes, false, false, View.LargeIcon, new ImageList(), 0, 0);
+            yield return new(true, checkBoxes, false, false, View.LargeIcon, CreateImageListNonEmpty(), 0, 0);
+            yield return new(true, checkBoxes, false, false, View.List, null, 0, 0);
+            yield return new(true, checkBoxes, false, false, View.List, new ImageList(), 0, 0);
+            yield return new(true, checkBoxes, false, false, View.List, CreateImageListNonEmpty(), 0, 0);
+            yield return new(true, checkBoxes, false, false, View.SmallIcon, null, 0, 0);
+            yield return new(true, checkBoxes, false, false, View.SmallIcon, new ImageList(), 0, 0);
+            yield return new(true, checkBoxes, false, false, View.SmallIcon, CreateImageListNonEmpty(), 0, 0);
         }
 
-        yield return new object[] { true, false, true, false, View.Tile, null, 0, 0 };
-        yield return new object[] { true, false, true, false, View.Tile, new ImageList(), 0, 0 };
-        yield return new object[] { true, false, true, false, View.Tile, CreateImageListNonEmpty(), 0, 0 };
+        yield return new(true, false, true, false, View.Tile, null, 0, 0);
+        yield return new(true, false, true, false, View.Tile, new ImageList(), 0, 0);
+        yield return new(true, false, true, false, View.Tile, CreateImageListNonEmpty(), 0, 0);
 
-        yield return new object[] { true, false, false, false, View.Tile, null, 0, 0 };
-        yield return new object[] { true, false, false, false, View.Tile, new ImageList(), 0, 0 };
-        yield return new object[] { true, false, false, false, View.Tile, CreateImageListNonEmpty(), 0, 0 };
+        yield return new(true, false, false, false, View.Tile, null, 0, 0);
+        yield return new(true, false, false, false, View.Tile, new ImageList(), 0, 0);
+        yield return new(true, false, false, false, View.Tile, CreateImageListNonEmpty(), 0, 0);
 
         // UseCompatibleStateImageBehavior false, CheckBoxes true
-        yield return new object[] { false, true, true, false, View.Details, null, 0, 0 };
-        yield return new object[] { false, true, true, false, View.Details, new ImageList(), 1, 1 };
-        yield return new object[] { false, true, true, false, View.Details, CreateImageListNonEmpty(), 1, 1 };
-        yield return new object[] { false, true, true, false, View.LargeIcon, null, 0, 0 };
-        yield return new object[] { false, true, true, false, View.LargeIcon, new ImageList(), 3, 1 };
-        yield return new object[] { false, true, true, false, View.LargeIcon, CreateImageListNonEmpty(), 3, 1 };
-        yield return new object[] { false, true, true, false, View.List, null, 0, 0 };
-        yield return new object[] { false, true, true, false, View.List, new ImageList(), 1, 1 };
-        yield return new object[] { false, true, true, false, View.List, CreateImageListNonEmpty(), 1, 1 };
-        yield return new object[] { false, true, true, false, View.SmallIcon, null, 0, 0 };
-        yield return new object[] { false, true, true, false, View.SmallIcon, new ImageList(), 3, 1 };
-        yield return new object[] { false, true, true, false, View.SmallIcon, CreateImageListNonEmpty(), 3, 1 };
+        yield return new(false, true, true, false, View.Details, null, 0, 0);
+        yield return new(false, true, true, false, View.Details, new ImageList(), 1, 1);
+        yield return new(false, true, true, false, View.Details, CreateImageListNonEmpty(), 1, 1);
+        yield return new(false, true, true, false, View.LargeIcon, null, 0, 0);
+        yield return new(false, true, true, false, View.LargeIcon, new ImageList(), 3, 1);
+        yield return new(false, true, true, false, View.LargeIcon, CreateImageListNonEmpty(), 3, 1);
+        yield return new(false, true, true, false, View.List, null, 0, 0);
+        yield return new(false, true, true, false, View.List, new ImageList(), 1, 1);
+        yield return new(false, true, true, false, View.List, CreateImageListNonEmpty(), 1, 1);
+        yield return new(false, true, true, false, View.SmallIcon, null, 0, 0);
+        yield return new(false, true, true, false, View.SmallIcon, new ImageList(), 3, 1);
+        yield return new(false, true, true, false, View.SmallIcon, CreateImageListNonEmpty(), 3, 1);
 
         foreach (bool autoArrange in new bool[] { true, false })
         {
-            yield return new object[] { false, true, autoArrange, true, View.Details, null, 0, 0 };
-            yield return new object[] { false, true, autoArrange, true, View.Details, new ImageList(), 1, 1 };
-            yield return new object[] { false, true, autoArrange, true, View.Details, CreateImageListNonEmpty(), 1, 1 };
-            yield return new object[] { false, true, autoArrange, true, View.LargeIcon, null, 0, 0 };
-            yield return new object[] { false, true, autoArrange, true, View.LargeIcon, new ImageList(), 1, 1 };
-            yield return new object[] { false, true, autoArrange, true, View.LargeIcon, CreateImageListNonEmpty(), 1, 1 };
-            yield return new object[] { false, true, autoArrange, true, View.List, null, 0, 0 };
-            yield return new object[] { false, true, autoArrange, true, View.List, new ImageList(), 1, 1 };
-            yield return new object[] { false, true, autoArrange, true, View.List, CreateImageListNonEmpty(), 1, 1 };
-            yield return new object[] { false, true, autoArrange, true, View.SmallIcon, null, 0, 0 };
-            yield return new object[] { false, true, autoArrange, true, View.SmallIcon, new ImageList(), 1, 1 };
-            yield return new object[] { false, true, autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 1, 1 };
+            yield return new(false, true, autoArrange, true, View.Details, null, 0, 0);
+            yield return new(false, true, autoArrange, true, View.Details, new ImageList(), 1, 1);
+            yield return new(false, true, autoArrange, true, View.Details, CreateImageListNonEmpty(), 1, 1);
+            yield return new(false, true, autoArrange, true, View.LargeIcon, null, 0, 0);
+            yield return new(false, true, autoArrange, true, View.LargeIcon, new ImageList(), 1, 1);
+            yield return new(false, true, autoArrange, true, View.LargeIcon, CreateImageListNonEmpty(), 1, 1);
+            yield return new(false, true, autoArrange, true, View.List, null, 0, 0);
+            yield return new(false, true, autoArrange, true, View.List, new ImageList(), 1, 1);
+            yield return new(false, true, autoArrange, true, View.List, CreateImageListNonEmpty(), 1, 1);
+            yield return new(false, true, autoArrange, true, View.SmallIcon, null, 0, 0);
+            yield return new(false, true, autoArrange, true, View.SmallIcon, new ImageList(), 1, 1);
+            yield return new(false, true, autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 1, 1);
         }
 
-        yield return new object[] { false, true, false, false, View.Details, null, 0, 0 };
-        yield return new object[] { false, true, false, false, View.Details, new ImageList(), 1, 1 };
-        yield return new object[] { false, true, false, false, View.Details, CreateImageListNonEmpty(), 1, 1 };
-        yield return new object[] { false, true, false, false, View.LargeIcon, null, 0, 0 };
-        yield return new object[] { false, true, false, false, View.LargeIcon, new ImageList(), 1, 1 };
-        yield return new object[] { false, true, false, false, View.LargeIcon, CreateImageListNonEmpty(), 1, 1 };
-        yield return new object[] { false, true, false, false, View.List, null, 0, 0 };
-        yield return new object[] { false, true, false, false, View.List, new ImageList(), 1, 1 };
-        yield return new object[] { false, true, false, false, View.List, CreateImageListNonEmpty(), 1, 1 };
-        yield return new object[] { false, true, false, false, View.SmallIcon, null, 0, 0 };
-        yield return new object[] { false, true, false, false, View.SmallIcon, new ImageList(), 1, 1 };
-        yield return new object[] { false, true, false, false, View.SmallIcon, CreateImageListNonEmpty(), 1, 1 };
+        yield return new(false, true, false, false, View.Details, null, 0, 0);
+        yield return new(false, true, false, false, View.Details, new ImageList(), 1, 1);
+        yield return new(false, true, false, false, View.Details, CreateImageListNonEmpty(), 1, 1);
+        yield return new(false, true, false, false, View.LargeIcon, null, 0, 0);
+        yield return new(false, true, false, false, View.LargeIcon, new ImageList(), 1, 1);
+        yield return new(false, true, false, false, View.LargeIcon, CreateImageListNonEmpty(), 1, 1);
+        yield return new(false, true, false, false, View.List, null, 0, 0);
+        yield return new(false, true, false, false, View.List, new ImageList(), 1, 1);
+        yield return new(false, true, false, false, View.List, CreateImageListNonEmpty(), 1, 1);
+        yield return new(false, true, false, false, View.SmallIcon, null, 0, 0);
+        yield return new(false, true, false, false, View.SmallIcon, new ImageList(), 1, 1);
+        yield return new(false, true, false, false, View.SmallIcon, CreateImageListNonEmpty(), 1, 1);
 
         // UseCompatibleStateImageBehavior false, CheckBoxes false
-        yield return new object[] { false, false, true, false, View.Details, null, 0, 0 };
-        yield return new object[] { false, false, true, false, View.Details, new ImageList(), 0, 0 };
-        yield return new object[] { false, false, true, false, View.Details, CreateImageListNonEmpty(), 0, 0 };
-        yield return new object[] { false, false, true, false, View.LargeIcon, null, 0, 0 };
-        yield return new object[] { false, false, true, false, View.LargeIcon, new ImageList(), 1, 0 };
-        yield return new object[] { false, false, true, false, View.LargeIcon, CreateImageListNonEmpty(), 1, 0 };
-        yield return new object[] { false, false, true, false, View.List, null, 0, 0 };
-        yield return new object[] { false, false, true, false, View.List, new ImageList(), 0, 0 };
-        yield return new object[] { false, false, true, false, View.List, CreateImageListNonEmpty(), 0, 0 };
-        yield return new object[] { false, false, true, false, View.SmallIcon, null, 0, 0 };
-        yield return new object[] { false, false, true, false, View.SmallIcon, new ImageList(), 1, 0 };
-        yield return new object[] { false, false, true, false, View.SmallIcon, CreateImageListNonEmpty(), 1, 0 };
-        yield return new object[] { false, false, true, false, View.Tile, null, 0, 0 };
-        yield return new object[] { false, false, true, false, View.Tile, new ImageList(), 0, 0 };
-        yield return new object[] { false, false, true, false, View.Tile, CreateImageListNonEmpty(), 0, 0 };
+        yield return new(false, false, true, false, View.Details, null, 0, 0);
+        yield return new(false, false, true, false, View.Details, new ImageList(), 0, 0);
+        yield return new(false, false, true, false, View.Details, CreateImageListNonEmpty(), 0, 0);
+        yield return new(false, false, true, false, View.LargeIcon, null, 0, 0);
+        yield return new(false, false, true, false, View.LargeIcon, new ImageList(), 1, 0);
+        yield return new(false, false, true, false, View.LargeIcon, CreateImageListNonEmpty(), 1, 0);
+        yield return new(false, false, true, false, View.List, null, 0, 0);
+        yield return new(false, false, true, false, View.List, new ImageList(), 0, 0);
+        yield return new(false, false, true, false, View.List, CreateImageListNonEmpty(), 0, 0);
+        yield return new(false, false, true, false, View.SmallIcon, null, 0, 0);
+        yield return new(false, false, true, false, View.SmallIcon, new ImageList(), 1, 0);
+        yield return new(false, false, true, false, View.SmallIcon, CreateImageListNonEmpty(), 1, 0);
+        yield return new(false, false, true, false, View.Tile, null, 0, 0);
+        yield return new(false, false, true, false, View.Tile, new ImageList(), 0, 0);
+        yield return new(false, false, true, false, View.Tile, CreateImageListNonEmpty(), 0, 0);
 
         foreach (bool autoArrange in new bool[] { true, false })
         {
-            yield return new object[] { false, false, autoArrange, true, View.Details, null, 0, 0 };
-            yield return new object[] { false, false, autoArrange, true, View.Details, new ImageList(), 0, 0 };
-            yield return new object[] { false, false, autoArrange, true, View.Details, CreateImageListNonEmpty(), 0, 0 };
-            yield return new object[] { false, false, autoArrange, true, View.LargeIcon, null, 0, 0 };
-            yield return new object[] { false, false, autoArrange, true, View.LargeIcon, new ImageList(), 0, 0 };
-            yield return new object[] { false, false, autoArrange, true, View.LargeIcon, CreateImageListNonEmpty(), 0, 0 };
-            yield return new object[] { false, false, autoArrange, true, View.List, null, 0, 0 };
-            yield return new object[] { false, false, autoArrange, true, View.List, new ImageList(), 0, 0 };
-            yield return new object[] { false, false, autoArrange, true, View.List, CreateImageListNonEmpty(), 0, 0 };
-            yield return new object[] { false, false, autoArrange, true, View.SmallIcon, null, 0, 0 };
-            yield return new object[] { false, false, autoArrange, true, View.SmallIcon, new ImageList(), 0, 0 };
-            yield return new object[] { false, false, autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 0, 0 };
+            yield return new(false, false, autoArrange, true, View.Details, null, 0, 0);
+            yield return new(false, false, autoArrange, true, View.Details, new ImageList(), 0, 0);
+            yield return new(false, false, autoArrange, true, View.Details, CreateImageListNonEmpty(), 0, 0);
+            yield return new(false, false, autoArrange, true, View.LargeIcon, null, 0, 0);
+            yield return new(false, false, autoArrange, true, View.LargeIcon, new ImageList(), 0, 0);
+            yield return new(false, false, autoArrange, true, View.LargeIcon, CreateImageListNonEmpty(), 0, 0);
+            yield return new(false, false, autoArrange, true, View.List, null, 0, 0);
+            yield return new(false, false, autoArrange, true, View.List, new ImageList(), 0, 0);
+            yield return new(false, false, autoArrange, true, View.List, CreateImageListNonEmpty(), 0, 0);
+            yield return new(false, false, autoArrange, true, View.SmallIcon, null, 0, 0);
+            yield return new(false, false, autoArrange, true, View.SmallIcon, new ImageList(), 0, 0);
+            yield return new(false, false, autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 0, 0);
         }
 
-        yield return new object[] { false, false, false, false, View.Details, null, 0, 0 };
-        yield return new object[] { false, false, false, false, View.Details, new ImageList(), 0, 0 };
-        yield return new object[] { false, false, false, false, View.Details, CreateImageListNonEmpty(), 0, 0 };
-        yield return new object[] { false, false, false, false, View.LargeIcon, null, 0, 0 };
-        yield return new object[] { false, false, false, false, View.LargeIcon, new ImageList(), 0, 0 };
-        yield return new object[] { false, false, false, false, View.LargeIcon, CreateImageListNonEmpty(), 0, 0 };
-        yield return new object[] { false, false, false, false, View.List, null, 0, 0 };
-        yield return new object[] { false, false, false, false, View.List, new ImageList(), 0, 0 };
-        yield return new object[] { false, false, false, false, View.List, CreateImageListNonEmpty(), 0, 0 };
-        yield return new object[] { false, false, false, false, View.SmallIcon, null, 0, 0 };
-        yield return new object[] { false, false, false, false, View.SmallIcon, new ImageList(), 0, 0 };
-        yield return new object[] { false, false, false, false, View.SmallIcon, CreateImageListNonEmpty(), 0, 0 };
-        yield return new object[] { false, false, false, false, View.Tile, null, 0, 0 };
-        yield return new object[] { false, false, false, false, View.Tile, new ImageList(), 0, 0 };
-        yield return new object[] { false, false, false, false, View.Tile, CreateImageListNonEmpty(), 0, 0 };
+        yield return new(false, false, false, false, View.Details, null, 0, 0);
+        yield return new(false, false, false, false, View.Details, new ImageList(), 0, 0);
+        yield return new(false, false, false, false, View.Details, CreateImageListNonEmpty(), 0, 0);
+        yield return new(false, false, false, false, View.LargeIcon, null, 0, 0);
+        yield return new(false, false, false, false, View.LargeIcon, new ImageList(), 0, 0);
+        yield return new(false, false, false, false, View.LargeIcon, CreateImageListNonEmpty(), 0, 0);
+        yield return new(false, false, false, false, View.List, null, 0, 0);
+        yield return new(false, false, false, false, View.List, new ImageList(), 0, 0);
+        yield return new(false, false, false, false, View.List, CreateImageListNonEmpty(), 0, 0);
+        yield return new(false, false, false, false, View.SmallIcon, null, 0, 0);
+        yield return new(false, false, false, false, View.SmallIcon, new ImageList(), 0, 0);
+        yield return new(false, false, false, false, View.SmallIcon, CreateImageListNonEmpty(), 0, 0);
+        yield return new(false, false, false, false, View.Tile, null, 0, 0);
+        yield return new(false, false, false, false, View.Tile, new ImageList(), 0, 0);
+        yield return new(false, false, false, false, View.Tile, CreateImageListNonEmpty(), 0, 0);
     }
 
     [WinFormsTheory]
@@ -3758,153 +3758,153 @@ public class ListViewTests
         Assert.Equal(expectedCreatedCallCount, createdCallCount);
     }
 
-    public static IEnumerable<object[]> StateImageList_SetWithHandleWithNonNullOldValue_GetReturnsExpected()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool, bool, View, ImageList, int, int>> StateImageList_SetWithHandleWithNonNullOldValue_GetReturnsExpected()
     {
         // UseCompatibleStateImageBehavior true
         foreach (bool checkBoxes in new bool[] { true, false })
         {
-            yield return new object[] { true, checkBoxes, true, false, View.Details, null, 0, 0 };
-            yield return new object[] { true, checkBoxes, true, false, View.Details, new ImageList(), 0, 0 };
-            yield return new object[] { true, checkBoxes, true, false, View.Details, CreateImageListNonEmpty(), 0, 0 };
-            yield return new object[] { true, checkBoxes, true, false, View.LargeIcon, null, 0, 0 };
-            yield return new object[] { true, checkBoxes, true, false, View.LargeIcon, new ImageList(), 0, 0 };
-            yield return new object[] { true, checkBoxes, true, false, View.LargeIcon, CreateImageListNonEmpty(), 0, 0 };
-            yield return new object[] { true, checkBoxes, true, false, View.List, null, 0, 0 };
-            yield return new object[] { true, checkBoxes, true, false, View.List, new ImageList(), 0, 0 };
-            yield return new object[] { true, checkBoxes, true, false, View.List, CreateImageListNonEmpty(), 0, 0 };
-            yield return new object[] { true, checkBoxes, true, false, View.SmallIcon, null, 0, 0 };
-            yield return new object[] { true, checkBoxes, true, false, View.SmallIcon, new ImageList(), 0, 0 };
-            yield return new object[] { true, checkBoxes, true, false, View.SmallIcon, CreateImageListNonEmpty(), 0, 0 };
+            yield return new(true, checkBoxes, true, false, View.Details, null, 0, 0);
+            yield return new(true, checkBoxes, true, false, View.Details, new ImageList(), 0, 0);
+            yield return new(true, checkBoxes, true, false, View.Details, CreateImageListNonEmpty(), 0, 0);
+            yield return new(true, checkBoxes, true, false, View.LargeIcon, null, 0, 0);
+            yield return new(true, checkBoxes, true, false, View.LargeIcon, new ImageList(), 0, 0);
+            yield return new(true, checkBoxes, true, false, View.LargeIcon, CreateImageListNonEmpty(), 0, 0);
+            yield return new(true, checkBoxes, true, false, View.List, null, 0, 0);
+            yield return new(true, checkBoxes, true, false, View.List, new ImageList(), 0, 0);
+            yield return new(true, checkBoxes, true, false, View.List, CreateImageListNonEmpty(), 0, 0);
+            yield return new(true, checkBoxes, true, false, View.SmallIcon, null, 0, 0);
+            yield return new(true, checkBoxes, true, false, View.SmallIcon, new ImageList(), 0, 0);
+            yield return new(true, checkBoxes, true, false, View.SmallIcon, CreateImageListNonEmpty(), 0, 0);
 
             foreach (bool autoArrange in new bool[] { true, false })
             {
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.Details, null, 0, 0 };
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.Details, new ImageList(), 0, 0 };
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.Details, CreateImageListNonEmpty(), 0, 0 };
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.LargeIcon, null, 0, 0 };
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.LargeIcon, new ImageList(), 0, 0 };
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.LargeIcon, CreateImageListNonEmpty(), 0, 0 };
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.List, null, 0, 0 };
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.List, new ImageList(), 0, 0 };
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.List, CreateImageListNonEmpty(), 0, 0 };
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.SmallIcon, null, 0, 0 };
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.SmallIcon, new ImageList(), 0, 0 };
-                yield return new object[] { true, checkBoxes, autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 0, 0 };
+                yield return new(true, checkBoxes, autoArrange, true, View.Details, null, 0, 0);
+                yield return new(true, checkBoxes, autoArrange, true, View.Details, new ImageList(), 0, 0);
+                yield return new(true, checkBoxes, autoArrange, true, View.Details, CreateImageListNonEmpty(), 0, 0);
+                yield return new(true, checkBoxes, autoArrange, true, View.LargeIcon, null, 0, 0);
+                yield return new(true, checkBoxes, autoArrange, true, View.LargeIcon, new ImageList(), 0, 0);
+                yield return new(true, checkBoxes, autoArrange, true, View.LargeIcon, CreateImageListNonEmpty(), 0, 0);
+                yield return new(true, checkBoxes, autoArrange, true, View.List, null, 0, 0);
+                yield return new(true, checkBoxes, autoArrange, true, View.List, new ImageList(), 0, 0);
+                yield return new(true, checkBoxes, autoArrange, true, View.List, CreateImageListNonEmpty(), 0, 0);
+                yield return new(true, checkBoxes, autoArrange, true, View.SmallIcon, null, 0, 0);
+                yield return new(true, checkBoxes, autoArrange, true, View.SmallIcon, new ImageList(), 0, 0);
+                yield return new(true, checkBoxes, autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 0, 0);
             }
 
-            yield return new object[] { true, checkBoxes, false, false, View.Details, null, 0, 0 };
-            yield return new object[] { true, checkBoxes, false, false, View.Details, new ImageList(), 0, 0 };
-            yield return new object[] { true, checkBoxes, false, false, View.Details, CreateImageListNonEmpty(), 0, 0 };
-            yield return new object[] { true, checkBoxes, false, false, View.LargeIcon, null, 0, 0 };
-            yield return new object[] { true, checkBoxes, false, false, View.LargeIcon, new ImageList(), 0, 0 };
-            yield return new object[] { true, checkBoxes, false, false, View.LargeIcon, CreateImageListNonEmpty(), 0, 0 };
-            yield return new object[] { true, checkBoxes, false, false, View.List, null, 0, 0 };
-            yield return new object[] { true, checkBoxes, false, false, View.List, new ImageList(), 0, 0 };
-            yield return new object[] { true, checkBoxes, false, false, View.List, CreateImageListNonEmpty(), 0, 0 };
-            yield return new object[] { true, checkBoxes, false, false, View.SmallIcon, null, 0, 0 };
-            yield return new object[] { true, checkBoxes, false, false, View.SmallIcon, new ImageList(), 0, 0 };
-            yield return new object[] { true, checkBoxes, false, false, View.SmallIcon, CreateImageListNonEmpty(), 0, 0 };
+            yield return new(true, checkBoxes, false, false, View.Details, null, 0, 0);
+            yield return new(true, checkBoxes, false, false, View.Details, new ImageList(), 0, 0);
+            yield return new(true, checkBoxes, false, false, View.Details, CreateImageListNonEmpty(), 0, 0);
+            yield return new(true, checkBoxes, false, false, View.LargeIcon, null, 0, 0);
+            yield return new(true, checkBoxes, false, false, View.LargeIcon, new ImageList(), 0, 0);
+            yield return new(true, checkBoxes, false, false, View.LargeIcon, CreateImageListNonEmpty(), 0, 0);
+            yield return new(true, checkBoxes, false, false, View.List, null, 0, 0);
+            yield return new(true, checkBoxes, false, false, View.List, new ImageList(), 0, 0);
+            yield return new(true, checkBoxes, false, false, View.List, CreateImageListNonEmpty(), 0, 0);
+            yield return new(true, checkBoxes, false, false, View.SmallIcon, null, 0, 0);
+            yield return new(true, checkBoxes, false, false, View.SmallIcon, new ImageList(), 0, 0);
+            yield return new(true, checkBoxes, false, false, View.SmallIcon, CreateImageListNonEmpty(), 0, 0);
         }
 
-        yield return new object[] { true, false, true, false, View.Tile, null, 0, 0 };
-        yield return new object[] { true, false, true, false, View.Tile, new ImageList(), 0, 0 };
-        yield return new object[] { true, false, true, false, View.Tile, CreateImageListNonEmpty(), 0, 0 };
+        yield return new(true, false, true, false, View.Tile, null, 0, 0);
+        yield return new(true, false, true, false, View.Tile, new ImageList(), 0, 0);
+        yield return new(true, false, true, false, View.Tile, CreateImageListNonEmpty(), 0, 0);
 
-        yield return new object[] { true, false, false, false, View.Tile, null, 0, 0 };
-        yield return new object[] { true, false, false, false, View.Tile, new ImageList(), 0, 0 };
-        yield return new object[] { true, false, false, false, View.Tile, CreateImageListNonEmpty(), 0, 0 };
+        yield return new(true, false, false, false, View.Tile, null, 0, 0);
+        yield return new(true, false, false, false, View.Tile, new ImageList(), 0, 0);
+        yield return new(true, false, false, false, View.Tile, CreateImageListNonEmpty(), 0, 0);
 
         // UseCompatibleStateImageBehavior false, CheckBoxes true
-        yield return new object[] { false, true, true, false, View.Details, null, 1, 1 };
-        yield return new object[] { false, true, true, false, View.Details, new ImageList(), 1, 1 };
-        yield return new object[] { false, true, true, false, View.Details, CreateImageListNonEmpty(), 1, 1 };
-        yield return new object[] { false, true, true, false, View.LargeIcon, null, 3, 1 };
-        yield return new object[] { false, true, true, false, View.LargeIcon, new ImageList(), 3, 1 };
-        yield return new object[] { false, true, true, false, View.LargeIcon, CreateImageListNonEmpty(), 3, 1 };
-        yield return new object[] { false, true, true, false, View.List, null, 1, 1 };
-        yield return new object[] { false, true, true, false, View.List, new ImageList(), 1, 1 };
-        yield return new object[] { false, true, true, false, View.List, CreateImageListNonEmpty(), 1, 1 };
-        yield return new object[] { false, true, true, false, View.SmallIcon, null, 3, 1 };
-        yield return new object[] { false, true, true, false, View.SmallIcon, new ImageList(), 3, 1 };
-        yield return new object[] { false, true, true, false, View.SmallIcon, CreateImageListNonEmpty(), 3, 1 };
+        yield return new(false, true, true, false, View.Details, null, 1, 1);
+        yield return new(false, true, true, false, View.Details, new ImageList(), 1, 1);
+        yield return new(false, true, true, false, View.Details, CreateImageListNonEmpty(), 1, 1);
+        yield return new(false, true, true, false, View.LargeIcon, null, 3, 1);
+        yield return new(false, true, true, false, View.LargeIcon, new ImageList(), 3, 1);
+        yield return new(false, true, true, false, View.LargeIcon, CreateImageListNonEmpty(), 3, 1);
+        yield return new(false, true, true, false, View.List, null, 1, 1);
+        yield return new(false, true, true, false, View.List, new ImageList(), 1, 1);
+        yield return new(false, true, true, false, View.List, CreateImageListNonEmpty(), 1, 1);
+        yield return new(false, true, true, false, View.SmallIcon, null, 3, 1);
+        yield return new(false, true, true, false, View.SmallIcon, new ImageList(), 3, 1);
+        yield return new(false, true, true, false, View.SmallIcon, CreateImageListNonEmpty(), 3, 1);
 
         foreach (bool autoArrange in new bool[] { true, false })
         {
-            yield return new object[] { false, true, autoArrange, true, View.Details, null, 1, 1 };
-            yield return new object[] { false, true, autoArrange, true, View.Details, new ImageList(), 1, 1 };
-            yield return new object[] { false, true, autoArrange, true, View.Details, CreateImageListNonEmpty(), 1, 1 };
-            yield return new object[] { false, true, autoArrange, true, View.LargeIcon, null, 1, 1 };
-            yield return new object[] { false, true, autoArrange, true, View.LargeIcon, new ImageList(), 1, 1 };
-            yield return new object[] { false, true, autoArrange, true, View.LargeIcon, CreateImageListNonEmpty(), 1, 1 };
-            yield return new object[] { false, true, autoArrange, true, View.List, null, 1, 1 };
-            yield return new object[] { false, true, autoArrange, true, View.List, new ImageList(), 1, 1 };
-            yield return new object[] { false, true, autoArrange, true, View.List, CreateImageListNonEmpty(), 1, 1 };
-            yield return new object[] { false, true, autoArrange, true, View.SmallIcon, null, 1, 1 };
-            yield return new object[] { false, true, autoArrange, true, View.SmallIcon, new ImageList(), 1, 1 };
-            yield return new object[] { false, true, autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 1, 1 };
+            yield return new(false, true, autoArrange, true, View.Details, null, 1, 1);
+            yield return new(false, true, autoArrange, true, View.Details, new ImageList(), 1, 1);
+            yield return new(false, true, autoArrange, true, View.Details, CreateImageListNonEmpty(), 1, 1);
+            yield return new(false, true, autoArrange, true, View.LargeIcon, null, 1, 1);
+            yield return new(false, true, autoArrange, true, View.LargeIcon, new ImageList(), 1, 1);
+            yield return new(false, true, autoArrange, true, View.LargeIcon, CreateImageListNonEmpty(), 1, 1);
+            yield return new(false, true, autoArrange, true, View.List, null, 1, 1);
+            yield return new(false, true, autoArrange, true, View.List, new ImageList(), 1, 1);
+            yield return new(false, true, autoArrange, true, View.List, CreateImageListNonEmpty(), 1, 1);
+            yield return new(false, true, autoArrange, true, View.SmallIcon, null, 1, 1);
+            yield return new(false, true, autoArrange, true, View.SmallIcon, new ImageList(), 1, 1);
+            yield return new(false, true, autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 1, 1);
         }
 
-        yield return new object[] { false, true, false, false, View.Details, null, 1, 1 };
-        yield return new object[] { false, true, false, false, View.Details, new ImageList(), 1, 1 };
-        yield return new object[] { false, true, false, false, View.Details, CreateImageListNonEmpty(), 1, 1 };
-        yield return new object[] { false, true, false, false, View.LargeIcon, null, 1, 1 };
-        yield return new object[] { false, true, false, false, View.LargeIcon, new ImageList(), 1, 1 };
-        yield return new object[] { false, true, false, false, View.LargeIcon, CreateImageListNonEmpty(), 1, 1 };
-        yield return new object[] { false, true, false, false, View.List, null, 1, 1 };
-        yield return new object[] { false, true, false, false, View.List, new ImageList(), 1, 1 };
-        yield return new object[] { false, true, false, false, View.List, CreateImageListNonEmpty(), 1, 1 };
-        yield return new object[] { false, true, false, false, View.SmallIcon, null, 1, 1 };
-        yield return new object[] { false, true, false, false, View.SmallIcon, new ImageList(), 1, 1 };
-        yield return new object[] { false, true, false, false, View.SmallIcon, CreateImageListNonEmpty(), 1, 1 };
+        yield return new(false, true, false, false, View.Details, null, 1, 1);
+        yield return new(false, true, false, false, View.Details, new ImageList(), 1, 1);
+        yield return new(false, true, false, false, View.Details, CreateImageListNonEmpty(), 1, 1);
+        yield return new(false, true, false, false, View.LargeIcon, null, 1, 1);
+        yield return new(false, true, false, false, View.LargeIcon, new ImageList(), 1, 1);
+        yield return new(false, true, false, false, View.LargeIcon, CreateImageListNonEmpty(), 1, 1);
+        yield return new(false, true, false, false, View.List, null, 1, 1);
+        yield return new(false, true, false, false, View.List, new ImageList(), 1, 1);
+        yield return new(false, true, false, false, View.List, CreateImageListNonEmpty(), 1, 1);
+        yield return new(false, true, false, false, View.SmallIcon, null, 1, 1);
+        yield return new(false, true, false, false, View.SmallIcon, new ImageList(), 1, 1);
+        yield return new(false, true, false, false, View.SmallIcon, CreateImageListNonEmpty(), 1, 1);
 
         // UseCompatibleStateImageBehavior false, CheckBoxes false
-        yield return new object[] { false, false, true, false, View.Details, null, 0, 0 };
-        yield return new object[] { false, false, true, false, View.Details, new ImageList(), 0, 0 };
-        yield return new object[] { false, false, true, false, View.Details, CreateImageListNonEmpty(), 0, 0 };
-        yield return new object[] { false, false, true, false, View.LargeIcon, null, 1, 0 };
-        yield return new object[] { false, false, true, false, View.LargeIcon, new ImageList(), 1, 0 };
-        yield return new object[] { false, false, true, false, View.LargeIcon, CreateImageListNonEmpty(), 1, 0 };
-        yield return new object[] { false, false, true, false, View.List, null, 0, 0 };
-        yield return new object[] { false, false, true, false, View.List, new ImageList(), 0, 0 };
-        yield return new object[] { false, false, true, false, View.List, CreateImageListNonEmpty(), 0, 0 };
-        yield return new object[] { false, false, true, false, View.SmallIcon, null, 1, 0 };
-        yield return new object[] { false, false, true, false, View.SmallIcon, new ImageList(), 1, 0 };
-        yield return new object[] { false, false, true, false, View.SmallIcon, CreateImageListNonEmpty(), 1, 0 };
-        yield return new object[] { false, false, true, false, View.Tile, null, 0, 0 };
-        yield return new object[] { false, false, true, false, View.Tile, new ImageList(), 0, 0 };
-        yield return new object[] { false, false, true, false, View.Tile, CreateImageListNonEmpty(), 0, 0 };
+        yield return new(false, false, true, false, View.Details, null, 0, 0);
+        yield return new(false, false, true, false, View.Details, new ImageList(), 0, 0);
+        yield return new(false, false, true, false, View.Details, CreateImageListNonEmpty(), 0, 0);
+        yield return new(false, false, true, false, View.LargeIcon, null, 1, 0);
+        yield return new(false, false, true, false, View.LargeIcon, new ImageList(), 1, 0);
+        yield return new(false, false, true, false, View.LargeIcon, CreateImageListNonEmpty(), 1, 0);
+        yield return new(false, false, true, false, View.List, null, 0, 0);
+        yield return new(false, false, true, false, View.List, new ImageList(), 0, 0);
+        yield return new(false, false, true, false, View.List, CreateImageListNonEmpty(), 0, 0);
+        yield return new(false, false, true, false, View.SmallIcon, null, 1, 0);
+        yield return new(false, false, true, false, View.SmallIcon, new ImageList(), 1, 0);
+        yield return new(false, false, true, false, View.SmallIcon, CreateImageListNonEmpty(), 1, 0);
+        yield return new(false, false, true, false, View.Tile, null, 0, 0);
+        yield return new(false, false, true, false, View.Tile, new ImageList(), 0, 0);
+        yield return new(false, false, true, false, View.Tile, CreateImageListNonEmpty(), 0, 0);
 
         foreach (bool autoArrange in new bool[] { true, false })
         {
-            yield return new object[] { false, false, autoArrange, true, View.Details, null, 0, 0 };
-            yield return new object[] { false, false, autoArrange, true, View.Details, new ImageList(), 0, 0 };
-            yield return new object[] { false, false, autoArrange, true, View.Details, CreateImageListNonEmpty(), 0, 0 };
-            yield return new object[] { false, false, autoArrange, true, View.LargeIcon, null, 0, 0 };
-            yield return new object[] { false, false, autoArrange, true, View.LargeIcon, new ImageList(), 0, 0 };
-            yield return new object[] { false, false, autoArrange, true, View.LargeIcon, CreateImageListNonEmpty(), 0, 0 };
-            yield return new object[] { false, false, autoArrange, true, View.List, null, 0, 0 };
-            yield return new object[] { false, false, autoArrange, true, View.List, new ImageList(), 0, 0 };
-            yield return new object[] { false, false, autoArrange, true, View.List, CreateImageListNonEmpty(), 0, 0 };
-            yield return new object[] { false, false, autoArrange, true, View.SmallIcon, null, 0, 0 };
-            yield return new object[] { false, false, autoArrange, true, View.SmallIcon, new ImageList(), 0, 0 };
-            yield return new object[] { false, false, autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 0, 0 };
+            yield return new(false, false, autoArrange, true, View.Details, null, 0, 0);
+            yield return new(false, false, autoArrange, true, View.Details, new ImageList(), 0, 0);
+            yield return new(false, false, autoArrange, true, View.Details, CreateImageListNonEmpty(), 0, 0);
+            yield return new(false, false, autoArrange, true, View.LargeIcon, null, 0, 0);
+            yield return new(false, false, autoArrange, true, View.LargeIcon, new ImageList(), 0, 0);
+            yield return new(false, false, autoArrange, true, View.LargeIcon, CreateImageListNonEmpty(), 0, 0);
+            yield return new(false, false, autoArrange, true, View.List, null, 0, 0);
+            yield return new(false, false, autoArrange, true, View.List, new ImageList(), 0, 0);
+            yield return new(false, false, autoArrange, true, View.List, CreateImageListNonEmpty(), 0, 0);
+            yield return new(false, false, autoArrange, true, View.SmallIcon, null, 0, 0);
+            yield return new(false, false, autoArrange, true, View.SmallIcon, new ImageList(), 0, 0);
+            yield return new(false, false, autoArrange, true, View.SmallIcon, CreateImageListNonEmpty(), 0, 0);
         }
 
-        yield return new object[] { false, false, false, false, View.Details, null, 0, 0 };
-        yield return new object[] { false, false, false, false, View.Details, new ImageList(), 0, 0 };
-        yield return new object[] { false, false, false, false, View.Details, CreateImageListNonEmpty(), 0, 0 };
-        yield return new object[] { false, false, false, false, View.LargeIcon, null, 0, 0 };
-        yield return new object[] { false, false, false, false, View.LargeIcon, new ImageList(), 0, 0 };
-        yield return new object[] { false, false, false, false, View.LargeIcon, CreateImageListNonEmpty(), 0, 0 };
-        yield return new object[] { false, false, false, false, View.List, null, 0, 0 };
-        yield return new object[] { false, false, false, false, View.List, new ImageList(), 0, 0 };
-        yield return new object[] { false, false, false, false, View.List, CreateImageListNonEmpty(), 0, 0 };
-        yield return new object[] { false, false, false, false, View.SmallIcon, null, 0, 0 };
-        yield return new object[] { false, false, false, false, View.SmallIcon, new ImageList(), 0, 0 };
-        yield return new object[] { false, false, false, false, View.SmallIcon, CreateImageListNonEmpty(), 0, 0 };
-        yield return new object[] { false, false, false, false, View.Tile, null, 0, 0 };
-        yield return new object[] { false, false, false, false, View.Tile, new ImageList(), 0, 0 };
-        yield return new object[] { false, false, false, false, View.Tile, CreateImageListNonEmpty(), 0, 0 };
+        yield return new(false, false, false, false, View.Details, null, 0, 0);
+        yield return new(false, false, false, false, View.Details, new ImageList(), 0, 0);
+        yield return new(false, false, false, false, View.Details, CreateImageListNonEmpty(), 0, 0);
+        yield return new(false, false, false, false, View.LargeIcon, null, 0, 0);
+        yield return new(false, false, false, false, View.LargeIcon, new ImageList(), 0, 0);
+        yield return new(false, false, false, false, View.LargeIcon, CreateImageListNonEmpty(), 0, 0);
+        yield return new(false, false, false, false, View.List, null, 0, 0);
+        yield return new(false, false, false, false, View.List, new ImageList(), 0, 0);
+        yield return new(false, false, false, false, View.List, CreateImageListNonEmpty(), 0, 0);
+        yield return new(false, false, false, false, View.SmallIcon, null, 0, 0);
+        yield return new(false, false, false, false, View.SmallIcon, new ImageList(), 0, 0);
+        yield return new(false, false, false, false, View.SmallIcon, CreateImageListNonEmpty(), 0, 0);
+        yield return new(false, false, false, false, View.Tile, null, 0, 0);
+        yield return new(false, false, false, false, View.Tile, new ImageList(), 0, 0);
+        yield return new(false, false, false, false, View.Tile, CreateImageListNonEmpty(), 0, 0);
     }
 
     [WinFormsTheory(Skip = "Leads to random AccessViolationException. See: https://github.com/dotnet/winforms/issues/3358")]
@@ -4140,10 +4140,10 @@ public class ListViewTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> GetItemRect_InvokeCustomGetItemRect_TestData()
+    public static IEnumerable<TheoryDataRow<object, Rectangle>> GetItemRect_InvokeCustomGetItemRect_TestData()
     {
-        yield return new object[] { default(RECT), Rectangle.Empty };
-        yield return new object[] { new RECT(1, 2, 3, 4), new Rectangle(1, 2, 2, 2) };
+        yield return new(default(RECT), Rectangle.Empty);
+        yield return new(new RECT(1, 2, 3, 4), new Rectangle(1, 2, 2, 2));
     }
 
     [WinFormsTheory]
@@ -4296,7 +4296,7 @@ public class ListViewTests
         return nonEmptyImageList;
     }
 
-    public static IEnumerable<object[]> ListView_InvokeOnSelectedIndexChanged_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool, bool, bool, int>> ListView_InvokeOnSelectedIndexChanged_TestData()
     {
         foreach (View view in Enum.GetValues(typeof(View)))
         {
@@ -4309,7 +4309,7 @@ public class ListViewTests
                         // Updating Focused property of ListViewItem always calls RaiseAutomationEvent.
                         // If ListViewItem is focused and selected then RaiseAutomationEvent is also called.
                         int expectedCallCount = focused && selected ? 2 : 1;
-                        yield return new object[] { view, showGroups, focused, selected, expectedCallCount };
+                        yield return new(view, showGroups, focused, selected, expectedCallCount);
                     }
                 }
             }
@@ -4345,7 +4345,7 @@ public class ListViewTests
         Assert.Equal(expectedCallCount, customAccessibleObject.RaiseAutomationEventCalls);
     }
 
-    public static IEnumerable<object[]> ListView_InvokeOnSelectedIndexChanged_VirtualMode_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool, bool, bool, int>> ListView_InvokeOnSelectedIndexChanged_VirtualMode_TestData()
     {
         foreach (View view in Enum.GetValues(typeof(View)))
         {
@@ -4364,7 +4364,7 @@ public class ListViewTests
                         // Updating Focused property of ListViewItem always calls RaiseAutomationEvent.
                         // If ListViewItem is focused and selected then RaiseAutomationEvent is also called.
                         int expectedCallCount = focused && selected ? 2 : 1;
-                        yield return new object[] { view, showGroups, focused, selected, expectedCallCount };
+                        yield return new(view, showGroups, focused, selected, expectedCallCount);
                     }
                 }
             }
@@ -4440,7 +4440,7 @@ public class ListViewTests
         action.Should().NotThrow();
     }
 
-    public static IEnumerable<object[]> ListView_Checkboxes_VirtualMode_Disabling_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool, bool>> ListView_Checkboxes_VirtualMode_Disabling_TestData()
     {
         foreach (View view in Enum.GetValues(typeof(View)))
         {
@@ -4454,7 +4454,7 @@ public class ListViewTests
             {
                 foreach (bool useCompatibleStateImageBehavior in new[] { true, false })
                 {
-                    yield return new object[] { view, showGroups, useCompatibleStateImageBehavior };
+                    yield return new(view, showGroups, useCompatibleStateImageBehavior);
                 }
             }
         }
@@ -4683,7 +4683,7 @@ public class ListViewTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> ListView_SelectedIndexies_Contains_Invoke_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool, bool, bool>> ListView_SelectedIndexies_Contains_Invoke_TestData()
     {
         foreach (bool virtualMode in new[] { true, false })
         {
@@ -4699,7 +4699,7 @@ public class ListViewTests
                 {
                     foreach (bool createHandle in new[] { true, false })
                     {
-                        yield return new object[] { view, showGroups, createHandle, virtualMode };
+                        yield return new(view, showGroups, createHandle, virtualMode);
                     }
                 }
             }
@@ -4749,7 +4749,7 @@ public class ListViewTests
         Assert.Equal(createHandle, listView.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ListView_OnGotFocus_Invoke_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool, bool, bool, bool, int>> ListView_OnGotFocus_Invoke_TestData()
     {
         foreach (bool virtualMode in new[] { true, false })
         {
@@ -4773,7 +4773,7 @@ public class ListViewTests
                                     : 1 // "RaiseAutomationEvent" method is called when test updates "Focused" property
                                 : 0; // "RaiseAutomationEvent method" is not called if handle is not created
 
-                            yield return new object[] { view, virtualMode, showGroups, createHandle, focused, expectedCount };
+                            yield return new(view, virtualMode, showGroups, createHandle, focused, expectedCount);
                         }
                     }
                 }
@@ -4984,17 +4984,17 @@ public class ListViewTests
         Assert.False(accessor.IsToolTracked(listViewItem));
     }
 
-    public static IEnumerable<object[]> ListView_FindNearestItem_Invoke_TestData()
+    public static IEnumerable<TheoryDataRow<int, int?, int?, int?, int?>> ListView_FindNearestItem_Invoke_TestData()
     {
-        yield return new object[] { 0, null, null, 1, 3 };
-        yield return new object[] { 1, 0, null, 2, 4 };
-        yield return new object[] { 2, 1, null, null, 5 };
-        yield return new object[] { 3, null, 0, 4, 6 };
-        yield return new object[] { 4, 3, 1, 5, 7 };
-        yield return new object[] { 5, 4, 2, null, 8 };
-        yield return new object[] { 6, null, 3, 7, null };
-        yield return new object[] { 7, 6, 4, 8, null };
-        yield return new object[] { 8, 7, 5, null, null };
+        yield return new(0, null, null, 1, 3);
+        yield return new(1, 0, null, 2, 4);
+        yield return new(2, 1, null, null, 5);
+        yield return new(3, null, 0, 4, 6);
+        yield return new(4, 3, 1, 5, 7);
+        yield return new(5, 4, 2, null, 8);
+        yield return new(6, null, 3, 7, null);
+        yield return new(7, 6, 4, 8, null);
+        yield return new(8, 7, 5, null, null);
     }
 
     [WinFormsTheory]
@@ -5316,7 +5316,7 @@ public class ListViewTests
         }
     }
 
-    public static IEnumerable<object[]> ListView_OnSelectedIndexChanged_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool, bool, bool>> ListView_OnSelectedIndexChanged_TestData()
     {
         foreach (View view in Enum.GetValues(typeof(View)))
         {
@@ -5332,7 +5332,7 @@ public class ListViewTests
                 {
                     foreach (bool withinGroup in new[] { true, false })
                     {
-                        yield return new object[] { view, virtualMode, showGroups, withinGroup };
+                        yield return new(view, virtualMode, showGroups, withinGroup);
                     }
                 }
             }
@@ -5362,7 +5362,7 @@ public class ListViewTests
         Assert.Equal(2, accessibleObject.RaiseAutomationEventCalls);
     }
 
-    public static IEnumerable<object[]> ListView_OnGroupCollapsedStateChanged_InvokeRaiseAutomationEvent_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool, bool, bool, bool, int>> ListView_OnGroupCollapsedStateChanged_InvokeRaiseAutomationEvent_TestData()
     {
         foreach (View view in Enum.GetValues(typeof(View)))
         {
@@ -5382,7 +5382,7 @@ public class ListViewTests
                         {
                             foreach (int groupId in new[] { -1, 0, 1 })
                             {
-                                yield return new object[] { view, virtualMode, showGroups, withinGroup, createControl, groupId };
+                                yield return new(view, virtualMode, showGroups, withinGroup, createControl, groupId);
                             }
                         }
                     }
@@ -5493,18 +5493,18 @@ public class ListViewTests
         Assert.True(listView.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ListView_View_ShowGroup_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool>> ListView_View_ShowGroup_TestData()
     {
         foreach (View view in Enum.GetValues(typeof(View)))
         {
             foreach (bool showGroups in new[] { true, false })
             {
-                yield return new object[] { view, showGroups };
+                yield return new(view, showGroups);
             }
         }
     }
 
-    public static IEnumerable<object[]> ListView_View_ShowGroup_Checked_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool>> ListView_View_ShowGroup_Checked_TestData()
     {
         foreach (View view in Enum.GetValues(typeof(View)))
         {
@@ -5516,7 +5516,7 @@ public class ListViewTests
 
             foreach (bool showGroups in new[] { true, false })
             {
-                yield return new object[] { view, showGroups };
+                yield return new(view, showGroups);
             }
         }
     }
@@ -6066,6 +6066,69 @@ public class ListViewTests
         callCount.Should().Be(4);
     }
 
+    [WinFormsTheory]
+    [InlineData(0x1E, 0x1E, 0x1E, 0xFF, 0xFF, 0xFF)]  // Dark mode: dark bg, white text
+    [InlineData(0xFF, 0xFF, 0xFF, 0x00, 0x00, 0x00)]  // Light mode: white bg, black text
+    public void ListView_WmCtlColorEdit_WithMatchingLabelEditHwnd_SetsDCColorsAndReturnsNonZeroBrush(int backR, int backG, int backB, int foreR, int foreG, int foreB)
+    {
+        // Regression test for issue #12042
+        Color expectedBackColor = Color.FromArgb(backR, backG, backB);
+        Color expectedForeColor = Color.FromArgb(foreR, foreG, foreB);
+
+        using SubListView listView = new()
+        {
+            LabelEdit = true,
+            View = View.Details,
+            Size = new Size(300, 200),
+            BackColor = expectedBackColor,
+            ForeColor = expectedForeColor
+        };
+
+        listView.Columns.Add(new ColumnHeader { Text = "Column 1", Width = 200 });
+        listView.Items.Add(new ListViewItem("Item 1"));
+        listView.CreateControl();
+
+        // Select the item then trigger label editing via the timer (same pattern used in
+        // ListView_OnMouseClick_EditLabel_AsExpected).
+        PInvoke.SetFocus(listView);
+        listView.Items[0].Selected = true;
+
+        Point itemLocation = listView.Items[0].Bounds.Location + new Size(1, 1);
+        PInvokeCore.PostMessage(listView, PInvokeCore.WM_LBUTTONUP, 0, PARAM.FromPoint(itemLocation));
+        PInvokeCore.SendMessage(listView, PInvokeCore.WM_LBUTTONDOWN, 1, PARAM.FromPoint(itemLocation));
+        PInvokeCore.SendMessage(listView, PInvokeCore.WM_TIMER,
+            (WPARAM)(nint)listView.TestAccessor.Dynamic.LVLABELEDITTIMER);
+
+        HWND editHwnd = (HWND)(nint)PInvokeCore.SendMessage(listView, PInvoke.LVM_GETEDITCONTROL);
+        Assert.NotEqual(HWND.Null, editHwnd);
+
+        using GetDcScope hdc = new(editHwnd);
+        Message msg = Message.Create(
+            listView.Handle,
+            (int)PInvokeCore.WM_CTLCOLOREDIT,
+            (nint)(HDC)hdc,
+            (nint)editHwnd);
+
+        listView.WndProc(ref msg);
+
+        // 1. A valid (non-null) brush handle must be returned.
+        Assert.NotEqual(IntPtr.Zero, (nint)msg.ResultInternal);
+
+        // 2. DC text color must match the ForeColor we set on the control.
+        Color actualTextColor = PInvoke.GetTextColor(hdc);
+        Assert.Equal(
+            ColorTranslator.ToWin32(expectedForeColor),
+            ColorTranslator.ToWin32(actualTextColor));
+
+        // 3. DC background color must match the BackColor we set on the control.
+        Color actualBkColor = PInvoke.GetBkColor(hdc);
+        Assert.Equal(
+            ColorTranslator.ToWin32(expectedBackColor),
+            ColorTranslator.ToWin32(actualBkColor));
+
+        PInvokeCore.SendMessage(listView, PInvoke.LVM_CANCELEDITLABEL);
+    }
+
     private class SubListViewItem : ListViewItem
     {
         public AccessibleObject CustomAccessibleObject { get; set; }
@@ -6171,6 +6234,8 @@ public class ListViewTests
         public new void OnCacheVirtualItems(CacheVirtualItemsEventArgs e) => base.OnCacheVirtualItems(e);
 
         public new void OnItemChecked(ItemCheckedEventArgs e) => base.OnItemChecked(e);
+
+        public new void WndProc(ref Message m) => base.WndProc(ref m);
     }
 
     private SubListView GetSubListViewWithData(View view, bool virtualMode, bool showGroups, bool withinGroup, bool createControl)

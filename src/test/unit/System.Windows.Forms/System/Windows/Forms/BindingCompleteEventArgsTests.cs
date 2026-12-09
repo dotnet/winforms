@@ -8,10 +8,10 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class BindingCompleteEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Binding_BindingCompleteState_BindingCompleteContext_TestData()
+    public static IEnumerable<TheoryDataRow<Binding, BindingCompleteState, BindingCompleteContext>> Ctor_Binding_BindingCompleteState_BindingCompleteContext_TestData()
     {
-        yield return new object[] { new Binding(null, new object(), "member"), BindingCompleteState.DataError, BindingCompleteContext.DataSourceUpdate };
-        yield return new object[] { null, BindingCompleteState.Success - 1, BindingCompleteContext.ControlUpdate - 1 };
+        yield return new(new Binding(null, new object(), "member"), BindingCompleteState.DataError, BindingCompleteContext.DataSourceUpdate);
+        yield return new(null, BindingCompleteState.Success - 1, BindingCompleteContext.ControlUpdate - 1);
     }
 
     [Theory]
@@ -27,10 +27,10 @@ public class BindingCompleteEventArgsTests
         Assert.False(e.Cancel);
     }
 
-    public static IEnumerable<object[]> Ctor_Binding_BindingCompleteState_BindingCompleteContext_String_TestData()
+    public static IEnumerable<TheoryDataRow<Binding, BindingCompleteState, BindingCompleteContext, string>> Ctor_Binding_BindingCompleteState_BindingCompleteContext_String_TestData()
     {
-        yield return new object[] { new Binding(null, new object(), "member"), BindingCompleteState.DataError, BindingCompleteContext.DataSourceUpdate, "errorText" };
-        yield return new object[] { null, BindingCompleteState.Success - 1, BindingCompleteContext.ControlUpdate - 1, null };
+        yield return new(new Binding(null, new object(), "member"), BindingCompleteState.DataError, BindingCompleteContext.DataSourceUpdate, "errorText");
+        yield return new(null, BindingCompleteState.Success - 1, BindingCompleteContext.ControlUpdate - 1, null);
     }
 
     [Theory]
@@ -46,10 +46,10 @@ public class BindingCompleteEventArgsTests
         Assert.True(e.Cancel);
     }
 
-    public static IEnumerable<object[]> Ctor_Binding_BindingCompleteState_BindingCompleteContext_String_Exception_TestData()
+    public static IEnumerable<TheoryDataRow<Binding, BindingCompleteState, BindingCompleteContext, string, Exception>> Ctor_Binding_BindingCompleteState_BindingCompleteContext_String_Exception_TestData()
     {
-        yield return new object[] { new Binding(null, new object(), "member"), BindingCompleteState.DataError, BindingCompleteContext.DataSourceUpdate, "errorText", new InvalidOperationException() };
-        yield return new object[] { null, BindingCompleteState.Success - 1, BindingCompleteContext.ControlUpdate - 1, null, null };
+        yield return new(new Binding(null, new object(), "member"), BindingCompleteState.DataError, BindingCompleteContext.DataSourceUpdate, "errorText", new InvalidOperationException());
+        yield return new(null, BindingCompleteState.Success - 1, BindingCompleteContext.ControlUpdate - 1, null, null);
     }
 
     [Theory]
@@ -65,10 +65,10 @@ public class BindingCompleteEventArgsTests
         Assert.True(e.Cancel);
     }
 
-    public static IEnumerable<object[]> Ctor_Binding_BindingCompleteState_BindingCompleteContext_String_Exception_Bool_TestData()
+    public static IEnumerable<TheoryDataRow<Binding, BindingCompleteState, BindingCompleteContext, string, Exception, bool>> Ctor_Binding_BindingCompleteState_BindingCompleteContext_String_Exception_Bool_TestData()
     {
-        yield return new object[] { new Binding(null, new object(), "member"), BindingCompleteState.DataError, BindingCompleteContext.DataSourceUpdate, "errorText", new InvalidOperationException(), true };
-        yield return new object[] { null, BindingCompleteState.Success - 1, BindingCompleteContext.ControlUpdate - 1, null, null, false };
+        yield return new(new Binding(null, new object(), "member"), BindingCompleteState.DataError, BindingCompleteContext.DataSourceUpdate, "errorText", new InvalidOperationException(), true);
+        yield return new(null, BindingCompleteState.Success - 1, BindingCompleteContext.ControlUpdate - 1, null, null, false);
     }
 
     [Theory]

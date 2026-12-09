@@ -330,13 +330,19 @@ public unsafe class NativeToManagedAdapterTests
         uint refCountBeforeGetData;
         uint refCountAfterGetData;
 
-        // Scope the Composition so we can observe ref count changes.
+        Composition composition;
+
+        // Scope the ref count checks so we can observe ref count changes.
         {
             // Composition.Create calls AddRef twice (once for NativeToManagedAdapter, once for NativeToRuntimeAdapter)
             // and takes ownership of the original ref from GetComPointer.
-            var composition = Composition.Create(pDataObject);
+            composition = Composition.Create(pDataObject);
 
             // After Create: original(1) + our AddRef(1) + Composition's two AddRefs(2) = 4
+            // Finalizers of temporary wrappers can release references at any time, so settle them first.
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+
             refCountBeforeGetData = pDataObject->AddRef();
             pDataObject->Release(); // Undo our test AddRef
 
@@ -349,6 +355,9 @@ public unsafe class NativeToManagedAdapterTests
 
             // Check ref count after GetData - should be unchanged from before
             // (the IStream from GetData should be properly released by ReleaseStgMedium only once)
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+
             refCountAfterGetData = pDataObject->AddRef();
             pDataObject->Release(); // Undo our test AddRef
 
@@ -366,6 +375,7 @@ public unsafe class NativeToManagedAdapterTests
         // We should still have refs from Composition's adapters (they're not disposed yet).
         // The important thing is that GetData didn't corrupt the ref count.
         finalRefCount.Should().BeGreaterThan(0);
+        GC.KeepAlive(composition);
 
         MemoryStream result = (MemoryStream)data!;
         result.ToArray().Should().Equal(0xBE, 0xAD, 0xCA, 0xFE);

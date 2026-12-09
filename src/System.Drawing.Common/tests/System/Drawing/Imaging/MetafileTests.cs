@@ -75,11 +75,11 @@ public class MetafileTests
         Assert.Throws<ExternalException>(() => new Metafile("fileNotExist"));
     }
 
-    public static IEnumerable<object[]> InvalidPath_TestData()
+    public static IEnumerable<TheoryDataRow<string>> InvalidPath_TestData()
     {
-        yield return new object[] { new string('a', 261) };
-        yield return new object[] { @"fileNo*-//\\#@(found" };
-        yield return new object[] { string.Empty };
+        yield return new(new string('a', 261));
+        yield return new(@"fileNo*-//\\#@(found");
+        yield return new(string.Empty);
     }
 
     [Theory]
@@ -111,11 +111,11 @@ public class MetafileTests
         Assert.Throws<ExternalException>(() => new Metafile(stream));
     }
 
-    public static IEnumerable<object[]> EmfType_TestData()
+    public static IEnumerable<TheoryDataRow<EmfType>> EmfType_TestData()
     {
-        yield return new object[] { EmfType.EmfOnly };
-        yield return new object[] { EmfType.EmfPlusDual };
-        yield return new object[] { EmfType.EmfPlusOnly };
+        yield return new(EmfType.EmfOnly);
+        yield return new(EmfType.EmfPlusDual);
+        yield return new(EmfType.EmfPlusOnly);
     }
 
     [Theory]
@@ -129,12 +129,12 @@ public class MetafileTests
         AssertEmfType(metafile.GetMetafileHeader(), emfType);
     }
 
-    public static IEnumerable<object[]> EmfType_Invalid_TestData()
+    public static IEnumerable<TheoryDataRow<EmfType>> EmfType_Invalid_TestData()
     {
-        yield return new object[] { (EmfType.EmfOnly - 1) };
-        yield return new object[] { (EmfType.EmfPlusDual + 1) };
-        yield return new object[] { (EmfType)int.MaxValue };
-        yield return new object[] { (EmfType)int.MinValue };
+        yield return new(EmfType.EmfOnly - 1);
+        yield return new(EmfType.EmfPlusDual + 1);
+        yield return new((EmfType)int.MaxValue);
+        yield return new((EmfType)int.MinValue);
     }
 
     [Theory]
@@ -158,15 +158,15 @@ public class MetafileTests
         AssertExtensions.Throws<ArgumentException>(null, () => new Metafile(IntPtr.Zero, EmfType.EmfOnly));
     }
 
-    public static IEnumerable<object[]> Description_TestData()
+    public static IEnumerable<TheoryDataRow<string?>> Description_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { "description" };
+        yield return new(null);
+        yield return new("description");
     }
 
     [Theory]
     [MemberData(nameof(Description_TestData))]
-    public void Ctor_IntPtrEmfTypeString_Success(string description)
+    public void Ctor_IntPtrEmfTypeString_Success(string? description)
     {
         using Bitmap bmp = new(10, 10, PixelFormat.Format32bppArgb);
         using Graphics g = Graphics.FromImage(bmp);
@@ -190,14 +190,14 @@ public class MetafileTests
         AssertMetafileIsBlank(metafile);
     }
 
-    public static IEnumerable<object[]> MetafileFrameUnit_TestData()
+    public static IEnumerable<TheoryDataRow<MetafileFrameUnit>> MetafileFrameUnit_TestData()
     {
-        yield return new object[] { MetafileFrameUnit.Pixel };
-        yield return new object[] { MetafileFrameUnit.Point };
-        yield return new object[] { MetafileFrameUnit.Inch };
-        yield return new object[] { MetafileFrameUnit.Document };
-        yield return new object[] { MetafileFrameUnit.Millimeter };
-        yield return new object[] { MetafileFrameUnit.GdiCompatible };
+        yield return new(MetafileFrameUnit.Pixel);
+        yield return new(MetafileFrameUnit.Point);
+        yield return new(MetafileFrameUnit.Inch);
+        yield return new(MetafileFrameUnit.Document);
+        yield return new(MetafileFrameUnit.Millimeter);
+        yield return new(MetafileFrameUnit.GdiCompatible);
     }
 
     [Theory]
@@ -223,7 +223,7 @@ public class MetafileTests
 
     [Theory]
     [MemberData(nameof(Description_TestData))]
-    public void Ctor_IntPtrRectangleFMetafileFrameUnitEmfTypeString_Success(string description)
+    public void Ctor_IntPtrRectangleFMetafileFrameUnitEmfTypeString_Success(string? description)
     {
         using Bitmap bmp = new(10, 10, PixelFormat.Format32bppArgb);
         using Graphics g = Graphics.FromImage(bmp);
@@ -263,7 +263,7 @@ public class MetafileTests
 
     [Theory]
     [MemberData(nameof(Description_TestData))]
-    public void Ctor_IntPtrRectangleMetafileFrameUnitEmfTypeString_Success(string description)
+    public void Ctor_IntPtrRectangleMetafileFrameUnitEmfTypeString_Success(string? description)
     {
         using Bitmap bmp = new(10, 10, PixelFormat.Format32bppArgb);
         using Graphics g = Graphics.FromImage(bmp);
@@ -289,12 +289,12 @@ public class MetafileTests
             new Metafile(IntPtr.Zero, _rectangle, MetafileFrameUnit.Pixel, EmfType.EmfOnly, "description"));
     }
 
-    public static IEnumerable<object[]> MetafileFrameUnit_Invalid_TestData()
+    public static IEnumerable<TheoryDataRow<MetafileFrameUnit>> MetafileFrameUnit_Invalid_TestData()
     {
-        yield return new object[] { (MetafileFrameUnit.Pixel - 1) };
-        yield return new object[] { (MetafileFrameUnit.GdiCompatible + 1) };
-        yield return new object[] { (MetafileFrameUnit)int.MaxValue };
-        yield return new object[] { (MetafileFrameUnit)int.MinValue };
+        yield return new(MetafileFrameUnit.Pixel - 1);
+        yield return new(MetafileFrameUnit.GdiCompatible + 1);
+        yield return new((MetafileFrameUnit)int.MaxValue);
+        yield return new((MetafileFrameUnit)int.MinValue);
     }
 
     [Theory]
@@ -367,7 +367,7 @@ public class MetafileTests
 
     [Theory]
     [MemberData(nameof(Description_TestData))]
-    public void Ctor_StringIntPtrEmfTypeDescription_Success(string description)
+    public void Ctor_StringIntPtrEmfTypeDescription_Success(string? description)
     {
         string fileName = GetPath("newTestImage.wmf");
         using (Bitmap bmp = new(10, 10, PixelFormat.Format32bppArgb))
@@ -492,7 +492,7 @@ public class MetafileTests
 
     [Theory]
     [MemberData(nameof(Description_TestData))]
-    public void Ctor_StringIntPtrRectangleFMetafileFrameUnitEmfTypeString_Success(string description)
+    public void Ctor_StringIntPtrRectangleFMetafileFrameUnitEmfTypeString_Success(string? description)
     {
         string fileName = GetPath("newTestImage.wmf");
         using (Bitmap bmp = new(10, 10, PixelFormat.Format32bppArgb))
@@ -510,7 +510,7 @@ public class MetafileTests
 
     [Theory]
     [MemberData(nameof(Description_TestData))]
-    public void Ctor_RectangleFEmpty_Success(string description)
+    public void Ctor_RectangleFEmpty_Success(string? description)
     {
         string fileName = GetPath("newTestImage.wmf");
         using (Bitmap bmp = new(10, 10, PixelFormat.Format32bppArgb))
@@ -576,7 +576,7 @@ public class MetafileTests
 
     [Theory]
     [MemberData(nameof(Description_TestData))]
-    public void Ctor_StringIntPtrRectangleMetafileFrameUnitEmfTypeString_Success(string description)
+    public void Ctor_StringIntPtrRectangleMetafileFrameUnitEmfTypeString_Success(string? description)
     {
         string fileName = GetPath("newTestImage.wmf");
         using (Bitmap bmp = new(10, 10, PixelFormat.Format32bppArgb))
@@ -594,7 +594,7 @@ public class MetafileTests
 
     [Theory]
     [MemberData(nameof(Description_TestData))]
-    public void Ctor_RectangleEmpty_Success(string description)
+    public void Ctor_RectangleEmpty_Success(string? description)
     {
         string fileName = GetPath("newTestImage.wmf");
         using (Bitmap bmp = new(10, 10, PixelFormat.Format32bppArgb))
@@ -756,7 +756,7 @@ public class MetafileTests
 
     [Theory]
     [MemberData(nameof(Description_TestData))]
-    public void Ctor_StreamIntPtrRectangleMetafileFrameUnitEmfTypeString_Success(string description)
+    public void Ctor_StreamIntPtrRectangleMetafileFrameUnitEmfTypeString_Success(string? description)
     {
         using Bitmap bmp = new(10, 10, PixelFormat.Format32bppArgb);
         using Graphics g = Graphics.FromImage(bmp);
@@ -769,7 +769,7 @@ public class MetafileTests
 
     [Theory]
     [MemberData(nameof(Description_TestData))]
-    public void Ctor_RectangleEmptyI_Success(string description)
+    public void Ctor_RectangleEmptyI_Success(string? description)
     {
         using Bitmap bmp = new(10, 10, PixelFormat.Format32bppArgb);
         using Graphics g = Graphics.FromImage(bmp);

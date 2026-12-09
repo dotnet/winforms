@@ -1065,7 +1065,15 @@ public partial class ComboBox : ListControl
         {
             int end = 0;
             int start = 0;
-            PInvokeCore.SendMessage(this, PInvoke.CB_GETEDITSEL, (WPARAM)(&start), (LPARAM)(&end));
+
+            // CB_GETEDITSEL fails (CB_ERR) when there is no edit control (DropDownList). In that case the output
+            // values are not guaranteed to be untouched (USER32 can copy back uninitialized data when a
+            // WH_CALLWNDPROC hook is installed), so they must be ignored.
+            if ((int)PInvokeCore.SendMessage(this, PInvoke.CB_GETEDITSEL, (WPARAM)(&start), (LPARAM)(&end)) == PInvoke.CB_ERR)
+            {
+                return 0;
+            }
+
             return end - start;
         }
         set
@@ -1086,8 +1094,11 @@ public partial class ComboBox : ListControl
         get
         {
             int value = 0;
-            PInvokeCore.SendMessage(this, PInvoke.CB_GETEDITSEL, (WPARAM)(&value));
-            return value;
+
+            // See SelectionLength for why the output is ignored when CB_GETEDITSEL fails.
+            return (int)PInvokeCore.SendMessage(this, PInvoke.CB_GETEDITSEL, (WPARAM)(&value)) == PInvoke.CB_ERR
+                ? 0
+                : value;
         }
         set
         {
@@ -2799,9 +2810,9 @@ public partial class ComboBox : ListControl
         {
             UpdateControl(true);
         }
-        else
+        else if (!GetState(States.CreatingHandle))
         {
-            // we always will recreate the handle when autocomplete mode is on
+            // DPI scaling can change the font during handle creation, before autocomplete is initialized.
             RecreateHandle();
         }
 
@@ -3050,7 +3061,10 @@ public partial class ComboBox : ListControl
     {
         bool returnedValue = base.ProcessCmdKey(ref msg, keyData);
 
-        if (!returnedValue && keyData == (Keys.Control | Keys.A))
+        // DropDownList has no edit control, so there is no text to select.
+        if (!returnedValue
+            && keyData == (Keys.Control | Keys.A)
+            && DropDownStyle != ComboBoxStyle.DropDownList)
         {
             Select(0, Text.Length);
             SelectedText = Text;
@@ -3458,6 +3472,19 @@ public partial class ComboBox : ListControl
         return $"{s}, Items.Count: {_itemsCollection?.Count ?? 0}";
     }
 
+    private int GetCalculatedDropDownHeight()
+    {
+        int height = DropDownHeight;
+        if (height == DefaultDropDownHeight)
+        {
+            int itemCount = (_itemsCollection is null) ? 0 : _itemsCollection.Count;
+            int count = Math.Min(Math.Max(itemCount, 1), _maxDropDownItems);
+            height = ItemHeight * count + 2;
+        }
+
+        return height;
+    }
+
     private void UpdateDropDownHeight()
     {
         if (_dropDownHandle.IsNull)
@@ -3466,13 +3493,7 @@ public partial class ComboBox : ListControl
         }
 
         // Now use the DropDownHeight property instead of calculating the Height...
-        int height = DropDownHeight;
-        if (height == DefaultDropDownHeight)
-        {
-            int itemCount = (_itemsCollection is null) ? 0 : _itemsCollection.Count;
-            int count = Math.Min(Math.Max(itemCount, 1), _maxDropDownItems);
-            height = ItemHeight * count + 2;
-        }
+        int height = GetCalculatedDropDownHeight();
 
         PInvoke.SetWindowPos(
             _dropDownHandle,

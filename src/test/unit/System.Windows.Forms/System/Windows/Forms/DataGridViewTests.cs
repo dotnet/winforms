@@ -114,21 +114,21 @@ public partial class DataGridViewTests : IDisposable
 
     private const int DefaultColumnHeadersHeight = 23;
 
-    public static IEnumerable<object[]> ColumnHeadersHeight_Set_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewColumnHeadersHeightSizeMode, bool, bool, int, int>> ColumnHeadersHeight_Set_TestData()
     {
         foreach (bool columnHeadersVisible in new bool[] { true, false })
         {
             foreach (bool autoSize in new bool[] { true, false })
             {
-                yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, columnHeadersVisible, autoSize, 4, DefaultColumnHeadersHeight };
-                yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, columnHeadersVisible, autoSize, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight };
-                yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, columnHeadersVisible, autoSize, 32768, DefaultColumnHeadersHeight };
+                yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, columnHeadersVisible, autoSize, 4, DefaultColumnHeadersHeight);
+                yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, columnHeadersVisible, autoSize, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight);
+                yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, columnHeadersVisible, autoSize, 32768, DefaultColumnHeadersHeight);
 
                 foreach (DataGridViewColumnHeadersHeightSizeMode columnHeadersWidthSizeMode in new DataGridViewColumnHeadersHeightSizeMode[] { DataGridViewColumnHeadersHeightSizeMode.EnableResizing, DataGridViewColumnHeadersHeightSizeMode.DisableResizing })
                 {
-                    yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, autoSize, 4, 4 };
-                    yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, autoSize, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight };
-                    yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, autoSize, 32768, 32768 };
+                    yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, autoSize, 4, 4);
+                    yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, autoSize, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight);
+                    yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, autoSize, 32768, 32768);
                 }
             }
         }
@@ -159,25 +159,25 @@ public partial class DataGridViewTests : IDisposable
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ColumnHeadersHeight_SetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewColumnHeadersHeightSizeMode, bool, bool, int, int, int, int>> ColumnHeadersHeight_SetWithParent_TestData()
     {
         foreach (bool columnHeadersVisible in new bool[] { true, false })
         {
-            yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, columnHeadersVisible, true, 4, DefaultColumnHeadersHeight, 0, 0 };
-            yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, columnHeadersVisible, true, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight, 0, 0 };
-            yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, columnHeadersVisible, true, 32768, DefaultColumnHeadersHeight, 0, 0 };
-            yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, columnHeadersVisible, false, 4, DefaultColumnHeadersHeight, 0, 0 };
-            yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, columnHeadersVisible, false, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight, 0, 0 };
-            yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, columnHeadersVisible, false, 32768, DefaultColumnHeadersHeight, 0, 0 };
+            yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, columnHeadersVisible, true, 4, DefaultColumnHeadersHeight, 0, 0);
+            yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, columnHeadersVisible, true, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight, 0, 0);
+            yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, columnHeadersVisible, true, 32768, DefaultColumnHeadersHeight, 0, 0);
+            yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, columnHeadersVisible, false, 4, DefaultColumnHeadersHeight, 0, 0);
+            yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, columnHeadersVisible, false, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight, 0, 0);
+            yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, columnHeadersVisible, false, 32768, DefaultColumnHeadersHeight, 0, 0);
 
             foreach (DataGridViewColumnHeadersHeightSizeMode columnHeadersWidthSizeMode in new DataGridViewColumnHeadersHeightSizeMode[] { DataGridViewColumnHeadersHeightSizeMode.EnableResizing, DataGridViewColumnHeadersHeightSizeMode.DisableResizing })
             {
-                yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, true, 4, 4, 0, 1 };
-                yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, true, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight, 0, 0 };
-                yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, true, 32768, 32768, columnHeadersVisible ? 1 : 0, 1 };
-                yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, false, 4, 4, 0, 0 };
-                yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, false, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight, 0, 0 };
-                yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, false, 32768, 32768, 0, 0 };
+                yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, true, 4, 4, 0, 1);
+                yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, true, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight, 0, 0);
+                yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, true, 32768, 32768, columnHeadersVisible ? 1 : 0, 1);
+                yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, false, 4, 4, 0, 0);
+                yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, false, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight, 0, 0);
+                yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, false, 32768, 32768, 0, 0);
             }
         }
     }
@@ -228,31 +228,31 @@ public partial class DataGridViewTests : IDisposable
         }
     }
 
-    public static IEnumerable<object[]> ColumnHeadersHeight_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewColumnHeadersHeightSizeMode, bool, bool, int, int>> ColumnHeadersHeight_SetWithHandle_TestData()
     {
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, true, 4, 18 };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, true, DefaultColumnHeadersHeight, 18 };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, true, 32768, 18 };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, false, 4, 18 };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, false, DefaultColumnHeadersHeight, 18 };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, false, 32768, 18 };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, true, 4, DefaultColumnHeadersHeight };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, true, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, true, 32768, DefaultColumnHeadersHeight };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, false, 4, DefaultColumnHeadersHeight };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, false, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, false, 32768, DefaultColumnHeadersHeight };
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, true, 4, 18);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, true, DefaultColumnHeadersHeight, 18);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, true, 32768, 18);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, false, 4, 18);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, false, DefaultColumnHeadersHeight, 18);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, false, 32768, 18);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, true, 4, DefaultColumnHeadersHeight);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, true, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, true, 32768, DefaultColumnHeadersHeight);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, false, 4, DefaultColumnHeadersHeight);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, false, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, false, 32768, DefaultColumnHeadersHeight);
 
         foreach (bool columnHeadersVisible in new bool[] { true, false })
         {
             foreach (DataGridViewColumnHeadersHeightSizeMode columnHeadersWidthSizeMode in new DataGridViewColumnHeadersHeightSizeMode[] { DataGridViewColumnHeadersHeightSizeMode.EnableResizing, DataGridViewColumnHeadersHeightSizeMode.DisableResizing })
             {
-                yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, true, 4, 4 };
-                yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, false, 4, 4 };
-                yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, true, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight };
-                yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, false, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight };
-                yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, true, 32768, 32768 };
-                yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, false, 32768, 32768 };
+                yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, true, 4, 4);
+                yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, false, 4, 4);
+                yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, true, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight);
+                yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, false, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight);
+                yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, true, 32768, 32768);
+                yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, false, 32768, 32768);
             }
         }
     }
@@ -293,31 +293,31 @@ public partial class DataGridViewTests : IDisposable
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> ColumnHeadersHeight_SetWithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewColumnHeadersHeightSizeMode, bool, bool, int, int, int, int>> ColumnHeadersHeight_SetWithParentWithHandle_TestData()
     {
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, true, 4, 18, 0, 0 };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, true, DefaultColumnHeadersHeight, 18, 0, 0 };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, true, 32768, 18, 0, 0 };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, false, 4, 18, 0, 0 };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, false, DefaultColumnHeadersHeight, 18, 0, 0 };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, false, 32768, 18, 0, 0 };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, true, 4, DefaultColumnHeadersHeight, 0, 0 };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, true, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight, 0, 0 };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, true, 32768, DefaultColumnHeadersHeight, 0, 0 };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, false, 4, DefaultColumnHeadersHeight, 0, 0 };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, false, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight, 0, 0 };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, false, 32768, DefaultColumnHeadersHeight, 0, 0 };
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, true, 4, 18, 0, 0);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, true, DefaultColumnHeadersHeight, 18, 0, 0);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, true, 32768, 18, 0, 0);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, false, 4, 18, 0, 0);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, false, DefaultColumnHeadersHeight, 18, 0, 0);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, true, false, 32768, 18, 0, 0);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, true, 4, DefaultColumnHeadersHeight, 0, 0);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, true, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight, 0, 0);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, true, 32768, DefaultColumnHeadersHeight, 0, 0);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, false, 4, DefaultColumnHeadersHeight, 0, 0);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, false, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight, 0, 0);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, false, false, 32768, DefaultColumnHeadersHeight, 0, 0);
 
         foreach (bool columnHeadersVisible in new bool[] { true, false })
         {
             foreach (DataGridViewColumnHeadersHeightSizeMode columnHeadersWidthSizeMode in new DataGridViewColumnHeadersHeightSizeMode[] { DataGridViewColumnHeadersHeightSizeMode.EnableResizing, DataGridViewColumnHeadersHeightSizeMode.DisableResizing })
             {
-                yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, true, 4, 4, 0, 1 };
-                yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, true, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight, 0, 0 };
-                yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, true, 32768, 32768, columnHeadersVisible ? 1 : 0, 1 };
-                yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, false, 4, 4, 0, 0 };
-                yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, false, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight, 0, 0 };
-                yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, false, 32768, 32768, 0, 0 };
+                yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, true, 4, 4, 0, 1);
+                yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, true, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight, 0, 0);
+                yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, true, 32768, 32768, columnHeadersVisible ? 1 : 0, 1);
+                yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, false, 4, 4, 0, 0);
+                yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, false, DefaultColumnHeadersHeight, DefaultColumnHeadersHeight, 0, 0);
+                yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, false, 32768, 32768, 0, 0);
             }
         }
     }
@@ -567,13 +567,13 @@ public partial class DataGridViewTests : IDisposable
         Assert.Throws<ArgumentOutOfRangeException>("value", () => control.ColumnHeadersHeight = value);
     }
 
-    public static IEnumerable<object[]> ColumnHeadersHeightSizeMode_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, DataGridViewColumnHeadersHeightSizeMode>> ColumnHeadersHeightSizeMode_Set_TestData()
     {
         foreach (bool columnHeadersVisible in new bool[] { true, false })
         {
             foreach (DataGridViewColumnHeadersHeightSizeMode value in Enum.GetValues(typeof(DataGridViewColumnHeadersHeightSizeMode)))
             {
-                yield return new object[] { columnHeadersVisible, value };
+                yield return new(columnHeadersVisible, value);
             }
         }
     }
@@ -860,19 +860,19 @@ public partial class DataGridViewTests : IDisposable
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.ColumnHeadersHeightSizeMode = value);
     }
 
-    public static IEnumerable<object[]> DefaultCellStyle_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewCellStyle>> DefaultCellStyle_TestData()
     {
         // If any of the following properties are not initialised or set to the following values
         // accessing DefaultCellStyle property will return a copy of cell styles, instead of the existing object
 
-        yield return new object[] { new DataGridViewCellStyle() };
-        yield return new object[] { new DataGridViewCellStyle { BackColor = Color.Empty } };
-        yield return new object[] { new DataGridViewCellStyle { ForeColor = Color.Empty } };
-        yield return new object[] { new DataGridViewCellStyle { SelectionBackColor = Color.Empty } };
-        yield return new object[] { new DataGridViewCellStyle { SelectionForeColor = Color.Empty } };
-        yield return new object[] { new DataGridViewCellStyle { Font = null } };
-        yield return new object[] { new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.NotSet } };
-        yield return new object[] { new DataGridViewCellStyle { WrapMode = DataGridViewTriState.NotSet } };
+        yield return new(new DataGridViewCellStyle());
+        yield return new(new DataGridViewCellStyle { BackColor = Color.Empty });
+        yield return new(new DataGridViewCellStyle { ForeColor = Color.Empty });
+        yield return new(new DataGridViewCellStyle { SelectionBackColor = Color.Empty });
+        yield return new(new DataGridViewCellStyle { SelectionForeColor = Color.Empty });
+        yield return new(new DataGridViewCellStyle { Font = null });
+        yield return new(new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.NotSet });
+        yield return new(new DataGridViewCellStyle { WrapMode = DataGridViewTriState.NotSet });
     }
 
     [WinFormsTheory]
@@ -887,11 +887,11 @@ public partial class DataGridViewTests : IDisposable
         Assert.NotSame(cellStyle, dataGridView.DefaultCellStyle);
     }
 
-    public static IEnumerable<object[]> Parent_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Control>> Parent_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Control() };
-        yield return new object[] { new DataGridView() };
+        yield return new((Control)null);
+        yield return new(new Control());
+        yield return new(new DataGridView());
     }
 
     [WinFormsTheory]
@@ -1025,7 +1025,7 @@ public partial class DataGridViewTests : IDisposable
 
     private const int DefaultRowHeadersWidth = 41;
 
-    public static IEnumerable<object[]> RowHeadersWidth_Set_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewRowHeadersWidthSizeMode, bool, bool, int, int>> RowHeadersWidth_Set_TestData()
     {
         foreach (bool rowHeadersVisible in new bool[] { true, false })
         {
@@ -1033,16 +1033,16 @@ public partial class DataGridViewTests : IDisposable
             {
                 foreach (DataGridViewRowHeadersWidthSizeMode rowHeadersWidthSizeMode in new DataGridViewRowHeadersWidthSizeMode[] { DataGridViewRowHeadersWidthSizeMode.AutoSizeToAllHeaders, DataGridViewRowHeadersWidthSizeMode.AutoSizeToDisplayedHeaders, DataGridViewRowHeadersWidthSizeMode.AutoSizeToFirstHeader })
                 {
-                    yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, autoSize, 4, DefaultRowHeadersWidth };
-                    yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, autoSize, DefaultRowHeadersWidth, DefaultRowHeadersWidth };
-                    yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, autoSize, 32768, DefaultRowHeadersWidth };
+                    yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, autoSize, 4, DefaultRowHeadersWidth);
+                    yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, autoSize, DefaultRowHeadersWidth, DefaultRowHeadersWidth);
+                    yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, autoSize, 32768, DefaultRowHeadersWidth);
                 }
 
                 foreach (DataGridViewRowHeadersWidthSizeMode rowHeadersWidthSizeMode in new DataGridViewRowHeadersWidthSizeMode[] { DataGridViewRowHeadersWidthSizeMode.EnableResizing, DataGridViewRowHeadersWidthSizeMode.DisableResizing })
                 {
-                    yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, autoSize, 4, 4 };
-                    yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, autoSize, DefaultRowHeadersWidth, DefaultRowHeadersWidth };
-                    yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, autoSize, 32768, 32768 };
+                    yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, autoSize, 4, 4);
+                    yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, autoSize, DefaultRowHeadersWidth, DefaultRowHeadersWidth);
+                    yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, autoSize, 32768, 32768);
                 }
             }
         }
@@ -1073,28 +1073,28 @@ public partial class DataGridViewTests : IDisposable
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> RowHeadersWidth_SetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewRowHeadersWidthSizeMode, bool, bool, int, int, int, int>> RowHeadersWidth_SetWithParent_TestData()
     {
         foreach (bool rowHeadersVisible in new bool[] { true, false })
         {
             foreach (DataGridViewRowHeadersWidthSizeMode rowHeadersWidthSizeMode in new DataGridViewRowHeadersWidthSizeMode[] { DataGridViewRowHeadersWidthSizeMode.AutoSizeToAllHeaders, DataGridViewRowHeadersWidthSizeMode.AutoSizeToDisplayedHeaders, DataGridViewRowHeadersWidthSizeMode.AutoSizeToFirstHeader })
             {
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, true, 4, DefaultRowHeadersWidth, 0, 0 };
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, true, DefaultRowHeadersWidth, DefaultRowHeadersWidth, 0, 0 };
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, true, 32768, DefaultRowHeadersWidth, 0, 0 };
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, false, 4, DefaultRowHeadersWidth, 0, 0 };
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, false, DefaultRowHeadersWidth, DefaultRowHeadersWidth, 0, 0 };
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, false, 32768, DefaultRowHeadersWidth, 0, 0 };
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, true, 4, DefaultRowHeadersWidth, 0, 0);
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, true, DefaultRowHeadersWidth, DefaultRowHeadersWidth, 0, 0);
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, true, 32768, DefaultRowHeadersWidth, 0, 0);
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, false, 4, DefaultRowHeadersWidth, 0, 0);
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, false, DefaultRowHeadersWidth, DefaultRowHeadersWidth, 0, 0);
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, false, 32768, DefaultRowHeadersWidth, 0, 0);
             }
 
             foreach (DataGridViewRowHeadersWidthSizeMode rowHeadersWidthSizeMode in new DataGridViewRowHeadersWidthSizeMode[] { DataGridViewRowHeadersWidthSizeMode.EnableResizing, DataGridViewRowHeadersWidthSizeMode.DisableResizing })
             {
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, true, 4, 4, 0, 1 };
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, true, DefaultRowHeadersWidth, DefaultRowHeadersWidth, 0, 0 };
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, true, 32768, 32768, rowHeadersVisible ? 1 : 0, 1 };
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, false, 4, 4, 0, 0 };
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, false, DefaultRowHeadersWidth, DefaultRowHeadersWidth, 0, 0 };
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, false, 32768, 32768, 0, 0 };
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, true, 4, 4, 0, 1);
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, true, DefaultRowHeadersWidth, DefaultRowHeadersWidth, 0, 0);
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, true, 32768, 32768, rowHeadersVisible ? 1 : 0, 1);
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, false, 4, 4, 0, 0);
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, false, DefaultRowHeadersWidth, DefaultRowHeadersWidth, 0, 0);
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, false, 32768, 32768, 0, 0);
             }
         }
     }
@@ -1145,34 +1145,34 @@ public partial class DataGridViewTests : IDisposable
         }
     }
 
-    public static IEnumerable<object[]> RowHeadersWidth_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewRowHeadersWidthSizeMode, bool, bool, int, int>> RowHeadersWidth_SetWithHandle_TestData()
     {
         foreach (DataGridViewRowHeadersWidthSizeMode rowHeadersWidthSizeMode in new DataGridViewRowHeadersWidthSizeMode[] { DataGridViewRowHeadersWidthSizeMode.AutoSizeToAllHeaders, DataGridViewRowHeadersWidthSizeMode.AutoSizeToDisplayedHeaders, DataGridViewRowHeadersWidthSizeMode.AutoSizeToFirstHeader })
         {
-            yield return new object[] { rowHeadersWidthSizeMode, true, true, 4, 21 };
-            yield return new object[] { rowHeadersWidthSizeMode, true, true, DefaultRowHeadersWidth, 21 };
-            yield return new object[] { rowHeadersWidthSizeMode, true, true, 32768, 21 };
-            yield return new object[] { rowHeadersWidthSizeMode, true, false, 4, 21 };
-            yield return new object[] { rowHeadersWidthSizeMode, true, false, DefaultRowHeadersWidth, 21 };
-            yield return new object[] { rowHeadersWidthSizeMode, true, false, 32768, 21 };
-            yield return new object[] { rowHeadersWidthSizeMode, false, true, 4, DefaultRowHeadersWidth };
-            yield return new object[] { rowHeadersWidthSizeMode, false, true, DefaultRowHeadersWidth, DefaultRowHeadersWidth };
-            yield return new object[] { rowHeadersWidthSizeMode, false, true, 32768, DefaultRowHeadersWidth };
-            yield return new object[] { rowHeadersWidthSizeMode, false, false, 4, DefaultRowHeadersWidth };
-            yield return new object[] { rowHeadersWidthSizeMode, false, false, DefaultRowHeadersWidth, DefaultRowHeadersWidth };
-            yield return new object[] { rowHeadersWidthSizeMode, false, false, 32768, DefaultRowHeadersWidth };
+            yield return new(rowHeadersWidthSizeMode, true, true, 4, 21);
+            yield return new(rowHeadersWidthSizeMode, true, true, DefaultRowHeadersWidth, 21);
+            yield return new(rowHeadersWidthSizeMode, true, true, 32768, 21);
+            yield return new(rowHeadersWidthSizeMode, true, false, 4, 21);
+            yield return new(rowHeadersWidthSizeMode, true, false, DefaultRowHeadersWidth, 21);
+            yield return new(rowHeadersWidthSizeMode, true, false, 32768, 21);
+            yield return new(rowHeadersWidthSizeMode, false, true, 4, DefaultRowHeadersWidth);
+            yield return new(rowHeadersWidthSizeMode, false, true, DefaultRowHeadersWidth, DefaultRowHeadersWidth);
+            yield return new(rowHeadersWidthSizeMode, false, true, 32768, DefaultRowHeadersWidth);
+            yield return new(rowHeadersWidthSizeMode, false, false, 4, DefaultRowHeadersWidth);
+            yield return new(rowHeadersWidthSizeMode, false, false, DefaultRowHeadersWidth, DefaultRowHeadersWidth);
+            yield return new(rowHeadersWidthSizeMode, false, false, 32768, DefaultRowHeadersWidth);
         }
 
         foreach (bool rowHeadersVisible in new bool[] { true, false })
         {
             foreach (DataGridViewRowHeadersWidthSizeMode rowHeadersWidthSizeMode in new DataGridViewRowHeadersWidthSizeMode[] { DataGridViewRowHeadersWidthSizeMode.EnableResizing, DataGridViewRowHeadersWidthSizeMode.DisableResizing })
             {
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, true, 4, 4 };
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, false, 4, 4 };
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, true, DefaultRowHeadersWidth, DefaultRowHeadersWidth };
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, false, DefaultRowHeadersWidth, DefaultRowHeadersWidth };
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, true, 32768, 32768 };
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, false, 32768, 32768 };
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, true, 4, 4);
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, false, 4, 4);
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, true, DefaultRowHeadersWidth, DefaultRowHeadersWidth);
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, false, DefaultRowHeadersWidth, DefaultRowHeadersWidth);
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, true, 32768, 32768);
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, false, 32768, 32768);
             }
         }
     }
@@ -1214,34 +1214,34 @@ public partial class DataGridViewTests : IDisposable
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> RowHeadersWidth_SetWithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewRowHeadersWidthSizeMode, bool, bool, int, int, int, int>> RowHeadersWidth_SetWithParentWithHandle_TestData()
     {
         foreach (DataGridViewRowHeadersWidthSizeMode rowHeadersWidthSizeMode in new DataGridViewRowHeadersWidthSizeMode[] { DataGridViewRowHeadersWidthSizeMode.AutoSizeToAllHeaders, DataGridViewRowHeadersWidthSizeMode.AutoSizeToDisplayedHeaders, DataGridViewRowHeadersWidthSizeMode.AutoSizeToFirstHeader })
         {
-            yield return new object[] { rowHeadersWidthSizeMode, true, true, 4, 21, 0, 0 };
-            yield return new object[] { rowHeadersWidthSizeMode, true, true, DefaultRowHeadersWidth, 21, 0, 0 };
-            yield return new object[] { rowHeadersWidthSizeMode, true, true, 32768, 21, 0, 0 };
-            yield return new object[] { rowHeadersWidthSizeMode, true, false, 4, 21, 0, 0 };
-            yield return new object[] { rowHeadersWidthSizeMode, true, false, DefaultRowHeadersWidth, 21, 0, 0 };
-            yield return new object[] { rowHeadersWidthSizeMode, true, false, 32768, 21, 0, 0 };
-            yield return new object[] { rowHeadersWidthSizeMode, false, true, 4, DefaultRowHeadersWidth, 0, 0 };
-            yield return new object[] { rowHeadersWidthSizeMode, false, true, DefaultRowHeadersWidth, DefaultRowHeadersWidth, 0, 0 };
-            yield return new object[] { rowHeadersWidthSizeMode, false, true, 32768, DefaultRowHeadersWidth, 0, 0 };
-            yield return new object[] { rowHeadersWidthSizeMode, false, false, 4, DefaultRowHeadersWidth, 0, 0 };
-            yield return new object[] { rowHeadersWidthSizeMode, false, false, DefaultRowHeadersWidth, DefaultRowHeadersWidth, 0, 0 };
-            yield return new object[] { rowHeadersWidthSizeMode, false, false, 32768, DefaultRowHeadersWidth, 0, 0 };
+            yield return new(rowHeadersWidthSizeMode, true, true, 4, 21, 0, 0);
+            yield return new(rowHeadersWidthSizeMode, true, true, DefaultRowHeadersWidth, 21, 0, 0);
+            yield return new(rowHeadersWidthSizeMode, true, true, 32768, 21, 0, 0);
+            yield return new(rowHeadersWidthSizeMode, true, false, 4, 21, 0, 0);
+            yield return new(rowHeadersWidthSizeMode, true, false, DefaultRowHeadersWidth, 21, 0, 0);
+            yield return new(rowHeadersWidthSizeMode, true, false, 32768, 21, 0, 0);
+            yield return new(rowHeadersWidthSizeMode, false, true, 4, DefaultRowHeadersWidth, 0, 0);
+            yield return new(rowHeadersWidthSizeMode, false, true, DefaultRowHeadersWidth, DefaultRowHeadersWidth, 0, 0);
+            yield return new(rowHeadersWidthSizeMode, false, true, 32768, DefaultRowHeadersWidth, 0, 0);
+            yield return new(rowHeadersWidthSizeMode, false, false, 4, DefaultRowHeadersWidth, 0, 0);
+            yield return new(rowHeadersWidthSizeMode, false, false, DefaultRowHeadersWidth, DefaultRowHeadersWidth, 0, 0);
+            yield return new(rowHeadersWidthSizeMode, false, false, 32768, DefaultRowHeadersWidth, 0, 0);
         }
 
         foreach (bool rowHeadersVisible in new bool[] { true, false })
         {
             foreach (DataGridViewRowHeadersWidthSizeMode rowHeadersWidthSizeMode in new DataGridViewRowHeadersWidthSizeMode[] { DataGridViewRowHeadersWidthSizeMode.EnableResizing, DataGridViewRowHeadersWidthSizeMode.DisableResizing })
             {
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, true, 4, 4, 0, 1 };
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, true, DefaultRowHeadersWidth, DefaultRowHeadersWidth, 0, 0 };
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, true, 32768, 32768, rowHeadersVisible ? 1 : 0, 1 };
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, false, 4, 4, 0, 0 };
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, false, DefaultRowHeadersWidth, DefaultRowHeadersWidth, 0, 0 };
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, false, 32768, 32768, 0, 0 };
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, true, 4, 4, 0, 1);
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, true, DefaultRowHeadersWidth, DefaultRowHeadersWidth, 0, 0);
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, true, 32768, 32768, rowHeadersVisible ? 1 : 0, 1);
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, false, 4, 4, 0, 0);
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, false, DefaultRowHeadersWidth, DefaultRowHeadersWidth, 0, 0);
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, false, 32768, 32768, 0, 0);
             }
         }
     }
@@ -1495,13 +1495,13 @@ public partial class DataGridViewTests : IDisposable
         Assert.Throws<ArgumentOutOfRangeException>("value", () => control.RowHeadersWidth = value);
     }
 
-    public static IEnumerable<object[]> RowHeadersWidthSizeMode_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, DataGridViewRowHeadersWidthSizeMode>> RowHeadersWidthSizeMode_Set_TestData()
     {
         foreach (bool rowHeadersVisible in new bool[] { true, false })
         {
             foreach (DataGridViewRowHeadersWidthSizeMode value in Enum.GetValues(typeof(DataGridViewRowHeadersWidthSizeMode)))
             {
-                yield return new object[] { rowHeadersVisible, value };
+                yield return new(rowHeadersVisible, value);
             }
         }
     }
@@ -1526,18 +1526,18 @@ public partial class DataGridViewTests : IDisposable
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> RowHeadersWidthSizeMode_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, DataGridViewRowHeadersWidthSizeMode, int>> RowHeadersWidthSizeMode_SetWithHandle_TestData()
     {
-        yield return new object[] { true, DataGridViewRowHeadersWidthSizeMode.AutoSizeToAllHeaders, 21 };
-        yield return new object[] { true, DataGridViewRowHeadersWidthSizeMode.AutoSizeToDisplayedHeaders, 21 };
-        yield return new object[] { true, DataGridViewRowHeadersWidthSizeMode.AutoSizeToFirstHeader, 21 };
-        yield return new object[] { true, DataGridViewRowHeadersWidthSizeMode.DisableResizing, DefaultRowHeadersWidth };
-        yield return new object[] { true, DataGridViewRowHeadersWidthSizeMode.EnableResizing, DefaultRowHeadersWidth };
-        yield return new object[] { false, DataGridViewRowHeadersWidthSizeMode.AutoSizeToAllHeaders, DefaultRowHeadersWidth };
-        yield return new object[] { false, DataGridViewRowHeadersWidthSizeMode.AutoSizeToDisplayedHeaders, DefaultRowHeadersWidth };
-        yield return new object[] { false, DataGridViewRowHeadersWidthSizeMode.AutoSizeToFirstHeader, DefaultRowHeadersWidth };
-        yield return new object[] { false, DataGridViewRowHeadersWidthSizeMode.DisableResizing, DefaultRowHeadersWidth };
-        yield return new object[] { false, DataGridViewRowHeadersWidthSizeMode.EnableResizing, DefaultRowHeadersWidth };
+        yield return new(true, DataGridViewRowHeadersWidthSizeMode.AutoSizeToAllHeaders, 21);
+        yield return new(true, DataGridViewRowHeadersWidthSizeMode.AutoSizeToDisplayedHeaders, 21);
+        yield return new(true, DataGridViewRowHeadersWidthSizeMode.AutoSizeToFirstHeader, 21);
+        yield return new(true, DataGridViewRowHeadersWidthSizeMode.DisableResizing, DefaultRowHeadersWidth);
+        yield return new(true, DataGridViewRowHeadersWidthSizeMode.EnableResizing, DefaultRowHeadersWidth);
+        yield return new(false, DataGridViewRowHeadersWidthSizeMode.AutoSizeToAllHeaders, DefaultRowHeadersWidth);
+        yield return new(false, DataGridViewRowHeadersWidthSizeMode.AutoSizeToDisplayedHeaders, DefaultRowHeadersWidth);
+        yield return new(false, DataGridViewRowHeadersWidthSizeMode.AutoSizeToFirstHeader, DefaultRowHeadersWidth);
+        yield return new(false, DataGridViewRowHeadersWidthSizeMode.DisableResizing, DefaultRowHeadersWidth);
+        yield return new(false, DataGridViewRowHeadersWidthSizeMode.EnableResizing, DefaultRowHeadersWidth);
     }
 
     [WinFormsTheory]
@@ -1979,7 +1979,7 @@ public partial class DataGridViewTests : IDisposable
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnColumnHeadersHeightChanged_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewColumnHeadersHeightSizeMode, bool, EventArgs>> OnColumnHeadersHeightChanged_TestData()
     {
         foreach (DataGridViewColumnHeadersHeightSizeMode columnHeadersWidthSizeMode in Enum.GetValues(typeof(DataGridViewColumnHeadersHeightSizeMode)))
         {
@@ -1991,8 +1991,8 @@ public partial class DataGridViewTests : IDisposable
                     && columnHeadersVisible && RuntimeInformation.ProcessArchitecture == Architecture.X86)
                     continue;
 
-                yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, null };
-                yield return new object[] { columnHeadersWidthSizeMode, columnHeadersVisible, new EventArgs() };
+                yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, null);
+                yield return new(columnHeadersWidthSizeMode, columnHeadersVisible, new EventArgs());
             }
         }
     }
@@ -2174,12 +2174,12 @@ public partial class DataGridViewTests : IDisposable
         Assert.Equal(1, disposingCallCount);
     }
 
-    public static IEnumerable<object[]> OnColumnHeadersHeightSizeModeChanged_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewColumnHeadersHeightSizeMode, DataGridViewAutoSizeModeEventArgs>> OnColumnHeadersHeightSizeModeChanged_TestData()
     {
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, new DataGridViewAutoSizeModeEventArgs(true) };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, new DataGridViewAutoSizeModeEventArgs(false) };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.DisableResizing, new DataGridViewAutoSizeModeEventArgs(false) };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.EnableResizing, new DataGridViewAutoSizeModeEventArgs(false) };
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, new DataGridViewAutoSizeModeEventArgs(true));
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, new DataGridViewAutoSizeModeEventArgs(false));
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.DisableResizing, new DataGridViewAutoSizeModeEventArgs(false));
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.EnableResizing, new DataGridViewAutoSizeModeEventArgs(false));
     }
 
     [WinFormsTheory]
@@ -2213,12 +2213,12 @@ public partial class DataGridViewTests : IDisposable
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnColumnHeadersHeightSizeModeChanged_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewColumnHeadersHeightSizeMode, DataGridViewAutoSizeModeEventArgs, int>> OnColumnHeadersHeightSizeModeChanged_WithHandle_TestData()
     {
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, new DataGridViewAutoSizeModeEventArgs(true), 18 };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.AutoSize, new DataGridViewAutoSizeModeEventArgs(false), 18 };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.DisableResizing, new DataGridViewAutoSizeModeEventArgs(false), DefaultColumnHeadersHeight };
-        yield return new object[] { DataGridViewColumnHeadersHeightSizeMode.EnableResizing, new DataGridViewAutoSizeModeEventArgs(false), DefaultColumnHeadersHeight };
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, new DataGridViewAutoSizeModeEventArgs(true), 18);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.AutoSize, new DataGridViewAutoSizeModeEventArgs(false), 18);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.DisableResizing, new DataGridViewAutoSizeModeEventArgs(false), DefaultColumnHeadersHeight);
+        yield return new(DataGridViewColumnHeadersHeightSizeMode.EnableResizing, new DataGridViewAutoSizeModeEventArgs(false), DefaultColumnHeadersHeight);
     }
 
     [WinFormsTheory]
@@ -2460,14 +2460,14 @@ public partial class DataGridViewTests : IDisposable
         Assert.Same(customFont1, dataGridView.RowHeadersDefaultCellStyle.Font);
     }
 
-    public static IEnumerable<object[]> OnRowHeadersWidthChanged_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewRowHeadersWidthSizeMode, bool, EventArgs>> OnRowHeadersWidthChanged_TestData()
     {
         foreach (DataGridViewRowHeadersWidthSizeMode rowHeadersWidthSizeMode in Enum.GetValues(typeof(DataGridViewRowHeadersWidthSizeMode)))
         {
             foreach (bool rowHeadersVisible in new bool[] { true, false })
             {
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, null };
-                yield return new object[] { rowHeadersWidthSizeMode, rowHeadersVisible, new EventArgs() };
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, null);
+                yield return new(rowHeadersWidthSizeMode, rowHeadersVisible, new EventArgs());
             }
         }
     }
@@ -2647,16 +2647,16 @@ public partial class DataGridViewTests : IDisposable
         Assert.Equal(1, disposingCallCount);
     }
 
-    public static IEnumerable<object[]> OnRowHeadersWidthSizeModeChanged_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewRowHeadersWidthSizeMode, DataGridViewAutoSizeModeEventArgs>> OnRowHeadersWidthSizeModeChanged_TestData()
     {
-        yield return new object[] { DataGridViewRowHeadersWidthSizeMode.AutoSizeToAllHeaders, new DataGridViewAutoSizeModeEventArgs(true) };
-        yield return new object[] { DataGridViewRowHeadersWidthSizeMode.AutoSizeToAllHeaders, new DataGridViewAutoSizeModeEventArgs(false) };
-        yield return new object[] { DataGridViewRowHeadersWidthSizeMode.AutoSizeToDisplayedHeaders, new DataGridViewAutoSizeModeEventArgs(true) };
-        yield return new object[] { DataGridViewRowHeadersWidthSizeMode.AutoSizeToDisplayedHeaders, new DataGridViewAutoSizeModeEventArgs(false) };
-        yield return new object[] { DataGridViewRowHeadersWidthSizeMode.AutoSizeToFirstHeader, new DataGridViewAutoSizeModeEventArgs(true) };
-        yield return new object[] { DataGridViewRowHeadersWidthSizeMode.AutoSizeToFirstHeader, new DataGridViewAutoSizeModeEventArgs(false) };
-        yield return new object[] { DataGridViewRowHeadersWidthSizeMode.DisableResizing, new DataGridViewAutoSizeModeEventArgs(false) };
-        yield return new object[] { DataGridViewRowHeadersWidthSizeMode.EnableResizing, new DataGridViewAutoSizeModeEventArgs(false) };
+        yield return new(DataGridViewRowHeadersWidthSizeMode.AutoSizeToAllHeaders, new DataGridViewAutoSizeModeEventArgs(true));
+        yield return new(DataGridViewRowHeadersWidthSizeMode.AutoSizeToAllHeaders, new DataGridViewAutoSizeModeEventArgs(false));
+        yield return new(DataGridViewRowHeadersWidthSizeMode.AutoSizeToDisplayedHeaders, new DataGridViewAutoSizeModeEventArgs(true));
+        yield return new(DataGridViewRowHeadersWidthSizeMode.AutoSizeToDisplayedHeaders, new DataGridViewAutoSizeModeEventArgs(false));
+        yield return new(DataGridViewRowHeadersWidthSizeMode.AutoSizeToFirstHeader, new DataGridViewAutoSizeModeEventArgs(true));
+        yield return new(DataGridViewRowHeadersWidthSizeMode.AutoSizeToFirstHeader, new DataGridViewAutoSizeModeEventArgs(false));
+        yield return new(DataGridViewRowHeadersWidthSizeMode.DisableResizing, new DataGridViewAutoSizeModeEventArgs(false));
+        yield return new(DataGridViewRowHeadersWidthSizeMode.EnableResizing, new DataGridViewAutoSizeModeEventArgs(false));
     }
 
     [WinFormsTheory]
@@ -2690,16 +2690,16 @@ public partial class DataGridViewTests : IDisposable
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnRowHeadersWidthSizeModeChanged_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewRowHeadersWidthSizeMode, DataGridViewAutoSizeModeEventArgs, int>> OnRowHeadersWidthSizeModeChanged_WithHandle_TestData()
     {
-        yield return new object[] { DataGridViewRowHeadersWidthSizeMode.AutoSizeToAllHeaders, new DataGridViewAutoSizeModeEventArgs(true), 21 };
-        yield return new object[] { DataGridViewRowHeadersWidthSizeMode.AutoSizeToAllHeaders, new DataGridViewAutoSizeModeEventArgs(false), 21 };
-        yield return new object[] { DataGridViewRowHeadersWidthSizeMode.AutoSizeToDisplayedHeaders, new DataGridViewAutoSizeModeEventArgs(true), 21 };
-        yield return new object[] { DataGridViewRowHeadersWidthSizeMode.AutoSizeToDisplayedHeaders, new DataGridViewAutoSizeModeEventArgs(false), 21 };
-        yield return new object[] { DataGridViewRowHeadersWidthSizeMode.AutoSizeToFirstHeader, new DataGridViewAutoSizeModeEventArgs(true), 21 };
-        yield return new object[] { DataGridViewRowHeadersWidthSizeMode.AutoSizeToFirstHeader, new DataGridViewAutoSizeModeEventArgs(false), 21 };
-        yield return new object[] { DataGridViewRowHeadersWidthSizeMode.DisableResizing, new DataGridViewAutoSizeModeEventArgs(false), DefaultRowHeadersWidth };
-        yield return new object[] { DataGridViewRowHeadersWidthSizeMode.EnableResizing, new DataGridViewAutoSizeModeEventArgs(false), DefaultRowHeadersWidth };
+        yield return new(DataGridViewRowHeadersWidthSizeMode.AutoSizeToAllHeaders, new DataGridViewAutoSizeModeEventArgs(true), 21);
+        yield return new(DataGridViewRowHeadersWidthSizeMode.AutoSizeToAllHeaders, new DataGridViewAutoSizeModeEventArgs(false), 21);
+        yield return new(DataGridViewRowHeadersWidthSizeMode.AutoSizeToDisplayedHeaders, new DataGridViewAutoSizeModeEventArgs(true), 21);
+        yield return new(DataGridViewRowHeadersWidthSizeMode.AutoSizeToDisplayedHeaders, new DataGridViewAutoSizeModeEventArgs(false), 21);
+        yield return new(DataGridViewRowHeadersWidthSizeMode.AutoSizeToFirstHeader, new DataGridViewAutoSizeModeEventArgs(true), 21);
+        yield return new(DataGridViewRowHeadersWidthSizeMode.AutoSizeToFirstHeader, new DataGridViewAutoSizeModeEventArgs(false), 21);
+        yield return new(DataGridViewRowHeadersWidthSizeMode.DisableResizing, new DataGridViewAutoSizeModeEventArgs(false), DefaultRowHeadersWidth);
+        yield return new(DataGridViewRowHeadersWidthSizeMode.EnableResizing, new DataGridViewAutoSizeModeEventArgs(false), DefaultRowHeadersWidth);
     }
 
     [WinFormsTheory]
@@ -2991,6 +2991,8 @@ public partial class DataGridViewTests : IDisposable
         public new void OnColumnHeaderMouseClick(DataGridViewCellMouseEventArgs e) => base.OnColumnHeaderMouseClick(e);
 
         public new void OnColumnHeaderMouseDoubleClick(DataGridViewCellMouseEventArgs e) => base.OnColumnHeaderMouseDoubleClick(e);
+
+        public new bool ProcessDeleteKey(Keys keyData) => base.ProcessDeleteKey(keyData);
     }
 
     [WinFormsFact]
@@ -3472,6 +3474,77 @@ public partial class DataGridViewTests : IDisposable
         _dataGridView.CurrentCellChanged -= handler;
         _dataGridView.CurrentCell = _dataGridView[0, 1];
         callCount.Should().Be(1);
+    }
+
+    [WinFormsTheory]
+    [InlineData(0, 0)]
+    [InlineData(1, 1)]
+    [InlineData(2, 1)]
+    public void DataGridView_Rows_RemoveAt_UpdatesCurrentCell(
+        int currentRowIndex,
+        int expectedRowIndex)
+    {
+        using DataGridView control = new()
+        {
+            AllowUserToAddRows = false,
+            SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+            ColumnCount = 2,
+            RowCount = 3
+        };
+        control.CurrentCell = control[1, currentRowIndex];
+
+        control.Rows.RemoveAt(currentRowIndex);
+
+        Assert.Same(control[1, expectedRowIndex], control.CurrentCell);
+        Assert.Same(control.Rows[expectedRowIndex], control.CurrentRow);
+        Assert.Same(control.CurrentRow, Assert.Single(control.SelectedRows));
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DataGridView_ProcessDeleteKey_RestoresCurrentCell(bool bound)
+    {
+        using SubDataGridView control = new()
+        {
+            AllowUserToAddRows = false,
+            SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+            BindingContext = new BindingContext()
+        };
+        using DataTable table = new();
+        if (bound)
+        {
+            table.Columns.Add("Name");
+            table.Rows.Add("A");
+            table.Rows.Add("B");
+            table.Rows.Add("C");
+            control.DataSource = table;
+        }
+        else
+        {
+            control.Columns.Add("Name", "Name");
+            control.Rows.Add("A");
+            control.Rows.Add("B");
+            control.Rows.Add("C");
+        }
+
+        control.CurrentCell = control[0, 1];
+
+        Assert.True(control.ProcessDeleteKey(Keys.Delete));
+
+        Assert.Equal(2, control.Rows.Count);
+        Assert.Same(control[0, 1], control.CurrentCell);
+        Assert.Same(control.Rows[1], control.CurrentRow);
+        Assert.Equal("C", control.CurrentCell.Value);
+        Assert.Same(control.CurrentRow, Assert.Single(control.SelectedRows));
+
+        Assert.True(control.ProcessDeleteKey(Keys.Delete));
+
+        Assert.Single(control.Rows);
+        Assert.Same(control[0, 0], control.CurrentCell);
+        Assert.Same(control.Rows[0], control.CurrentRow);
+        Assert.Equal("A", control.CurrentCell.Value);
+        Assert.Same(control.CurrentRow, Assert.Single(control.SelectedRows));
     }
 
     [WinFormsFact]

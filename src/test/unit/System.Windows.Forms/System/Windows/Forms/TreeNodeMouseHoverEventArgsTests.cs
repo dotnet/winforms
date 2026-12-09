@@ -8,10 +8,10 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class TreeNodeMouseHoverEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_TreeNode_TestData()
+    public static IEnumerable<TheoryDataRow<TreeNode>> Ctor_TreeNode_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new TreeNode() };
+        yield return new(null);
+        yield return new(new TreeNode());
     }
 
     [Theory]
