@@ -1839,21 +1839,24 @@ public partial class RichTextBox : TextBoxBase
 
             // Using FindInternal here because RichEdit handles position/length differently than .NET strings
             // depending on characters and text formatting elements involved.
-            int startIndex = FindInternal(kashidaString, position, position + str.Length, options);
-            if (startIndex == -1)
+            // Probe forward without WholeWord, so the first kashida in the match is found even when
+            // the caller searched in reverse or for whole words.
+            int kashidaPosition = FindInternal(kashidaString, position, position + str.Length, RichTextBoxFinds.None);
+            if (kashidaPosition == -1)
             {
                 // No kashida in the string
                 chrg.cpMax = position + str.Length;
             }
             else
             {
-                // There's at least one kashida
+                // There's at least one kashida. FindInternal returns a text position, so convert
+                // it to an index into the search string.
                 int searchingCursor; // index into search string
                 int foundCursor; // index into Text
-                for (searchingCursor = startIndex, foundCursor = position + startIndex; searchingCursor < str.Length;
+                for (searchingCursor = kashidaPosition - position, foundCursor = kashidaPosition; searchingCursor < str.Length;
                     searchingCursor++, foundCursor++)
                 {
-                    while (FindInternal(kashidaString, foundCursor, foundCursor + 1, options) != -1 && str[searchingCursor] != kashida)
+                    while (FindInternal(kashidaString, foundCursor, foundCursor + 1, RichTextBoxFinds.None) != -1 && str[searchingCursor] != kashida)
                     {
                         foundCursor++;
                     }
@@ -2748,6 +2751,10 @@ public partial class RichTextBox : TextBoxBase
             _ => throw new InvalidEnumArgumentException(nameof(fileType), (int)fileType, typeof(RichTextBoxStreamType)),
         };
 
+        // Creating the handle restores cached text through StreamIn, which resets the edit stream,
+        // so the handle must exist before StreamOut captures the destination stream. Use Handle so the
+        // cross-thread check still runs before handle creation.
+        _ = Handle;
         StreamOut(data, flags, includeCrLfs: true);
     }
 
@@ -2953,7 +2960,7 @@ public partial class RichTextBox : TextBoxBase
                     // When we reading with `ReadExactly`, we usually will get overshoot at this point anyway in most cases
                     // and then know that the format cannot be correct. So, we're packing this and throw, but we still need
                     // to throw an `ArgumentException` to not introduce a breaking change.
-                    _editStream.ReadExactly(bytes, (int)streamStart, SZ_RTF_TAG.Length);
+                    _editStream.ReadExactly(bytes, 0, SZ_RTF_TAG.Length);
                 }
                 catch (EndOfStreamException ex)
                 {
