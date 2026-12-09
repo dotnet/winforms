@@ -12,8 +12,10 @@ namespace System.ComponentModel.Design.Serialization.Tests;
 public class CodeDomDesignerLoaderTests
 {
     private const string DocumentNamespace = "CodeDomDesignerLoaderTestNamespace";
-    private const string DocumentTypeName = "TestForm";
+    private const string DocumentTypeName = "TestDocument";
     private const string LoadedText = "Loaded text";
+
+    private static readonly string[] s_expectedReloadEvents = ["Unloading", "Unloaded", "Loading", "Loaded(HasSucceeded: True)"];
 
     // Before anything has been loaded there is no document to compare against, so the loader must
     // request a reload without parsing or consulting the provider, even when the provider could decide.
@@ -63,7 +65,7 @@ public class CodeDomDesignerLoaderTests
         Assert.Equal(2, loader.ParseCount);
         Assert.Same(editedDocument, Assert.Single(provider.ReceivedTrees));
         Assert.Same(editedDocument.Namespaces[0].Types[0], surface.GetService(typeof(CodeTypeDeclaration)));
-        Assert.Equal(LoadedText, Assert.IsType<Form>(surface.ComponentContainer.Components[0]).Text);
+        Assert.Equal(LoadedText, Assert.IsType<TestRootComponent>(surface.ComponentContainer.Components[0]).Text);
     }
 
     // When the generated InitializeComponent code changes, the reload-aware provider receives the freshly
@@ -92,7 +94,7 @@ public class CodeDomDesignerLoaderTests
         TestCodeDomDesignerLoader loader = new(provider, CreateDocument(DocumentTypeName, LoadedText));
         using DesignSurface surface = new();
         LoadSurface(surface, loader);
-        CodeCompileUnit editedDocument = CreateDocument("RenamedForm", LoadedText);
+        CodeCompileUnit editedDocument = CreateDocument("RenamedDocument", LoadedText);
         loader.Document = editedDocument;
 
         Assert.True(loader.CallIsReloadNeeded());
@@ -132,6 +134,133 @@ public class CodeDomDesignerLoaderTests
         Assert.Empty(provider.ReceivedTrees);
     }
 
+    // End to end through the loader's idle-time reload: after an edit that only touches user code, a
+    // reload-aware provider lets the active designer skip the reload, so the surface is neither unloaded nor
+    // reloaded and keeps its original root component.
+    [WinFormsFact]
+    public void CodeDomDesignerLoader_Reload_IrrelevantUserCodeChange_ReloadAwareProviderKeepsDesignerLoaded()
+    {
+        using ReloadAwareCodeDomProvider provider = new(CreateDocument(DocumentTypeName, LoadedText));
+        TestCodeDomDesignerLoader loader = new(provider, CreateDocument(DocumentTypeName, LoadedText));
+        using TestDesignSurfaceManager manager = new();
+        using DesignSurface surface = manager.CreateDesignSurface();
+        LoadActiveSurface(manager, surface, loader);
+        TestRootComponent loadedRoot = Assert.IsType<TestRootComponent>(surface.ComponentContainer.Components[0]);
+        List<string> surfaceEvents = RecordSurfaceEvents(surface);
+        CodeCompileUnit editedDocument = CreateDocument(DocumentTypeName, LoadedText, userCodeValue: 42);
+        loader.Document = editedDocument;
+
+        loader.RequestReload(force: false);
+        Assert.Equal(1, loader.ParseCount);
+        Application.RaiseIdle(EventArgs.Empty);
+
+        Assert.Empty(surfaceEvents);
+        Assert.Equal(2, loader.ParseCount);
+        Assert.Same(editedDocument, Assert.Single(provider.ReceivedTrees));
+        Assert.Same(loadedRoot, Assert.Single(surface.ComponentContainer.Components.Cast<IComponent>()));
+        Assert.Equal(LoadedText, loadedRoot.Text);
+    }
+
+    // End to end through the loader's idle-time reload: when generated InitializeComponent code changes, the
+    // reload-aware provider asks for a reload, so the surface unloads and reloads a new root component that
+    // reflects the edited initialization.
+    [WinFormsFact]
+    public void CodeDomDesignerLoader_Reload_InitializeComponentChange_ReloadAwareProviderReloadsDesigner()
+    {
+        using ReloadAwareCodeDomProvider provider = new(CreateDocument(DocumentTypeName, LoadedText));
+        TestCodeDomDesignerLoader loader = new(provider, CreateDocument(DocumentTypeName, LoadedText));
+        using TestDesignSurfaceManager manager = new();
+        using DesignSurface surface = manager.CreateDesignSurface();
+        LoadActiveSurface(manager, surface, loader);
+        TestRootComponent loadedRoot = Assert.IsType<TestRootComponent>(surface.ComponentContainer.Components[0]);
+        List<string> surfaceEvents = RecordSurfaceEvents(surface);
+        CodeCompileUnit editedDocument = CreateDocument(DocumentTypeName, "Edited text");
+        loader.Document = editedDocument;
+
+        loader.RequestReload(force: false);
+        Assert.Empty(surfaceEvents);
+        Application.RaiseIdle(EventArgs.Empty);
+
+        Assert.Equal(s_expectedReloadEvents, surfaceEvents);
+        Assert.Same(editedDocument, Assert.Single(provider.ReceivedTrees));
+        Assert.Empty(surface.LoadErrors);
+        TestRootComponent reloadedRoot = Assert.IsType<TestRootComponent>(Assert.Single(surface.ComponentContainer.Components.Cast<IComponent>()));
+        Assert.NotSame(loadedRoot, reloadedRoot);
+        Assert.Equal("Edited text", reloadedRoot.Text);
+    }
+
+    // End to end through the loader's idle-time reload: a provider without ICodeDomDesignerReload cannot tell
+    // the loader that an edit is irrelevant, so even a user-code-only change follows the default path and the
+    // surface is unloaded and reloaded.
+    [WinFormsFact]
+    public void CodeDomDesignerLoader_Reload_ProviderWithoutReloadInterface_ReloadsDesignerForUserCodeChange()
+    {
+        using CSharpCodeProvider provider = new();
+        TestCodeDomDesignerLoader loader = new(provider, CreateDocument(DocumentTypeName, LoadedText));
+        using TestDesignSurfaceManager manager = new();
+        using DesignSurface surface = manager.CreateDesignSurface();
+        LoadActiveSurface(manager, surface, loader);
+        TestRootComponent loadedRoot = Assert.IsType<TestRootComponent>(surface.ComponentContainer.Components[0]);
+        List<string> surfaceEvents = RecordSurfaceEvents(surface);
+        CodeCompileUnit editedDocument = CreateDocument(DocumentTypeName, LoadedText, userCodeValue: 42);
+        loader.Document = editedDocument;
+
+        loader.RequestReload(force: false);
+        Assert.Empty(surfaceEvents);
+        Application.RaiseIdle(EventArgs.Empty);
+
+        Assert.Equal(s_expectedReloadEvents, surfaceEvents);
+        Assert.Empty(surface.LoadErrors);
+        Assert.Same(editedDocument.Namespaces[0].Types[0], surface.GetService(typeof(CodeTypeDeclaration)));
+        Assert.NotSame(loadedRoot, Assert.Single(surface.ComponentContainer.Components.Cast<IComponent>()));
+    }
+
+    // A forced reload bypasses the provider's optimization: even an irrelevant user-code edit reloads the
+    // designer, and the reload-aware provider is never asked whether the reload is needed.
+    [WinFormsFact]
+    public void CodeDomDesignerLoader_Reload_Forced_ReloadsDesignerWithoutConsultingProvider()
+    {
+        using ReloadAwareCodeDomProvider provider = new(CreateDocument(DocumentTypeName, LoadedText));
+        TestCodeDomDesignerLoader loader = new(provider, CreateDocument(DocumentTypeName, LoadedText));
+        using TestDesignSurfaceManager manager = new();
+        using DesignSurface surface = manager.CreateDesignSurface();
+        LoadActiveSurface(manager, surface, loader);
+        TestRootComponent loadedRoot = Assert.IsType<TestRootComponent>(surface.ComponentContainer.Components[0]);
+        List<string> surfaceEvents = RecordSurfaceEvents(surface);
+        CodeCompileUnit editedDocument = CreateDocument(DocumentTypeName, LoadedText, userCodeValue: 42);
+        loader.Document = editedDocument;
+
+        loader.RequestReload(force: true);
+        Assert.Empty(surfaceEvents);
+        Application.RaiseIdle(EventArgs.Empty);
+
+        Assert.Equal(s_expectedReloadEvents, surfaceEvents);
+        Assert.Empty(provider.ReceivedTrees);
+        Assert.Empty(surface.LoadErrors);
+        Assert.Same(editedDocument.Namespaces[0].Types[0], surface.GetService(typeof(CodeTypeDeclaration)));
+        Assert.NotSame(loadedRoot, Assert.Single(surface.ComponentContainer.Components.Cast<IComponent>()));
+    }
+
+    private static void LoadActiveSurface(DesignSurfaceManager manager, DesignSurface surface, TestCodeDomDesignerLoader loader)
+    {
+        LoadSurface(surface, loader);
+
+        // The loader only reloads at idle while its design surface is the manager's active surface.
+        manager.ActiveDesignSurface = surface;
+        Assert.Same(surface, manager.ActiveDesignSurface);
+    }
+
+    private static List<string> RecordSurfaceEvents(DesignSurface surface)
+    {
+        List<string> events = [];
+        surface.Unloading += (sender, e) => events.Add("Unloading");
+        surface.Unloaded += (sender, e) => events.Add("Unloaded");
+        surface.Loading += (sender, e) => events.Add("Loading");
+        surface.Loaded += (sender, e) => events.Add($"Loaded(HasSucceeded: {e.HasSucceeded})");
+
+        return events;
+    }
+
     private static void LoadSurface(DesignSurface surface, TestCodeDomDesignerLoader loader)
     {
         surface.BeginLoad(loader);
@@ -139,14 +268,14 @@ public class CodeDomDesignerLoaderTests
         Assert.True(surface.IsLoaded);
         Assert.Empty(surface.LoadErrors);
         Assert.Equal(1, loader.ParseCount);
-        Assert.Equal(LoadedText, Assert.IsType<Form>(surface.ComponentContainer.Components[0]).Text);
+        Assert.Equal(LoadedText, Assert.IsType<TestRootComponent>(surface.ComponentContainer.Components[0]).Text);
     }
 
     private static CodeCompileUnit CreateDocument(
         string typeName,
         string text,
         int userCodeValue = 0,
-        string baseType = "System.Windows.Forms.Form")
+        string? baseType = null)
     {
         CodeMemberMethod initializeComponent = new()
         {
@@ -155,7 +284,7 @@ public class CodeDomDesignerLoaderTests
         };
 
         initializeComponent.Statements.Add(new CodeAssignStatement(
-            new CodePropertyReferenceExpression(new CodeThisReferenceExpression(), nameof(Form.Text)),
+            new CodePropertyReferenceExpression(new CodeThisReferenceExpression(), nameof(TestRootComponent.Text)),
             new CodePrimitiveExpression(text)));
 
         CodeMemberMethod userCode = new()
@@ -168,7 +297,7 @@ public class CodeDomDesignerLoaderTests
         userCode.Statements.Add(new CodeMethodReturnStatement(new CodePrimitiveExpression(userCodeValue)));
 
         CodeTypeDeclaration type = new(typeName);
-        type.BaseTypes.Add(new CodeTypeReference(baseType));
+        type.BaseTypes.Add(baseType is null ? new CodeTypeReference(typeof(TestRootComponent)) : new CodeTypeReference(baseType));
         type.Members.Add(initializeComponent);
         type.Members.Add(userCode);
 
@@ -201,6 +330,8 @@ public class CodeDomDesignerLoaderTests
         protected override ITypeResolutionService TypeResolutionService { get; } = new TestTypeResolutionService();
 
         public bool CallIsReloadNeeded() => IsReloadNeeded();
+
+        public void RequestReload(bool force) => Reload(force ? ReloadOptions.Force : ReloadOptions.Default);
 
         protected override CodeCompileUnit Parse()
         {
@@ -253,6 +384,28 @@ public class CodeDomDesignerLoaderTests
 
             return string.Empty;
         }
+    }
+
+    // Design hosts such as Visual Studio publish the DesignSurfaceManager as a service; the loader's idle-time
+    // reload looks it up to confirm that its surface is still the active one.
+    private sealed class TestDesignSurfaceManager : DesignSurfaceManager
+    {
+        public TestDesignSurfaceManager() => ServiceContainer.AddService(typeof(DesignSurfaceManager), this);
+    }
+
+    // A designable root with a minimal root designer. Unlike the Form designer, it installs no menu commands,
+    // so activating the designer never queries the system clipboard to update paste status.
+    [Designer(typeof(TestRootDesigner), typeof(IRootDesigner))]
+    private sealed class TestRootComponent : Component
+    {
+        public string? Text { get; set; }
+    }
+
+    private sealed class TestRootDesigner : ComponentDesigner, IRootDesigner
+    {
+        ViewTechnology[] IRootDesigner.SupportedTechnologies => [ViewTechnology.Default];
+
+        object IRootDesigner.GetView(ViewTechnology technology) => throw new NotSupportedException();
     }
 
     private sealed class TestTypeResolutionService : ITypeResolutionService
