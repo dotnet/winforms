@@ -20,11 +20,12 @@ public class ApplicationRestartTests
     public void Application_Restart_ExitsApplicationThenLaunchesExecutablePath(int formCount)
     {
         // Called from a running message loop, Restart first exits the application: it raises FormClosing for every
-        // open form (newest first), then FormClosed for each of them, then ends the application's message loop.
-        // Only after that does it start Application.ExecutablePath. The executable path is redirected to a
-        // test-owned file that is not a valid program, so the launch is attempted against that exact file and
-        // fails deterministically without starting any process. That file only appears once the message loop is
-        // told to exit, so a launch attempted before the exit completes would fail with a different error.
+        // open form (newest first), then FormClosed for each of them, then asks the application's message loop to
+        // exit (ApplicationContext.ThreadExit). Only after that request does it start Application.ExecutablePath;
+        // the loop itself finishes once the call returns. The executable path is redirected to a test-owned file
+        // that is not a valid program, so the launch is attempted against that exact file and fails
+        // deterministically without starting any process. That file is only created in ThreadExit, so a launch
+        // attempted before the exit request would fail with a different error.
         RemoteExecutor.Invoke(static formCountString =>
         {
             int formCount = int.Parse(formCountString);
