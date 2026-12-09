@@ -16,6 +16,7 @@
   <ItemGroup>
     <PackageReference Include="AwesomeAssertions" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="Microsoft.CodeAnalysis.VisualBasic" />
     <PackageReference Include="System.Runtime.Serialization.Formatters" />
   </ItemGroup>
 
