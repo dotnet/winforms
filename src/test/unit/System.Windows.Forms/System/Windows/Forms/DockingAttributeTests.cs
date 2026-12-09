@@ -35,15 +35,15 @@ public class DockingAttributeTests
         Assert.True(attribute.IsDefaultAttribute());
     }
 
-    public static IEnumerable<object[]> Equals_TestData()
+    public static IEnumerable<TheoryDataRow<DockingAttribute, object, bool>> Equals_TestData()
     {
         DockingAttribute attribute = new(DockingBehavior.Ask);
-        yield return new object[] { attribute, attribute, true };
-        yield return new object[] { attribute, new DockingAttribute(DockingBehavior.Ask), true };
-        yield return new object[] { attribute, new DockingAttribute(DockingBehavior.Never), false };
+        yield return new(attribute, attribute, true);
+        yield return new(attribute, new DockingAttribute(DockingBehavior.Ask), true);
+        yield return new(attribute, new DockingAttribute(DockingBehavior.Never), false);
 
-        yield return new object[] { attribute, new(), false };
-        yield return new object[] { attribute, null, false };
+        yield return new(attribute, new object(), false);
+        yield return new(attribute, null, false);
     }
 
     [Theory]

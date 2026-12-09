@@ -24,12 +24,12 @@ public class TreeViewImageIndexConverterTests
         Assert.Throws<ArgumentNullException>("destinationType", () => converter.ConvertTo(context: null, culture: null, new object(), destinationType: (Type)null!));
     }
 
-    public static IEnumerable<object[]> TreeViewImageIndexConverter_ConvertFrom_special_string_to_int_ReturnsExpected_TestData()
+    public static IEnumerable<TheoryDataRow<string, int>> TreeViewImageIndexConverter_ConvertFrom_special_string_to_int_ReturnsExpected_TestData()
     {
-        yield return new object[] { SR.toStringDefault, -1, };
-        yield return new object[] { SR.toStringDefault, ImageList.Indexer.DefaultIndex };
-        yield return new object[] { SR.toStringNone, -2 };
-        yield return new object[] { SR.toStringNone, ImageList.Indexer.NoneIndex };
+        yield return new(SR.toStringDefault, -1);
+        yield return new(SR.toStringDefault, ImageList.Indexer.DefaultIndex);
+        yield return new(SR.toStringNone, -2);
+        yield return new(SR.toStringNone, ImageList.Indexer.NoneIndex);
     }
 
     [Theory]
@@ -43,12 +43,12 @@ public class TreeViewImageIndexConverterTests
         Assert.Equal(expected, result);
     }
 
-    public static IEnumerable<object[]> TreeViewImageIndexConverter_ConvertTo_special_int_to_string_ReturnsExpected_TestData()
+    public static IEnumerable<TheoryDataRow<int, string>> TreeViewImageIndexConverter_ConvertTo_special_int_to_string_ReturnsExpected_TestData()
     {
-        yield return new object[] { -1, SR.toStringDefault };
-        yield return new object[] { ImageList.Indexer.DefaultIndex, SR.toStringDefault };
-        yield return new object[] { -2, SR.toStringNone };
-        yield return new object[] { ImageList.Indexer.NoneIndex, SR.toStringNone };
+        yield return new(-1, SR.toStringDefault);
+        yield return new(ImageList.Indexer.DefaultIndex, SR.toStringDefault);
+        yield return new(-2, SR.toStringNone);
+        yield return new(ImageList.Indexer.NoneIndex, SR.toStringNone);
     }
 
     [Theory]

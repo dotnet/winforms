@@ -5,7 +5,7 @@ namespace System.Drawing.Tests;
 
 public class SystemIconsTests
 {
-    public static IEnumerable<object[]> SystemIcons_TestData()
+    public static IEnumerable<TheoryDataRow<Func<Icon>>> SystemIcons_TestData()
     {
         yield return Icon(() => SystemIcons.Application);
         yield return Icon(() => SystemIcons.Asterisk);
@@ -19,7 +19,7 @@ public class SystemIconsTests
         yield return Icon(() => SystemIcons.WinLogo);
     }
 
-    public static object[] Icon(Func<Icon> getIcon) => [getIcon];
+    public static TheoryDataRow<Func<Icon>> Icon(Func<Icon> getIcon) => new(getIcon);
 
     [Theory]
     [MemberData(nameof(SystemIcons_TestData))]

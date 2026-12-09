@@ -111,7 +111,7 @@ public class ListViewItem_ListViewSubItem_ListViewSubItemAccessibleObjectTests
         Assert.Equal(view == View.Details, (bool)accessibleObject.GetPropertyValue(UIA_PROPERTY_ID.UIA_IsTableItemPatternAvailablePropertyId));
     }
 
-    public static IEnumerable<object[]> ListViewSubItemAccessibleObject_FragmentNavigate_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool, bool, bool>> ListViewSubItemAccessibleObject_FragmentNavigate_TestData()
     {
         foreach (View view in new[] { View.List, View.LargeIcon, View.SmallIcon, View.Tile })
         {
@@ -127,7 +127,7 @@ public class ListViewItem_ListViewSubItem_ListViewSubItemAccessibleObjectTests
 
                     foreach (bool showGroups in new[] { true, false })
                     {
-                        yield return new object[] { view, createControl, virtualMode, showGroups };
+                        yield return new(view, createControl, virtualMode, showGroups);
                     }
                 }
             }
@@ -268,7 +268,7 @@ public class ListViewItem_ListViewSubItem_ListViewSubItemAccessibleObjectTests
         Assert.False(listView.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ListViewSubItemAccessibleObject_FragmentNavigate_Details_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool>> ListViewSubItemAccessibleObject_FragmentNavigate_Details_TestData()
     {
         foreach (bool createControl in new[] { true, false })
         {
@@ -276,7 +276,7 @@ public class ListViewItem_ListViewSubItem_ListViewSubItemAccessibleObjectTests
             {
                 foreach (bool showGroups in new[] { true, false })
                 {
-                    yield return new object[] { createControl, virtualMode, showGroups };
+                    yield return new(createControl, virtualMode, showGroups);
                 }
             }
         }

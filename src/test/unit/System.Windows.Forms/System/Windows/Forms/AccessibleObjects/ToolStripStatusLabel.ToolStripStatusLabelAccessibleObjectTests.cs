@@ -47,7 +47,7 @@ public class ToolStripStatusLabel_ToolStripStatusLabelAccessibleObjectTests
         Assert.Equal(expectedRole, actual);
     }
 
-    public static IEnumerable<object[]> ToolStripStatusLabelAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> ToolStripStatusLabelAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -58,7 +58,7 @@ public class ToolStripStatusLabel_ToolStripStatusLabelAccessibleObjectTests
                 continue; // The test checks custom roles
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 

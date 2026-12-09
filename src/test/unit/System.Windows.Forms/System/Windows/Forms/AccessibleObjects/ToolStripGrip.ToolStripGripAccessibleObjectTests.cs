@@ -41,7 +41,7 @@ public class ToolStripGrip_ToolStripGripAccessibleObjectTests
         Assert.Equal(AccessibleRole.Grip, actual);
     }
 
-    public static IEnumerable<object[]> ToolStripGripAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> ToolStripGripAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -52,7 +52,7 @@ public class ToolStripGrip_ToolStripGripAccessibleObjectTests
                 continue; // The test checks custom roles
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 

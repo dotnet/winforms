@@ -8,10 +8,10 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class TreeViewCancelEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_TreeNode_Bool_TreeViewAction_TestData()
+    public static IEnumerable<TheoryDataRow<TreeNode, bool, TreeViewAction>> Ctor_TreeNode_Bool_TreeViewAction_TestData()
     {
-        yield return new object[] { null, false, TreeViewAction.Unknown - 1 };
-        yield return new object[] { new TreeNode(), true, TreeViewAction.ByKeyboard };
+        yield return new(null, false, TreeViewAction.Unknown - 1);
+        yield return new(new TreeNode(), true, TreeViewAction.ByKeyboard);
     }
 
     [Theory]

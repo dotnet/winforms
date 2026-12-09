@@ -8,10 +8,10 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class ListViewItemMouseHoverEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_ListViewItem_TestData()
+    public static IEnumerable<TheoryDataRow<ListViewItem>> Ctor_ListViewItem_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ListViewItem() };
+        yield return new(null);
+        yield return new(new ListViewItem());
     }
 
     [Theory]
