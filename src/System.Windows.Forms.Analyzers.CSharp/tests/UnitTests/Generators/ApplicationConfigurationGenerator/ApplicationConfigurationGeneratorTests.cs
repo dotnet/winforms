@@ -220,6 +220,280 @@ public partial class ApplicationConfigurationGeneratorTests
         await test.RunAsync(TestContext.Current.CancellationToken);
     }
 
+    // Several Initialize calls in one file and in another file of the same namespace must still produce
+    // exactly one ApplicationConfiguration.g.cs, so the partial class is never emitted twice.
+    [Fact]
+    public async Task CS_ApplicationConfigurationGenerator_GenerateInitialize_multiple_calls_generate_single_source()
+    {
+        const string program = """
+            namespace MyProject
+            {
+                class Program
+                {
+                    static void Main()
+                    {
+                        ApplicationConfiguration.Initialize();
+                        ApplicationConfiguration.Initialize();
+                    }
+                }
+            }
+
+            """;
+
+        const string helper = """
+            namespace MyProject
+            {
+                class Startup
+                {
+                    static void Configure() => ApplicationConfiguration.Initialize();
+                }
+            }
+
+            """;
+
+        SourceText generatedCode = await LoadFileContentAsync("GenerateInitialize_default_boilerplate");
+
+        var test = new Verifiers.CSharpIncrementalSourceGeneratorVerifier<ApplicationConfigurationGenerator>.Test
+        {
+            TestState =
+            {
+                OutputKind = OutputKind.WindowsApplication,
+                Sources = { program, helper },
+                GeneratedSources =
+                {
+                    (typeof(ApplicationConfigurationGenerator), "ApplicationConfiguration.g.cs", generatedCode),
+                },
+            },
+        };
+
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    // A qualified call through a namespace alias is recognized, and the class is emitted into the caller's
+    // declared namespace rather than one derived from the call's qualifier.
+    [Fact]
+    public async Task CS_ApplicationConfigurationGenerator_GenerateInitialize_qualified_call_uses_caller_namespace()
+    {
+        const string source = """
+            using ProjectAlias = MyProject;
+
+            namespace MyProject
+            {
+                class Program
+                {
+                    static void Main()
+                    {
+                        ProjectAlias.ApplicationConfiguration.Initialize();
+                    }
+                }
+            }
+
+            """;
+
+        SourceText generatedCode = await LoadFileContentAsync("GenerateInitialize_default_boilerplate");
+
+        var test = new Verifiers.CSharpIncrementalSourceGeneratorVerifier<ApplicationConfigurationGenerator>.Test
+        {
+            TestState =
+            {
+                OutputKind = OutputKind.WindowsApplication,
+                Sources = { source },
+                GeneratedSources =
+                {
+                    (typeof(ApplicationConfigurationGenerator), "ApplicationConfiguration.g.cs", generatedCode),
+                },
+            },
+        };
+
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    // A dotted block namespace is emitted verbatim as the generated namespace, so the call compiles.
+    [Fact]
+    public async Task CS_ApplicationConfigurationGenerator_GenerateInitialize_dotted_namespace()
+    {
+        const string source = """
+            namespace Contoso.Desktop.App
+            {
+                class Program
+                {
+                    static void Main()
+                    {
+                        ApplicationConfiguration.Initialize();
+                    }
+                }
+            }
+
+            """;
+
+        SourceText template = await LoadFileContentAsync("GenerateInitialize_default_boilerplate");
+        string expected = template.ToString().Replace("namespace MyProject", "namespace Contoso.Desktop.App");
+        Assert.Contains("namespace Contoso.Desktop.App", expected);
+
+        var test = new Verifiers.CSharpIncrementalSourceGeneratorVerifier<ApplicationConfigurationGenerator>.Test
+        {
+            TestState =
+            {
+                OutputKind = OutputKind.WindowsApplication,
+                Sources = { source },
+                GeneratedSources =
+                {
+                    (typeof(ApplicationConfigurationGenerator), "ApplicationConfiguration.g.cs", SourceText.From(expected, Encoding.UTF8)),
+                },
+            },
+        };
+
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    // Characterizes current behavior: the generator only reads block namespaces, so a call inside a file-scoped
+    // namespace produces the global-namespace class, which the call still binds to through normal name lookup.
+    // User settings appear only in the bootstrap statements. Update the expected file if the generator starts
+    // honoring file-scoped namespaces.
+    [Fact]
+    public async Task CS_ApplicationConfigurationGenerator_GenerateInitialize_user_settings_file_scoped_namespace()
+    {
+        const string source = """
+            namespace MyProject;
+
+            class Program
+            {
+                static void Main()
+                {
+                    ApplicationConfiguration.Initialize();
+                }
+            }
+
+            """;
+
+        SourceText generatedCode = await LoadFileContentAsync("GenerateInitialize_user_file_scoped");
+
+        var test = new Verifiers.CSharpIncrementalSourceGeneratorVerifier<ApplicationConfigurationGenerator>.Test
+        {
+            TestState =
+            {
+                OutputKind = OutputKind.WindowsApplication,
+                Sources = { source },
+                AnalyzerConfigFiles =
+                {
+                    ("/.globalconfig",
+                    $"""
+                    is_global = true
+
+                    build_property.{PropertyNameCSharp.DefaultFont} = Microsoft Sans Serif, 8.25px
+                    build_property.{PropertyNameCSharp.UseCompatibleTextRendering} = true
+                    """),
+                },
+                GeneratedSources =
+                {
+                    (typeof(ApplicationConfigurationGenerator), "ApplicationConfiguration.g.cs", generatedCode),
+                },
+            },
+        };
+
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    // When calls appear in several namespaces, the first source file containing a call decides the generated
+    // namespace (not alphabetical order) and only one class is emitted; other callers reach it through a
+    // qualified name. A leading file without a call does not affect the result.
+    [Fact]
+    public async Task CS_ApplicationConfigurationGenerator_GenerateInitialize_calls_in_multiple_namespaces_use_first_calling_file()
+    {
+        const string noCall = """
+            namespace Other
+            {
+                class Utility
+                {
+                }
+            }
+
+            """;
+
+        const string first = """
+            namespace Zeta
+            {
+                class Program
+                {
+                    static void Main()
+                    {
+                        ApplicationConfiguration.Initialize();
+                    }
+                }
+            }
+
+            """;
+
+        const string second = """
+            namespace Alpha
+            {
+                class Startup
+                {
+                    static void Configure() => Zeta.ApplicationConfiguration.Initialize();
+                }
+            }
+
+            """;
+
+        SourceText template = await LoadFileContentAsync("GenerateInitialize_default_boilerplate");
+        string expected = template.ToString().Replace("namespace MyProject", "namespace Zeta");
+        Assert.Contains("namespace Zeta", expected);
+
+        var test = new Verifiers.CSharpIncrementalSourceGeneratorVerifier<ApplicationConfigurationGenerator>.Test
+        {
+            TestState =
+            {
+                OutputKind = OutputKind.WindowsApplication,
+                Sources = { noCall, first, second },
+                GeneratedSources =
+                {
+                    (typeof(ApplicationConfigurationGenerator), "ApplicationConfiguration.g.cs", SourceText.From(expected, Encoding.UTF8)),
+                },
+            },
+        };
+
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    // When the top-level program is the first caller, the class is emitted in the global namespace and a
+    // namespaced caller in another file still binds to that single class.
+    [Fact]
+    public async Task CS_ApplicationConfigurationGenerator_GenerateInitialize_top_level_first_with_namespaced_caller()
+    {
+        const string program = """
+            ApplicationConfiguration.Initialize();
+
+            """;
+
+        const string helper = """
+            namespace MyProject
+            {
+                class Startup
+                {
+                    static void Configure() => ApplicationConfiguration.Initialize();
+                }
+            }
+
+            """;
+
+        SourceText generatedCode = await LoadFileContentAsync("GenerateInitialize_default_top_level");
+
+        var test = new Verifiers.CSharpIncrementalSourceGeneratorVerifier<ApplicationConfigurationGenerator>.Test
+        {
+            TestState =
+            {
+                OutputKind = OutputKind.WindowsApplication,
+                Sources = { program, helper },
+                GeneratedSources =
+                {
+                    (typeof(ApplicationConfigurationGenerator), "ApplicationConfiguration.g.cs", generatedCode),
+                },
+            },
+        };
+
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
     private async Task<SourceText> LoadFileContentAsync(string testName)
     {
         string input = await TestFileLoader.GetGeneratorTestCodeAsync($"{GetType().Name}.{testName}.cs").ConfigureAwait(false);
