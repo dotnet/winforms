@@ -37,10 +37,10 @@ public class ApplicationTextRenderingDefaultsTests
     public void Application_SetCompatibleTextRenderingDefault_RepeatedBeforeAnyHandle_LastValueWins()
     {
         // Scenario: startup code may change its mind before any window exists; only the final
-        // value applies to controls created afterwards.
+        // value applies to controls created afterwards. The final value differs from both the
+        // first call and the built-in default, so first-write-wins or ignored calls would fail.
         RemoteExecutor.Invoke(static () =>
         {
-            Application.SetCompatibleTextRenderingDefault(false);
             Application.SetCompatibleTextRenderingDefault(true);
             Application.SetCompatibleTextRenderingDefault(false);
 
