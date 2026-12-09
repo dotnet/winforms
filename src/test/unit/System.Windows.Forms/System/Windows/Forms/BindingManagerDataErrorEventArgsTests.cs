@@ -8,10 +8,10 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class BindingManagerDataErrorEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Exception_TestData()
+    public static IEnumerable<TheoryDataRow<Exception>> Ctor_Exception_TestData()
     {
-        yield return new object[] { new InvalidOperationException() };
-        yield return new object[] { null };
+        yield return new(new InvalidOperationException());
+        yield return new(null);
     }
 
     [Theory]

@@ -152,10 +152,10 @@ public class DataGridViewTextBoxEditingControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> EditingControlDataGridView_Set_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridView>> EditingControlDataGridView_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new DataGridView() };
+        yield return new((DataGridView)null);
+        yield return new(new DataGridView());
     }
 
     [WinFormsTheory]
@@ -543,9 +543,9 @@ public class DataGridViewTextBoxEditingControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> ApplyCellStyleToEditingDataGridViewTextBoxEditingControl_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewCellStyle, Font, Color, Color, bool, HorizontalAlignment, bool>> ApplyCellStyleToEditingDataGridViewTextBoxEditingControl_TestData()
     {
-        yield return new object[] { new DataGridViewCellStyle(), null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, false, HorizontalAlignment.Left, false };
+        yield return new(new DataGridViewCellStyle(), null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, false, HorizontalAlignment.Left, false);
 
         using Font font = new("Arial", 8.25f);
         DataGridViewCellStyle customStyle = new()
@@ -554,7 +554,7 @@ public class DataGridViewTextBoxEditingControlTests
             BackColor = Color.Gray,
             ForeColor = Color.Green
         };
-        yield return new object[] { customStyle, font, Color.Gray, Color.Green, false, HorizontalAlignment.Left, false };
+        yield return new(customStyle, font, Color.Gray, Color.Green, false, HorizontalAlignment.Left, false);
 
         DataGridViewCellStyle transparentStyle = new()
         {
@@ -562,172 +562,154 @@ public class DataGridViewTextBoxEditingControlTests
             BackColor = Color.FromArgb(0x12, 0x34, 0x56, 0x78),
             ForeColor = Color.FromArgb(0x23, 0x45, 0x67, 0x80)
         };
-        yield return new object[] { transparentStyle, font, Color.FromArgb(0xFF, 0x34, 0x56, 0x78), Color.FromArgb(0x23, 0x45, 0x67, 0x80), false, HorizontalAlignment.Left, false };
+        yield return new(transparentStyle, font, Color.FromArgb(0xFF, 0x34, 0x56, 0x78), Color.FromArgb(0x23, 0x45, 0x67, 0x80), false, HorizontalAlignment.Left, false);
 
-        yield return new object[]
-        {
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.False,
                 Alignment = DataGridViewContentAlignment.BottomCenter
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, false, HorizontalAlignment.Center, false
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.True,
                 Alignment = DataGridViewContentAlignment.BottomCenter
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, true, HorizontalAlignment.Center, true
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.False,
                 Alignment = DataGridViewContentAlignment.BottomLeft
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, false, HorizontalAlignment.Left, false
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.True,
                 Alignment = DataGridViewContentAlignment.BottomLeft
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, true, HorizontalAlignment.Left, true
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.False,
                 Alignment = DataGridViewContentAlignment.BottomRight
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, false, HorizontalAlignment.Right, false
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.True,
                 Alignment = DataGridViewContentAlignment.BottomRight
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, true, HorizontalAlignment.Right, true
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.False,
                 Alignment = DataGridViewContentAlignment.MiddleCenter
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, false, HorizontalAlignment.Center, false
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.True,
                 Alignment = DataGridViewContentAlignment.MiddleCenter
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, true, HorizontalAlignment.Center, true
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.False,
                 Alignment = DataGridViewContentAlignment.MiddleLeft
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, false, HorizontalAlignment.Left, false
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.True,
                 Alignment = DataGridViewContentAlignment.MiddleLeft
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, true, HorizontalAlignment.Left, true
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.False,
                 Alignment = DataGridViewContentAlignment.MiddleRight
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, false, HorizontalAlignment.Right, false
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.True,
                 Alignment = DataGridViewContentAlignment.MiddleRight
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, true, HorizontalAlignment.Right, true
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.False,
                 Alignment = DataGridViewContentAlignment.TopCenter
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, false, HorizontalAlignment.Center, false
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.True,
                 Alignment = DataGridViewContentAlignment.TopCenter
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, true, HorizontalAlignment.Center, false
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.False,
                 Alignment = DataGridViewContentAlignment.TopLeft
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, false, HorizontalAlignment.Left, false
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.True,
                 Alignment = DataGridViewContentAlignment.TopLeft
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, true, HorizontalAlignment.Left, false
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.False,
                 Alignment = DataGridViewContentAlignment.TopRight
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, false, HorizontalAlignment.Right, false
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.True,
                 Alignment = DataGridViewContentAlignment.TopRight
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, true, HorizontalAlignment.Right, false
-        };
+        );
     }
 
     [WinFormsTheory]
@@ -752,9 +734,9 @@ public class DataGridViewTextBoxEditingControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ApplyCellStyleToEditingDataGridViewTextBoxEditingControl_WithDataGridView_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewCellStyle, Font, Color, Color, Color, bool, HorizontalAlignment, bool>> ApplyCellStyleToEditingDataGridViewTextBoxEditingControl_WithDataGridView_TestData()
     {
-        yield return new object[] { new DataGridViewCellStyle(), null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, false, HorizontalAlignment.Left, false };
+        yield return new(new DataGridViewCellStyle(), null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, false, HorizontalAlignment.Left, false);
 
         using Font font = new("Arial", 8.25f);
         DataGridViewCellStyle customStyle = new()
@@ -763,7 +745,7 @@ public class DataGridViewTextBoxEditingControlTests
             BackColor = Color.Gray,
             ForeColor = Color.Green
         };
-        yield return new object[] { customStyle, font, Color.Gray, SystemColors.Control, Color.Green, false, HorizontalAlignment.Left, false };
+        yield return new(customStyle, font, Color.Gray, SystemColors.Control, Color.Green, false, HorizontalAlignment.Left, false);
 
         DataGridViewCellStyle transparentStyle = new()
         {
@@ -771,172 +753,154 @@ public class DataGridViewTextBoxEditingControlTests
             BackColor = Color.FromArgb(0x12, 0x34, 0x56, 0x78),
             ForeColor = Color.FromArgb(0x23, 0x45, 0x67, 0x80)
         };
-        yield return new object[] { transparentStyle, font, Color.FromArgb(0xFF, 0x34, 0x56, 0x78), Color.FromArgb(0xFF, 0x34, 0x56, 0x78), Color.FromArgb(0x23, 0x45, 0x67, 0x80), false, HorizontalAlignment.Left, false };
+        yield return new(transparentStyle, font, Color.FromArgb(0xFF, 0x34, 0x56, 0x78), Color.FromArgb(0xFF, 0x34, 0x56, 0x78), Color.FromArgb(0x23, 0x45, 0x67, 0x80), false, HorizontalAlignment.Left, false);
 
-        yield return new object[]
-        {
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.False,
                 Alignment = DataGridViewContentAlignment.BottomCenter
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, false, HorizontalAlignment.Center, false
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.True,
                 Alignment = DataGridViewContentAlignment.BottomCenter
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, true, HorizontalAlignment.Center, true
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.False,
                 Alignment = DataGridViewContentAlignment.BottomLeft
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, false, HorizontalAlignment.Left, false
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.True,
                 Alignment = DataGridViewContentAlignment.BottomLeft
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, true, HorizontalAlignment.Left, true
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.False,
                 Alignment = DataGridViewContentAlignment.BottomRight
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, false, HorizontalAlignment.Right, false
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.True,
                 Alignment = DataGridViewContentAlignment.BottomRight
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, true, HorizontalAlignment.Right, true
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.False,
                 Alignment = DataGridViewContentAlignment.MiddleCenter
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, false, HorizontalAlignment.Center, false
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.True,
                 Alignment = DataGridViewContentAlignment.MiddleCenter
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, true, HorizontalAlignment.Center, true
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.False,
                 Alignment = DataGridViewContentAlignment.MiddleLeft
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, false, HorizontalAlignment.Left, false
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.True,
                 Alignment = DataGridViewContentAlignment.MiddleLeft
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, true, HorizontalAlignment.Left, true
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.False,
                 Alignment = DataGridViewContentAlignment.MiddleRight
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, false, HorizontalAlignment.Right, false
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.True,
                 Alignment = DataGridViewContentAlignment.MiddleRight
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, true, HorizontalAlignment.Right, true
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.False,
                 Alignment = DataGridViewContentAlignment.TopCenter
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, false, HorizontalAlignment.Center, false
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.True,
                 Alignment = DataGridViewContentAlignment.TopCenter
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, true, HorizontalAlignment.Center, false
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.False,
                 Alignment = DataGridViewContentAlignment.TopLeft
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, false, HorizontalAlignment.Left, false
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.True,
                 Alignment = DataGridViewContentAlignment.TopLeft
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, true, HorizontalAlignment.Left, false
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.False,
                 Alignment = DataGridViewContentAlignment.TopRight
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, false, HorizontalAlignment.Right, false
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle
             {
                 WrapMode = DataGridViewTriState.True,
                 Alignment = DataGridViewContentAlignment.TopRight
             },
             null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), Color.FromArgb(0xFF, 0x00, 0x00, 0x00), SystemColors.WindowText, true, HorizontalAlignment.Right, false
-        };
+        );
     }
 
     [WinFormsTheory]
@@ -1007,7 +971,7 @@ public class DataGridViewTextBoxEditingControlTests
         Assert.NotSame(control.AccessibilityObject, instance);
     }
 
-    public static IEnumerable<object[]> EditingControlWantsInputKey_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, bool, bool, bool, Keys, bool, bool>> EditingControlWantsInputKey_TestData()
     {
         foreach (bool valueChanged in new bool[] { true, false })
         {
@@ -1017,32 +981,32 @@ public class DataGridViewTextBoxEditingControlTests
                 {
                     foreach (bool dataGridViewWantsInputKey in new bool[] { true, false })
                     {
-                        yield return new object[] { RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.Right, dataGridViewWantsInputKey, !dataGridViewWantsInputKey };
-                        yield return new object[] { RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.Right, dataGridViewWantsInputKey, !dataGridViewWantsInputKey };
-                        yield return new object[] { RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.Left, dataGridViewWantsInputKey, !dataGridViewWantsInputKey };
-                        yield return new object[] { RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.Left, dataGridViewWantsInputKey, !dataGridViewWantsInputKey };
-                        yield return new object[] { RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.Down, dataGridViewWantsInputKey, !dataGridViewWantsInputKey };
-                        yield return new object[] { RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.Down, dataGridViewWantsInputKey, !dataGridViewWantsInputKey };
-                        yield return new object[] { RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.Up, dataGridViewWantsInputKey, !dataGridViewWantsInputKey };
-                        yield return new object[] { RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.Up, dataGridViewWantsInputKey, !dataGridViewWantsInputKey };
-                        yield return new object[] { RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.Home, dataGridViewWantsInputKey, !dataGridViewWantsInputKey };
-                        yield return new object[] { RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.Home, dataGridViewWantsInputKey, !dataGridViewWantsInputKey };
-                        yield return new object[] { RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.End, dataGridViewWantsInputKey, !dataGridViewWantsInputKey };
-                        yield return new object[] { RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.End, dataGridViewWantsInputKey, !dataGridViewWantsInputKey };
-                        yield return new object[] { RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.Prior, dataGridViewWantsInputKey, !dataGridViewWantsInputKey || valueChanged };
-                        yield return new object[] { RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.Prior, dataGridViewWantsInputKey, !dataGridViewWantsInputKey || valueChanged };
-                        yield return new object[] { RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.Next, dataGridViewWantsInputKey, !dataGridViewWantsInputKey || valueChanged };
-                        yield return new object[] { RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.Next, dataGridViewWantsInputKey, !dataGridViewWantsInputKey || valueChanged };
-                        yield return new object[] { RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.Delete, dataGridViewWantsInputKey, !dataGridViewWantsInputKey };
-                        yield return new object[] { RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.Delete, dataGridViewWantsInputKey, !dataGridViewWantsInputKey };
-                        yield return new object[] { RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.Enter, dataGridViewWantsInputKey, !dataGridViewWantsInputKey };
-                        yield return new object[] { RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.Enter, dataGridViewWantsInputKey, !dataGridViewWantsInputKey };
-                        yield return new object[] { RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.Enter | Keys.Shift | Keys.Control, dataGridViewWantsInputKey, !dataGridViewWantsInputKey };
-                        yield return new object[] { RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.Enter | Keys.Shift | Keys.Control, dataGridViewWantsInputKey, !dataGridViewWantsInputKey };
-                        yield return new object[] { RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.Enter | Keys.Shift, dataGridViewWantsInputKey, !dataGridViewWantsInputKey || (multiline && acceptsReturn) };
-                        yield return new object[] { RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.Enter | Keys.Shift, dataGridViewWantsInputKey, !dataGridViewWantsInputKey || (multiline && acceptsReturn) };
-                        yield return new object[] { RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.A, dataGridViewWantsInputKey, !dataGridViewWantsInputKey };
-                        yield return new object[] { RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.A, dataGridViewWantsInputKey, !dataGridViewWantsInputKey };
+                        yield return new(RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.Right, dataGridViewWantsInputKey, !dataGridViewWantsInputKey);
+                        yield return new(RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.Right, dataGridViewWantsInputKey, !dataGridViewWantsInputKey);
+                        yield return new(RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.Left, dataGridViewWantsInputKey, !dataGridViewWantsInputKey);
+                        yield return new(RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.Left, dataGridViewWantsInputKey, !dataGridViewWantsInputKey);
+                        yield return new(RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.Down, dataGridViewWantsInputKey, !dataGridViewWantsInputKey);
+                        yield return new(RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.Down, dataGridViewWantsInputKey, !dataGridViewWantsInputKey);
+                        yield return new(RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.Up, dataGridViewWantsInputKey, !dataGridViewWantsInputKey);
+                        yield return new(RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.Up, dataGridViewWantsInputKey, !dataGridViewWantsInputKey);
+                        yield return new(RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.Home, dataGridViewWantsInputKey, !dataGridViewWantsInputKey);
+                        yield return new(RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.Home, dataGridViewWantsInputKey, !dataGridViewWantsInputKey);
+                        yield return new(RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.End, dataGridViewWantsInputKey, !dataGridViewWantsInputKey);
+                        yield return new(RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.End, dataGridViewWantsInputKey, !dataGridViewWantsInputKey);
+                        yield return new(RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.Prior, dataGridViewWantsInputKey, !dataGridViewWantsInputKey || valueChanged);
+                        yield return new(RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.Prior, dataGridViewWantsInputKey, !dataGridViewWantsInputKey || valueChanged);
+                        yield return new(RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.Next, dataGridViewWantsInputKey, !dataGridViewWantsInputKey || valueChanged);
+                        yield return new(RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.Next, dataGridViewWantsInputKey, !dataGridViewWantsInputKey || valueChanged);
+                        yield return new(RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.Delete, dataGridViewWantsInputKey, !dataGridViewWantsInputKey);
+                        yield return new(RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.Delete, dataGridViewWantsInputKey, !dataGridViewWantsInputKey);
+                        yield return new(RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.Enter, dataGridViewWantsInputKey, !dataGridViewWantsInputKey);
+                        yield return new(RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.Enter, dataGridViewWantsInputKey, !dataGridViewWantsInputKey);
+                        yield return new(RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.Enter | Keys.Shift | Keys.Control, dataGridViewWantsInputKey, !dataGridViewWantsInputKey);
+                        yield return new(RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.Enter | Keys.Shift | Keys.Control, dataGridViewWantsInputKey, !dataGridViewWantsInputKey);
+                        yield return new(RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.Enter | Keys.Shift, dataGridViewWantsInputKey, !dataGridViewWantsInputKey || (multiline && acceptsReturn));
+                        yield return new(RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.Enter | Keys.Shift, dataGridViewWantsInputKey, !dataGridViewWantsInputKey || (multiline && acceptsReturn));
+                        yield return new(RightToLeft.Yes, valueChanged, multiline, acceptsReturn, Keys.A, dataGridViewWantsInputKey, !dataGridViewWantsInputKey);
+                        yield return new(RightToLeft.No, valueChanged, multiline, acceptsReturn, Keys.A, dataGridViewWantsInputKey, !dataGridViewWantsInputKey);
                     }
                 }
             }
@@ -1260,12 +1224,12 @@ public class DataGridViewTextBoxEditingControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnHandleCreated_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, EventArgs>> OnHandleCreated_WithHandle_TestData()
     {
         foreach (bool userPaint in new bool[] { true, false })
         {
-            yield return new object[] { userPaint, null };
-            yield return new object[] { userPaint, new EventArgs() };
+            yield return new(userPaint, null);
+            yield return new(userPaint, new EventArgs());
         }
     }
 
@@ -1511,7 +1475,7 @@ public class DataGridViewTextBoxEditingControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ProcessKeyEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<int, IntPtr, char, bool, bool, int, int, int, IntPtr>> ProcessKeyEventArgs_TestData()
     {
         foreach (bool handled in new bool[] { true, false })
         {
@@ -1519,23 +1483,23 @@ public class DataGridViewTextBoxEditingControlTests
             {
                 if (wParam != (IntPtr)Keys.Enter)
                 {
-                    yield return new object[] { (int)PInvokeCore.WM_CHAR, wParam, '2', handled, handled, 1, 0, 0, (IntPtr)50 };
-                    yield return new object[] { (int)PInvokeCore.WM_CHAR, wParam, '1', handled, handled, 1, 0, 0, (IntPtr)49 };
+                    yield return new((int)PInvokeCore.WM_CHAR, wParam, '2', handled, handled, 1, 0, 0, (IntPtr)50);
+                    yield return new((int)PInvokeCore.WM_CHAR, wParam, '1', handled, handled, 1, 0, 0, (IntPtr)49);
                 }
 
-                yield return new object[] { (int)PInvokeCore.WM_SYSCHAR, wParam, '2', handled, handled, 1, 0, 0, (IntPtr)50 };
-                yield return new object[] { (int)PInvokeCore.WM_SYSCHAR, wParam, '1', handled, handled, 1, 0, 0, (IntPtr)49 };
-                yield return new object[] { (int)PInvokeCore.WM_IME_CHAR, wParam, '2', handled, handled, 1, 0, 0, (IntPtr)50 };
-                yield return new object[] { (int)PInvokeCore.WM_IME_CHAR, wParam, '1', handled, handled, 1, 0, 0, (IntPtr)49 };
-                yield return new object[] { (int)PInvokeCore.WM_KEYDOWN, wParam, '2', handled, handled, 0, 1, 0, wParam };
-                yield return new object[] { (int)PInvokeCore.WM_SYSKEYDOWN, wParam, '2', handled, handled, 0, 1, 0, wParam };
-                yield return new object[] { (int)PInvokeCore.WM_KEYUP, wParam, '2', handled, handled, 0, 0, 1, wParam };
-                yield return new object[] { (int)PInvokeCore.WM_SYSKEYUP, wParam, '2', handled, handled, 0, 0, 1, wParam };
-                yield return new object[] { 0, wParam, '2', handled, handled, 0, 0, 1, wParam };
+                yield return new((int)PInvokeCore.WM_SYSCHAR, wParam, '2', handled, handled, 1, 0, 0, (IntPtr)50);
+                yield return new((int)PInvokeCore.WM_SYSCHAR, wParam, '1', handled, handled, 1, 0, 0, (IntPtr)49);
+                yield return new((int)PInvokeCore.WM_IME_CHAR, wParam, '2', handled, handled, 1, 0, 0, (IntPtr)50);
+                yield return new((int)PInvokeCore.WM_IME_CHAR, wParam, '1', handled, handled, 1, 0, 0, (IntPtr)49);
+                yield return new((int)PInvokeCore.WM_KEYDOWN, wParam, '2', handled, handled, 0, 1, 0, wParam);
+                yield return new((int)PInvokeCore.WM_SYSKEYDOWN, wParam, '2', handled, handled, 0, 1, 0, wParam);
+                yield return new((int)PInvokeCore.WM_KEYUP, wParam, '2', handled, handled, 0, 0, 1, wParam);
+                yield return new((int)PInvokeCore.WM_SYSKEYUP, wParam, '2', handled, handled, 0, 0, 1, wParam);
+                yield return new(0, wParam, '2', handled, handled, 0, 0, 1, wParam);
             }
 
-            yield return new object[] { (int)PInvokeCore.WM_CHAR, (IntPtr)Keys.Enter, '2', handled, true, 0, 0, 0, (IntPtr)Keys.Enter };
-            yield return new object[] { (int)PInvokeCore.WM_CHAR, (IntPtr)Keys.Enter, '1', handled, true, 0, 0, 0, (IntPtr)Keys.Enter };
+            yield return new((int)PInvokeCore.WM_CHAR, (IntPtr)Keys.Enter, '2', handled, true, 0, 0, 0, (IntPtr)Keys.Enter);
+            yield return new((int)PInvokeCore.WM_CHAR, (IntPtr)Keys.Enter, '1', handled, true, 0, 0, 0, (IntPtr)Keys.Enter);
         }
     }
 

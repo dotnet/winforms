@@ -42,15 +42,15 @@ public class DesignerOptionsTests
         Assert.Equal(!value, options.EnableInSituEditing);
     }
 
-    public static IEnumerable<object[]> GridSize_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size>> GridSize_Set_TestData()
     {
-        yield return new object[] { new Size(0, 0), new Size(2, 2) };
-        yield return new object[] { new Size(0, 2), new Size(2, 2) };
-        yield return new object[] { new Size(2, 0), new Size(2, 2) };
-        yield return new object[] { new Size(2, 2), new Size(2, 2) };
-        yield return new object[] { new Size(200, 200), new Size(200, 200) };
-        yield return new object[] { new Size(201, 200), new Size(200, 200) };
-        yield return new object[] { new Size(200, 201), new Size(200, 200) };
+        yield return new(new Size(0, 0), new Size(2, 2));
+        yield return new(new Size(0, 2), new Size(2, 2));
+        yield return new(new Size(2, 0), new Size(2, 2));
+        yield return new(new Size(2, 2), new Size(2, 2));
+        yield return new(new Size(200, 200), new Size(200, 200));
+        yield return new(new Size(201, 200), new Size(200, 200));
+        yield return new(new Size(200, 201), new Size(200, 200));
     }
 
     [Theory]

@@ -9,7 +9,7 @@ namespace System.Windows.Forms.Tests;
 
 public class ComboBox_ComboBoxChildDropDownButtonUiaProviderTests
 {
-    public static IEnumerable<object[]> DropDownButtonUiaProvider_FragmentNavigate_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle, bool, bool>> DropDownButtonUiaProvider_FragmentNavigate_TestData()
     {
         foreach (ComboBoxStyle comboBoxStyle in Enum.GetValues(typeof(ComboBoxStyle)))
         {
@@ -23,7 +23,7 @@ public class ComboBox_ComboBoxChildDropDownButtonUiaProviderTests
             {
                 foreach (bool droppedDown in new[] { true, false })
                 {
-                    yield return new object[] { comboBoxStyle, createControl, droppedDown };
+                    yield return new(comboBoxStyle, createControl, droppedDown);
                 }
             }
         }

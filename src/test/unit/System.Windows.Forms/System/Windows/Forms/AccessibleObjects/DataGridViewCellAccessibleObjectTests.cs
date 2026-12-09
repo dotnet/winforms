@@ -23,10 +23,10 @@ public class DataGridViewCellAccessibleObjectTests : DataGridViewCell
         Assert.Equal(AccessibleRole.Cell, accessibleObject.Role);
     }
 
-    public static IEnumerable<object[]> Ctor_DataGridViewCell_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewCell>> Ctor_DataGridViewCell_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new SubDataGridViewCell() };
+        yield return new(null);
+        yield return new(new SubDataGridViewCell());
     }
 
     [WinFormsTheory]
@@ -103,12 +103,12 @@ public class DataGridViewCellAccessibleObjectTests : DataGridViewCell
         Assert.Equal(AccessibleRole.Cell, accessibleObject.Role);
     }
 
-    public static IEnumerable<object[]> Bounds_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleObject, Rectangle>> Bounds_TestData()
     {
         DataGridViewRow row = new();
         SubDataGridViewCell cell = new();
         row.Cells.Add(cell);
-        yield return new object[] { new DataGridViewCellAccessibleObject(cell), Rectangle.Empty };
+        yield return new(new DataGridViewCellAccessibleObject(cell), Rectangle.Empty);
     }
 
     [WinFormsTheory]
@@ -118,10 +118,10 @@ public class DataGridViewCellAccessibleObjectTests : DataGridViewCell
         Assert.Equal(expected, accessibleObject.Bounds);
     }
 
-    public static IEnumerable<object[]> NoOwner_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleObject>> NoOwner_TestData()
     {
-        yield return new object[] { new DataGridViewCellAccessibleObject() };
-        yield return new object[] { new DataGridViewCellAccessibleObject(null) };
+        yield return new(new DataGridViewCellAccessibleObject());
+        yield return new(new DataGridViewCellAccessibleObject(null));
     }
 
     [WinFormsTheory]
@@ -131,15 +131,15 @@ public class DataGridViewCellAccessibleObjectTests : DataGridViewCell
         Assert.Throws<InvalidOperationException>(() => accessibleObject.Bounds);
     }
 
-    public static IEnumerable<object[]> DefaultAction_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleObject, string>> DefaultAction_TestData()
     {
-        yield return new object[] { new DataGridViewCellAccessibleObject(new SubDataGridViewCell()), "Edit" };
+        yield return new(new DataGridViewCellAccessibleObject(new SubDataGridViewCell()), "Edit");
 
         DataGridViewRow row = new();
         SubDataGridViewCell cell = new();
         row.Cells.Add(cell);
         cell.ReadOnly = true;
-        yield return new object[] { new DataGridViewCellAccessibleObject(cell), string.Empty };
+        yield return new(new DataGridViewCellAccessibleObject(cell), string.Empty);
     }
 
     [WinFormsTheory]
@@ -308,14 +308,14 @@ public class DataGridViewCellAccessibleObjectTests : DataGridViewCell
         Assert.Throws<InvalidOperationException>(() => accessibleObject.Owner = owner);
     }
 
-    public static IEnumerable<object[]> Parent_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleObject, AccessibleObject>> Parent_TestData()
     {
-        yield return new object[] { new DataGridViewCellAccessibleObject(new SubDataGridViewCell()), null };
+        yield return new(new DataGridViewCellAccessibleObject(new SubDataGridViewCell()), null);
 
         DataGridViewRow row = new();
         SubDataGridViewCell cell = new();
         row.Cells.Add(cell);
-        yield return new object[] { new DataGridViewCellAccessibleObject(cell), row.AccessibilityObject };
+        yield return new(new DataGridViewCellAccessibleObject(cell), row.AccessibilityObject);
     }
 
     [WinFormsTheory]
@@ -348,9 +348,9 @@ public class DataGridViewCellAccessibleObjectTests : DataGridViewCell
         Assert.Equal(AccessibleStates.Focusable | AccessibleStates.Selectable, accessibleObject.State);
     }
 
-    public static IEnumerable<object[]> Value_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleObject, string>> Value_TestData()
     {
-        yield return new object[] { new DataGridViewCellAccessibleObject(new SubDataGridViewCell()), "(null)" };
+        yield return new(new DataGridViewCellAccessibleObject(new SubDataGridViewCell()), "(null)");
     }
 
     [WinFormsTheory]
@@ -422,14 +422,14 @@ public class DataGridViewCellAccessibleObjectTests : DataGridViewCell
         Assert.Null(accessibleObject.GetSelected());
     }
 
-    public static IEnumerable<object[]> Navigate_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleObject, AccessibleNavigation, AccessibleObject>> Navigate_TestData()
     {
-        yield return new object[] { new DataGridViewCellAccessibleObject(new SubDataGridViewCell()), AccessibleNavigation.Right, null };
+        yield return new(new DataGridViewCellAccessibleObject(new SubDataGridViewCell()), AccessibleNavigation.Right, null);
 
         DataGridViewRow row = new();
         SubDataGridViewCell cell = new();
         row.Cells.Add(cell);
-        yield return new object[] { new DataGridViewCellAccessibleObject(cell), AccessibleNavigation.Right, null };
+        yield return new(new DataGridViewCellAccessibleObject(cell), AccessibleNavigation.Right, null);
     }
 
     [WinFormsTheory]

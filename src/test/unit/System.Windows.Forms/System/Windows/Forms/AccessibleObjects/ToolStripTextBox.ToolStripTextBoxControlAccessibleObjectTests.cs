@@ -108,7 +108,7 @@ public class ToolStripTextBox_ToolStripTextBoxControlAccessibleObjectTests
         Assert.Equal(createControl, toolStripTextBoxControl.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ToolStripTextBoxControlAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> ToolStripTextBoxControlAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -119,7 +119,7 @@ public class ToolStripTextBox_ToolStripTextBoxControlAccessibleObjectTests
                 continue; // The test checks custom roles
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 

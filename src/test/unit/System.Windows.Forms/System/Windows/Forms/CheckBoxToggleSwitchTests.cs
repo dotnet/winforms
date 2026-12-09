@@ -13,17 +13,17 @@ public class CheckBoxToggleSwitchTests
 {
     private const int LeftMouseButtonKeyState = 0x0001;
 
-    public static IEnumerable<object[]> RenderingMatrixData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, Appearance, VisualStylesMode>> RenderingMatrixData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues<FlatStyle>())
         {
             foreach (Appearance appearance in Enum.GetValues<Appearance>())
             {
-                yield return [flatStyle, appearance, VisualStylesMode.Inherit];
-                yield return [flatStyle, appearance, VisualStylesMode.Classic];
-                yield return [flatStyle, appearance, VisualStylesMode.Disabled];
-                yield return [flatStyle, appearance, VisualStylesMode.Net11];
-                yield return [flatStyle, appearance, VisualStylesMode.Latest];
+                yield return new(flatStyle, appearance, VisualStylesMode.Inherit);
+                yield return new(flatStyle, appearance, VisualStylesMode.Classic);
+                yield return new(flatStyle, appearance, VisualStylesMode.Disabled);
+                yield return new(flatStyle, appearance, VisualStylesMode.Net11);
+                yield return new(flatStyle, appearance, VisualStylesMode.Latest);
             }
         }
     }

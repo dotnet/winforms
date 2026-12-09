@@ -86,14 +86,14 @@ End Namespace
 
 "
 
-    Public Shared Iterator Function GetReferenceAssemblies() As IEnumerable(Of Object())
-        Yield {
+    Public Shared Iterator Function GetReferenceAssemblies() As IEnumerable(Of TheoryDataRow(Of ReferenceAssemblies, String))
+        Yield New TheoryDataRow(Of ReferenceAssemblies, String)(
             ReferenceAssemblies.Net.Net90.AddPackages(
-                ImmutableArray.Create(New PackageIdentity("Microsoft.WindowsDesktop.App.Ref", "9.0.0"))
-            ), ""
-        }
+                ImmutableArray.Create(New PackageIdentity("Microsoft.WindowsDesktop.App.Ref", "9.0.0"))),
+            "")
         ' The latest public API surface area build from this repository.
-        Yield {CurrentReferences.NetCoreAppReferences, CurrentReferences.WinFormsRefPath}
+        Yield New TheoryDataRow(Of ReferenceAssemblies, String)(
+            CurrentReferences.NetCoreAppReferences, CurrentReferences.WinFormsRefPath)
     End Function
 
 

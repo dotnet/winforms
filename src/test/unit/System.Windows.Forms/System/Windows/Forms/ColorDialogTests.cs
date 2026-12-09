@@ -104,10 +104,10 @@ public class ColorDialogTests
         Assert.Equal(expectedOptionsAfter, dialog.Options);
     }
 
-    public static IEnumerable<object[]> Color_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> Color_Set_TestData()
     {
-        yield return new object[] { Color.Empty, Color.Black };
-        yield return new object[] { Color.Red, Color.Red };
+        yield return new(Color.Empty, Color.Black);
+        yield return new(Color.Red, Color.Red);
     }
 
     [WinFormsTheory]
@@ -187,15 +187,15 @@ public class ColorDialogTests
         Assert.Equal(0x00FFFFFF, dialog.CustomColors[0]);
     }
 
-    public static IEnumerable<object[]> CustomColors_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int[], int[]>> CustomColors_Set_TestData()
     {
-        yield return new object[] { null, Enumerable.Repeat(0x00FFFFFF, 16).ToArray() };
-        yield return new object[] { Array.Empty<int>(), Enumerable.Repeat(0x00FFFFFF, 16).ToArray() };
-        yield return new object[] { new int[] { 1, 2, 3 }, new int[] { 1, 2, 3 }.Concat(Enumerable.Repeat(0x00FFFFFF, 13)).ToArray() };
-        yield return new object[] { Enumerable.Repeat(0, 16).ToArray(), Enumerable.Repeat(0, 16).ToArray() };
-        yield return new object[] { Enumerable.Repeat(unchecked((int)0xFFFFFFFF), 16).ToArray(), Enumerable.Repeat(unchecked((int)0xFFFFFFFF), 16).ToArray() };
-        yield return new object[] { Enumerable.Repeat(1, 16).ToArray(), Enumerable.Repeat(1, 16).ToArray() };
-        yield return new object[] { Enumerable.Repeat(1, 20).ToArray(), Enumerable.Repeat(1, 16).ToArray() };
+        yield return new(null, Enumerable.Repeat(0x00FFFFFF, 16).ToArray());
+        yield return new(Array.Empty<int>(), Enumerable.Repeat(0x00FFFFFF, 16).ToArray());
+        yield return new(new int[] { 1, 2, 3 }, new int[] { 1, 2, 3 }.Concat(Enumerable.Repeat(0x00FFFFFF, 13)).ToArray());
+        yield return new(Enumerable.Repeat(0, 16).ToArray(), Enumerable.Repeat(0, 16).ToArray());
+        yield return new(Enumerable.Repeat(unchecked((int)0xFFFFFFFF), 16).ToArray(), Enumerable.Repeat(unchecked((int)0xFFFFFFFF), 16).ToArray());
+        yield return new(Enumerable.Repeat(1, 16).ToArray(), Enumerable.Repeat(1, 16).ToArray());
+        yield return new(Enumerable.Repeat(1, 20).ToArray(), Enumerable.Repeat(1, 16).ToArray());
     }
 
     [WinFormsTheory]

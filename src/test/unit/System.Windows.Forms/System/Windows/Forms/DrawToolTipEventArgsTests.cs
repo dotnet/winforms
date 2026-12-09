@@ -10,11 +10,11 @@ namespace System.Windows.Forms.Tests;
 
 public class DrawToolTipEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Graphics_IWin32Window_Control_Rectangle_String_Color_Color_Font_TestData()
+    public static IEnumerable<TheoryDataRow<IWin32Window, Control, Rectangle, string, Color, Color, Font>> Ctor_Graphics_IWin32Window_Control_Rectangle_String_Color_Color_Font_TestData()
     {
-        yield return new object[] { null, null, Rectangle.Empty, null, Color.Empty, Color.Empty, null };
-        yield return new object[] { new Mock<IWin32Window>(MockBehavior.Strict).Object, new Button(), new Rectangle(1, 2, 3, 4), "", Color.Red, Color.Blue, SystemFonts.DefaultFont };
-        yield return new object[] { new Mock<IWin32Window>(MockBehavior.Strict).Object, new Button(), new Rectangle(-1, -2, -3, -4), "toolTipText", Color.Red, Color.Blue, SystemFonts.DefaultFont };
+        yield return new(null, null, Rectangle.Empty, null, Color.Empty, Color.Empty, null);
+        yield return new(new Mock<IWin32Window>(MockBehavior.Strict).Object, new Button(), new Rectangle(1, 2, 3, 4), "", Color.Red, Color.Blue, SystemFonts.DefaultFont);
+        yield return new(new Mock<IWin32Window>(MockBehavior.Strict).Object, new Button(), new Rectangle(-1, -2, -3, -4), "toolTipText", Color.Red, Color.Blue, SystemFonts.DefaultFont);
     }
 
     [WinFormsTheory]
@@ -32,14 +32,14 @@ public class DrawToolTipEventArgsTests
         Assert.Same(font, e.Font);
     }
 
-    public static IEnumerable<object[]> Draw_TestData()
+    public static IEnumerable<TheoryDataRow<IWin32Window, Control, Rectangle, string, Color, Color, Font>> Draw_TestData()
     {
-        yield return new object[] { null, null, new Rectangle(-1, -2, -3, -4), null, Color.Empty, Color.Empty, null };
-        yield return new object[] { null, null, new Rectangle(-1, -2, -3, -4), string.Empty, Color.Empty, Color.Empty, null };
-        yield return new object[] { null, null, new Rectangle(-1, -2, -3, -4), "tooltipText", Color.Empty, Color.Empty, null };
-        yield return new object[] { new SubWin32Window(), new Button(), new Rectangle(1, 2, 3, 4), null, Color.Red, Color.Blue, SystemFonts.DefaultFont };
-        yield return new object[] { new SubWin32Window(), new Button(), new Rectangle(1, 2, 3, 4), string.Empty, Color.Red, Color.Blue, SystemFonts.DefaultFont };
-        yield return new object[] { new SubWin32Window(), new Button(), new Rectangle(1, 2, 3, 4), "tooltipText", Color.Red, Color.Blue, SystemFonts.DefaultFont };
+        yield return new(null, null, new Rectangle(-1, -2, -3, -4), null, Color.Empty, Color.Empty, null);
+        yield return new(null, null, new Rectangle(-1, -2, -3, -4), string.Empty, Color.Empty, Color.Empty, null);
+        yield return new(null, null, new Rectangle(-1, -2, -3, -4), "tooltipText", Color.Empty, Color.Empty, null);
+        yield return new(new SubWin32Window(), new Button(), new Rectangle(1, 2, 3, 4), null, Color.Red, Color.Blue, SystemFonts.DefaultFont);
+        yield return new(new SubWin32Window(), new Button(), new Rectangle(1, 2, 3, 4), string.Empty, Color.Red, Color.Blue, SystemFonts.DefaultFont);
+        yield return new(new SubWin32Window(), new Button(), new Rectangle(1, 2, 3, 4), "tooltipText", Color.Red, Color.Blue, SystemFonts.DefaultFont);
     }
 
     [WinFormsTheory]

@@ -107,10 +107,10 @@ public class PageSetupDialogTests
         Assert.Equal(!value, dialog.AllowPrinter);
     }
 
-    public static IEnumerable<object[]> Document_Set_TestData()
+    public static IEnumerable<TheoryDataRow<PrintDocument>> Document_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new PrintDocument() };
+        yield return new(null);
+        yield return new(new PrintDocument());
     }
 
     [WinFormsTheory]
@@ -193,16 +193,16 @@ public class PageSetupDialogTests
         Assert.Equal(!value, dialog.EnableMetric);
     }
 
-    public static IEnumerable<object[]> MinMargins_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Margins, Margins>> MinMargins_Set_TestData()
     {
-        yield return new object[] { null, new Margins(0, 0, 0, 0) };
-        yield return new object[] { new Margins(), new Margins() };
-        yield return new object[] { new Margins(1, 2, 3, 4), new Margins(1, 2, 3, 4) };
-        yield return new object[] { new Margins(0, 0, 0, 0), new Margins(0, 0, 0, 0) };
-        yield return new object[] { new Margins(1, 0, 0, 0), new Margins(1, 0, 0, 0) };
-        yield return new object[] { new Margins(0, 1, 0, 0), new Margins(0, 1, 0, 0) };
-        yield return new object[] { new Margins(0, 0, 1, 0), new Margins(0, 0, 1, 0) };
-        yield return new object[] { new Margins(0, 0, 0, 1), new Margins(0, 0, 0, 1) };
+        yield return new(null, new Margins(0, 0, 0, 0));
+        yield return new(new Margins(), new Margins());
+        yield return new(new Margins(1, 2, 3, 4), new Margins(1, 2, 3, 4));
+        yield return new(new Margins(0, 0, 0, 0), new Margins(0, 0, 0, 0));
+        yield return new(new Margins(1, 0, 0, 0), new Margins(1, 0, 0, 0));
+        yield return new(new Margins(0, 1, 0, 0), new Margins(0, 1, 0, 0));
+        yield return new(new Margins(0, 0, 1, 0), new Margins(0, 0, 1, 0));
+        yield return new(new Margins(0, 0, 0, 1), new Margins(0, 0, 0, 1));
     }
 
     [WinFormsTheory]
@@ -236,16 +236,16 @@ public class PageSetupDialogTests
         Assert.Equal(new Margins(0, 0, 0, 0), dialog.MinMargins);
     }
 
-    public static IEnumerable<object[]> MinMargins_ShouldSerializeValue_TestData()
+    public static IEnumerable<TheoryDataRow<Margins, bool>> MinMargins_ShouldSerializeValue_TestData()
     {
-        yield return new object[] { null, false };
-        yield return new object[] { new Margins(), true };
-        yield return new object[] { new Margins(1, 2, 3, 4), true };
-        yield return new object[] { new Margins(0, 0, 0, 0), false };
-        yield return new object[] { new Margins(1, 0, 0, 0), true };
-        yield return new object[] { new Margins(0, 1, 0, 0), true };
-        yield return new object[] { new Margins(0, 0, 1, 0), true };
-        yield return new object[] { new Margins(0, 0, 0, 10), true };
+        yield return new(null, false);
+        yield return new(new Margins(), true);
+        yield return new(new Margins(1, 2, 3, 4), true);
+        yield return new(new Margins(0, 0, 0, 0), false);
+        yield return new(new Margins(1, 0, 0, 0), true);
+        yield return new(new Margins(0, 1, 0, 0), true);
+        yield return new(new Margins(0, 0, 1, 0), true);
+        yield return new(new Margins(0, 0, 0, 10), true);
     }
 
     [WinFormsTheory]
@@ -260,10 +260,10 @@ public class PageSetupDialogTests
         Assert.Equal(expected, property.ShouldSerializeValue(dialog));
     }
 
-    public static IEnumerable<object[]> PageSettings_Set_TestData()
+    public static IEnumerable<TheoryDataRow<PageSettings>> PageSettings_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new PageSettings() };
+        yield return new(null);
+        yield return new(new PageSettings());
     }
 
     [WinFormsTheory]
@@ -301,10 +301,10 @@ public class PageSetupDialogTests
         Assert.Null(dialog.Document);
     }
 
-    public static IEnumerable<object[]> PrinterSettings_Set_TestData()
+    public static IEnumerable<TheoryDataRow<PrinterSettings>> PrinterSettings_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new PrinterSettings() };
+        yield return new(null);
+        yield return new(new PrinterSettings());
     }
 
     [WinFormsTheory]

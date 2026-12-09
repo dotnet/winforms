@@ -23,12 +23,12 @@ public class LinkAreaConverterTests
         Assert.Equal(expected, converter.CanConvertFrom(sourceType));
     }
 
-    public static IEnumerable<object[]> ConvertFrom_TestData()
+    public static IEnumerable<TheoryDataRow<string, object>> ConvertFrom_TestData()
     {
-        yield return new object[] { "1,2", new LinkArea(1, 2) };
-        yield return new object[] { "  1 , 1", new LinkArea(1, 1) };
-        yield return new object[] { "   ", null };
-        yield return new object[] { string.Empty, null };
+        yield return new("1,2", new LinkArea(1, 2));
+        yield return new("  1 , 1", new LinkArea(1, 1));
+        yield return new("   ", null);
+        yield return new(string.Empty, null);
     }
 
     [Theory]
@@ -132,55 +132,49 @@ public class LinkAreaConverterTests
         Assert.Throws<ArgumentNullException>("propertyValues", () => converter.CreateInstance(null, null));
     }
 
-    public static IEnumerable<object[]> CreateInstance_InvalidPropertyValueType_TestData()
+    public static IEnumerable<TheoryDataRow<IDictionary>> CreateInstance_InvalidPropertyValueType_TestData()
     {
-        yield return new object[]
-        {
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(LinkArea.Start), new object() },
                 { nameof(LinkArea.Length), 2 },
             }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(LinkArea.Start), null },
                 { nameof(LinkArea.Length), 2 },
             }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(LinkArea.Length), 2 }
             }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(LinkArea.Start), 1 },
                 { nameof(LinkArea.Length), new object() }
             }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(LinkArea.Start), 1 },
                 { nameof(LinkArea.Length), null }
             }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(LinkArea.Start), 1 }
             }
-        };
+        );
     }
 
     [Theory]

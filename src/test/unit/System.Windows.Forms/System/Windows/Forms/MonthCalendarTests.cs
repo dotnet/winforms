@@ -164,15 +164,15 @@ public class MonthCalendarTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> AnnuallyBoldedDates_Set_TestData()
+    public static IEnumerable<TheoryDataRow<DateTime[], DateTime[]>> AnnuallyBoldedDates_Set_TestData()
     {
-        yield return new object[] { null, Array.Empty<DateTime>() };
-        yield return new object[] { Array.Empty<DateTime>(), Array.Empty<DateTime>() };
+        yield return new(null, Array.Empty<DateTime>());
+        yield return new(Array.Empty<DateTime>(), Array.Empty<DateTime>());
 
-        yield return new object[] { new DateTime[] { new(2019, 01, 1), new(2019, 01, 20) }, new DateTime[] { new(2019, 01, 1), new(2019, 01, 20) } };
-        yield return new object[] { new DateTime[] { new(2017, 01, 1), new(2018, 01, 20) }, new DateTime[] { new(2017, 01, 1), new(2018, 01, 20) } };
-        yield return new object[] { new DateTime[] { new(2019, 01, 1), new(2019, 01, 1), new(2018, 01, 1) }, new DateTime[] { new(2019, 01, 1), new(2019, 01, 1), new(2018, 01, 1) } };
-        yield return new object[] { new DateTime[] { DateTime.MinValue, DateTime.MaxValue }, new DateTime[] { DateTime.MinValue, DateTime.MaxValue } };
+        yield return new(new DateTime[] { new(2019, 01, 1), new(2019, 01, 20) }, new DateTime[] { new(2019, 01, 1), new(2019, 01, 20) });
+        yield return new(new DateTime[] { new(2017, 01, 1), new(2018, 01, 20) }, new DateTime[] { new(2017, 01, 1), new(2018, 01, 20) });
+        yield return new(new DateTime[] { new(2019, 01, 1), new(2019, 01, 1), new(2018, 01, 1) }, new DateTime[] { new(2019, 01, 1), new(2019, 01, 1), new(2018, 01, 1) });
+        yield return new(new DateTime[] { DateTime.MinValue, DateTime.MaxValue }, new DateTime[] { DateTime.MinValue, DateTime.MaxValue });
 
         var everyMonth = new DateTime[]
         {
@@ -189,7 +189,7 @@ public class MonthCalendarTests
             new(2019, 11, 11),
             new(2019, 12, 12),
         };
-        yield return new object[] { everyMonth, everyMonth };
+        yield return new(everyMonth, everyMonth);
     }
 
     [WinFormsTheory]
@@ -278,10 +278,10 @@ public class MonthCalendarTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> BackColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> BackColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.Window };
-        yield return new object[] { Color.Red, Color.Red };
+        yield return new(Color.Empty, SystemColors.Window);
+        yield return new(Color.Red, Color.Red);
     }
 
     [WinFormsTheory]
@@ -301,10 +301,10 @@ public class MonthCalendarTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BackColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> BackColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.Window, 0 };
-        yield return new object[] { Color.Red, Color.Red, 1 };
+        yield return new(Color.Empty, SystemColors.Window, 0);
+        yield return new(Color.Red, Color.Red, 1);
     }
 
     [WinFormsTheory]
@@ -492,15 +492,15 @@ public class MonthCalendarTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.BackgroundImageLayout = value);
     }
 
-    public static IEnumerable<object[]> BoldedDates_Set_TestData()
+    public static IEnumerable<TheoryDataRow<DateTime[], DateTime[]>> BoldedDates_Set_TestData()
     {
-        yield return new object[] { null, Array.Empty<DateTime>() };
-        yield return new object[] { Array.Empty<DateTime>(), Array.Empty<DateTime>() };
+        yield return new(null, Array.Empty<DateTime>());
+        yield return new(Array.Empty<DateTime>(), Array.Empty<DateTime>());
 
-        yield return new object[] { new DateTime[] { new(2019, 01, 1), new(2019, 01, 20) }, new DateTime[] { new(2019, 01, 1), new(2019, 01, 20) } };
-        yield return new object[] { new DateTime[] { new(2017, 01, 1), new(2018, 01, 20) }, new DateTime[] { new(2017, 01, 1), new(2018, 01, 20) } };
-        yield return new object[] { new DateTime[] { new(2019, 01, 1), new(2019, 01, 1), new(2018, 01, 1) }, new DateTime[] { new(2019, 01, 1), new(2019, 01, 1), new(2018, 01, 1) } };
-        yield return new object[] { new DateTime[] { DateTime.MinValue, DateTime.MaxValue }, new DateTime[] { DateTime.MinValue, DateTime.MaxValue } };
+        yield return new(new DateTime[] { new(2019, 01, 1), new(2019, 01, 20) }, new DateTime[] { new(2019, 01, 1), new(2019, 01, 20) });
+        yield return new(new DateTime[] { new(2017, 01, 1), new(2018, 01, 20) }, new DateTime[] { new(2017, 01, 1), new(2018, 01, 20) });
+        yield return new(new DateTime[] { new(2019, 01, 1), new(2019, 01, 1), new(2018, 01, 1) }, new DateTime[] { new(2019, 01, 1), new(2019, 01, 1), new(2018, 01, 1) });
+        yield return new(new DateTime[] { DateTime.MinValue, DateTime.MaxValue }, new DateTime[] { DateTime.MinValue, DateTime.MaxValue });
 
         var everyMonth = new DateTime[]
         {
@@ -517,7 +517,7 @@ public class MonthCalendarTests
             new(2019, 11, 11),
             new(2019, 12, 12),
         };
-        yield return new object[] { everyMonth, everyMonth };
+        yield return new(everyMonth, everyMonth);
     }
 
     [WinFormsTheory]
@@ -606,17 +606,17 @@ public class MonthCalendarTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> CalendarDimensions_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size>> CalendarDimensions_Set_TestData()
     {
-        yield return new object[] { new Size(1, 1), new Size(1, 1) };
-        yield return new object[] { new Size(1, 2), new Size(1, 2) };
-        yield return new object[] { new Size(2, 1), new Size(2, 1) };
-        yield return new object[] { new Size(2, 3), new Size(2, 3) };
-        yield return new object[] { new Size(3, 4), new Size(3, 4) };
-        yield return new object[] { new Size(3, 5), new Size(3, 4) };
-        yield return new object[] { new Size(3, 10), new Size(3, 4) };
-        yield return new object[] { new Size(5, 3), new Size(4, 3) };
-        yield return new object[] { new Size(10, 3), new Size(4, 3) };
+        yield return new(new Size(1, 1), new Size(1, 1));
+        yield return new(new Size(1, 2), new Size(1, 2));
+        yield return new(new Size(2, 1), new Size(2, 1));
+        yield return new(new Size(2, 3), new Size(2, 3));
+        yield return new(new Size(3, 4), new Size(3, 4));
+        yield return new(new Size(3, 5), new Size(3, 4));
+        yield return new(new Size(3, 10), new Size(3, 4));
+        yield return new(new Size(5, 3), new Size(4, 3));
+        yield return new(new Size(10, 3), new Size(4, 3));
     }
 
     [WinFormsTheory]
@@ -918,13 +918,13 @@ public class MonthCalendarTests
         Assert.Throws<InvalidEnumArgumentException>("FirstDayOfWeek", () => calendar.FirstDayOfWeek = value);
     }
 
-    public static IEnumerable<object[]> ForeColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> ForeColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.WindowText };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3) };
-        yield return new object[] { Color.White, Color.White };
-        yield return new object[] { Color.Black, Color.Black };
-        yield return new object[] { Color.Red, Color.Red };
+        yield return new(Color.Empty, SystemColors.WindowText);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3));
+        yield return new(Color.White, Color.White);
+        yield return new(Color.Black, Color.Black);
+        yield return new(Color.Red, Color.Red);
     }
 
     [WinFormsTheory]
@@ -944,13 +944,13 @@ public class MonthCalendarTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ForeColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> ForeColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.WindowText, 0 };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1 };
-        yield return new object[] { Color.White, Color.White, 1 };
-        yield return new object[] { Color.Black, Color.Black, 1 };
-        yield return new object[] { Color.Red, Color.Red, 1 };
+        yield return new(Color.Empty, SystemColors.WindowText, 0);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1);
+        yield return new(Color.White, Color.White, 1);
+        yield return new(Color.Black, Color.Black, 1);
+        yield return new(Color.Red, Color.Red, 1);
     }
 
     [WinFormsTheory]
@@ -1201,22 +1201,22 @@ public class MonthCalendarTests
         Assert.Equal(10, (int)PInvokeCore.SendMessage(control, PInvoke.MCM_GETMONTHDELTA));
     }
 
-    public static IEnumerable<object[]> ImeMode_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ImeMode, ImeMode>> ImeMode_Set_TestData()
     {
-        yield return new object[] { ImeMode.Inherit, ImeMode.NoControl };
-        yield return new object[] { ImeMode.NoControl, ImeMode.NoControl };
-        yield return new object[] { ImeMode.On, ImeMode.On };
-        yield return new object[] { ImeMode.Off, ImeMode.Off };
-        yield return new object[] { ImeMode.Disable, ImeMode.Disable };
-        yield return new object[] { ImeMode.Hiragana, ImeMode.Hiragana };
-        yield return new object[] { ImeMode.Katakana, ImeMode.Katakana };
-        yield return new object[] { ImeMode.KatakanaHalf, ImeMode.KatakanaHalf };
-        yield return new object[] { ImeMode.AlphaFull, ImeMode.AlphaFull };
-        yield return new object[] { ImeMode.Alpha, ImeMode.Alpha };
-        yield return new object[] { ImeMode.HangulFull, ImeMode.HangulFull };
-        yield return new object[] { ImeMode.Hangul, ImeMode.Hangul };
-        yield return new object[] { ImeMode.Close, ImeMode.Close };
-        yield return new object[] { ImeMode.OnHalf, ImeMode.On };
+        yield return new(ImeMode.Inherit, ImeMode.NoControl);
+        yield return new(ImeMode.NoControl, ImeMode.NoControl);
+        yield return new(ImeMode.On, ImeMode.On);
+        yield return new(ImeMode.Off, ImeMode.Off);
+        yield return new(ImeMode.Disable, ImeMode.Disable);
+        yield return new(ImeMode.Hiragana, ImeMode.Hiragana);
+        yield return new(ImeMode.Katakana, ImeMode.Katakana);
+        yield return new(ImeMode.KatakanaHalf, ImeMode.KatakanaHalf);
+        yield return new(ImeMode.AlphaFull, ImeMode.AlphaFull);
+        yield return new(ImeMode.Alpha, ImeMode.Alpha);
+        yield return new(ImeMode.HangulFull, ImeMode.HangulFull);
+        yield return new(ImeMode.Hangul, ImeMode.Hangul);
+        yield return new(ImeMode.Close, ImeMode.Close);
+        yield return new(ImeMode.OnHalf, ImeMode.On);
     }
 
     [WinFormsTheory]
@@ -1308,23 +1308,25 @@ public class MonthCalendarTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.ImeMode = value);
     }
 
-    public static IEnumerable<object[]> MaxDate_Set_TestData()
+    public static IEnumerable<TheoryDataRow<DateTime, DateTime, DateTime?>> MaxDate_Set_TestData()
     {
-        yield return new object[] { new DateTime(1753, 1, 1), new DateTime(1753, 1, 1), new DateTime(1753, 1, 1) };
-        yield return new object[] { new DateTime(2019, 1, 29), new DateTime(2019, 1, 29), new DateTime(2019, 1, 29) };
-        yield return new object[] { new DateTime(9998, 12, 31), new DateTime(9998, 12, 31), DateTime.Now.Date };
-        yield return new object[] { new DateTime(9999, 1, 1), new DateTime(9998, 12, 31), DateTime.Now.Date };
-        yield return new object[] { DateTime.MaxValue, new DateTime(9998, 12, 31), DateTime.Now.Date };
+        yield return new(new DateTime(1753, 1, 1), new DateTime(1753, 1, 1), new DateTime(1753, 1, 1));
+        yield return new(new DateTime(2019, 1, 29), new DateTime(2019, 1, 29), new DateTime(2019, 1, 29));
+        yield return new(new DateTime(9998, 12, 31), new DateTime(9998, 12, 31), null);
+        yield return new(new DateTime(9999, 1, 1), new DateTime(9998, 12, 31), null);
+        yield return new(DateTime.MaxValue, new DateTime(9998, 12, 31), null);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(MaxDate_Set_TestData))]
-    public void MonthCalendar_MaxDate_Set_GetReturnsExpected(DateTime value, DateTime expected, DateTime expectedSelection)
+    public void MonthCalendar_MaxDate_Set_GetReturnsExpected(DateTime value, DateTime expected, DateTime? expectedSelectionOrNull)
     {
-        using MonthCalendar calendar = new()
-        {
-            MaxDate = value
-        };
+        using MonthCalendar calendar = new();
+
+        // A null expected selection means the selection is unchanged. Use the calendar's own initial selection
+        // rather than DateTime.Now so the test cannot fail when it runs across midnight.
+        DateTime expectedSelection = expectedSelectionOrNull ?? calendar.SelectionStart;
+        calendar.MaxDate = value;
         Assert.Equal(expected, calendar.MaxDate);
         Assert.Equal(expectedSelection, calendar.SelectionStart);
         Assert.Equal(expectedSelection, calendar.SelectionEnd);
@@ -1340,9 +1342,10 @@ public class MonthCalendarTests
 
     [WinFormsTheory]
     [MemberData(nameof(MaxDate_Set_TestData))]
-    public void MonthCalendar_MaxDate_SetWithHandle_GetReturnsExpected(DateTime value, DateTime expected, DateTime expectedSelection)
+    public void MonthCalendar_MaxDate_SetWithHandle_GetReturnsExpected(DateTime value, DateTime expected, DateTime? expectedSelectionOrNull)
     {
         using MonthCalendar calendar = new();
+        DateTime expectedSelection = expectedSelectionOrNull ?? calendar.SelectionStart;
         Assert.NotEqual(IntPtr.Zero, calendar.Handle);
         int invalidatedCallCount = 0;
         calendar.Invalidated += (sender, e) => invalidatedCallCount++;
@@ -1378,13 +1381,13 @@ public class MonthCalendarTests
         Assert.Throws<ArgumentOutOfRangeException>("value", () => calendar.MaxDate = calendar.MinDate.AddTicks(-1));
     }
 
-    public static IEnumerable<object[]> MaxSelectionCount_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int>> MaxSelectionCount_Set_TestData()
     {
-        yield return new object[] { 1 };
-        yield return new object[] { 2 };
-        yield return new object[] { 7 };
-        yield return new object[] { 8 };
-        yield return new object[] { int.MaxValue };
+        yield return new(1);
+        yield return new(2);
+        yield return new(7);
+        yield return new(8);
+        yield return new(int.MaxValue);
     }
 
     [WinFormsTheory]
@@ -1442,22 +1445,24 @@ public class MonthCalendarTests
         Assert.Throws<ArgumentOutOfRangeException>("value", () => calendar.MaxSelectionCount = value);
     }
 
-    public static IEnumerable<object[]> MinDate_Set_TestData()
+    public static IEnumerable<TheoryDataRow<DateTime, DateTime, DateTime?>> MinDate_Set_TestData()
     {
-        yield return new object[] { DateTime.MinValue, new DateTime(1753, 1, 1), DateTime.Now.Date };
-        yield return new object[] { new DateTime(1753, 1, 1), new DateTime(1753, 1, 1), DateTime.Now.Date };
-        yield return new object[] { new DateTime(2019, 1, 29), new DateTime(2019, 1, 29), DateTime.Now.Date };
-        yield return new object[] { new DateTime(9998, 12, 31), new DateTime(9998, 12, 31), new DateTime(9998, 12, 31) };
+        yield return new(DateTime.MinValue, new DateTime(1753, 1, 1), null);
+        yield return new(new DateTime(1753, 1, 1), new DateTime(1753, 1, 1), null);
+        yield return new(new DateTime(2019, 1, 29), new DateTime(2019, 1, 29), null);
+        yield return new(new DateTime(9998, 12, 31), new DateTime(9998, 12, 31), new DateTime(9998, 12, 31));
     }
 
     [WinFormsTheory]
     [MemberData(nameof(MinDate_Set_TestData))]
-    public void MonthCalendar_MinDate_Set_GetReturnsExpected(DateTime value, DateTime expected, DateTime expectedSelection)
+    public void MonthCalendar_MinDate_Set_GetReturnsExpected(DateTime value, DateTime expected, DateTime? expectedSelectionOrNull)
     {
-        using MonthCalendar calendar = new()
-        {
-            MinDate = value
-        };
+        using MonthCalendar calendar = new();
+
+        // A null expected selection means the selection is unchanged. Use the calendar's own initial selection
+        // rather than DateTime.Now so the test cannot fail when it runs across midnight.
+        DateTime expectedSelection = expectedSelectionOrNull ?? calendar.SelectionStart;
+        calendar.MinDate = value;
         Assert.Equal(expected, calendar.MinDate);
         Assert.Equal(expectedSelection, calendar.SelectionStart);
         Assert.Equal(expectedSelection, calendar.SelectionEnd);
@@ -1473,9 +1478,10 @@ public class MonthCalendarTests
 
     [WinFormsTheory]
     [MemberData(nameof(MinDate_Set_TestData))]
-    public void MonthCalendar_MinDate_SetWithHandle_GetReturnsExpected(DateTime value, DateTime expected, DateTime expectedSelection)
+    public void MonthCalendar_MinDate_SetWithHandle_GetReturnsExpected(DateTime value, DateTime expected, DateTime? expectedSelectionOrNull)
     {
         using MonthCalendar calendar = new();
+        DateTime expectedSelection = expectedSelectionOrNull ?? calendar.SelectionStart;
         Assert.NotEqual(IntPtr.Zero, calendar.Handle);
         int invalidatedCallCount = 0;
         calendar.Invalidated += (sender, e) => invalidatedCallCount++;
@@ -1518,15 +1524,15 @@ public class MonthCalendarTests
         Assert.Throws<ArgumentOutOfRangeException>("value", () => calendar.MinDate = calendar.MinDate.AddTicks(-1));
     }
 
-    public static IEnumerable<object[]> MonthlyBoldedDates_Set_TestData()
+    public static IEnumerable<TheoryDataRow<DateTime[], DateTime[]>> MonthlyBoldedDates_Set_TestData()
     {
-        yield return new object[] { null, Array.Empty<DateTime>() };
-        yield return new object[] { Array.Empty<DateTime>(), Array.Empty<DateTime>() };
+        yield return new(null, Array.Empty<DateTime>());
+        yield return new(Array.Empty<DateTime>(), Array.Empty<DateTime>());
 
-        yield return new object[] { new DateTime[] { new(2019, 01, 1), new(2019, 01, 20) }, new DateTime[] { new(2019, 01, 1), new(2019, 01, 20) } };
-        yield return new object[] { new DateTime[] { new(2017, 01, 1), new(2018, 01, 20) }, new DateTime[] { new(2017, 01, 1), new(2018, 01, 20) } };
-        yield return new object[] { new DateTime[] { new(2019, 01, 1), new(2019, 01, 1), new(2018, 01, 1) }, new DateTime[] { new(2019, 01, 1), new(2019, 01, 1), new(2018, 01, 1) } };
-        yield return new object[] { new DateTime[] { DateTime.MinValue, DateTime.MaxValue }, new DateTime[] { DateTime.MinValue, DateTime.MaxValue } };
+        yield return new(new DateTime[] { new(2019, 01, 1), new(2019, 01, 20) }, new DateTime[] { new(2019, 01, 1), new(2019, 01, 20) });
+        yield return new(new DateTime[] { new(2017, 01, 1), new(2018, 01, 20) }, new DateTime[] { new(2017, 01, 1), new(2018, 01, 20) });
+        yield return new(new DateTime[] { new(2019, 01, 1), new(2019, 01, 1), new(2018, 01, 1) }, new DateTime[] { new(2019, 01, 1), new(2019, 01, 1), new(2018, 01, 1) });
+        yield return new(new DateTime[] { DateTime.MinValue, DateTime.MaxValue }, new DateTime[] { DateTime.MinValue, DateTime.MaxValue });
 
         var everyMonth = new DateTime[]
         {
@@ -1543,7 +1549,7 @@ public class MonthCalendarTests
             new(2019, 11, 11),
             new(2019, 12, 12),
         };
-        yield return new object[] { everyMonth, everyMonth };
+        yield return new(everyMonth, everyMonth);
     }
 
     [WinFormsTheory]
@@ -1877,12 +1883,12 @@ public class MonthCalendarTests
         Assert.Equal(1, disposedCallCount);
     }
 
-    public static IEnumerable<object[]> ScrollChange_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int>> ScrollChange_Set_TestData()
     {
-        yield return new object[] { 0 };
-        yield return new object[] { 1 };
-        yield return new object[] { 2 };
-        yield return new object[] { 20000 };
+        yield return new(0);
+        yield return new(1);
+        yield return new(2);
+        yield return new(20000);
     }
 
     [WinFormsTheory]
@@ -1940,16 +1946,14 @@ public class MonthCalendarTests
         Assert.Throws<ArgumentOutOfRangeException>("value", () => calendar.ScrollChange = value);
     }
 
-    public static IEnumerable<object[]> SelectionStart_Set_TestData()
+    public static IEnumerable<TheoryDataRow<DateTime, DateTime>> SelectionStart_Set_TestData()
     {
-        yield return new object[] { DateTime.MinValue, new DateTime(1, 1, 7) };
-        yield return new object[] { new DateTime(1753, 1, 1), new DateTime(1753, 1, 7) };
-        yield return new object[] { new DateTime(1753, 1, 1).AddHours(1), new DateTime(1753, 1, 7).AddHours(1) };
-        yield return new object[] { new DateTime(2019, 1, 29), new DateTime(2019, 2, 4) };
-        yield return new object[] { DateTime.Now.Date.AddDays(-1), DateTime.Now.Date };
-        yield return new object[] { DateTime.Now.Date, DateTime.Now.Date };
-        yield return new object[] { new DateTime(9998, 12, 31), new DateTime(9998, 12, 31) };
-        yield return new object[] { DateTime.MaxValue, DateTime.MaxValue };
+        yield return new(DateTime.MinValue, new DateTime(1, 1, 7));
+        yield return new(new DateTime(1753, 1, 1), new DateTime(1753, 1, 7));
+        yield return new(new DateTime(1753, 1, 1).AddHours(1), new DateTime(1753, 1, 7).AddHours(1));
+        yield return new(new DateTime(2019, 1, 29), new DateTime(2019, 2, 4));
+        yield return new(new DateTime(9998, 12, 31), new DateTime(9998, 12, 31));
+        yield return new(DateTime.MaxValue, DateTime.MaxValue);
     }
 
     [WinFormsTheory]
@@ -2002,6 +2006,69 @@ public class MonthCalendarTests
         Assert.Equal(0, createdCallCount);
     }
 
+    // Verifies setting SelectionStart relative to the calendar's initial selection without creating a handle.
+    [WinFormsTheory]
+    [InlineData(-1, 0)]
+    [InlineData(0, 0)]
+    public void MonthCalendar_SelectionStart_SetRelativeToToday_GetReturnsExpected(int valueDayOffset, int expectedSelectionEndDayOffset)
+    {
+        using MonthCalendar calendar = new();
+
+        // Compute "today" from the calendar itself rather than in test data so the test cannot fail
+        // when it runs across midnight.
+        DateTime today = calendar.SelectionStart;
+        DateTime value = today.AddDays(valueDayOffset);
+        DateTime expectedSelectionEnd = today.AddDays(expectedSelectionEndDayOffset);
+
+        calendar.SelectionStart = value;
+        Assert.Equal(value, calendar.SelectionStart);
+        Assert.Equal(expectedSelectionEnd, calendar.SelectionEnd);
+        Assert.False(calendar.IsHandleCreated);
+
+        // Set same.
+        calendar.SelectionStart = value;
+        Assert.Equal(value, calendar.SelectionStart);
+        Assert.Equal(expectedSelectionEnd, calendar.SelectionEnd);
+        Assert.False(calendar.IsHandleCreated);
+    }
+
+    // Verifies setting SelectionStart relative to the calendar's initial selection with a handle.
+    [WinFormsTheory]
+    [InlineData(-1, 0)]
+    [InlineData(0, 0)]
+    public void MonthCalendar_SelectionStart_SetRelativeToTodayWithHandle_GetReturnsExpected(int valueDayOffset, int expectedSelectionEndDayOffset)
+    {
+        using MonthCalendar calendar = new();
+        DateTime today = calendar.SelectionStart;
+        DateTime value = today.AddDays(valueDayOffset);
+        DateTime expectedSelectionEnd = today.AddDays(expectedSelectionEndDayOffset);
+
+        Assert.NotEqual(IntPtr.Zero, calendar.Handle);
+        int invalidatedCallCount = 0;
+        calendar.Invalidated += (sender, e) => invalidatedCallCount++;
+        int styleChangedCallCount = 0;
+        calendar.StyleChanged += (sender, e) => styleChangedCallCount++;
+        int createdCallCount = 0;
+        calendar.HandleCreated += (sender, e) => createdCallCount++;
+
+        calendar.SelectionStart = value;
+        Assert.Equal(value, calendar.SelectionStart);
+        Assert.Equal(expectedSelectionEnd, calendar.SelectionEnd);
+        Assert.True(calendar.IsHandleCreated);
+        Assert.Equal(0, invalidatedCallCount);
+        Assert.Equal(0, styleChangedCallCount);
+        Assert.Equal(0, createdCallCount);
+
+        // Set same.
+        calendar.SelectionStart = value;
+        Assert.Equal(value, calendar.SelectionStart);
+        Assert.Equal(expectedSelectionEnd, calendar.SelectionEnd);
+        Assert.True(calendar.IsHandleCreated);
+        Assert.Equal(0, invalidatedCallCount);
+        Assert.Equal(0, styleChangedCallCount);
+        Assert.Equal(0, createdCallCount);
+    }
+
     [WinFormsFact]
     public void MonthCalendar_SelectionStart_SetLessThanMinDate_ThrowsArgumentOutOfRangeException()
     {
@@ -2024,14 +2091,12 @@ public class MonthCalendarTests
         Assert.Throws<ArgumentOutOfRangeException>("value", () => calendar.SelectionStart = calendar.MaxDate.AddTicks(1));
     }
 
-    public static IEnumerable<object[]> SelectionEnd_Set_TestData()
+    public static IEnumerable<TheoryDataRow<DateTime, DateTime>> SelectionEnd_Set_TestData()
     {
-        yield return new object[] { new DateTime(1753, 1, 1), new DateTime(1753, 1, 1) };
-        yield return new object[] { new DateTime(1753, 1, 1).AddHours(1), new DateTime(1753, 1, 1).AddHours(1) };
-        yield return new object[] { new DateTime(2019, 1, 29), new DateTime(2019, 1, 29) };
-        yield return new object[] { DateTime.Now.Date.AddDays(1), DateTime.Now.Date };
-        yield return new object[] { DateTime.Now.Date, DateTime.Now.Date };
-        yield return new object[] { new DateTime(9998, 12, 31), new DateTime(9998, 12, 25) };
+        yield return new(new DateTime(1753, 1, 1), new DateTime(1753, 1, 1));
+        yield return new(new DateTime(1753, 1, 1).AddHours(1), new DateTime(1753, 1, 1).AddHours(1));
+        yield return new(new DateTime(2019, 1, 29), new DateTime(2019, 1, 29));
+        yield return new(new DateTime(9998, 12, 31), new DateTime(9998, 12, 25));
     }
 
     [WinFormsTheory]
@@ -2084,6 +2149,69 @@ public class MonthCalendarTests
         Assert.Equal(0, createdCallCount);
     }
 
+    // Verifies setting SelectionEnd relative to the calendar's initial selection without creating a handle.
+    [WinFormsTheory]
+    [InlineData(1, 0)]
+    [InlineData(0, 0)]
+    public void MonthCalendar_SelectionEnd_SetRelativeToToday_GetReturnsExpected(int valueDayOffset, int expectedSelectionStartDayOffset)
+    {
+        using MonthCalendar calendar = new();
+
+        // Compute "today" from the calendar itself rather than in test data so the test cannot fail
+        // when it runs across midnight.
+        DateTime today = calendar.SelectionStart;
+        DateTime value = today.AddDays(valueDayOffset);
+        DateTime expectedSelectionStart = today.AddDays(expectedSelectionStartDayOffset);
+
+        calendar.SelectionEnd = value;
+        Assert.Equal(value, calendar.SelectionEnd);
+        Assert.Equal(expectedSelectionStart, calendar.SelectionStart);
+        Assert.False(calendar.IsHandleCreated);
+
+        // Set same.
+        calendar.SelectionEnd = value;
+        Assert.Equal(value, calendar.SelectionEnd);
+        Assert.Equal(expectedSelectionStart, calendar.SelectionStart);
+        Assert.False(calendar.IsHandleCreated);
+    }
+
+    // Verifies setting SelectionEnd relative to the calendar's initial selection with a handle.
+    [WinFormsTheory]
+    [InlineData(1, 0)]
+    [InlineData(0, 0)]
+    public void MonthCalendar_SelectionEnd_SetRelativeToTodayWithHandle_GetReturnsExpected(int valueDayOffset, int expectedSelectionStartDayOffset)
+    {
+        using MonthCalendar calendar = new();
+        DateTime today = calendar.SelectionStart;
+        DateTime value = today.AddDays(valueDayOffset);
+        DateTime expectedSelectionStart = today.AddDays(expectedSelectionStartDayOffset);
+
+        Assert.NotEqual(IntPtr.Zero, calendar.Handle);
+        int invalidatedCallCount = 0;
+        calendar.Invalidated += (sender, e) => invalidatedCallCount++;
+        int styleChangedCallCount = 0;
+        calendar.StyleChanged += (sender, e) => styleChangedCallCount++;
+        int createdCallCount = 0;
+        calendar.HandleCreated += (sender, e) => createdCallCount++;
+
+        calendar.SelectionEnd = value;
+        Assert.Equal(value, calendar.SelectionEnd);
+        Assert.Equal(expectedSelectionStart, calendar.SelectionStart);
+        Assert.True(calendar.IsHandleCreated);
+        Assert.Equal(0, invalidatedCallCount);
+        Assert.Equal(0, styleChangedCallCount);
+        Assert.Equal(0, createdCallCount);
+
+        // Set same.
+        calendar.SelectionEnd = value;
+        Assert.Equal(value, calendar.SelectionEnd);
+        Assert.Equal(expectedSelectionStart, calendar.SelectionStart);
+        Assert.True(calendar.IsHandleCreated);
+        Assert.Equal(0, invalidatedCallCount);
+        Assert.Equal(0, styleChangedCallCount);
+        Assert.Equal(0, createdCallCount);
+    }
+
     [WinFormsFact]
     public void MonthCalendar_SelectionEnd_SetLessThanMinDate_ThrowsArgumentOutOfRangeException()
     {
@@ -2104,31 +2232,24 @@ public class MonthCalendarTests
         Assert.Throws<ArgumentOutOfRangeException>("value", () => calendar.SelectionEnd = calendar.MaxDate.AddTicks(1));
     }
 
-    public static IEnumerable<object[]> SelectionRange_Set_TestData()
+    public static IEnumerable<TheoryDataRow<SelectionRange, DateTime, DateTime>> SelectionRange_Set_TestData()
     {
-        yield return new object[] { new SelectionRange(DateTime.MinValue, DateTime.MinValue), DateTime.MinValue, DateTime.MinValue };
-        yield return new object[] { new SelectionRange(new DateTime(1753, 1, 1).AddTicks(-1), new DateTime(1753, 1, 1).AddTicks(-1)), new DateTime(1752, 12, 31), new DateTime(1752, 12, 31) };
-        yield return new object[] { new SelectionRange(new DateTime(1753, 1, 1), new DateTime(1753, 1, 1)), new DateTime(1753, 1, 1), new DateTime(1753, 1, 1) };
-        yield return new object[] { new SelectionRange(new DateTime(1753, 1, 1), new DateTime(1753, 1, 2)), new DateTime(1753, 1, 1), new DateTime(1753, 1, 2) };
+        yield return new(new SelectionRange(DateTime.MinValue, DateTime.MinValue), DateTime.MinValue, DateTime.MinValue);
+        yield return new(new SelectionRange(new DateTime(1753, 1, 1).AddTicks(-1), new DateTime(1753, 1, 1).AddTicks(-1)), new DateTime(1752, 12, 31), new DateTime(1752, 12, 31));
+        yield return new(new SelectionRange(new DateTime(1753, 1, 1), new DateTime(1753, 1, 1)), new DateTime(1753, 1, 1), new DateTime(1753, 1, 1));
+        yield return new(new SelectionRange(new DateTime(1753, 1, 1), new DateTime(1753, 1, 2)), new DateTime(1753, 1, 1), new DateTime(1753, 1, 2));
 
-        yield return new object[] { new SelectionRange(new DateTime(2019, 9, 1), new DateTime(2019, 9, 1)), new DateTime(2019, 9, 1), new DateTime(2019, 9, 1) };
-        yield return new object[] { new SelectionRange(new DateTime(2019, 9, 1), new DateTime(2019, 9, 2)), new DateTime(2019, 9, 1), new DateTime(2019, 9, 2) };
-        yield return new object[] { new SelectionRange(new DateTime(2019, 9, 1).AddHours(1), new DateTime(2019, 9, 2).AddHours(1)), new DateTime(2019, 9, 1), new DateTime(2019, 9, 2) };
-        yield return new object[] { new SelectionRange(new DateTime(2019, 9, 2), new DateTime(2019, 9, 1)), new DateTime(2019, 9, 1), new DateTime(2019, 9, 2) };
-        yield return new object[] { new SelectionRange(new DateTime(2019, 9, 1), new DateTime(2019, 9, 7)), new DateTime(2019, 9, 1), new DateTime(2019, 9, 7) };
-        yield return new object[] { new SelectionRange(new DateTime(2019, 9, 1), new DateTime(2019, 9, 8)), new DateTime(2019, 9, 1), new DateTime(2019, 9, 7) };
+        yield return new(new SelectionRange(new DateTime(2019, 9, 1), new DateTime(2019, 9, 1)), new DateTime(2019, 9, 1), new DateTime(2019, 9, 1));
+        yield return new(new SelectionRange(new DateTime(2019, 9, 1), new DateTime(2019, 9, 2)), new DateTime(2019, 9, 1), new DateTime(2019, 9, 2));
+        yield return new(new SelectionRange(new DateTime(2019, 9, 1).AddHours(1), new DateTime(2019, 9, 2).AddHours(1)), new DateTime(2019, 9, 1), new DateTime(2019, 9, 2));
+        yield return new(new SelectionRange(new DateTime(2019, 9, 2), new DateTime(2019, 9, 1)), new DateTime(2019, 9, 1), new DateTime(2019, 9, 2));
+        yield return new(new SelectionRange(new DateTime(2019, 9, 1), new DateTime(2019, 9, 7)), new DateTime(2019, 9, 1), new DateTime(2019, 9, 7));
+        yield return new(new SelectionRange(new DateTime(2019, 9, 1), new DateTime(2019, 9, 8)), new DateTime(2019, 9, 1), new DateTime(2019, 9, 7));
 
-        yield return new object[] { new SelectionRange(DateTime.Now.Date, DateTime.Now.Date), DateTime.Now.Date, DateTime.Now.Date };
-        yield return new object[] { new SelectionRange(DateTime.Now.Date, DateTime.Now.Date.AddDays(1)), DateTime.Now.Date, DateTime.Now.Date.AddDays(1) };
-        yield return new object[] { new SelectionRange(DateTime.Now.Date.AddHours(1), DateTime.Now.Date.AddHours(1)), DateTime.Now.Date, DateTime.Now.Date };
-        yield return new object[] { new SelectionRange(DateTime.Now.Date.AddDays(1), DateTime.Now.Date), DateTime.Now.Date, DateTime.Now.Date.AddDays(1) };
-        yield return new object[] { new SelectionRange(DateTime.Now.Date, DateTime.Now.Date.AddDays(6)), DateTime.Now.Date, DateTime.Now.Date.AddDays(6) };
-        yield return new object[] { new SelectionRange(DateTime.Now.Date, DateTime.Now.Date.AddDays(7)), DateTime.Now.Date.AddDays(1), DateTime.Now.Date.AddDays(7) };
-
-        yield return new object[] { new SelectionRange(new DateTime(9998, 12, 30), new DateTime(9998, 12, 31)), new DateTime(9998, 12, 30), new DateTime(9998, 12, 31) };
-        yield return new object[] { new SelectionRange(new DateTime(9998, 12, 31), new DateTime(9998, 12, 31)), new DateTime(9998, 12, 31), new DateTime(9998, 12, 31) };
-        yield return new object[] { new SelectionRange(new DateTime(9998, 12, 31).AddTicks(1), new DateTime(9998, 12, 31).AddTicks(1)), new DateTime(9998, 12, 31), new DateTime(9998, 12, 31) };
-        yield return new object[] { new SelectionRange(DateTime.MaxValue, DateTime.MaxValue), DateTime.MaxValue.Date, DateTime.MaxValue.Date };
+        yield return new(new SelectionRange(new DateTime(9998, 12, 30), new DateTime(9998, 12, 31)), new DateTime(9998, 12, 30), new DateTime(9998, 12, 31));
+        yield return new(new SelectionRange(new DateTime(9998, 12, 31), new DateTime(9998, 12, 31)), new DateTime(9998, 12, 31), new DateTime(9998, 12, 31));
+        yield return new(new SelectionRange(new DateTime(9998, 12, 31).AddTicks(1), new DateTime(9998, 12, 31).AddTicks(1)), new DateTime(9998, 12, 31), new DateTime(9998, 12, 31));
+        yield return new(new SelectionRange(DateTime.MaxValue, DateTime.MaxValue), DateTime.MaxValue.Date, DateTime.MaxValue.Date);
     }
 
     [WinFormsTheory]
@@ -2161,6 +2282,92 @@ public class MonthCalendarTests
     public void MonthCalendar_SelectionRange_SetWithHandle_GetReturnsExpected(SelectionRange value, DateTime expectedSelectionStart, DateTime expectedSelectionEnd)
     {
         using MonthCalendar calendar = new();
+        Assert.NotEqual(IntPtr.Zero, calendar.Handle);
+        int invalidatedCallCount = 0;
+        calendar.Invalidated += (sender, e) => invalidatedCallCount++;
+        int styleChangedCallCount = 0;
+        calendar.StyleChanged += (sender, e) => styleChangedCallCount++;
+        int createdCallCount = 0;
+        calendar.HandleCreated += (sender, e) => createdCallCount++;
+
+        calendar.SelectionRange = value;
+        Assert.Equal(expectedSelectionStart, calendar.SelectionRange.Start);
+        Assert.Equal(expectedSelectionEnd, calendar.SelectionRange.End);
+        Assert.Equal(expectedSelectionStart, calendar.SelectionStart);
+        Assert.Equal(expectedSelectionEnd, calendar.SelectionEnd);
+        Assert.NotSame(value, calendar.SelectionRange);
+        Assert.True(calendar.IsHandleCreated);
+        Assert.Equal(0, invalidatedCallCount);
+        Assert.Equal(0, styleChangedCallCount);
+        Assert.Equal(0, createdCallCount);
+
+        // Set same.
+        calendar.SelectionRange = new SelectionRange(expectedSelectionStart, expectedSelectionEnd);
+        Assert.Equal(expectedSelectionStart, calendar.SelectionRange.Start);
+        Assert.Equal(expectedSelectionEnd, calendar.SelectionRange.End);
+        Assert.Equal(expectedSelectionStart, calendar.SelectionStart);
+        Assert.Equal(expectedSelectionEnd, calendar.SelectionEnd);
+        Assert.NotSame(value, calendar.SelectionRange);
+        Assert.True(calendar.IsHandleCreated);
+        Assert.Equal(0, invalidatedCallCount);
+        Assert.Equal(0, styleChangedCallCount);
+        Assert.Equal(0, createdCallCount);
+    }
+
+    // Verifies SelectionRange normalization, reversed-range handling, and MaxSelectionCount clamping without a handle.
+    [WinFormsTheory]
+    [InlineData(0, 0, 0, 0)]
+    [InlineData(0, 24, 0, 24)]
+    [InlineData(1, 1, 0, 0)]
+    [InlineData(24, 0, 0, 24)]
+    [InlineData(0, 144, 0, 144)]
+    [InlineData(0, 168, 24, 168)]
+    public void MonthCalendar_SelectionRange_SetRelativeToToday_GetReturnsExpected(int startHourOffset, int endHourOffset, int expectedSelectionStartHourOffset, int expectedSelectionEndHourOffset)
+    {
+        using MonthCalendar calendar = new();
+
+        // Compute "today" from the calendar's initial selection rather than in test data so the test cannot fail
+        // when it runs across midnight. Setting SelectionRange compares against the current selection start when
+        // clamping to MaxSelectionCount, so the offsets must be relative to that exact value.
+        DateTime today = calendar.SelectionStart;
+        SelectionRange value = new(today.AddHours(startHourOffset), today.AddHours(endHourOffset));
+        DateTime expectedSelectionStart = today.AddHours(expectedSelectionStartHourOffset);
+        DateTime expectedSelectionEnd = today.AddHours(expectedSelectionEndHourOffset);
+
+        calendar.SelectionRange = value;
+        Assert.Equal(expectedSelectionStart, calendar.SelectionRange.Start);
+        Assert.Equal(expectedSelectionEnd, calendar.SelectionRange.End);
+        Assert.Equal(expectedSelectionStart, calendar.SelectionStart);
+        Assert.Equal(expectedSelectionEnd, calendar.SelectionEnd);
+        Assert.NotSame(value, calendar.SelectionRange);
+        Assert.False(calendar.IsHandleCreated);
+
+        // Set same.
+        calendar.SelectionRange = new SelectionRange(expectedSelectionStart, expectedSelectionEnd);
+        Assert.Equal(expectedSelectionStart, calendar.SelectionRange.Start);
+        Assert.Equal(expectedSelectionEnd, calendar.SelectionRange.End);
+        Assert.Equal(expectedSelectionStart, calendar.SelectionStart);
+        Assert.Equal(expectedSelectionEnd, calendar.SelectionEnd);
+        Assert.NotSame(value, calendar.SelectionRange);
+        Assert.False(calendar.IsHandleCreated);
+    }
+
+    // Verifies SelectionRange normalization, reversed-range handling, and MaxSelectionCount clamping with a handle.
+    [WinFormsTheory]
+    [InlineData(0, 0, 0, 0)]
+    [InlineData(0, 24, 0, 24)]
+    [InlineData(1, 1, 0, 0)]
+    [InlineData(24, 0, 0, 24)]
+    [InlineData(0, 144, 0, 144)]
+    [InlineData(0, 168, 24, 168)]
+    public void MonthCalendar_SelectionRange_SetRelativeToTodayWithHandle_GetReturnsExpected(int startHourOffset, int endHourOffset, int expectedSelectionStartHourOffset, int expectedSelectionEndHourOffset)
+    {
+        using MonthCalendar calendar = new();
+        DateTime today = calendar.SelectionStart;
+        SelectionRange value = new(today.AddHours(startHourOffset), today.AddHours(endHourOffset));
+        DateTime expectedSelectionStart = today.AddHours(expectedSelectionStartHourOffset);
+        DateTime expectedSelectionEnd = today.AddHours(expectedSelectionEndHourOffset);
+
         Assert.NotEqual(IntPtr.Zero, calendar.Handle);
         int invalidatedCallCount = 0;
         calendar.Invalidated += (sender, e) => invalidatedCallCount++;
@@ -2441,14 +2648,14 @@ public class MonthCalendarTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SingleMonthSize_GetCustomGetMinReqRect_TestData()
+    public static IEnumerable<TheoryDataRow<object, Size>> SingleMonthSize_GetCustomGetMinReqRect_TestData()
     {
-        yield return new object[] { new RECT(0, 0, 0, 0), Size.Empty };
-        yield return new object[] { new RECT(1, 2, 3, 4), new Size(3, 4) };
-        yield return new object[] { new RECT(1, 2, 1, 6), new Size(1, 6) };
-        yield return new object[] { new RECT(1, 2, 6, 1), new Size(6, 1) };
-        yield return new object[] { new RECT(1, 2, 6, 6), new Size(6, 6) };
-        yield return new object[] { new RECT(1, 2, 30, 40), new Size(30, 40) };
+        yield return new(new RECT(0, 0, 0, 0), Size.Empty);
+        yield return new(new RECT(1, 2, 3, 4), new Size(3, 4));
+        yield return new(new RECT(1, 2, 1, 6), new Size(1, 6));
+        yield return new(new RECT(1, 2, 6, 1), new Size(6, 1));
+        yield return new(new RECT(1, 2, 6, 6), new Size(6, 6));
+        yield return new(new RECT(1, 2, 30, 40), new Size(30, 40));
     }
 
     [WinFormsTheory]
@@ -2508,13 +2715,13 @@ public class MonthCalendarTests
         }
     }
 
-    public static IEnumerable<object[]> Size_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Size>> Size_Set_TestData()
     {
-        yield return new object[] { new Size(1, 2) };
-        yield return new object[] { new Size(0, 0) };
-        yield return new object[] { new Size(-1, -2) };
-        yield return new object[] { new Size(-1, 2) };
-        yield return new object[] { new Size(1, -2) };
+        yield return new(new Size(1, 2));
+        yield return new(new Size(0, 0));
+        yield return new(new Size(-1, -2));
+        yield return new(new Size(-1, 2));
+        yield return new(new Size(1, -2));
     }
 
     [WinFormsTheory]
@@ -2711,10 +2918,10 @@ public class MonthCalendarTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> TitleBackColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color>> TitleBackColor_Set_TestData()
     {
-        yield return new object[] { Color.Red };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3) };
+        yield return new(Color.Red);
+        yield return new(Color.FromArgb(254, 1, 2, 3));
     }
 
     [WinFormsTheory]
@@ -2770,10 +2977,10 @@ public class MonthCalendarTests
         Assert.Throws<ArgumentException>("value", () => calendar.TitleBackColor = Color.Empty);
     }
 
-    public static IEnumerable<object[]> TitleForeColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color>> TitleForeColor_Set_TestData()
     {
-        yield return new object[] { Color.Red };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3) };
+        yield return new(Color.Red);
+        yield return new(Color.FromArgb(254, 1, 2, 3));
     }
 
     [WinFormsTheory]
@@ -2838,18 +3045,18 @@ public class MonthCalendarTests
         Assert.False(control.TodayDateSet);
     }
 
-    public static IEnumerable<object[]> TodayDate_Set_TestData()
+    public static IEnumerable<TheoryDataRow<DateTime>> TodayDate_Set_TestData()
     {
-        yield return new object[] { DateTime.MinValue };
-        yield return new object[] { new DateTime(1753, 1, 1).AddTicks(-1) };
-        yield return new object[] { new DateTime(1753, 1, 1) };
-        yield return new object[] { new DateTime(2019, 9, 1) };
-        yield return new object[] { new DateTime(2019, 9, 1).AddHours(1) };
-        yield return new object[] { DateTime.Now.Date };
-        yield return new object[] { DateTime.Now.Date.AddHours(1) };
-        yield return new object[] { new DateTime(9998, 12, 31) };
-        yield return new object[] { new DateTime(9998, 12, 31).AddTicks(1) };
-        yield return new object[] { DateTime.MaxValue };
+        yield return new(DateTime.MinValue);
+        yield return new(new DateTime(1753, 1, 1).AddTicks(-1));
+        yield return new(new DateTime(1753, 1, 1));
+        yield return new(new DateTime(2019, 9, 1));
+        yield return new(new DateTime(2019, 9, 1).AddHours(1));
+        yield return new(DateTime.Now.Date);
+        yield return new(DateTime.Now.Date.AddHours(1));
+        yield return new(new DateTime(9998, 12, 31));
+        yield return new(new DateTime(9998, 12, 31).AddTicks(1));
+        yield return new(DateTime.MaxValue);
     }
 
     [WinFormsTheory]
@@ -2924,10 +3131,10 @@ public class MonthCalendarTests
         Assert.Throws<ArgumentOutOfRangeException>("value", () => calendar.TodayDate = calendar.MaxDate.AddDays(1));
     }
 
-    public static IEnumerable<object[]> TrailingForeColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color>> TrailingForeColor_Set_TestData()
     {
-        yield return new object[] { Color.Red };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3) };
+        yield return new(Color.Red);
+        yield return new(Color.FromArgb(254, 1, 2, 3));
     }
 
     [WinFormsTheory]
@@ -3453,10 +3660,10 @@ public class MonthCalendarTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> DateRangeEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<DateRangeEventArgs>> DateRangeEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new DateRangeEventArgs(DateTime.Now, DateTime.Now) };
+        yield return new(null);
+        yield return new(new DateRangeEventArgs(DateTime.Now, DateTime.Now));
     }
 
     [WinFormsTheory]
@@ -3780,14 +3987,14 @@ public class MonthCalendarTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnRightToLeftLayoutChanged_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, EventArgs>> OnRightToLeftLayoutChanged_TestData()
     {
-        yield return new object[] { RightToLeft.Yes, null };
-        yield return new object[] { RightToLeft.Yes, new EventArgs() };
-        yield return new object[] { RightToLeft.No, null };
-        yield return new object[] { RightToLeft.No, new EventArgs() };
-        yield return new object[] { RightToLeft.Inherit, null };
-        yield return new object[] { RightToLeft.Inherit, new EventArgs() };
+        yield return new(RightToLeft.Yes, null);
+        yield return new(RightToLeft.Yes, new EventArgs());
+        yield return new(RightToLeft.No, null);
+        yield return new(RightToLeft.No, new EventArgs());
+        yield return new(RightToLeft.Inherit, null);
+        yield return new(RightToLeft.Inherit, new EventArgs());
     }
 
     [WinFormsTheory]
@@ -3819,14 +4026,14 @@ public class MonthCalendarTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnRightToLeftLayoutChanged_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, EventArgs, int>> OnRightToLeftLayoutChanged_WithHandle_TestData()
     {
-        yield return new object[] { RightToLeft.Yes, null, 1 };
-        yield return new object[] { RightToLeft.Yes, new EventArgs(), 1 };
-        yield return new object[] { RightToLeft.No, null, 0 };
-        yield return new object[] { RightToLeft.No, new EventArgs(), 0 };
-        yield return new object[] { RightToLeft.Inherit, null, 0 };
-        yield return new object[] { RightToLeft.Inherit, new EventArgs(), 0 };
+        yield return new(RightToLeft.Yes, null, 1);
+        yield return new(RightToLeft.Yes, new EventArgs(), 1);
+        yield return new(RightToLeft.No, null, 0);
+        yield return new(RightToLeft.No, new EventArgs(), 0);
+        yield return new(RightToLeft.Inherit, null, 0);
+        yield return new(RightToLeft.Inherit, new EventArgs(), 0);
     }
 
     [WinFormsTheory]
@@ -3947,18 +4154,18 @@ public class MonthCalendarTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SetDate_TestData()
+    public static IEnumerable<TheoryDataRow<DateTime>> SetDate_TestData()
     {
-        yield return new object[] { DateTime.MinValue };
-        yield return new object[] { new DateTime(1753, 1, 1).AddTicks(-1) };
-        yield return new object[] { new DateTime(1753, 1, 1) };
-        yield return new object[] { new DateTime(2019, 9, 1) };
-        yield return new object[] { new DateTime(2019, 9, 1).AddHours(1) };
-        yield return new object[] { DateTime.Now.Date };
-        yield return new object[] { DateTime.Now.Date.AddHours(1) };
-        yield return new object[] { new DateTime(9998, 12, 31) };
-        yield return new object[] { new DateTime(9998, 12, 31).AddTicks(1) };
-        yield return new object[] { DateTime.MaxValue };
+        yield return new(DateTime.MinValue);
+        yield return new(new DateTime(1753, 1, 1).AddTicks(-1));
+        yield return new(new DateTime(1753, 1, 1));
+        yield return new(new DateTime(2019, 9, 1));
+        yield return new(new DateTime(2019, 9, 1).AddHours(1));
+        yield return new(DateTime.Now.Date);
+        yield return new(DateTime.Now.Date.AddHours(1));
+        yield return new(new DateTime(9998, 12, 31));
+        yield return new(new DateTime(9998, 12, 31).AddTicks(1));
+        yield return new(DateTime.MaxValue);
     }
 
     [WinFormsTheory]
@@ -4041,31 +4248,24 @@ public class MonthCalendarTests
         Assert.Throws<ArgumentOutOfRangeException>("date", () => calendar.SetDate(calendar.MaxDate.AddDays(1)));
     }
 
-    public static IEnumerable<object[]> SetSelectionRange_TestData()
+    public static IEnumerable<TheoryDataRow<DateTime, DateTime, DateTime, DateTime>> SetSelectionRange_TestData()
     {
-        yield return new object[] { DateTime.MinValue, DateTime.MinValue, DateTime.MinValue, DateTime.MinValue };
-        yield return new object[] { new DateTime(1753, 1, 1).AddTicks(-1), new DateTime(1753, 1, 1).AddTicks(-1), new DateTime(1753, 1, 1).AddTicks(-1), new DateTime(1753, 1, 1).AddTicks(-1) };
-        yield return new object[] { new DateTime(1753, 1, 1), new DateTime(1753, 1, 1), new DateTime(1753, 1, 1), new DateTime(1753, 1, 1) };
-        yield return new object[] { new DateTime(1753, 1, 1), new DateTime(1753, 1, 2), new DateTime(1753, 1, 1), new DateTime(1753, 1, 2) };
+        yield return new(DateTime.MinValue, DateTime.MinValue, DateTime.MinValue, DateTime.MinValue);
+        yield return new(new DateTime(1753, 1, 1).AddTicks(-1), new DateTime(1753, 1, 1).AddTicks(-1), new DateTime(1753, 1, 1).AddTicks(-1), new DateTime(1753, 1, 1).AddTicks(-1));
+        yield return new(new DateTime(1753, 1, 1), new DateTime(1753, 1, 1), new DateTime(1753, 1, 1), new DateTime(1753, 1, 1));
+        yield return new(new DateTime(1753, 1, 1), new DateTime(1753, 1, 2), new DateTime(1753, 1, 1), new DateTime(1753, 1, 2));
 
-        yield return new object[] { new DateTime(2019, 9, 1), new DateTime(2019, 9, 1), new DateTime(2019, 9, 1), new DateTime(2019, 9, 1) };
-        yield return new object[] { new DateTime(2019, 9, 1), new DateTime(2019, 9, 2), new DateTime(2019, 9, 1), new DateTime(2019, 9, 2) };
-        yield return new object[] { new DateTime(2019, 9, 1).AddHours(1), new DateTime(2019, 9, 2).AddHours(1), new DateTime(2019, 9, 1).AddHours(1), new DateTime(2019, 9, 2).AddHours(1) };
-        yield return new object[] { new DateTime(2019, 9, 2), new DateTime(2019, 9, 1), new DateTime(2019, 9, 2), new DateTime(2019, 9, 2) };
-        yield return new object[] { new DateTime(2019, 9, 1), new DateTime(2019, 9, 7), new DateTime(2019, 9, 1), new DateTime(2019, 9, 7) };
-        yield return new object[] { new DateTime(2019, 9, 1), new DateTime(2019, 9, 8), new DateTime(2019, 9, 1), new DateTime(2019, 9, 7) };
+        yield return new(new DateTime(2019, 9, 1), new DateTime(2019, 9, 1), new DateTime(2019, 9, 1), new DateTime(2019, 9, 1));
+        yield return new(new DateTime(2019, 9, 1), new DateTime(2019, 9, 2), new DateTime(2019, 9, 1), new DateTime(2019, 9, 2));
+        yield return new(new DateTime(2019, 9, 1).AddHours(1), new DateTime(2019, 9, 2).AddHours(1), new DateTime(2019, 9, 1).AddHours(1), new DateTime(2019, 9, 2).AddHours(1));
+        yield return new(new DateTime(2019, 9, 2), new DateTime(2019, 9, 1), new DateTime(2019, 9, 2), new DateTime(2019, 9, 2));
+        yield return new(new DateTime(2019, 9, 1), new DateTime(2019, 9, 7), new DateTime(2019, 9, 1), new DateTime(2019, 9, 7));
+        yield return new(new DateTime(2019, 9, 1), new DateTime(2019, 9, 8), new DateTime(2019, 9, 1), new DateTime(2019, 9, 7));
 
-        yield return new object[] { DateTime.Now.Date, DateTime.Now.Date, DateTime.Now.Date, DateTime.Now.Date };
-        yield return new object[] { DateTime.Now.Date, DateTime.Now.Date.AddDays(1), DateTime.Now.Date, DateTime.Now.Date.AddDays(1) };
-        yield return new object[] { DateTime.Now.Date.AddHours(1), DateTime.Now.Date.AddHours(1), DateTime.Now.Date.AddHours(1), DateTime.Now.Date.AddHours(1) };
-        yield return new object[] { DateTime.Now.Date.AddDays(1), DateTime.Now.Date, DateTime.Now.Date.AddDays(1), DateTime.Now.Date.AddDays(1) };
-        yield return new object[] { DateTime.Now.Date, DateTime.Now.Date.AddDays(6), DateTime.Now.Date, DateTime.Now.Date.AddDays(6) };
-        yield return new object[] { DateTime.Now.Date, DateTime.Now.Date.AddDays(7), DateTime.Now.Date.AddDays(1), DateTime.Now.Date.AddDays(7) };
-
-        yield return new object[] { new DateTime(9998, 12, 30), new DateTime(9998, 12, 31), new DateTime(9998, 12, 30), new DateTime(9998, 12, 31) };
-        yield return new object[] { new DateTime(9998, 12, 31), new DateTime(9998, 12, 31), new DateTime(9998, 12, 31), new DateTime(9998, 12, 31) };
-        yield return new object[] { new DateTime(9998, 12, 31).AddTicks(1), new DateTime(9998, 12, 31).AddTicks(1), new DateTime(9998, 12, 31).AddTicks(1), new DateTime(9998, 12, 31).AddTicks(1) };
-        yield return new object[] { DateTime.MaxValue, DateTime.MaxValue, DateTime.MaxValue, DateTime.MaxValue };
+        yield return new(new DateTime(9998, 12, 30), new DateTime(9998, 12, 31), new DateTime(9998, 12, 30), new DateTime(9998, 12, 31));
+        yield return new(new DateTime(9998, 12, 31), new DateTime(9998, 12, 31), new DateTime(9998, 12, 31), new DateTime(9998, 12, 31));
+        yield return new(new DateTime(9998, 12, 31).AddTicks(1), new DateTime(9998, 12, 31).AddTicks(1), new DateTime(9998, 12, 31).AddTicks(1), new DateTime(9998, 12, 31).AddTicks(1));
+        yield return new(DateTime.MaxValue, DateTime.MaxValue, DateTime.MaxValue, DateTime.MaxValue);
     }
 
     [WinFormsTheory]
@@ -4124,6 +4324,86 @@ public class MonthCalendarTests
         Assert.Equal(0, createdCallCount);
     }
 
+    // Verifies SetSelectionRange's MaxSelectionCount clamping relative to the initial selection without a handle.
+    [WinFormsTheory]
+    [InlineData(0, 0, 0, 0)]
+    [InlineData(0, 24, 0, 24)]
+    [InlineData(1, 1, 1, 1)]
+    [InlineData(24, 0, 24, 24)]
+    [InlineData(0, 144, 0, 144)]
+    [InlineData(0, 168, 24, 168)]
+    public void MonthCalendar_SetSelectionRange_InvokeRelativeToToday_GetReturnsExpected(int date1HourOffset, int date2HourOffset, int expectedSelectionStartHourOffset, int expectedSelectionEndHourOffset)
+    {
+        using MonthCalendar calendar = new();
+
+        // Compute "today" from the calendar's initial selection rather than in test data so the test cannot fail
+        // when it runs across midnight. SetSelectionRange compares against the current selection start when
+        // clamping to MaxSelectionCount, so the offsets must be relative to that exact value.
+        DateTime today = calendar.SelectionStart;
+        DateTime expectedSelectionStart = today.AddHours(expectedSelectionStartHourOffset);
+        DateTime expectedSelectionEnd = today.AddHours(expectedSelectionEndHourOffset);
+
+        calendar.SetSelectionRange(today.AddHours(date1HourOffset), today.AddHours(date2HourOffset));
+        Assert.Equal(expectedSelectionStart.Date, calendar.SelectionRange.Start);
+        Assert.Equal(expectedSelectionEnd.Date, calendar.SelectionRange.End);
+        Assert.Equal(expectedSelectionStart, calendar.SelectionStart);
+        Assert.Equal(expectedSelectionEnd, calendar.SelectionEnd);
+        Assert.False(calendar.IsHandleCreated);
+
+        // Call again.
+        calendar.SetSelectionRange(expectedSelectionStart, expectedSelectionEnd);
+        Assert.Equal(expectedSelectionStart.Date, calendar.SelectionRange.Start);
+        Assert.Equal(expectedSelectionEnd.Date, calendar.SelectionRange.End);
+        Assert.Equal(expectedSelectionStart, calendar.SelectionStart);
+        Assert.Equal(expectedSelectionEnd, calendar.SelectionEnd);
+        Assert.False(calendar.IsHandleCreated);
+    }
+
+    // Verifies SetSelectionRange's MaxSelectionCount clamping relative to the initial selection with a handle.
+    [WinFormsTheory]
+    [InlineData(0, 0, 0, 0)]
+    [InlineData(0, 24, 0, 24)]
+    [InlineData(1, 1, 1, 1)]
+    [InlineData(24, 0, 24, 24)]
+    [InlineData(0, 144, 0, 144)]
+    [InlineData(0, 168, 24, 168)]
+    public void MonthCalendar_SetSelectionRange_InvokeRelativeToTodayWithHandle_GetReturnsExpected(int date1HourOffset, int date2HourOffset, int expectedSelectionStartHourOffset, int expectedSelectionEndHourOffset)
+    {
+        using MonthCalendar calendar = new();
+        DateTime today = calendar.SelectionStart;
+        DateTime expectedSelectionStart = today.AddHours(expectedSelectionStartHourOffset);
+        DateTime expectedSelectionEnd = today.AddHours(expectedSelectionEndHourOffset);
+
+        Assert.NotEqual(IntPtr.Zero, calendar.Handle);
+        int invalidatedCallCount = 0;
+        calendar.Invalidated += (sender, e) => invalidatedCallCount++;
+        int styleChangedCallCount = 0;
+        calendar.StyleChanged += (sender, e) => styleChangedCallCount++;
+        int createdCallCount = 0;
+        calendar.HandleCreated += (sender, e) => createdCallCount++;
+
+        calendar.SetSelectionRange(today.AddHours(date1HourOffset), today.AddHours(date2HourOffset));
+        Assert.Equal(expectedSelectionStart.Date, calendar.SelectionRange.Start);
+        Assert.Equal(expectedSelectionEnd.Date, calendar.SelectionRange.End);
+        Assert.Equal(expectedSelectionStart, calendar.SelectionStart);
+        Assert.Equal(expectedSelectionEnd, calendar.SelectionEnd);
+        Assert.True(calendar.IsHandleCreated);
+        Assert.Equal(0, invalidatedCallCount);
+        Assert.Equal(0, styleChangedCallCount);
+        Assert.Equal(0, createdCallCount);
+
+        // Call again.
+        calendar.SetSelectionRange(expectedSelectionStart, expectedSelectionEnd);
+        Assert.Equal(expectedSelectionStart.Date, calendar.SelectionRange.Start);
+        Assert.Equal(expectedSelectionEnd.Date, calendar.SelectionRange.End);
+        Assert.Equal(expectedSelectionStart, calendar.SelectionStart);
+        Assert.Equal(expectedSelectionEnd, calendar.SelectionEnd);
+        Assert.True(calendar.IsHandleCreated);
+        Assert.Equal(0, invalidatedCallCount);
+        Assert.Equal(0, styleChangedCallCount);
+        Assert.Equal(0, createdCallCount);
+    }
+
     [WinFormsFact]
     public void MonthCalendar_SetSelectionRange_DateLessThanMinDate_ThrowsArgumentOutOfRangeException()
     {
@@ -4158,27 +4438,27 @@ public class MonthCalendarTests
         Assert.Throws<ArgumentOutOfRangeException>("date2", () => calendar.SetSelectionRange(calendar.MaxDate, calendar.MaxDate.AddDays(1)));
     }
 
-    public static IEnumerable<object[]> MonthCalendar_FillMonthDayStates_ReturnsExpected_TestData()
+    public static IEnumerable<TheoryDataRow<DateTime>> MonthCalendar_FillMonthDayStates_ReturnsExpected_TestData()
     {
         // This test set of dates is designed for a specific test case:
         // when a calendar has 12 fully visible months + 2 not fully visible.
         // This test calendar has (08/29/2021 - 09/10/2022) dates range.
 
-        yield return new object[] { new DateTime(2021, 8, 31) }; // Make this date of the not fully visible previous month bold
+        yield return new(new DateTime(2021, 8, 31)); // Make this date of the not fully visible previous month bold
 
         // Make visible dates of 2021 year (Sep - Dec) bold
         for (int i = 9; i <= 12; i++)
         {
-            yield return new object[] { new DateTime(2021, i, i) };
+            yield return new(new DateTime(2021, i, i));
         }
 
         // Make visible dates of 2022 year (Jan - Aug) bold
         for (int i = 1; i <= 8; i++)
         {
-            yield return new object[] { new DateTime(2022, i, i) };
+            yield return new(new DateTime(2022, i, i));
         }
 
-        yield return new object[] { new DateTime(2022, 9, 1) }; // Make this date of the not fully visible last month bold
+        yield return new(new DateTime(2022, 9, 1)); // Make this date of the not fully visible last month bold
     }
 
     [WinFormsTheory]
@@ -4213,7 +4493,7 @@ public class MonthCalendarTests
         Assert.Equal(expectedState, actualState);
     }
 
-    public static IEnumerable<object[]> MonthCalendar_GetIndexInMonths_ReturnsExpected_TestData()
+    public static IEnumerable<TheoryDataRow<DateTime, int>> MonthCalendar_GetIndexInMonths_ReturnsExpected_TestData()
     {
         int expectedIndex = 0;
 
@@ -4223,13 +4503,13 @@ public class MonthCalendarTests
         // Check dates of 2021 year (Aug - Dec)
         for (int i = 8; i <= 12; i++)
         {
-            yield return new object[] { new DateTime(2021, i, i), expectedIndex++ };
+            yield return new(new DateTime(2021, i, i), expectedIndex++);
         }
 
         // Check dates of 2022 year (Jan - Sep) bold
         for (int i = 1; i <= 9; i++)
         {
-            yield return new object[] { new DateTime(2022, i, i), expectedIndex++ };
+            yield return new(new DateTime(2022, i, i), expectedIndex++);
         }
     }
 

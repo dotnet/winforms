@@ -22,13 +22,13 @@ public class EncoderParametersTests
         Assert.Equal(new EncoderParameter[count], ep.Param);
     }
 
-    public static IEnumerable<object[]> Param_TestData
+    public static IEnumerable<TheoryDataRow<EncoderParameter[]>> Param_TestData
     {
         get
         {
-            yield return new object[] { new EncoderParameter[1] };
-            yield return new object[] { new EncoderParameter[1] { new(Encoder.ChrominanceTable, 0) } };
-            yield return new object[] { new EncoderParameter[1] { null } };
+            yield return new(new EncoderParameter[1]);
+            yield return new(new EncoderParameter[1] { new(Encoder.ChrominanceTable, 0) });
+            yield return new(new EncoderParameter[1] { null });
         }
     }
 

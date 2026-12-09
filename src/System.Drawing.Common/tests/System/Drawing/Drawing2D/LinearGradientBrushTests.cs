@@ -7,16 +7,16 @@ namespace System.Drawing.Drawing2D.Tests;
 
 public class LinearGradientBrushTests
 {
-    public static IEnumerable<object[]> Ctor_Point_TestData()
+    public static IEnumerable<TheoryDataRow<Point, Point, Color, Color, RectangleF>> Ctor_Point_TestData()
     {
-        yield return new object[] { new Point(0, 0), new Point(2, 2), Color.Empty, Color.Empty, new RectangleF(0, 0, 2, 2) };
-        yield return new object[] { new Point(1, 0), new Point(0, 0), Color.Empty, Color.Red, new RectangleF(0, -0.5f, 1, 1) };
-        yield return new object[] { new Point(1, 2), new Point(4, 6), Color.Plum, Color.Red, new RectangleF(1, 2, 3, 4) };
-        yield return new object[] { new Point(1, 2), new Point(4, 6), Color.Red, Color.Red, new RectangleF(1, 2, 3, 4) };
-        yield return new object[] { new Point(-1, -2), new Point(4, 6), Color.Red, Color.Plum, new RectangleF(-1, -2, 5, 8) };
-        yield return new object[] { new Point(-4, -6), new Point(1, 2), Color.Black, Color.Wheat, new RectangleF(-4, -6, 5, 8) };
-        yield return new object[] { new Point(4, 6), new Point(-1, -2), Color.Black, Color.Wheat, new RectangleF(-1, -2, 5, 8) };
-        yield return new object[] { new Point(4, 6), new Point(1, 2), Color.Black, Color.Wheat, new RectangleF(1, 2, 3, 4) };
+        yield return new(new Point(0, 0), new Point(2, 2), Color.Empty, Color.Empty, new RectangleF(0, 0, 2, 2));
+        yield return new(new Point(1, 0), new Point(0, 0), Color.Empty, Color.Red, new RectangleF(0, -0.5f, 1, 1));
+        yield return new(new Point(1, 2), new Point(4, 6), Color.Plum, Color.Red, new RectangleF(1, 2, 3, 4));
+        yield return new(new Point(1, 2), new Point(4, 6), Color.Red, Color.Red, new RectangleF(1, 2, 3, 4));
+        yield return new(new Point(-1, -2), new Point(4, 6), Color.Red, Color.Plum, new RectangleF(-1, -2, 5, 8));
+        yield return new(new Point(-4, -6), new Point(1, 2), Color.Black, Color.Wheat, new RectangleF(-4, -6, 5, 8));
+        yield return new(new Point(4, 6), new Point(-1, -2), Color.Black, Color.Wheat, new RectangleF(-1, -2, 5, 8));
+        yield return new(new Point(4, 6), new Point(1, 2), Color.Black, Color.Wheat, new RectangleF(1, 2, 3, 4));
     }
 
     [Theory]
@@ -72,12 +72,12 @@ public class LinearGradientBrushTests
         Assert.Throws<ExternalException>(() => new LinearGradientBrush(new PointF(x, y), new PointF(x, y), Color.Fuchsia, Color.GhostWhite));
     }
 
-    public static IEnumerable<object[]> Ctor_Rectangle_LinearGradientMode_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, Color, Color, LinearGradientMode>> Ctor_Rectangle_LinearGradientMode_TestData()
     {
-        yield return new object[] { new Rectangle(0, 0, 1, 2), Color.Empty, Color.Red, LinearGradientMode.BackwardDiagonal };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), Color.Plum, Color.Red, LinearGradientMode.ForwardDiagonal };
-        yield return new object[] { new Rectangle(-1, -2, -3, -4), Color.Red, Color.Red, LinearGradientMode.Horizontal };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), Color.Red, Color.Plum, LinearGradientMode.Vertical };
+        yield return new(new Rectangle(0, 0, 1, 2), Color.Empty, Color.Red, LinearGradientMode.BackwardDiagonal);
+        yield return new(new Rectangle(1, 2, 3, 4), Color.Plum, Color.Red, LinearGradientMode.ForwardDiagonal);
+        yield return new(new Rectangle(-1, -2, -3, -4), Color.Red, Color.Red, LinearGradientMode.Horizontal);
+        yield return new(new Rectangle(1, 2, 3, 4), Color.Red, Color.Plum, LinearGradientMode.Vertical);
     }
 
     [Theory]
@@ -114,18 +114,21 @@ public class LinearGradientBrushTests
         Assert.Equal(linearGradientMode == LinearGradientMode.Horizontal, brush.Transform.IsIdentity);
     }
 
-    public static IEnumerable<object[]> Ctor_Rectangle_Angle_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, Color, Color, int>> Ctor_Rectangle_Angle_TestData()
     {
-        yield return new object[] { new Rectangle(0, 0, 1, 2), Color.Empty, Color.Red, 90 };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), Color.Plum, Color.Red, 180 };
-        yield return new object[] { new Rectangle(-1, -2, -3, -4), Color.Red, Color.Red, 0 };
-        yield return new object[] { new Rectangle(-1, -2, -3, -4), Color.Red, Color.Red, 360 };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), Color.Red, Color.Plum, 90 };
+        yield return new(new Rectangle(0, 0, 1, 2), Color.Empty, Color.Red, 90);
+        yield return new(new Rectangle(1, 2, 3, 4), Color.Plum, Color.Red, 180);
+        yield return new(new Rectangle(-1, -2, -3, -4), Color.Red, Color.Red, 0);
+        yield return new(new Rectangle(-1, -2, -3, -4), Color.Red, Color.Red, 360);
+        yield return new(new Rectangle(1, 2, 3, 4), Color.Red, Color.Plum, 90);
     }
 
     [Theory]
     [MemberData(nameof(Ctor_Rectangle_Angle_TestData))]
-    public void Ctor_Rectangle_Color_Color_Angle(Rectangle rectangle, Color color1, Color color2, float angle)
+    public void Ctor_Rectangle_Color_Color_Angle(Rectangle rectangle, Color color1, Color color2,
+#pragma warning disable xUnit1039 // Preserve boxed integer angles; xUnit converts them to float.
+        float angle)
+#pragma warning restore xUnit1039
     {
         using LinearGradientBrush brush = new(rectangle, color1, color2, angle);
         Assert.Equal([1], brush.Blend.Factors);
@@ -142,7 +145,10 @@ public class LinearGradientBrushTests
 
     [Theory]
     [MemberData(nameof(Ctor_Rectangle_Angle_TestData))]
-    public void Ctor_RectangleF_Color_Color_Angle(Rectangle rectangle, Color color1, Color color2, float angle)
+    public void Ctor_RectangleF_Color_Color_Angle(Rectangle rectangle, Color color1, Color color2,
+#pragma warning disable xUnit1039 // Preserve boxed integer angles; xUnit converts them to float.
+        float angle)
+#pragma warning restore xUnit1039
     {
         using LinearGradientBrush brush = new((RectangleF)rectangle, color1, color2, angle);
         Assert.Equal([1], brush.Blend.Factors);
@@ -157,18 +163,23 @@ public class LinearGradientBrushTests
         Assert.Equal((angle % 360) == 0, brush.Transform.IsIdentity);
     }
 
-    public static IEnumerable<object[]> Ctor_Rectangle_Angle_IsAngleScalable_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, Color, Color, int, bool>> Ctor_Rectangle_Angle_IsAngleScalable_TestData()
     {
-        foreach (object[] testData in Ctor_Rectangle_Angle_TestData())
+        foreach (TheoryDataRow<Rectangle, Color, Color, int> testData in Ctor_Rectangle_Angle_TestData())
         {
-            yield return new object[] { testData[0], testData[1], testData[2], testData[3], true };
-            yield return new object[] { testData[0], testData[1], testData[2], testData[3], false };
+            var (rectangle, color1, color2, angle) = testData.Data;
+            yield return new(rectangle, color1, color2, angle, true);
+            yield return new(rectangle, color1, color2, angle, false);
         }
     }
 
     [Theory]
     [MemberData(nameof(Ctor_Rectangle_Angle_IsAngleScalable_TestData))]
-    public void Ctor_Rectangle_Color_Color_Angle_IsAngleScalable(Rectangle rectangle, Color color1, Color color2, float angle, bool isAngleScalable)
+    public void Ctor_Rectangle_Color_Color_Angle_IsAngleScalable(Rectangle rectangle, Color color1, Color color2,
+#pragma warning disable xUnit1039 // Preserve boxed integer angles; xUnit converts them to float.
+        float angle,
+#pragma warning restore xUnit1039
+        bool isAngleScalable)
     {
         using LinearGradientBrush brush = new(rectangle, color1, color2, angle, isAngleScalable);
         Assert.Equal([1], brush.Blend.Factors);
@@ -185,7 +196,11 @@ public class LinearGradientBrushTests
 
     [Theory]
     [MemberData(nameof(Ctor_Rectangle_Angle_IsAngleScalable_TestData))]
-    public void Ctor_RectangleF_Color_Color_Angle_IsAngleScalable(Rectangle rectangle, Color color1, Color color2, float angle, bool isAngleScalable)
+    public void Ctor_RectangleF_Color_Color_Angle_IsAngleScalable(Rectangle rectangle, Color color1, Color color2,
+#pragma warning disable xUnit1039 // Preserve boxed integer angles; xUnit converts them to float.
+        float angle,
+#pragma warning restore xUnit1039
+        bool isAngleScalable)
     {
         using LinearGradientBrush brush = new((RectangleF)rectangle, color1, color2, angle, isAngleScalable);
         Assert.Equal([1], brush.Blend.Factors);

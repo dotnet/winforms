@@ -7,10 +7,10 @@ namespace System.Windows.Forms.Tests;
 
 public class ControlEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Control_TestData()
+    public static IEnumerable<TheoryDataRow<Control>> Ctor_Control_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Button() };
+        yield return new(null);
+        yield return new(new Button());
     }
 
     [WinFormsTheory]

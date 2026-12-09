@@ -254,11 +254,11 @@ public class ListViewSubItemCollectionTests
         Assert.Equal(item, subItem._owner);
     }
 
-    public static IEnumerable<object[]> Add_String_Color_Color_Font_TestData()
+    public static IEnumerable<TheoryDataRow<string, Color, Color, Font, Color, Color, string>> Add_String_Color_Color_Font_TestData()
     {
-        yield return new object[] { null, Color.Empty, Color.Empty, null, SystemColors.WindowText, SystemColors.Window, string.Empty };
-        yield return new object[] { string.Empty, Color.Red, Color.Blue, SystemFonts.MenuFont, Color.Red, Color.Blue, string.Empty };
-        yield return new object[] { "reasonable", Color.Red, Color.Blue, SystemFonts.MenuFont, Color.Red, Color.Blue, "reasonable" };
+        yield return new(null, Color.Empty, Color.Empty, null, SystemColors.WindowText, SystemColors.Window, string.Empty);
+        yield return new(string.Empty, Color.Red, Color.Blue, SystemFonts.MenuFont, Color.Red, Color.Blue, string.Empty);
+        yield return new("reasonable", Color.Red, Color.Blue, SystemFonts.MenuFont, Color.Red, Color.Blue, "reasonable");
     }
 
     [Theory]
@@ -384,11 +384,11 @@ public class ListViewSubItemCollectionTests
         Assert.Equal("text2", collection[1].Text);
     }
 
-    public static IEnumerable<object[]> AddRange_StringArrayWithStyles_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, Font, Color, Color>> AddRange_StringArrayWithStyles_TestData()
     {
-        yield return new object[] { Color.Empty, Color.Empty, null, SystemColors.WindowText, SystemColors.Window };
-        yield return new object[] { Color.Red, Color.Blue, SystemFonts.MenuFont, Color.Red, Color.Blue };
-        yield return new object[] { Color.Red, Color.Blue, SystemFonts.MenuFont, Color.Red, Color.Blue };
+        yield return new(Color.Empty, Color.Empty, null, SystemColors.WindowText, SystemColors.Window);
+        yield return new(Color.Red, Color.Blue, SystemFonts.MenuFont, Color.Red, Color.Blue);
+        yield return new(Color.Red, Color.Blue, SystemFonts.MenuFont, Color.Red, Color.Blue);
     }
 
     [Theory]

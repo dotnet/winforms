@@ -25,23 +25,23 @@ public class ListViewGroupConverterTests
         Assert.Equal(expected, converter.CanConvertFrom(sourceType));
     }
 
-    public static IEnumerable<object[]> CanConvertFrom_Context_TestData()
+    public static IEnumerable<TheoryDataRow<object, bool>> CanConvertFrom_Context_TestData()
     {
-        yield return new object[] { null, false };
-        yield return new object[] { new(), false };
-        yield return new object[] { new ListViewItem(), true };
+        yield return new(null, false);
+        yield return new(new object(), false);
+        yield return new(new ListViewItem(), true);
 
         ListView listView = new();
         ListViewItem item1 = new();
         listView.Items.Add(item1);
-        yield return new object[] { item1, true };
+        yield return new(item1, true);
 
         ListView listViewWithGroups = new();
         ListViewGroup group = new("name", "header");
         listViewWithGroups.Groups.Add(group);
         ListViewItem item2 = new();
         listViewWithGroups.Items.Add(item2);
-        yield return new object[] { item2, true };
+        yield return new(item2, true);
     }
 
     [Theory]
@@ -84,22 +84,22 @@ public class ListViewGroupConverterTests
         Assert.Same(group, converter.ConvertFrom(mockContext.Object, null, value));
     }
 
-    public static IEnumerable<object[]> ConvertFrom_InvalidContext_TestData()
+    public static IEnumerable<TheoryDataRow<object>> ConvertFrom_InvalidContext_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
-        yield return new object[] { new ListViewItem() };
+        yield return new(null);
+        yield return new(new object());
+        yield return new(new ListViewItem());
 
         ListView listView = new();
         ListViewItem item1 = new();
         listView.Items.Add(item1);
-        yield return new object[] { item1 };
+        yield return new(item1);
 
         ListView listViewWithGroups = new();
         listViewWithGroups.Groups.Add(new ListViewGroup("name", "header"));
         ListViewItem item2 = new();
         listViewWithGroups.Items.Add(item2);
-        yield return new object[] { item2 };
+        yield return new(item2);
     }
 
     [Theory]
@@ -138,23 +138,23 @@ public class ListViewGroupConverterTests
         Assert.Equal(expected, converter.CanConvertTo(destinationType));
     }
 
-    public static IEnumerable<object[]> CanConvertTo_Context_TestData()
+    public static IEnumerable<TheoryDataRow<object, bool>> CanConvertTo_Context_TestData()
     {
-        yield return new object[] { null, true };
-        yield return new object[] { new(), true };
-        yield return new object[] { new ListViewItem(), true };
+        yield return new(null, true);
+        yield return new(new object(), true);
+        yield return new(new ListViewItem(), true);
 
         ListView listView = new();
         ListViewItem item1 = new();
         listView.Items.Add(item1);
-        yield return new object[] { item1, true };
+        yield return new(item1, true);
 
         ListView listViewWithGroups = new();
         ListViewGroup group = new("name", "header");
         listViewWithGroups.Groups.Add(group);
         ListViewItem item2 = new();
         listViewWithGroups.Items.Add(item2);
-        yield return new object[] { item2, true };
+        yield return new(item2, true);
     }
 
     [Theory]
@@ -169,32 +169,28 @@ public class ListViewGroupConverterTests
         Assert.Equal(expected, converter.CanConvertTo(mockContext.Object, typeof(string)));
     }
 
-    public static IEnumerable<object[]> ConvertTo_InstanceDescriptor_TestData()
+    public static IEnumerable<TheoryDataRow<ListViewGroup, Type[], object[]>> ConvertTo_InstanceDescriptor_TestData()
     {
-        yield return new object[]
-        {
+        yield return new(
             new ListViewGroup(),
             new Type[] { typeof(string), typeof(HorizontalAlignment) },
             new object[] { "ListViewGroup", HorizontalAlignment.Left }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewGroup("key", "headerText"),
             new Type[] { typeof(string), typeof(HorizontalAlignment) },
             new object[] { "headerText", HorizontalAlignment.Left }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewGroup("header"),
             new Type[] { typeof(string), typeof(HorizontalAlignment) },
             new object[] { "header", HorizontalAlignment.Left }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new ListViewGroup("header", HorizontalAlignment.Center),
             new Type[] { typeof(string), typeof(HorizontalAlignment) },
             new object[] { "header", HorizontalAlignment.Center }
-        };
+        );
     }
 
     [Theory]
@@ -254,23 +250,23 @@ public class ListViewGroupConverterTests
         Assert.Null(converter.GetProperties(null, item, null));
     }
 
-    public static IEnumerable<object[]> GetStandardValues_TestData()
+    public static IEnumerable<TheoryDataRow<object, object[]>> GetStandardValues_TestData()
     {
-        yield return new object[] { null, null };
-        yield return new object[] { new(), null };
-        yield return new object[] { new ListViewItem(), null };
+        yield return new(null, null);
+        yield return new(new object(), null);
+        yield return new(new ListViewItem(), null);
 
         ListView listView = new();
         ListViewItem item1 = new();
         listView.Items.Add(item1);
-        yield return new object[] { item1, new object[] { null } };
+        yield return new(item1, new object[] { null });
 
         ListView listViewWithGroups = new();
         ListViewGroup group = new("name", "header");
         listViewWithGroups.Groups.Add(group);
         ListViewItem item2 = new();
         listViewWithGroups.Items.Add(item2);
-        yield return new object[] { item2, new object[] { group, null } };
+        yield return new(item2, new object[] { group, null });
     }
 
     [Theory]
