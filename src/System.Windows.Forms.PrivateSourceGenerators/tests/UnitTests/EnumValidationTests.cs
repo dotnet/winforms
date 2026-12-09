@@ -316,6 +316,315 @@ namespace Paint
         Assert.Equal(cancellationTokenSource.Token, exception.CancellationToken);
     }
 
+    // Scenario: validating an enum without members reports the empty-enum error and
+    // generates a compilable validator that rejects every value instead of accepting any.
+    [Fact]
+    public void EmptyEnum_ReportsEmptyEnumDiagnosticAndRejectsAllValues()
+    {
+        string source = @"
+namespace People
+{
+    enum Nobody
+    {
+    }
+
+    class C
+    {
+        void M(Nobody value)
+        {
+            SourceGenerated.EnumValidator.Validate(value);
+        }
+    }
+}";
+
+        GeneratorDriverRunResult result = RunEnumValidationGenerator(source, out Compilation outputCompilation);
+
+        Diagnostic diagnostic = Assert.Single(result.Diagnostics);
+        Assert.Equal("EV1", diagnostic.Id);
+        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.Equal("Can't validate an enum that has no elements", diagnostic.GetMessage());
+        Assert.Equal(
+            [
+                "int intValue = (int)enumToValidate;",
+                "ReportEnumValidationError(parameterName, intValue, typeof(People.Nobody));"
+            ],
+            GetGeneratedValidateMethodBody(result, "People.Nobody"));
+        Assert.Empty(outputCompilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity == DiagnosticSeverity.Error));
+
+        string[] generatedLines = [.. GetGeneratedSource(result, "Validation.cs").Split('\n').Select(line => line.Trim())];
+        int reportErrorIndex = Array.IndexOf(
+            generatedLines,
+            "private static void ReportEnumValidationError(string parameterName, int value, System.Type enumType)");
+        Assert.True(reportErrorIndex >= 0);
+        Assert.Equal(
+            [
+                "{",
+                "throw new System.ComponentModel.InvalidEnumArgumentException(parameterName, value, enumType);",
+                "}"
+            ],
+            generatedLines[(reportErrorIndex + 1)..(reportErrorIndex + 4)]);
+    }
+
+    // Scenario: an empty flags enum is validated through its (zero) flag mask, so the
+    // empty-enum error is specific to non-flags enums.
+    [Fact]
+    public void EmptyFlagsEnum_DoesNotReportEmptyEnumDiagnostic()
+    {
+        string source = @"
+namespace Paint
+{
+    [System.Flags]
+    enum NoColours
+    {
+    }
+
+    class C
+    {
+        void M(NoColours value)
+        {
+            SourceGenerated.EnumValidator.Validate(value);
+        }
+    }
+}";
+
+        GeneratorDriverRunResult result = RunEnumValidationGenerator(source, out _);
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal(
+            [
+                "int intValue = (int)enumToValidate;",
+                "if ((intValue & 0) == intValue) return;",
+                "ReportEnumValidationError(parameterName, intValue, typeof(Paint.NoColours));"
+            ],
+            GetGeneratedValidateMethodBody(result, "Paint.NoColours"));
+    }
+
+    // Scenario: the generator only collects members whose constant values are ints, so
+    // enums with any other underlying type (including 64-bit ones) are treated as having
+    // no members and report the empty-enum error rather than claiming a complete validator.
+    [Theory]
+    [InlineData("byte")]
+    [InlineData("sbyte")]
+    [InlineData("short")]
+    [InlineData("ushort")]
+    [InlineData("uint")]
+    [InlineData("long")]
+    [InlineData("ulong")]
+    public void NonInt32BackedEnum_ReportsEmptyEnumDiagnostic(string underlyingType)
+    {
+        string source = $@"
+namespace Storage
+{{
+    enum Sizes : {underlyingType}
+    {{
+        Small = 1,
+        Large = 2
+    }}
+
+    class C
+    {{
+        void M(Sizes value)
+        {{
+            SourceGenerated.EnumValidator.Validate(value);
+        }}
+    }}
+}}";
+
+        GeneratorDriverRunResult result = RunEnumValidationGenerator(source, out _);
+
+        Diagnostic diagnostic = Assert.Single(result.Diagnostics);
+        Assert.Equal("EV1", diagnostic.Id);
+        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.Equal(
+            [
+                "int intValue = (int)enumToValidate;",
+                "ReportEnumValidationError(parameterName, intValue, typeof(Storage.Sizes));"
+            ],
+            GetGeneratedValidateMethodBody(result, "Storage.Sizes"));
+    }
+
+    // Scenario: when no code calls the validator, only the base stub is generated, no
+    // diagnostics are reported, and running the generator again gives the same result.
+    [Fact]
+    public void NoValidateCall_GeneratesOnlyBaseValidatorDeterministically()
+    {
+        string source = @"
+namespace People
+{
+    enum Nobody
+    {
+    }
+
+    class C
+    {
+        void M(Nobody value)
+        {
+            Validate(value);
+        }
+
+        static void Validate(Nobody value)
+        {
+        }
+    }
+}";
+        GeneratorDriverRunResult[] results = RunEnumValidationGeneratorRepeatedly(CreateEnumValidationCompilation(source));
+
+        foreach (GeneratorDriverRunResult result in results)
+        {
+            Assert.Empty(result.Diagnostics);
+            GeneratedSourceResult generatedSource = Assert.Single(result.Results[0].GeneratedSources);
+            Assert.Equal("BaseValidator.cs", generatedSource.HintName);
+            Assert.Equal(
+                GetGeneratedSource(results[0], "BaseValidator.cs"),
+                generatedSource.SourceText.ToString());
+        }
+    }
+
+    // Scenario: generating again for an unchanged compilation, with a new or a reused
+    // generator driver, reports the same empty-enum error and produces identical source.
+    [Fact]
+    public void EmptyEnum_Rerun_ReportsSameDiagnosticAndSource()
+    {
+        string source = @"
+namespace People
+{
+    enum Nobody
+    {
+    }
+
+    class C
+    {
+        void M(Nobody value)
+        {
+            SourceGenerated.EnumValidator.Validate(value);
+        }
+    }
+}";
+        GeneratorDriverRunResult[] results = RunEnumValidationGeneratorRepeatedly(CreateEnumValidationCompilation(source));
+
+        foreach (GeneratorDriverRunResult result in results)
+        {
+            Diagnostic diagnostic = Assert.Single(result.Diagnostics);
+            Assert.Equal("EV1", diagnostic.Id);
+            Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+            Assert.Equal("Can't validate an enum that has no elements", diagnostic.GetMessage());
+            Assert.Equal(
+                GetGeneratedSource(results[0], "Validation.cs"),
+                GetGeneratedSource(result, "Validation.cs"));
+        }
+    }
+
+    // Scenario: cancellation requested after the first enum has been discovered stops
+    // discovery before the next enum is processed, using the caller's token.
+    [Fact]
+    public void GetEnumValidationInfo_CancelledAfterFirstEnum_ThrowsOnNextEnum()
+    {
+        string source = @"
+enum First { A }
+enum Second { B }
+
+class C
+{
+    void M(First first, Second second)
+    {
+        SourceGenerated.EnumValidator.Validate(first);
+        SourceGenerated.EnumValidator.Validate(second);
+    }
+}";
+        CSharpCompilation compilation = CreateEnumValidationCompilation(source);
+        SyntaxTree syntaxTree = compilation.SyntaxTrees.Single();
+        ImmutableArray<SyntaxNode> arguments =
+        [
+            .. syntaxTree.GetRoot(TestContext.Current.CancellationToken)
+                .DescendantNodes()
+                .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax>()
+                .Select(invocation => (SyntaxNode)invocation.ArgumentList.Arguments[0].Expression)
+        ];
+        MethodInfo method = typeof(EnumValidationGenerator).GetMethod(
+            "GetEnumValidationInfo",
+            BindingFlags.NonPublic | BindingFlags.Static)!;
+        using CancellationTokenSource cancellationTokenSource = new();
+
+        var validationInfos = (IEnumerable)method.Invoke(null, [compilation, arguments, cancellationTokenSource.Token])!;
+        IEnumerator enumerator = validationInfos.GetEnumerator();
+
+        Assert.True(enumerator.MoveNext());
+        Assert.Equal("First", enumerator.Current.GetType().GetProperty("EnumType")!.GetValue(enumerator.Current)!.ToString());
+
+        cancellationTokenSource.Cancel();
+
+        OperationCanceledException exception = Assert.Throws<OperationCanceledException>(() => enumerator.MoveNext());
+        Assert.Equal(cancellationTokenSource.Token, exception.CancellationToken);
+    }
+
+    private static CSharpCompilation CreateEnumValidationCompilation(string source)
+    {
+        SyntaxTree syntaxTree = CSharpSyntaxTree.ParseText(source, cancellationToken: TestContext.Current.CancellationToken);
+
+        List<MetadataReference> references =
+        [
+            MetadataReference.CreateFromFile(typeof(InvalidEnumArgumentException).Assembly.Location)
+        ];
+
+        foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+        {
+            if (!assembly.IsDynamic && !string.IsNullOrEmpty(assembly.Location))
+            {
+                references.Add(MetadataReference.CreateFromFile(assembly.Location));
+            }
+        }
+
+        return CSharpCompilation.Create(
+            "original",
+            [syntaxTree],
+            references,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+    }
+
+    private static GeneratorDriverRunResult RunEnumValidationGenerator(string source, out Compilation outputCompilation)
+    {
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new EnumValidationGenerator().AsSourceGenerator());
+        driver = driver.RunGeneratorsAndUpdateCompilation(
+            CreateEnumValidationCompilation(source),
+            out outputCompilation,
+            out _,
+            TestContext.Current.CancellationToken);
+
+        return driver.GetRunResult();
+    }
+
+    private static GeneratorDriverRunResult[] RunEnumValidationGeneratorRepeatedly(CSharpCompilation compilation)
+    {
+        GeneratorDriver firstDriver = CSharpGeneratorDriver.Create(new EnumValidationGenerator().AsSourceGenerator())
+            .RunGenerators(compilation, TestContext.Current.CancellationToken);
+        GeneratorDriver secondDriver = CSharpGeneratorDriver.Create(new EnumValidationGenerator().AsSourceGenerator())
+            .RunGenerators(compilation, TestContext.Current.CancellationToken);
+        GeneratorDriver reusedDriver = firstDriver.RunGenerators(compilation, TestContext.Current.CancellationToken);
+
+        return [firstDriver.GetRunResult(), secondDriver.GetRunResult(), reusedDriver.GetRunResult()];
+    }
+
+    private static string GetGeneratedSource(GeneratorDriverRunResult result, string hintName) =>
+        Assert.Single(result.Results[0].GeneratedSources, generated => generated.HintName == hintName).SourceText.ToString();
+
+    private static string[] GetGeneratedValidateMethodBody(GeneratorDriverRunResult result, string enumName)
+    {
+        string[] lines = [.. GetGeneratedSource(result, "Validation.cs")
+            .Split('\n')
+            .Select(line => line.Trim())];
+
+        int signatureIndex = Array.IndexOf(
+            lines,
+            $"public static void Validate({enumName} enumToValidate, string parameterName = \"value\")");
+        Assert.True(signatureIndex >= 0);
+        Assert.Equal("{", lines[signatureIndex + 1]);
+
+        int endIndex = Array.IndexOf(lines, "}", signatureIndex + 2);
+        Assert.True(endIndex > signatureIndex);
+
+        return lines[(signatureIndex + 2)..endIndex];
+    }
+
     // Scenario: For a non-flags enum, the generated validator collapses adjacent declared values into ranges
     // (including negative, aliased and constant-expression members) and, when compiled and run, accepts exactly
     // the values the enum declares while rejecting every gap or out-of-range value.
