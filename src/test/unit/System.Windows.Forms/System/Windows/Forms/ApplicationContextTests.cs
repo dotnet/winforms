@@ -3,6 +3,7 @@
 
 #nullable disable
 
+using System.Drawing;
 using Microsoft.DotNet.RemoteExecutor;
 
 namespace System.Windows.Forms.Tests;
@@ -543,6 +544,308 @@ public class ApplicationContextTests
             Assert.True(type == typeof(ApplicationContext) || type == Application.s_typeOfModalApplicationContext,
                 $"Type {type} is not one of [{typeof(ApplicationContext)}, {Application.s_typeOfModalApplicationContext}]. " +
                 $"Consider adding it here and to the ApplicationContext(Form? mainForm) constructor. Or add exclusion to this test (if a new class really needs a finalizer).");
+        }
+    }
+
+    // Scenario: a context without a main form runs a real message loop until ExitThread is called. ExitThread
+    // goes through the overridable ExitThreadCore, raises ThreadExit with the context as sender, ends the loop
+    // and the context is disposed during loop teardown.
+    [WinFormsFact]
+    public async Task ApplicationRun_ContextWithoutMainForm_ExitThreadEndsLoop()
+    {
+        List<string> events = [];
+        object threadExitSender = null;
+        bool loopRunningBeforeExit = false;
+        RecordingApplicationContext context = new(events);
+
+        await RunOnStaThreadAsync(() =>
+        {
+            context.ThreadExit += (sender, e) =>
+            {
+                threadExitSender = sender;
+                events.Add("ThreadExit");
+            };
+
+            RunUntilIdle(() =>
+            {
+                loopRunningBeforeExit = Application.MessageLoop;
+                context.ExitThread();
+                events.Add("ExitThread returned");
+            });
+
+            Application.Run(context);
+            events.Add("Run returned");
+        });
+
+        loopRunningBeforeExit.Should().BeTrue();
+        threadExitSender.Should().BeSameAs(context);
+        context.MainForm.Should().BeNull();
+        events.Should().Equal("ExitThreadCore", "ThreadExit", "ExitThread returned", "Dispose(True)", "Run returned");
+    }
+
+    // Scenario: a custom context overrides ExitThreadCore and refuses to exit. ExitThread still calls the
+    // override, but ThreadExit is not raised and the message loop keeps dispatching work and reaches another
+    // idle turn (so no quit is pending) until the context allows the exit.
+    [WinFormsFact]
+    public async Task ApplicationRun_ContextOverridingExitThreadCore_KeepsLoopAliveUntilExitAllowed()
+    {
+        List<string> events = [];
+        bool loopRunningAfterRefusedExit = false;
+        RecordingApplicationContext context = new(events) { AllowExit = false };
+
+        await RunOnStaThreadAsync(() =>
+        {
+            context.ThreadExit += (sender, e) => events.Add("ThreadExit");
+
+            RunUntilIdle(() =>
+            {
+                context.ExitThread();
+                SynchronizationContext.Current.Post(_ =>
+                {
+                    loopRunningAfterRefusedExit = Application.MessageLoop;
+                    events.Add("Posted work");
+                    RunUntilIdle(() =>
+                    {
+                        events.Add("Idle");
+                        context.AllowExit = true;
+                        context.ExitThread();
+                        events.Add("ExitThread returned");
+                    });
+                }, null);
+            });
+
+            Application.Run(context);
+            events.Add("Run returned");
+        });
+
+        loopRunningAfterRefusedExit.Should().BeTrue();
+        events.Should().Equal("ExitThreadCore", "Posted work", "Idle", "ExitThreadCore", "ThreadExit", "ExitThread returned", "Dispose(True)", "Run returned");
+    }
+
+    // Scenario: a custom context overrides OnMainFormClosed so that closing the main form does not end the
+    // message loop. The loop keeps dispatching work and reaches another idle turn (so no quit is pending) after
+    // the form is gone, and ends only when the context calls ExitThread.
+    [WinFormsFact]
+    public async Task ApplicationRun_ContextOverridingOnMainFormClosed_KeepsLoopAliveAfterMainFormCloses()
+    {
+        List<string> events = [];
+        bool loopRunningAfterClose = false;
+        bool mainFormDisposedAfterClose = false;
+        object mainFormClosedSender = null;
+        Form mainForm = null;
+        RecordingApplicationContext context = null;
+
+        await RunOnStaThreadAsync(() =>
+        {
+            mainForm = new Form
+            {
+                ShowInTaskbar = false,
+                StartPosition = FormStartPosition.Manual,
+                Location = new Point(-32000, -32000),
+                Size = new Size(100, 100)
+            };
+
+            context = new(events, mainForm) { HandleMainFormClosed = false };
+            context.MainFormClosed += sender => mainFormClosedSender = sender;
+            context.ThreadExit += (sender, e) => events.Add("ThreadExit");
+
+            RunUntilIdle(() =>
+            {
+                mainForm.Close();
+                SynchronizationContext.Current.Post(_ =>
+                {
+                    loopRunningAfterClose = Application.MessageLoop;
+                    mainFormDisposedAfterClose = mainForm.IsDisposed;
+                    events.Add("Posted work");
+                    RunUntilIdle(() =>
+                    {
+                        events.Add("Idle");
+                        context.ExitThread();
+                        events.Add("ExitThread returned");
+                    });
+                }, null);
+            });
+
+            Application.Run(context);
+            events.Add("Run returned");
+        });
+
+        mainFormClosedSender.Should().BeSameAs(mainForm);
+        mainFormDisposedAfterClose.Should().BeTrue();
+        loopRunningAfterClose.Should().BeTrue();
+        context.MainForm.Should().BeNull();
+        events.Should().Equal("OnMainFormClosed", "Posted work", "Idle", "ExitThreadCore", "ThreadExit", "ExitThread returned", "Dispose(True)", "Run returned");
+    }
+
+    // Runs the action once, the first time the current thread's message loop becomes idle.
+    private static void RunUntilIdle(Action action)
+    {
+        EventHandler handler = null;
+        handler = (sender, e) =>
+        {
+            Application.Idle -= handler;
+            action();
+        };
+
+        Application.Idle += handler;
+    }
+
+    // Runs a message loop scenario on a dedicated STA thread so that loop teardown, which destroys all
+    // WinForms windows on the thread, does not affect the shared test thread. An exception thrown by a loop
+    // callback is captured and forces the loop to quit, so it fails the test instead of showing a dialog. If the
+    // loop does not end in time, the test forces it to quit so that no loop or window outlives the test.
+    private static async Task RunOnStaThreadAsync(Action body)
+    {
+        TaskCompletionSource completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Lock gate = new();
+        Control dispatcher = null;
+        bool abandoned = false;
+
+        Thread thread = new(() =>
+        {
+            Control loopDispatcher = null;
+            Application.ThreadContext threadContext = null;
+            Exception failure = null;
+            try
+            {
+                try
+                {
+                    lock (gate)
+                    {
+                        if (abandoned)
+                        {
+                            throw new OperationCanceledException();
+                        }
+                    }
+
+                    // A handle-backed control gives the test a queue it can post a forced quit to, even before
+                    // the message loop starts.
+                    threadContext = Application.ThreadContext.FromCurrent();
+                    loopDispatcher = new();
+                    loopDispatcher.CreateControl();
+
+                    lock (gate)
+                    {
+                        if (abandoned)
+                        {
+                            throw new OperationCanceledException();
+                        }
+
+                        dispatcher = loopDispatcher;
+                    }
+
+                    Exception loopException = null;
+                    Application.ThreadException += (sender, e) =>
+                    {
+                        loopException ??= e.Exception;
+                        Application.ThreadContext.FromCurrent().PostQuit();
+                    };
+
+                    body();
+
+                    if (loopException is not null)
+                    {
+                        throw new InvalidOperationException("The message loop callback threw an exception.", loopException);
+                    }
+                }
+                finally
+                {
+                    // Normal loop teardown already disposed both; this cleans up if the loop never ran.
+                    try
+                    {
+                        loopDispatcher?.Dispose();
+                    }
+                    finally
+                    {
+                        threadContext?.Dispose(postQuit: false);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                failure = ex;
+            }
+
+            if (failure is null)
+            {
+                completion.SetResult();
+            }
+            else
+            {
+                completion.SetException(failure);
+            }
+        })
+        {
+            IsBackground = true
+        };
+
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+
+        try
+        {
+            await completion.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        }
+        catch (Exception ex) when (ex is TimeoutException or OperationCanceledException)
+        {
+            lock (gate)
+            {
+                abandoned = true;
+                try
+                {
+                    dispatcher?.BeginInvoke(() => Application.ThreadContext.FromCurrent().PostQuit());
+                }
+                catch (Exception)
+                {
+                    // The dispatcher handle is already gone, so the loop has already ended.
+                }
+            }
+
+            thread.Join(TimeSpan.FromSeconds(10));
+            throw;
+        }
+
+        thread.Join();
+    }
+
+    private sealed class RecordingApplicationContext : ApplicationContext
+    {
+        private readonly List<string> _events;
+
+        public RecordingApplicationContext(List<string> events, Form mainForm = null) : base(mainForm)
+        {
+            _events = events;
+        }
+
+        public bool AllowExit { get; set; } = true;
+
+        public bool HandleMainFormClosed { get; set; } = true;
+
+        public event Action<object> MainFormClosed;
+
+        protected override void ExitThreadCore()
+        {
+            _events.Add("ExitThreadCore");
+            if (AllowExit)
+            {
+                base.ExitThreadCore();
+            }
+        }
+
+        protected override void OnMainFormClosed(object sender, EventArgs e)
+        {
+            _events.Add("OnMainFormClosed");
+            MainFormClosed?.Invoke(sender);
+            if (HandleMainFormClosed)
+            {
+                base.OnMainFormClosed(sender, e);
+            }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            _events.Add($"Dispose({disposing})");
+            base.Dispose(disposing);
         }
     }
 
