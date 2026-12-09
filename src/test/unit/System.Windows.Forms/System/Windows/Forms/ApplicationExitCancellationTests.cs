@@ -141,6 +141,68 @@ public class ApplicationExitCancellationTests
         }).Dispose();
     }
 
+    // With a single message loop, a cancelled Application.Exit keeps the loop running and does not raise
+    // ApplicationExit. A later uncancelled call ends the loop and raises ApplicationExit exactly once.
+    [WinFormsFact]
+    public void Application_ExitWithCancelEventArgs_SingleMessageLoop_RaisesApplicationExitOnlyWhenNotCancelled()
+    {
+        RemoteExecutor.Invoke(static () =>
+        {
+            Form? form = null;
+            Exception? threadException = null;
+            bool cancel = true;
+            bool disposedAfterRun = false;
+            int applicationExitCount = 0;
+            Application.ApplicationExit += (sender, e) => Interlocked.Increment(ref applicationExitCount);
+
+            ManualResetEventSlim shown = new();
+            Thread thread = new(() =>
+            {
+                try
+                {
+                    Form uiForm = new();
+                    uiForm.FormClosing += (sender, e) => e.Cancel = Volatile.Read(ref cancel);
+                    uiForm.Shown += (sender, e) => shown.Set();
+                    form = uiForm;
+                    Application.Run(uiForm);
+
+                    // Record what shutdown itself left behind before this test disposes the form.
+                    disposedAfterRun = uiForm.IsDisposed;
+                    uiForm.Dispose();
+                }
+                catch (Exception ex)
+                {
+                    threadException = ex;
+                    shown.Set();
+                }
+            });
+
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.IsBackground = true;
+            thread.Start();
+            shown.Wait(s_timeout).Should().BeTrue();
+            threadException.Should().BeNull();
+
+            CancelEventArgs args = new();
+            form!.Invoke(() => Application.Exit(args));
+
+            args.Cancel.Should().BeTrue();
+            Volatile.Read(ref applicationExitCount).Should().Be(0);
+            thread.IsAlive.Should().BeTrue();
+            form.Invoke(() => !form.IsDisposed && form.Visible).Should().BeTrue();
+
+            Volatile.Write(ref cancel, false);
+            args = new CancelEventArgs();
+            form.Invoke(() => Application.Exit(args));
+
+            thread.Join(s_timeout).Should().BeTrue();
+            threadException.Should().BeNull();
+            args.Cancel.Should().BeFalse();
+            disposedAfterRun.Should().BeTrue();
+            Volatile.Read(ref applicationExitCount).Should().Be(1);
+        }).Dispose();
+    }
+
     // Application.Exit covers forms on every UI thread. When a form on one thread cancels, the call
     // reports the cancellation, no form is closed and every thread keeps pumping messages. A later
     // uncancelled call closes the forms on all threads and ends every message loop.
