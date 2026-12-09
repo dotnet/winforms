@@ -3,6 +3,8 @@
 
 #nullable disable
 
+using Microsoft.DotNet.RemoteExecutor;
+
 namespace System.Windows.Forms.Tests;
 
 public class ApplicationContextTests
@@ -125,6 +127,136 @@ public class ApplicationContextTests
 
         newMainForm.OnHandleDestroyed(EventArgs.Empty);
         Assert.Equal(1, callCount);
+    }
+
+    [WinFormsFact]
+    public void MainForm_ReplacedThenOldFormHandleDestroyed_DoesNotExitThread()
+    {
+        // Replacing the main form must unhook the former form, so really destroying its native window
+        // leaves the context running, while destroying the replacement's window still ends the context.
+        using Form oldMainForm = new();
+        using Form newMainForm = new();
+        using MainFormClosedTrackingContext context = new(oldMainForm);
+        int exitCount = 0;
+        context.ThreadExit += (sender, e) => exitCount++;
+
+        Assert.NotEqual(IntPtr.Zero, oldMainForm.Handle);
+        Assert.NotEqual(IntPtr.Zero, newMainForm.Handle);
+
+        context.MainForm = newMainForm;
+
+        oldMainForm.Dispose();
+        Assert.False(oldMainForm.IsHandleCreated);
+        Assert.Equal(0, exitCount);
+        Assert.Empty(context.ClosedSenders);
+        Assert.Same(newMainForm, context.MainForm);
+        Assert.False(newMainForm.IsDisposed);
+
+        newMainForm.Dispose();
+        Assert.Equal(1, exitCount);
+        Assert.Same(newMainForm, Assert.Single(context.ClosedSenders));
+    }
+
+    [WinFormsFact]
+    public void MainForm_SetToNull_OldFormHandleDestroyedDoesNotExitThread()
+    {
+        // Clearing the main form must unhook the former form so its window destruction is ignored.
+        using Form oldMainForm = new();
+        using ApplicationContext context = new(oldMainForm);
+        int exitCount = 0;
+        context.ThreadExit += (sender, e) => exitCount++;
+
+        Assert.NotEqual(IntPtr.Zero, oldMainForm.Handle);
+
+        context.MainForm = null;
+        oldMainForm.Dispose();
+
+        Assert.Equal(0, exitCount);
+        Assert.Null(context.MainForm);
+    }
+
+    [WinFormsFact]
+    public void MainForm_SetSameFormRepeatedly_HandleDestroyedExitsThreadOnce()
+    {
+        // Re-assigning the current main form must not stack extra destroy subscriptions.
+        using Form mainForm = new();
+        using MainFormClosedTrackingContext context = new(mainForm);
+        context.MainForm = mainForm;
+        context.MainForm = mainForm;
+        int exitCount = 0;
+        context.ThreadExit += (sender, e) => exitCount++;
+
+        Assert.NotEqual(IntPtr.Zero, mainForm.Handle);
+        mainForm.Dispose();
+
+        Assert.Equal(1, exitCount);
+        Assert.Same(mainForm, Assert.Single(context.ClosedSenders));
+    }
+
+    [WinFormsFact]
+    public void MainForm_RestoreFormerMainForm_TracksOnlyRestoredForm()
+    {
+        // Swapping back to the original main form re-attaches it and detaches the interim form.
+        using Form firstForm = new();
+        using Form interimForm = new();
+        using MainFormClosedTrackingContext context = new(firstForm);
+        int exitCount = 0;
+        context.ThreadExit += (sender, e) => exitCount++;
+
+        Assert.NotEqual(IntPtr.Zero, firstForm.Handle);
+        Assert.NotEqual(IntPtr.Zero, interimForm.Handle);
+
+        context.MainForm = interimForm;
+        context.MainForm = firstForm;
+
+        interimForm.Dispose();
+        Assert.Equal(0, exitCount);
+        Assert.Same(firstForm, context.MainForm);
+
+        firstForm.Dispose();
+        Assert.Equal(1, exitCount);
+        Assert.Same(firstForm, Assert.Single(context.ClosedSenders));
+    }
+
+    [Fact]
+    public void MainForm_ReplacedDuringRun_ClosingOldFormKeepsMessageLoopRunning()
+    {
+        // While Application.Run is pumping a context, replacing its main form and closing the original
+        // must keep the loop alive; only closing the replacement form ends Application.Run.
+        // Disposing the handle enforces the remote timeout and verifies a successful exit code,
+        // so a message loop that never exits fails the test instead of hanging it.
+        RemoteExecutor.Invoke(() =>
+        {
+            using Form oldMainForm = new() { ShowInTaskbar = false };
+            using Form newMainForm = new() { ShowInTaskbar = false };
+            using ApplicationContext context = new(oldMainForm);
+            int exitCount = 0;
+            int exitCountAfterOldFormClosed = -1;
+            Form mainFormAfterOldFormClosed = null;
+            context.ThreadExit += (sender, e) => exitCount++;
+
+            oldMainForm.Shown += (sender, e) =>
+            {
+                newMainForm.Show();
+                context.MainForm = newMainForm;
+                oldMainForm.Close();
+
+                // Runs from the message loop only if it is still pumping after the old form closed.
+                newMainForm.BeginInvoke(() =>
+                {
+                    exitCountAfterOldFormClosed = exitCount;
+                    mainFormAfterOldFormClosed = context.MainForm;
+                    newMainForm.Close();
+                });
+            };
+
+            Application.Run(context);
+
+            Assert.True(oldMainForm.IsDisposed);
+            Assert.Equal(0, exitCountAfterOldFormClosed);
+            Assert.Same(newMainForm, mainFormAfterOldFormClosed);
+            Assert.Equal(1, exitCount);
+        }).Dispose();
     }
 
     [WinFormsFact]
@@ -411,6 +543,21 @@ public class ApplicationContextTests
         public new void ExitThreadCore() => base.ExitThreadCore();
 
         public new void OnMainFormClosed(object sender, EventArgs e) => base.OnMainFormClosed(sender, e);
+    }
+
+    private class MainFormClosedTrackingContext : ApplicationContext
+    {
+        public MainFormClosedTrackingContext(Form mainForm) : base(mainForm)
+        {
+        }
+
+        public List<object> ClosedSenders { get; } = [];
+
+        protected override void OnMainFormClosed(object sender, EventArgs e)
+        {
+            ClosedSenders.Add(sender);
+            base.OnMainFormClosed(sender, e);
+        }
     }
 
     private class SubForm : Form
