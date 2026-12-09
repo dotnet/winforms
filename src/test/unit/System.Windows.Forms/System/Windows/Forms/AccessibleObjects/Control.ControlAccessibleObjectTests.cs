@@ -163,9 +163,10 @@ public class Control_ControlAccessibleObjectTests
 
         Assert.False(ownerControl.IsHandleCreated);
         Assert.Equal(IntPtr.Zero, controlAccessibleObject.Handle);
+        Assert.Null(controlAccessibleObject.SystemIAccessible);
         Assert.Equal(Rectangle.Empty, controlAccessibleObject.Bounds);
         Assert.Null(controlAccessibleObject.Parent);
-        Assert.Equal(AccessibleStates.Invisible, controlAccessibleObject.State);
+        Assert.Equal(AccessibleStates.None, controlAccessibleObject.State);
         Assert.False(ownerControl.IsHandleCreated);
     }
 
@@ -253,22 +254,115 @@ public class Control_ControlAccessibleObjectTests
         Assert.Equal(ownerControl.Handle, accessibleObject.Handle);
     }
 
-    [WinFormsFact]
-    public void ControlAccessibleObject_created_detached_owner_ensure_handle_reset_when_owner_destroyed()
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ControlAccessibleObject_created_detached_owner_ensure_handle_reset_when_owner_destroyed(bool queryProviderFirst)
     {
-        using Control ownerControl = new();
-        var controlAccessibleObject = new Control.ControlAccessibleObject(ownerControl);
+        // An object the owner doesn't cache gets no destruction notification, but its first handle or
+        // standard-provider query after disposal must drop the stale HWND-backed state.
+        using Control ownerControl = new() { Size = new Size(30, 20) };
         ownerControl.CreateControl();
+        var controlAccessibleObject = new Control.ControlAccessibleObject(ownerControl);
 
         Assert.True(ownerControl.IsHandleCreated);
         Assert.Equal(ownerControl.Handle, controlAccessibleObject.Handle);
+        Assert.NotNull(controlAccessibleObject.SystemIAccessible);
+        Assert.NotNull(controlAccessibleObject.Parent);
+        Assert.True(controlAccessibleObject.Bounds.Width > 0);
 
         ownerControl.Dispose();
 
         Assert.False(ownerControl.IsHandleCreated);
+        if (queryProviderFirst)
+        {
+            Assert.Null(controlAccessibleObject.SystemIAccessible);
+            Assert.Equal(IntPtr.Zero, (nint)controlAccessibleObject.HandleInternal);
+        }
+        else
+        {
+            Assert.Equal(IntPtr.Zero, (nint)controlAccessibleObject.HandleInternal);
+            Assert.Null(controlAccessibleObject.SystemIAccessible);
+        }
 
-        // NB: Detached object, so we don't get notifications
-        Assert.NotEqual(IntPtr.Zero, controlAccessibleObject.Handle);
+        Assert.Equal(IntPtr.Zero, controlAccessibleObject.Handle);
+        Assert.Equal(Rectangle.Empty, controlAccessibleObject.Bounds);
+        Assert.Null(controlAccessibleObject.Parent);
+        Assert.False(ownerControl.IsHandleCreated);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ControlAccessibleObject_created_detached_owner_queried_from_Disposed_event_has_no_handle(bool createHandleFirst)
+    {
+        // Disposed handlers run after the owner's window is destroyed but before IsDisposed is set; a detached
+        // object queried there must neither return the destroyed HWND nor create a new window.
+        using Control ownerControl = new();
+        if (createHandleFirst)
+        {
+            ownerControl.CreateControl();
+        }
+
+        var controlAccessibleObject = new Control.ControlAccessibleObject(ownerControl);
+        Assert.Equal(createHandleFirst, ownerControl.IsHandleCreated);
+
+        IntPtr handleInHandler = -1;
+        bool providerExistsInHandler = true;
+        bool handleCreatedInHandler = true;
+        bool? disposedInHandler = null;
+        ownerControl.Disposed += (sender, e) =>
+        {
+            if (disposedInHandler.HasValue)
+            {
+                return;
+            }
+
+            disposedInHandler = ownerControl.IsDisposed;
+            handleInHandler = controlAccessibleObject.Handle;
+            providerExistsInHandler = controlAccessibleObject.SystemIAccessible is not null;
+            handleCreatedInHandler = ownerControl.IsHandleCreated;
+        };
+
+        ownerControl.Dispose();
+
+        Assert.False(disposedInHandler);
+        Assert.Equal(IntPtr.Zero, handleInHandler);
+        Assert.False(providerExistsInHandler);
+        Assert.False(handleCreatedInHandler);
+        Assert.False(ownerControl.IsHandleCreated);
+    }
+
+    [WinFormsFact]
+    public void ControlAccessibleObject_created_detached_handleless_owner_returns_zero_handle_after_dispose()
+    {
+        // Reading the handle of a detached object for the first time after its handle-less owner is disposed
+        // reports no window instead of trying to create one for the disposed owner.
+        using Control ownerControl = new();
+        var controlAccessibleObject = new Control.ControlAccessibleObject(ownerControl);
+        Assert.False(ownerControl.IsHandleCreated);
+
+        ownerControl.Dispose();
+
+        Assert.Equal(IntPtr.Zero, controlAccessibleObject.Handle);
+        Assert.Null(controlAccessibleObject.SystemIAccessible);
+        Assert.False(ownerControl.IsHandleCreated);
+    }
+
+    [WinFormsFact]
+    public void ControlAccessibleObject_created_detached_owner_keeps_handle_while_owner_alive()
+    {
+        // Without disposal, a detached object keeps reporting the owner's live window and its standard accessible object.
+        using Control ownerControl = new();
+        ownerControl.CreateControl();
+        var controlAccessibleObject = new Control.ControlAccessibleObject(ownerControl);
+        IntPtr handle = ownerControl.Handle;
+
+        Assert.Equal(handle, (nint)controlAccessibleObject.HandleInternal);
+        Assert.Equal(handle, controlAccessibleObject.Handle);
+        Assert.NotNull(controlAccessibleObject.SystemIAccessible);
+        Assert.False(ownerControl.IsDisposed);
+        Assert.True(ownerControl.IsHandleCreated);
     }
 
     [WinFormsTheory]
