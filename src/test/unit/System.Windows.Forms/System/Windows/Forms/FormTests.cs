@@ -3092,6 +3092,27 @@ public partial class FormTests
     }
 
     [WinFormsTheory]
+    [InlineData(96, 16)]
+    [InlineData(144, 24)]
+    [InlineData(192, 32)]
+    public void Form_SizeGripStyle_Show_HitTestScalesWithDpi(int dpi, int gripSize)
+    {
+        using Form form = new() { SizeGripStyle = SizeGripStyle.Show };
+        _ = form.Handle;
+        form.DeviceDpiInternal = dpi;
+
+        Point corner = form.PointToScreen(new Point(form.ClientSize));
+        Point inside = new(corner.X - gripSize, corner.Y - gripSize);
+        Point outside = new(inside.X - 1, inside.Y);
+
+        Assert.Equal((int)PInvoke.HTBOTTOMRIGHT, HitTest(inside));
+        Assert.Equal((int)PInvoke.HTCLIENT, HitTest(outside));
+
+        int HitTest(Point point)
+            => (int)PInvokeCore.SendMessage(form, PInvokeCore.WM_NCHITTEST, 0, PARAM.FromPoint(point));
+    }
+
+    [WinFormsTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void Form_QueryEndSession_WhileClosing_PreservesCancellation(bool cancelQuery)
