@@ -606,14 +606,14 @@ public class TabPageTests
         }
     }
 
-    public static IEnumerable<object[]> BackColor_GetVisualStylesWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<bool, TabAppearance, Color>> BackColor_GetVisualStylesWithParent_TestData()
     {
-        yield return new object[] { true, TabAppearance.Buttons, Control.DefaultBackColor };
-        yield return new object[] { true, TabAppearance.FlatButtons, Control.DefaultBackColor };
-        yield return new object[] { true, TabAppearance.Normal, Color.Transparent };
-        yield return new object[] { false, TabAppearance.Buttons, Control.DefaultBackColor };
-        yield return new object[] { false, TabAppearance.FlatButtons, Control.DefaultBackColor };
-        yield return new object[] { false, TabAppearance.Normal, Control.DefaultBackColor };
+        yield return new(true, TabAppearance.Buttons, Control.DefaultBackColor);
+        yield return new(true, TabAppearance.FlatButtons, Control.DefaultBackColor);
+        yield return new(true, TabAppearance.Normal, Color.Transparent);
+        yield return new(false, TabAppearance.Buttons, Control.DefaultBackColor);
+        yield return new(false, TabAppearance.FlatButtons, Control.DefaultBackColor);
+        yield return new(false, TabAppearance.Normal, Control.DefaultBackColor);
     }
 
     [WinFormsTheory(Skip = "Crash with AbandonedMutexException. See: https://github.com/dotnet/arcade/issues/5325")]
@@ -823,10 +823,10 @@ public class TabPageTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BackColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> BackColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Red, Color.Red, 1 };
-        yield return new object[] { Color.Empty, Control.DefaultBackColor, 0 };
+        yield return new(Color.Red, Color.Red, 1);
+        yield return new(Color.Empty, Control.DefaultBackColor, 0);
     }
 
     [WinFormsTheory]
@@ -1857,13 +1857,13 @@ public class TabPageTests
         Assert.Equal(-1, item.iImage);
     }
 
-    public static IEnumerable<object[]> Location_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Point, int>> Location_Set_TestData()
     {
-        yield return new object[] { new Point(0, 0), 0 };
-        yield return new object[] { new Point(-1, -2), 1 };
-        yield return new object[] { new Point(1, 0), 1 };
-        yield return new object[] { new Point(0, 2), 1 };
-        yield return new object[] { new Point(1, 2), 1 };
+        yield return new(new Point(0, 0), 0);
+        yield return new(new Point(-1, -2), 1);
+        yield return new(new Point(1, 0), 1);
+        yield return new(new Point(0, 2), 1);
+        yield return new(new Point(1, 2), 1);
     }
 
     [WinFormsTheory]
@@ -2037,15 +2037,15 @@ public class TabPageTests
         }
     }
 
-    public static IEnumerable<object[]> Location_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Point, int>> Location_SetWithHandle_TestData()
     {
         foreach (bool resizeRedraw in new bool[] { true, false })
         {
-            yield return new object[] { resizeRedraw, new Point(0, 0), 0 };
-            yield return new object[] { resizeRedraw, new Point(-1, -2), 1 };
-            yield return new object[] { resizeRedraw, new Point(1, 0), 1 };
-            yield return new object[] { resizeRedraw, new Point(0, 2), 1 };
-            yield return new object[] { resizeRedraw, new Point(1, 2), 1 };
+            yield return new(resizeRedraw, new Point(0, 0), 0);
+            yield return new(resizeRedraw, new Point(-1, -2), 1);
+            yield return new(resizeRedraw, new Point(1, 0), 1);
+            yield return new(resizeRedraw, new Point(0, 2), 1);
+            yield return new(resizeRedraw, new Point(1, 2), 1);
         }
     }
 
@@ -2137,15 +2137,15 @@ public class TabPageTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Location_SetWithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Point>> Location_SetWithParentWithHandle_TestData()
     {
         foreach (bool resizeRedraw in new bool[] { true, false })
         {
-            yield return new object[] { resizeRedraw, new Point(0, 0) };
-            yield return new object[] { resizeRedraw, new Point(-1, -2) };
-            yield return new object[] { resizeRedraw, new Point(1, 0) };
-            yield return new object[] { resizeRedraw, new Point(0, 2) };
-            yield return new object[] { resizeRedraw, new Point(1, 2) };
+            yield return new(resizeRedraw, new Point(0, 0));
+            yield return new(resizeRedraw, new Point(-1, -2));
+            yield return new(resizeRedraw, new Point(1, 0));
+            yield return new(resizeRedraw, new Point(0, 2));
+            yield return new(resizeRedraw, new Point(1, 2));
         }
     }
 
@@ -2472,10 +2472,10 @@ public class TabPageTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Parent_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Control>> Parent_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new TabControl() };
+        yield return new(null);
+        yield return new(new TabControl());
     }
 
     [WinFormsTheory]
@@ -3595,12 +3595,12 @@ public class TabPageTests
         Assert.False(parent.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Visible_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool>> Visible_SetWithHandle_TestData()
     {
         foreach (bool userPaint in new bool[] { true, false })
         {
-            yield return new object[] { userPaint, true };
-            yield return new object[] { userPaint, false };
+            yield return new(userPaint, true);
+            yield return new(userPaint, false);
         }
     }
 
@@ -3955,18 +3955,18 @@ public class TabPageTests
         Assert.Equal(0, callCount);
     }
 
-    public static IEnumerable<object[]> OnPaintBackground_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Color, Image, ImageLayout>> OnPaintBackground_TestData()
     {
         foreach (Image backgroundImage in new Image[] { null, new Bitmap(10, 10, PixelFormat.Format32bppRgb), new Bitmap(10, 10, PixelFormat.Format32bppArgb) })
         {
             foreach (ImageLayout backgroundImageLayout in Enum.GetValues(typeof(ImageLayout)))
             {
-                yield return new object[] { true, Color.Empty, backgroundImage, backgroundImageLayout };
-                yield return new object[] { true, Color.Red, backgroundImage, backgroundImageLayout };
-                yield return new object[] { true, Color.FromArgb(100, 50, 100, 150), backgroundImage, backgroundImageLayout };
-                yield return new object[] { true, Color.FromArgb(0, 50, 100, 150), backgroundImage, backgroundImageLayout };
-                yield return new object[] { false, Color.Empty, backgroundImage, backgroundImageLayout };
-                yield return new object[] { false, Color.Red, backgroundImage, backgroundImageLayout };
+                yield return new(true, Color.Empty, backgroundImage, backgroundImageLayout);
+                yield return new(true, Color.Red, backgroundImage, backgroundImageLayout);
+                yield return new(true, Color.FromArgb(100, 50, 100, 150), backgroundImage, backgroundImageLayout);
+                yield return new(true, Color.FromArgb(0, 50, 100, 150), backgroundImage, backgroundImageLayout);
+                yield return new(false, Color.Empty, backgroundImage, backgroundImageLayout);
+                yield return new(false, Color.Red, backgroundImage, backgroundImageLayout);
             }
         }
     }
@@ -4005,7 +4005,7 @@ public class TabPageTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnPaintBackground_WithParent_TestData()
+    public static IEnumerable<TheoryDataRow<TabAppearance, bool, bool, Color, Image, ImageLayout, int>> OnPaintBackground_WithParent_TestData()
     {
         foreach (TabAppearance appearance in Enum.GetValues(typeof(TabAppearance)))
         {
@@ -4015,28 +4015,28 @@ public class TabPageTests
                 {
                     foreach (ImageLayout backgroundImageLayout in Enum.GetValues(typeof(ImageLayout)))
                     {
-                        yield return new object[] { appearance, useVisualStyleBackColor, true, Color.Empty, backgroundImage, backgroundImageLayout, 0 };
-                        yield return new object[] { appearance, useVisualStyleBackColor, true, Color.Red, backgroundImage, backgroundImageLayout, 0 };
-                        yield return new object[] { appearance, useVisualStyleBackColor, true, Color.FromArgb(100, 50, 100, 150), backgroundImage, backgroundImageLayout, 1 };
-                        yield return new object[] { appearance, useVisualStyleBackColor, true, Color.FromArgb(0, 50, 100, 150), backgroundImage, backgroundImageLayout, 1 };
-                        yield return new object[] { appearance, useVisualStyleBackColor, false, Color.Empty, backgroundImage, backgroundImageLayout, 0 };
-                        yield return new object[] { appearance, useVisualStyleBackColor, false, Color.Red, backgroundImage, backgroundImageLayout, 0 };
+                        yield return new(appearance, useVisualStyleBackColor, true, Color.Empty, backgroundImage, backgroundImageLayout, 0);
+                        yield return new(appearance, useVisualStyleBackColor, true, Color.Red, backgroundImage, backgroundImageLayout, 0);
+                        yield return new(appearance, useVisualStyleBackColor, true, Color.FromArgb(100, 50, 100, 150), backgroundImage, backgroundImageLayout, 1);
+                        yield return new(appearance, useVisualStyleBackColor, true, Color.FromArgb(0, 50, 100, 150), backgroundImage, backgroundImageLayout, 1);
+                        yield return new(appearance, useVisualStyleBackColor, false, Color.Empty, backgroundImage, backgroundImageLayout, 0);
+                        yield return new(appearance, useVisualStyleBackColor, false, Color.Red, backgroundImage, backgroundImageLayout, 0);
                     }
                 }
 
-                yield return new object[] { appearance, useVisualStyleBackColor, true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
-                yield return new object[] { appearance, useVisualStyleBackColor, true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
-                yield return new object[] { appearance, useVisualStyleBackColor, true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 1 };
-                yield return new object[] { appearance, useVisualStyleBackColor, true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 1 };
-                yield return new object[] { appearance, useVisualStyleBackColor, false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
-                yield return new object[] { appearance, useVisualStyleBackColor, false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
+                yield return new(appearance, useVisualStyleBackColor, true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
+                yield return new(appearance, useVisualStyleBackColor, true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
+                yield return new(appearance, useVisualStyleBackColor, true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 1);
+                yield return new(appearance, useVisualStyleBackColor, true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 1);
+                yield return new(appearance, useVisualStyleBackColor, false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
+                yield return new(appearance, useVisualStyleBackColor, false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
 
-                yield return new object[] { appearance, useVisualStyleBackColor, true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
-                yield return new object[] { appearance, useVisualStyleBackColor, true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
-                yield return new object[] { appearance, useVisualStyleBackColor, true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
-                yield return new object[] { appearance, useVisualStyleBackColor, true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
-                yield return new object[] { appearance, useVisualStyleBackColor, false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
-                yield return new object[] { appearance, useVisualStyleBackColor, false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
+                yield return new(appearance, useVisualStyleBackColor, true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
+                yield return new(appearance, useVisualStyleBackColor, true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
+                yield return new(appearance, useVisualStyleBackColor, true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
+                yield return new(appearance, useVisualStyleBackColor, true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
+                yield return new(appearance, useVisualStyleBackColor, false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
+                yield return new(appearance, useVisualStyleBackColor, false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
             }
         }
     }
@@ -4144,7 +4144,7 @@ public class TabPageTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnPaintBackground_WithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<TabAppearance, bool, bool, Color, Image, ImageLayout, int>> OnPaintBackground_WithParentWithHandle_TestData()
     {
         foreach (TabAppearance appearance in Enum.GetValues(typeof(TabAppearance)))
         {
@@ -4154,28 +4154,28 @@ public class TabPageTests
                 {
                     foreach (ImageLayout backgroundImageLayout in Enum.GetValues(typeof(ImageLayout)))
                     {
-                        yield return new object[] { appearance, useVisualStyleBackColor, true, Color.Empty, backgroundImage, backgroundImageLayout, 0 };
-                        yield return new object[] { appearance, useVisualStyleBackColor, true, Color.Red, backgroundImage, backgroundImageLayout, 0 };
-                        yield return new object[] { appearance, useVisualStyleBackColor, true, Color.FromArgb(100, 50, 100, 150), backgroundImage, backgroundImageLayout, 1 };
-                        yield return new object[] { appearance, useVisualStyleBackColor, true, Color.FromArgb(0, 50, 100, 150), backgroundImage, backgroundImageLayout, 1 };
-                        yield return new object[] { appearance, useVisualStyleBackColor, false, Color.Empty, backgroundImage, backgroundImageLayout, 0 };
-                        yield return new object[] { appearance, useVisualStyleBackColor, false, Color.Red, backgroundImage, backgroundImageLayout, 0 };
+                        yield return new(appearance, useVisualStyleBackColor, true, Color.Empty, backgroundImage, backgroundImageLayout, 0);
+                        yield return new(appearance, useVisualStyleBackColor, true, Color.Red, backgroundImage, backgroundImageLayout, 0);
+                        yield return new(appearance, useVisualStyleBackColor, true, Color.FromArgb(100, 50, 100, 150), backgroundImage, backgroundImageLayout, 1);
+                        yield return new(appearance, useVisualStyleBackColor, true, Color.FromArgb(0, 50, 100, 150), backgroundImage, backgroundImageLayout, 1);
+                        yield return new(appearance, useVisualStyleBackColor, false, Color.Empty, backgroundImage, backgroundImageLayout, 0);
+                        yield return new(appearance, useVisualStyleBackColor, false, Color.Red, backgroundImage, backgroundImageLayout, 0);
                     }
                 }
 
-                yield return new object[] { appearance, useVisualStyleBackColor, true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
-                yield return new object[] { appearance, useVisualStyleBackColor, true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
-                yield return new object[] { appearance, useVisualStyleBackColor, true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 1 };
-                yield return new object[] { appearance, useVisualStyleBackColor, true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 1 };
-                yield return new object[] { appearance, useVisualStyleBackColor, false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
-                yield return new object[] { appearance, useVisualStyleBackColor, false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
+                yield return new(appearance, useVisualStyleBackColor, true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
+                yield return new(appearance, useVisualStyleBackColor, true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
+                yield return new(appearance, useVisualStyleBackColor, true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 1);
+                yield return new(appearance, useVisualStyleBackColor, true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 1);
+                yield return new(appearance, useVisualStyleBackColor, false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
+                yield return new(appearance, useVisualStyleBackColor, false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
 
-                yield return new object[] { appearance, useVisualStyleBackColor, true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
-                yield return new object[] { appearance, useVisualStyleBackColor, true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
-                yield return new object[] { appearance, useVisualStyleBackColor, true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
-                yield return new object[] { appearance, useVisualStyleBackColor, true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
-                yield return new object[] { appearance, useVisualStyleBackColor, false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
-                yield return new object[] { appearance, useVisualStyleBackColor, false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
+                yield return new(appearance, useVisualStyleBackColor, true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
+                yield return new(appearance, useVisualStyleBackColor, true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
+                yield return new(appearance, useVisualStyleBackColor, true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
+                yield return new(appearance, useVisualStyleBackColor, true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
+                yield return new(appearance, useVisualStyleBackColor, false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
+                yield return new(appearance, useVisualStyleBackColor, false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
             }
         }
     }
@@ -4256,19 +4256,19 @@ public class TabPageTests
         Assert.Throws<ArgumentNullException>(() => control.OnPaintBackground(null));
     }
 
-    public static IEnumerable<object[]> SetBoundsCore_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int, int, BoundsSpecified, int>> SetBoundsCore_TestData()
     {
         foreach (BoundsSpecified specified in Enum.GetValues(typeof(BoundsSpecified)))
         {
-            yield return new object[] { 0, 0, 0, 0, specified, 0 };
-            yield return new object[] { -1, -2, -3, -4, specified, 1 };
-            yield return new object[] { 1, 0, 0, 0, specified, 1 };
-            yield return new object[] { 0, 2, 0, 0, specified, 1 };
-            yield return new object[] { 1, 2, 0, 0, specified, 1 };
-            yield return new object[] { 0, 0, 1, 0, specified, 0 };
-            yield return new object[] { 0, 0, 0, 2, specified, 0 };
-            yield return new object[] { 0, 0, 1, 2, specified, 0 };
-            yield return new object[] { 1, 2, 30, 40, specified, 1 };
+            yield return new(0, 0, 0, 0, specified, 0);
+            yield return new(-1, -2, -3, -4, specified, 1);
+            yield return new(1, 0, 0, 0, specified, 1);
+            yield return new(0, 2, 0, 0, specified, 1);
+            yield return new(1, 2, 0, 0, specified, 1);
+            yield return new(0, 0, 1, 0, specified, 0);
+            yield return new(0, 0, 0, 2, specified, 0);
+            yield return new(0, 0, 1, 2, specified, 0);
+            yield return new(1, 2, 30, 40, specified, 1);
         }
     }
 
@@ -4529,29 +4529,29 @@ public class TabPageTests
         }
     }
 
-    public static IEnumerable<object[]> SetBoundsCore_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int, int, int, BoundsSpecified, int, int, int, int>> SetBoundsCore_WithHandle_TestData()
     {
         foreach (BoundsSpecified specified in Enum.GetValues(typeof(BoundsSpecified)))
         {
-            yield return new object[] { true, 0, 0, 0, 0, specified, 0, 0, 0, 1 };
-            yield return new object[] { true, -1, -2, -3, -4, specified, 0, 0, 1, 1 };
-            yield return new object[] { true, 1, 0, 0, 0, specified, 0, 0, 1, 1 };
-            yield return new object[] { true, 0, 2, 0, 0, specified, 0, 0, 1, 1 };
-            yield return new object[] { true, 1, 2, 0, 0, specified, 0, 0, 1, 1 };
-            yield return new object[] { true, 0, 0, 1, 0, specified, 1, 0, 0, 1 };
-            yield return new object[] { true, 0, 0, 0, 2, specified, 0, 2, 0, 1 };
-            yield return new object[] { true, 0, 0, 1, 2, specified, 1, 2, 0, 1 };
-            yield return new object[] { true, 1, 2, 30, 40, specified, 30, 40, 1, 1 };
+            yield return new(true, 0, 0, 0, 0, specified, 0, 0, 0, 1);
+            yield return new(true, -1, -2, -3, -4, specified, 0, 0, 1, 1);
+            yield return new(true, 1, 0, 0, 0, specified, 0, 0, 1, 1);
+            yield return new(true, 0, 2, 0, 0, specified, 0, 0, 1, 1);
+            yield return new(true, 1, 2, 0, 0, specified, 0, 0, 1, 1);
+            yield return new(true, 0, 0, 1, 0, specified, 1, 0, 0, 1);
+            yield return new(true, 0, 0, 0, 2, specified, 0, 2, 0, 1);
+            yield return new(true, 0, 0, 1, 2, specified, 1, 2, 0, 1);
+            yield return new(true, 1, 2, 30, 40, specified, 30, 40, 1, 1);
 
-            yield return new object[] { false, 0, 0, 0, 0, specified, 0, 0, 0, 0 };
-            yield return new object[] { false, -1, -2, -3, -4, specified, 0, 0, 1, 0 };
-            yield return new object[] { false, 1, 0, 0, 0, specified, 0, 0, 1, 0 };
-            yield return new object[] { false, 0, 2, 0, 0, specified, 0, 0, 1, 0 };
-            yield return new object[] { false, 1, 2, 0, 0, specified, 0, 0, 1, 0 };
-            yield return new object[] { false, 0, 0, 1, 0, specified, 1, 0, 0, 0 };
-            yield return new object[] { false, 0, 0, 0, 2, specified, 0, 2, 0, 0 };
-            yield return new object[] { false, 0, 0, 1, 2, specified, 1, 2, 0, 0 };
-            yield return new object[] { false, 1, 2, 30, 40, specified, 30, 40, 1, 0 };
+            yield return new(false, 0, 0, 0, 0, specified, 0, 0, 0, 0);
+            yield return new(false, -1, -2, -3, -4, specified, 0, 0, 1, 0);
+            yield return new(false, 1, 0, 0, 0, specified, 0, 0, 1, 0);
+            yield return new(false, 0, 2, 0, 0, specified, 0, 0, 1, 0);
+            yield return new(false, 1, 2, 0, 0, specified, 0, 0, 1, 0);
+            yield return new(false, 0, 0, 1, 0, specified, 1, 0, 0, 0);
+            yield return new(false, 0, 0, 0, 2, specified, 0, 2, 0, 0);
+            yield return new(false, 0, 0, 1, 2, specified, 1, 2, 0, 0);
+            yield return new(false, 1, 2, 30, 40, specified, 30, 40, 1, 0);
         }
     }
 
@@ -4683,21 +4683,21 @@ public class TabPageTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SetBoundsCore_WithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int, int, int, BoundsSpecified>> SetBoundsCore_WithParentWithHandle_TestData()
     {
         foreach (BoundsSpecified specified in Enum.GetValues(typeof(BoundsSpecified)))
         {
             foreach (bool resizeRedraw in new bool[] { true, false })
             {
-                yield return new object[] { resizeRedraw, 0, 0, 0, 0, specified };
-                yield return new object[] { resizeRedraw, -1, -2, -3, -4, specified };
-                yield return new object[] { resizeRedraw, 1, 0, 0, 0, specified };
-                yield return new object[] { resizeRedraw, 0, 2, 0, 0, specified };
-                yield return new object[] { resizeRedraw, 1, 2, 0, 0, specified };
-                yield return new object[] { resizeRedraw, 0, 0, 1, 0, specified };
-                yield return new object[] { resizeRedraw, 0, 0, 0, 2, specified };
-                yield return new object[] { resizeRedraw, 0, 0, 1, 2, specified };
-                yield return new object[] { resizeRedraw, 1, 2, 30, 40, specified };
+                yield return new(resizeRedraw, 0, 0, 0, 0, specified);
+                yield return new(resizeRedraw, -1, -2, -3, -4, specified);
+                yield return new(resizeRedraw, 1, 0, 0, 0, specified);
+                yield return new(resizeRedraw, 0, 2, 0, 0, specified);
+                yield return new(resizeRedraw, 1, 2, 0, 0, specified);
+                yield return new(resizeRedraw, 0, 0, 1, 0, specified);
+                yield return new(resizeRedraw, 0, 0, 0, 2, specified);
+                yield return new(resizeRedraw, 0, 0, 1, 2, specified);
+                yield return new(resizeRedraw, 1, 2, 30, 40, specified);
             }
         }
     }

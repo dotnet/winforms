@@ -689,6 +689,13 @@ public sealed partial class Application
                 throw new InvalidOperationException(SR.CantShowModalOnNonInteractive);
             }
 
+            // Only one main message loop is allowed per thread. Reject before touching any loop state so the
+            // running loop can still shut down cleanly.
+            if (reason == msoloop.Main && _messageLoopCount != 0)
+            {
+                throw new InvalidOperationException(SR.CantNestMessageLoops);
+            }
+
             // If we've entered because of a Main message loop being pushed
             // (different than a modal message loop or DoEVents loop)
             // then clear the QUIT flag to allow normal processing.
@@ -707,12 +714,6 @@ public sealed partial class Application
 
             if (reason == msoloop.Main)
             {
-                // If someone has tried to push another main message loop on this thread, ignore it.
-                if (_messageLoopCount != 1)
-                {
-                    throw new InvalidOperationException(SR.CantNestMessageLoops);
-                }
-
                 ApplicationContext = context;
                 ApplicationContext!.ThreadExit += OnAppThreadExit;
 

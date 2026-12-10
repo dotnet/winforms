@@ -64,26 +64,24 @@ public class ColorMatrixTests
         Assert.Equal(0, cm.Matrix43);
     }
 
-    public static IEnumerable<object[]> BadCtorParams
+    public static IEnumerable<TheoryDataRow<float[][]?, Type>> BadCtorParams
     {
         get
         {
-            yield return new object[] { null, typeof(NullReferenceException) };
-            yield return new object[] { Array.Empty<float[]>(), typeof(IndexOutOfRangeException) };
-            yield return new object[] { new float[][] { [0.0f, 0.1f, 0.2f, 0.3f, 0.4f, 0.5f] }, typeof(IndexOutOfRangeException) };
-            yield return new object[]
-            {
+            yield return new(null, typeof(NullReferenceException));
+            yield return new(Array.Empty<float[]>(), typeof(IndexOutOfRangeException));
+            yield return new(new float[][] { [0.0f, 0.1f, 0.2f, 0.3f, 0.4f, 0.5f] }, typeof(IndexOutOfRangeException));
+            yield return new(
                 new float[][]
-            {
-                [0.0f],
-                [1.0f],
-                [2.0f],
-                [3.0f],
-                [4.0f],
-                [5.0f]
-            },
-            typeof(IndexOutOfRangeException)
-            };
+                {
+                    [0.0f],
+                    [1.0f],
+                    [2.0f],
+                    [3.0f],
+                    [4.0f],
+                    [5.0f]
+                },
+                typeof(IndexOutOfRangeException));
         }
     }
 
@@ -104,7 +102,7 @@ public class ColorMatrixTests
 
     [Theory]
     [MemberData(nameof(BadCtorParams))]
-    public void Ctor_BadValues_ThrowsExpectedException(float[][] newColorMatrix, Type expectedException)
+    public void Ctor_BadValues_ThrowsExpectedException(float[][]? newColorMatrix, Type expectedException)
     {
         Assert.Throws(expectedException, () => new ColorMatrix(newColorMatrix));
     }

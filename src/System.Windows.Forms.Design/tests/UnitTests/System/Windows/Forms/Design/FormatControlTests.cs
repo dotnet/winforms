@@ -24,13 +24,13 @@ public class FormatControlTests : IDisposable
         _formatControl.Invoking(f => f.NullValueTextBoxEnabled = false).Should().NotThrow();
     }
 
-    public static IEnumerable<object[]> TestData()
+    public static IEnumerable<TheoryDataRow<string, string>> TestData()
     {
-        yield return new object[] { null!, SR.BindingFormattingDialogFormatTypeNoFormatting };
-        yield return new object[] { "N1", SR.BindingFormattingDialogFormatTypeNumeric };
-        yield return new object[] { "d", SR.BindingFormattingDialogFormatTypeDateTime };
-        yield return new object[] { "E1", SR.BindingFormattingDialogFormatTypeScientific };
-        yield return new object[] { "CustomString", SR.BindingFormattingDialogFormatTypeCustom };
+        yield return new(null!, SR.BindingFormattingDialogFormatTypeNoFormatting);
+        yield return new("N1", SR.BindingFormattingDialogFormatTypeNumeric);
+        yield return new("d", SR.BindingFormattingDialogFormatTypeDateTime);
+        yield return new("E1", SR.BindingFormattingDialogFormatTypeScientific);
+        yield return new("CustomString", SR.BindingFormattingDialogFormatTypeCustom);
     }
 
     [Theory]

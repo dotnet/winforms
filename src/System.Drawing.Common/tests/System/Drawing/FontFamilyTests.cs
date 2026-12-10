@@ -64,20 +64,20 @@ public class FontFamilyTests
         AssertExtensions.Throws<ArgumentException>(null, () => new FontFamily("Times New Roman", fontCollection));
     }
 
-    public static IEnumerable<object[]> Equals_TestData()
+    public static IEnumerable<TheoryDataRow<FontFamily, object?, bool>> Equals_TestData()
     {
         FontFamily fontFamily = FontFamily.GenericMonospace;
-        yield return new object[] { fontFamily, fontFamily, true };
-        yield return new object[] { FontFamily.GenericMonospace, FontFamily.GenericMonospace, true };
-        yield return new object[] { FontFamily.GenericMonospace, FontFamily.GenericSansSerif, false };
+        yield return new(fontFamily, fontFamily, true);
+        yield return new(FontFamily.GenericMonospace, FontFamily.GenericMonospace, true);
+        yield return new(FontFamily.GenericMonospace, FontFamily.GenericSansSerif, false);
 
-        yield return new object[] { FontFamily.GenericSansSerif, new(), false };
-        yield return new object[] { FontFamily.GenericSansSerif, null, false };
+        yield return new(FontFamily.GenericSansSerif, new(), false);
+        yield return new(FontFamily.GenericSansSerif, null, false);
     }
 
     [Theory]
     [MemberData(nameof(Equals_TestData))]
-    public void Equals_Object_ReturnsExpected(FontFamily fontFamily, object other, bool expected)
+    public void Equals_Object_ReturnsExpected(FontFamily fontFamily, object? other, bool expected)
     {
         try
         {
@@ -158,15 +158,15 @@ public class FontFamilyTests
         Assert.Equal(fontFamily.GetName(0).GetHashCode(), fontFamily.GetHashCode());
     }
 
-    public static IEnumerable<object[]> FontStyle_TestData()
+    public static IEnumerable<TheoryDataRow<FontStyle>> FontStyle_TestData()
     {
-        yield return new object[] { FontStyle.Bold };
-        yield return new object[] { FontStyle.Italic };
-        yield return new object[] { FontStyle.Regular };
-        yield return new object[] { FontStyle.Strikeout };
-        yield return new object[] { FontStyle.Strikeout };
-        yield return new object[] { FontStyle.Regular - 1 };
-        yield return new object[] { FontStyle.Strikeout + 1 };
+        yield return new(FontStyle.Bold);
+        yield return new(FontStyle.Italic);
+        yield return new(FontStyle.Regular);
+        yield return new(FontStyle.Strikeout);
+        yield return new(FontStyle.Strikeout);
+        yield return new(FontStyle.Regular - 1);
+        yield return new(FontStyle.Strikeout + 1);
     }
 
     [Theory]

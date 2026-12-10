@@ -29,11 +29,11 @@ public class ObjectSelectorEditorTests
         Assert.Equal(subObjectSelector, editor.SubObjectSelector);
     }
 
-    public static IEnumerable<object[]> EditValue_TestData()
+    public static IEnumerable<TheoryDataRow<object>> EditValue_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { "value" };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new("value");
+        yield return new(new object());
     }
 
     [Theory]

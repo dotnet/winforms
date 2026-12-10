@@ -74,48 +74,32 @@ public class BindingNavigatorDesignerTests : IDisposable
         containerMock.Verify(c => c.Add(It.IsAny<IComponent>(), It.IsAny<string>()), Times.AtLeastOnce);
     }
 
-    public static IEnumerable<object[]> NavigationItemTestData()
+    public static IEnumerable<TheoryDataRow<Action<BindingNavigator, ToolStripItem>, Func<BindingNavigator, ToolStripItem?>>> NavigationItemTestData()
     {
-        yield return new object[]
-        {
+        yield return new(
             (Action<BindingNavigator, ToolStripItem>)((nav, item) => nav.MoveFirstItem = item),
-            (Func<BindingNavigator, ToolStripItem?>)(nav => nav.MoveFirstItem)
-        };
-        yield return new object[]
-        {
+            (Func<BindingNavigator, ToolStripItem?>)(nav => nav.MoveFirstItem));
+        yield return new(
             (Action<BindingNavigator, ToolStripItem>)((nav, item) => nav.MovePreviousItem = item),
-            (Func<BindingNavigator, ToolStripItem?>)(nav => nav.MovePreviousItem)
-        };
-        yield return new object[]
-        {
+            (Func<BindingNavigator, ToolStripItem?>)(nav => nav.MovePreviousItem));
+        yield return new(
             (Action<BindingNavigator, ToolStripItem>)((nav, item) => nav.MoveNextItem = item),
-            (Func<BindingNavigator, ToolStripItem?>)(nav => nav.MoveNextItem)
-        };
-        yield return new object[]
-        {
+            (Func<BindingNavigator, ToolStripItem?>)(nav => nav.MoveNextItem));
+        yield return new(
             (Action<BindingNavigator, ToolStripItem>)((nav, item) => nav.MoveLastItem = item),
-            (Func<BindingNavigator, ToolStripItem?>)(nav => nav.MoveLastItem)
-        };
-        yield return new object[]
-        {
+            (Func<BindingNavigator, ToolStripItem?>)(nav => nav.MoveLastItem));
+        yield return new(
             (Action<BindingNavigator, ToolStripItem>)((nav, item) => nav.PositionItem = item),
-            (Func<BindingNavigator, ToolStripItem?>)(nav => nav.PositionItem)
-        };
-        yield return new object[]
-        {
+            (Func<BindingNavigator, ToolStripItem?>)(nav => nav.PositionItem));
+        yield return new(
             (Action<BindingNavigator, ToolStripItem>)((nav, item) => nav.CountItem = item),
-            (Func<BindingNavigator, ToolStripItem?>)(nav => nav.CountItem)
-        };
-        yield return new object[]
-        {
+            (Func<BindingNavigator, ToolStripItem?>)(nav => nav.CountItem));
+        yield return new(
             (Action<BindingNavigator, ToolStripItem>)((nav, item) => nav.AddNewItem = item),
-            (Func<BindingNavigator, ToolStripItem?>)(nav => nav.AddNewItem)
-        };
-        yield return new object[]
-        {
+            (Func<BindingNavigator, ToolStripItem?>)(nav => nav.AddNewItem));
+        yield return new(
             (Action<BindingNavigator, ToolStripItem>)((nav, item) => nav.DeleteItem = item),
-            (Func<BindingNavigator, ToolStripItem?>)(nav => nav.DeleteItem)
-        };
+            (Func<BindingNavigator, ToolStripItem?>)(nav => nav.DeleteItem));
     }
 
     [Theory]

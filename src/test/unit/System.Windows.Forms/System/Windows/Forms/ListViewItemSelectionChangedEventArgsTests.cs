@@ -8,11 +8,11 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class ListViewItemSelectionChangedEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_ListViewItem_Int_Bool_TestData()
+    public static IEnumerable<TheoryDataRow<ListViewItem, int, bool>> Ctor_ListViewItem_Int_Bool_TestData()
     {
-        yield return new object[] { null, -2, false };
-        yield return new object[] { new ListViewItem(), -1, true };
-        yield return new object[] { new ListViewItem(), 0, true };
+        yield return new(null, -2, false);
+        yield return new(new ListViewItem(), -1, true);
+        yield return new(new ListViewItem(), 0, true);
     }
 
     [Theory]

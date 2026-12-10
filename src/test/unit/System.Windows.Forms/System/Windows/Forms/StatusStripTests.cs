@@ -200,27 +200,27 @@ public partial class StatusStripTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> DefaultPadding_Get_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripLayoutStyle, RightToLeft, Padding>> DefaultPadding_Get_TestData()
     {
-        yield return new object[] { ToolStripLayoutStyle.Flow, RightToLeft.Yes, new Padding(17, 0, 1, 0) };
-        yield return new object[] { ToolStripLayoutStyle.Flow, RightToLeft.No, new Padding(1, 0, 17, 0) };
-        yield return new object[] { ToolStripLayoutStyle.Flow, RightToLeft.Inherit, new Padding(1, 0, 17, 0) };
+        yield return new(ToolStripLayoutStyle.Flow, RightToLeft.Yes, new Padding(17, 0, 1, 0));
+        yield return new(ToolStripLayoutStyle.Flow, RightToLeft.No, new Padding(1, 0, 17, 0));
+        yield return new(ToolStripLayoutStyle.Flow, RightToLeft.Inherit, new Padding(1, 0, 17, 0));
 
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, RightToLeft.Yes, new Padding(17, 0, 1, 0) };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, RightToLeft.No, new Padding(1, 0, 17, 0) };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, RightToLeft.Inherit, new Padding(1, 0, 17, 0) };
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, RightToLeft.Yes, new Padding(17, 0, 1, 0));
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, RightToLeft.No, new Padding(1, 0, 17, 0));
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, RightToLeft.Inherit, new Padding(1, 0, 17, 0));
 
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, RightToLeft.Yes, new Padding(17, 0, 1, 0) };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, RightToLeft.No, new Padding(1, 0, 17, 0) };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, RightToLeft.Inherit, new Padding(1, 0, 17, 0) };
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, RightToLeft.Yes, new Padding(17, 0, 1, 0));
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, RightToLeft.No, new Padding(1, 0, 17, 0));
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, RightToLeft.Inherit, new Padding(1, 0, 17, 0));
 
-        yield return new object[] { ToolStripLayoutStyle.Table, RightToLeft.Yes, new Padding(17, 0, 1, 0) };
-        yield return new object[] { ToolStripLayoutStyle.Table, RightToLeft.No, new Padding(1, 0, 17, 0) };
-        yield return new object[] { ToolStripLayoutStyle.Table, RightToLeft.Inherit, new Padding(1, 0, 17, 0) };
+        yield return new(ToolStripLayoutStyle.Table, RightToLeft.Yes, new Padding(17, 0, 1, 0));
+        yield return new(ToolStripLayoutStyle.Table, RightToLeft.No, new Padding(1, 0, 17, 0));
+        yield return new(ToolStripLayoutStyle.Table, RightToLeft.Inherit, new Padding(1, 0, 17, 0));
 
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, RightToLeft.Yes, new Padding(1, 3, 1, 22) };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, RightToLeft.No, new Padding(1, 3, 1, 22) };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, RightToLeft.Inherit, new Padding(1, 3, 1, 22) };
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, RightToLeft.Yes, new Padding(1, 3, 1, 22));
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, RightToLeft.No, new Padding(1, 3, 1, 22));
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, RightToLeft.Inherit, new Padding(1, 3, 1, 22));
     }
 
     [WinFormsTheory]
@@ -235,43 +235,43 @@ public partial class StatusStripTests
         Assert.Equal(expected, control.DefaultPadding);
     }
 
-    public static IEnumerable<object[]> Dock_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripLayoutStyle, DockStyle, int, Orientation, int>> Dock_Set_TestData()
     {
-        yield return new object[] { ToolStripLayoutStyle.Flow, DockStyle.Bottom, 0, Orientation.Horizontal, 0 };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Bottom, 0, Orientation.Horizontal, 0 };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.Bottom, 0, Orientation.Horizontal, 0 };
-        yield return new object[] { ToolStripLayoutStyle.Table, DockStyle.Bottom, 0, Orientation.Horizontal, 0 };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Bottom, 0, Orientation.Vertical, 0 };
+        yield return new(ToolStripLayoutStyle.Flow, DockStyle.Bottom, 0, Orientation.Horizontal, 0);
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Bottom, 0, Orientation.Horizontal, 0);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.Bottom, 0, Orientation.Horizontal, 0);
+        yield return new(ToolStripLayoutStyle.Table, DockStyle.Bottom, 0, Orientation.Horizontal, 0);
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Bottom, 0, Orientation.Vertical, 0);
 
-        yield return new object[] { ToolStripLayoutStyle.Flow, DockStyle.Fill, 1, Orientation.Horizontal, 1 };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Fill, 1, Orientation.Horizontal, 0 };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.Fill, 1, Orientation.Horizontal, 1 };
-        yield return new object[] { ToolStripLayoutStyle.Table, DockStyle.Fill, 1, Orientation.Horizontal, 1 };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Fill, 1, Orientation.Vertical, 0 };
+        yield return new(ToolStripLayoutStyle.Flow, DockStyle.Fill, 1, Orientation.Horizontal, 1);
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Fill, 1, Orientation.Horizontal, 0);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.Fill, 1, Orientation.Horizontal, 1);
+        yield return new(ToolStripLayoutStyle.Table, DockStyle.Fill, 1, Orientation.Horizontal, 1);
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Fill, 1, Orientation.Vertical, 0);
 
-        yield return new object[] { ToolStripLayoutStyle.Flow, DockStyle.Left, 1, Orientation.Vertical, 1 };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Left, 1, Orientation.Horizontal, 0 };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, 1, Orientation.Vertical, 1 };
-        yield return new object[] { ToolStripLayoutStyle.Table, DockStyle.Left, 1, Orientation.Vertical, 1 };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Left, 1, Orientation.Vertical, 0 };
+        yield return new(ToolStripLayoutStyle.Flow, DockStyle.Left, 1, Orientation.Vertical, 1);
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Left, 1, Orientation.Horizontal, 0);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, 1, Orientation.Vertical, 1);
+        yield return new(ToolStripLayoutStyle.Table, DockStyle.Left, 1, Orientation.Vertical, 1);
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Left, 1, Orientation.Vertical, 0);
 
-        yield return new object[] { ToolStripLayoutStyle.Flow, DockStyle.None, 1, Orientation.Horizontal, 1 };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.None, 1, Orientation.Horizontal, 0 };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.None, 1, Orientation.Horizontal, 1 };
-        yield return new object[] { ToolStripLayoutStyle.Table, DockStyle.None, 1, Orientation.Horizontal, 1 };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.None, 1, Orientation.Vertical, 0 };
+        yield return new(ToolStripLayoutStyle.Flow, DockStyle.None, 1, Orientation.Horizontal, 1);
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.None, 1, Orientation.Horizontal, 0);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.None, 1, Orientation.Horizontal, 1);
+        yield return new(ToolStripLayoutStyle.Table, DockStyle.None, 1, Orientation.Horizontal, 1);
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.None, 1, Orientation.Vertical, 0);
 
-        yield return new object[] { ToolStripLayoutStyle.Flow, DockStyle.Right, 1, Orientation.Vertical, 1 };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Right, 1, Orientation.Horizontal, 0 };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.Right, 1, Orientation.Vertical, 1 };
-        yield return new object[] { ToolStripLayoutStyle.Table, DockStyle.Right, 1, Orientation.Vertical, 1 };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Right, 1, Orientation.Vertical, 0 };
+        yield return new(ToolStripLayoutStyle.Flow, DockStyle.Right, 1, Orientation.Vertical, 1);
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Right, 1, Orientation.Horizontal, 0);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.Right, 1, Orientation.Vertical, 1);
+        yield return new(ToolStripLayoutStyle.Table, DockStyle.Right, 1, Orientation.Vertical, 1);
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Right, 1, Orientation.Vertical, 0);
 
-        yield return new object[] { ToolStripLayoutStyle.Flow, DockStyle.Top, 1, Orientation.Horizontal, 1 };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Top, 1, Orientation.Horizontal, 0 };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, 1, Orientation.Horizontal, 1 };
-        yield return new object[] { ToolStripLayoutStyle.Table, DockStyle.Top, 1, Orientation.Horizontal, 1 };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Top, 1, Orientation.Vertical, 0 };
+        yield return new(ToolStripLayoutStyle.Flow, DockStyle.Top, 1, Orientation.Horizontal, 1);
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, DockStyle.Top, 1, Orientation.Horizontal, 0);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, 1, Orientation.Horizontal, 1);
+        yield return new(ToolStripLayoutStyle.Table, DockStyle.Top, 1, Orientation.Horizontal, 1);
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, DockStyle.Top, 1, Orientation.Vertical, 0);
     }
 
     [WinFormsTheory]
@@ -345,24 +345,24 @@ public partial class StatusStripTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> LayoutStyle_Set_TestData()
+    public static IEnumerable<TheoryDataRow<DockStyle, ToolStripLayoutStyle, ToolStripLayoutStyle, Orientation, ToolStripGripDisplayStyle, int>> LayoutStyle_Set_TestData()
     {
         foreach (DockStyle dock in new DockStyle[] { DockStyle.None, DockStyle.Top, DockStyle.Bottom })
         {
-            yield return new object[] { dock, ToolStripLayoutStyle.Flow, ToolStripLayoutStyle.Flow, Orientation.Horizontal, ToolStripGripDisplayStyle.Horizontal, 0 };
-            yield return new object[] { dock, ToolStripLayoutStyle.HorizontalStackWithOverflow, ToolStripLayoutStyle.HorizontalStackWithOverflow, Orientation.Horizontal, ToolStripGripDisplayStyle.Vertical, 0 };
-            yield return new object[] { dock, ToolStripLayoutStyle.StackWithOverflow, ToolStripLayoutStyle.HorizontalStackWithOverflow, Orientation.Horizontal, ToolStripGripDisplayStyle.Vertical, 1 };
-            yield return new object[] { dock, ToolStripLayoutStyle.Table, ToolStripLayoutStyle.Table, Orientation.Horizontal, ToolStripGripDisplayStyle.Horizontal, 0 };
-            yield return new object[] { dock, ToolStripLayoutStyle.VerticalStackWithOverflow, ToolStripLayoutStyle.VerticalStackWithOverflow, Orientation.Vertical, ToolStripGripDisplayStyle.Horizontal, 1 };
+            yield return new(dock, ToolStripLayoutStyle.Flow, ToolStripLayoutStyle.Flow, Orientation.Horizontal, ToolStripGripDisplayStyle.Horizontal, 0);
+            yield return new(dock, ToolStripLayoutStyle.HorizontalStackWithOverflow, ToolStripLayoutStyle.HorizontalStackWithOverflow, Orientation.Horizontal, ToolStripGripDisplayStyle.Vertical, 0);
+            yield return new(dock, ToolStripLayoutStyle.StackWithOverflow, ToolStripLayoutStyle.HorizontalStackWithOverflow, Orientation.Horizontal, ToolStripGripDisplayStyle.Vertical, 1);
+            yield return new(dock, ToolStripLayoutStyle.Table, ToolStripLayoutStyle.Table, Orientation.Horizontal, ToolStripGripDisplayStyle.Horizontal, 0);
+            yield return new(dock, ToolStripLayoutStyle.VerticalStackWithOverflow, ToolStripLayoutStyle.VerticalStackWithOverflow, Orientation.Vertical, ToolStripGripDisplayStyle.Horizontal, 1);
         }
 
         foreach (DockStyle dock in new DockStyle[] { DockStyle.Right, DockStyle.Left })
         {
-            yield return new object[] { dock, ToolStripLayoutStyle.Flow, ToolStripLayoutStyle.Flow, Orientation.Horizontal, ToolStripGripDisplayStyle.Horizontal, 1 };
-            yield return new object[] { dock, ToolStripLayoutStyle.HorizontalStackWithOverflow, ToolStripLayoutStyle.HorizontalStackWithOverflow, Orientation.Horizontal, ToolStripGripDisplayStyle.Vertical, 1 };
-            yield return new object[] { dock, ToolStripLayoutStyle.StackWithOverflow, ToolStripLayoutStyle.VerticalStackWithOverflow, Orientation.Vertical, ToolStripGripDisplayStyle.Horizontal, 1 };
-            yield return new object[] { dock, ToolStripLayoutStyle.Table, ToolStripLayoutStyle.Table, Orientation.Vertical, ToolStripGripDisplayStyle.Horizontal, 0 };
-            yield return new object[] { dock, ToolStripLayoutStyle.VerticalStackWithOverflow, ToolStripLayoutStyle.VerticalStackWithOverflow, Orientation.Vertical, ToolStripGripDisplayStyle.Horizontal, 0 };
+            yield return new(dock, ToolStripLayoutStyle.Flow, ToolStripLayoutStyle.Flow, Orientation.Horizontal, ToolStripGripDisplayStyle.Horizontal, 1);
+            yield return new(dock, ToolStripLayoutStyle.HorizontalStackWithOverflow, ToolStripLayoutStyle.HorizontalStackWithOverflow, Orientation.Horizontal, ToolStripGripDisplayStyle.Vertical, 1);
+            yield return new(dock, ToolStripLayoutStyle.StackWithOverflow, ToolStripLayoutStyle.VerticalStackWithOverflow, Orientation.Vertical, ToolStripGripDisplayStyle.Horizontal, 1);
+            yield return new(dock, ToolStripLayoutStyle.Table, ToolStripLayoutStyle.Table, Orientation.Vertical, ToolStripGripDisplayStyle.Horizontal, 0);
+            yield return new(dock, ToolStripLayoutStyle.VerticalStackWithOverflow, ToolStripLayoutStyle.VerticalStackWithOverflow, Orientation.Vertical, ToolStripGripDisplayStyle.Horizontal, 0);
         }
     }
 
@@ -393,13 +393,13 @@ public partial class StatusStripTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Padding_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Padding, Padding, int, int>> Padding_Set_TestData()
     {
-        yield return new object[] { default(Padding), default(Padding), 1, 1 };
-        yield return new object[] { new Padding(1, 0, 17, 0), new Padding(1, 0, 17, 0), 0, 0 };
-        yield return new object[] { new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 4), 1, 1 };
-        yield return new object[] { new Padding(1), new Padding(1), 1, 1 };
-        yield return new object[] { new Padding(-1, -2, -3, -4), Padding.Empty, 1, 2 };
+        yield return new(default, default, 1, 1);
+        yield return new(new Padding(1, 0, 17, 0), new Padding(1, 0, 17, 0), 0, 0);
+        yield return new(new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 4), 1, 1);
+        yield return new(new Padding(1), new Padding(1), 1, 1);
+        yield return new(new Padding(-1, -2, -3, -4), Padding.Empty, 1, 2);
     }
 
     [WinFormsTheory]
@@ -616,16 +616,16 @@ public partial class StatusStripTests
         Assert.Throws<NotSupportedException>(() => control.RenderMode = ToolStripRenderMode.Custom);
     }
 
-    public static IEnumerable<object[]> SizeGripBounds_Get_TestData()
+    public static IEnumerable<TheoryDataRow<bool, ToolStripLayoutStyle, RightToLeft, Rectangle>> SizeGripBounds_Get_TestData()
     {
         foreach (ToolStripLayoutStyle layoutStyle in Enum.GetValues(typeof(ToolStripLayoutStyle)))
         {
-            yield return new object[] { true, layoutStyle, RightToLeft.Yes, new Rectangle(0, 0, 15, 22) };
-            yield return new object[] { true, layoutStyle, RightToLeft.No, new Rectangle(185, 0, 15, 22) };
-            yield return new object[] { true, layoutStyle, RightToLeft.Inherit, new Rectangle(185, 0, 15, 22) };
-            yield return new object[] { false, layoutStyle, RightToLeft.Yes, Rectangle.Empty };
-            yield return new object[] { false, layoutStyle, RightToLeft.No, Rectangle.Empty };
-            yield return new object[] { false, layoutStyle, RightToLeft.Inherit, Rectangle.Empty };
+            yield return new(true, layoutStyle, RightToLeft.Yes, new Rectangle(0, 0, 15, 22));
+            yield return new(true, layoutStyle, RightToLeft.No, new Rectangle(185, 0, 15, 22));
+            yield return new(true, layoutStyle, RightToLeft.Inherit, new Rectangle(185, 0, 15, 22));
+            yield return new(false, layoutStyle, RightToLeft.Yes, Rectangle.Empty);
+            yield return new(false, layoutStyle, RightToLeft.No, Rectangle.Empty);
+            yield return new(false, layoutStyle, RightToLeft.Inherit, Rectangle.Empty);
         }
     }
 
@@ -642,16 +642,16 @@ public partial class StatusStripTests
         Assert.Equal(expected, control.SizeGripBounds);
     }
 
-    public static IEnumerable<object[]> SizeGripBounds_GetLargeSize_TestData()
+    public static IEnumerable<TheoryDataRow<bool, ToolStripLayoutStyle, RightToLeft, Rectangle>> SizeGripBounds_GetLargeSize_TestData()
     {
         foreach (ToolStripLayoutStyle layoutStyle in Enum.GetValues(typeof(ToolStripLayoutStyle)))
         {
-            yield return new object[] { true, layoutStyle, RightToLeft.Yes, new Rectangle(0, 10, 15, 22) };
-            yield return new object[] { true, layoutStyle, RightToLeft.No, new Rectangle(195, 10, 15, 22) };
-            yield return new object[] { true, layoutStyle, RightToLeft.Inherit, new Rectangle(195, 10, 15, 22) };
-            yield return new object[] { false, layoutStyle, RightToLeft.Yes, Rectangle.Empty };
-            yield return new object[] { false, layoutStyle, RightToLeft.No, Rectangle.Empty };
-            yield return new object[] { false, layoutStyle, RightToLeft.Inherit, Rectangle.Empty };
+            yield return new(true, layoutStyle, RightToLeft.Yes, new Rectangle(0, 10, 15, 22));
+            yield return new(true, layoutStyle, RightToLeft.No, new Rectangle(195, 10, 15, 22));
+            yield return new(true, layoutStyle, RightToLeft.Inherit, new Rectangle(195, 10, 15, 22));
+            yield return new(false, layoutStyle, RightToLeft.Yes, Rectangle.Empty);
+            yield return new(false, layoutStyle, RightToLeft.No, Rectangle.Empty);
+            yield return new(false, layoutStyle, RightToLeft.Inherit, Rectangle.Empty);
         }
     }
 
@@ -669,16 +669,16 @@ public partial class StatusStripTests
         Assert.Equal(expected, control.SizeGripBounds);
     }
 
-    public static IEnumerable<object[]> SizeGripBounds_GetSmallSize_TestData()
+    public static IEnumerable<TheoryDataRow<bool, ToolStripLayoutStyle, RightToLeft, Rectangle>> SizeGripBounds_GetSmallSize_TestData()
     {
         foreach (ToolStripLayoutStyle layoutStyle in Enum.GetValues(typeof(ToolStripLayoutStyle)))
         {
-            yield return new object[] { true, layoutStyle, RightToLeft.Yes, new Rectangle(0, 0, 15, 12) };
-            yield return new object[] { true, layoutStyle, RightToLeft.No, new Rectangle(175, 0, 15, 12) };
-            yield return new object[] { true, layoutStyle, RightToLeft.Inherit, new Rectangle(175, 0, 15, 12) };
-            yield return new object[] { false, layoutStyle, RightToLeft.Yes, Rectangle.Empty };
-            yield return new object[] { false, layoutStyle, RightToLeft.No, Rectangle.Empty };
-            yield return new object[] { false, layoutStyle, RightToLeft.Inherit, Rectangle.Empty };
+            yield return new(true, layoutStyle, RightToLeft.Yes, new Rectangle(0, 0, 15, 12));
+            yield return new(true, layoutStyle, RightToLeft.No, new Rectangle(175, 0, 15, 12));
+            yield return new(true, layoutStyle, RightToLeft.Inherit, new Rectangle(175, 0, 15, 12));
+            yield return new(false, layoutStyle, RightToLeft.Yes, Rectangle.Empty);
+            yield return new(false, layoutStyle, RightToLeft.No, Rectangle.Empty);
+            yield return new(false, layoutStyle, RightToLeft.Inherit, Rectangle.Empty);
         }
     }
 
@@ -721,15 +721,15 @@ public partial class StatusStripTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SizingGrip_SetRightToLeft_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, bool, int, int>> SizingGrip_SetRightToLeft_TestData()
     {
-        yield return new object[] { RightToLeft.Yes, true, 1, 0 };
-        yield return new object[] { RightToLeft.No, true, 0, 0 };
-        yield return new object[] { RightToLeft.Inherit, true, 0, 0 };
+        yield return new(RightToLeft.Yes, true, 1, 0);
+        yield return new(RightToLeft.No, true, 0, 0);
+        yield return new(RightToLeft.Inherit, true, 0, 0);
 
-        yield return new object[] { RightToLeft.Yes, false, 0, 1 };
-        yield return new object[] { RightToLeft.No, false, 0, 0 };
-        yield return new object[] { RightToLeft.Inherit, false, 0, 0 };
+        yield return new(RightToLeft.Yes, false, 0, 1);
+        yield return new(RightToLeft.No, false, 0, 0);
+        yield return new(RightToLeft.Inherit, false, 0, 0);
     }
 
     [WinFormsTheory]
@@ -758,12 +758,12 @@ public partial class StatusStripTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> StatusStrip_SizingGrip_SetRightToLeftNonReadOnlyControls_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, bool>> StatusStrip_SizingGrip_SetRightToLeftNonReadOnlyControls_TestData()
     {
         foreach (RightToLeft rightToLeft in Enum.GetValues(typeof(RightToLeft)))
         {
-            yield return new object[] { rightToLeft, true };
-            yield return new object[] { rightToLeft, false };
+            yield return new(rightToLeft, true);
+            yield return new(rightToLeft, false);
         }
     }
 
@@ -869,14 +869,14 @@ public partial class StatusStripTests
         Assert.Equal(AccessibleRole.StatusBar, instance.Role);
     }
 
-    public static IEnumerable<object[]> CreateDefaultItem_Button_TestData()
+    public static IEnumerable<TheoryDataRow<string, Image, EventHandler>> CreateDefaultItem_Button_TestData()
     {
         EventHandler onClick = (sender, e) => { };
 
-        yield return new object[] { null, null, null };
-        yield return new object[] { string.Empty, new Bitmap(10, 10), onClick };
-        yield return new object[] { "text", new Bitmap(10, 10), onClick };
-        yield return new object[] { "-", new Bitmap(10, 10), onClick };
+        yield return new(null, null, null);
+        yield return new(string.Empty, new Bitmap(10, 10), onClick);
+        yield return new("text", new Bitmap(10, 10), onClick);
+        yield return new("-", new Bitmap(10, 10), onClick);
     }
 
     [WinFormsTheory]
@@ -889,12 +889,12 @@ public partial class StatusStripTests
         Assert.Same(image, button.Image);
     }
 
-    public static IEnumerable<object[]> Dispose_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, bool>> Dispose_TestData()
     {
         foreach (RightToLeft rightToLeft in Enum.GetValues(typeof(RightToLeft)))
         {
-            yield return new object[] { rightToLeft, true };
-            yield return new object[] { rightToLeft, false };
+            yield return new(rightToLeft, true);
+            yield return new(rightToLeft, false);
         }
     }
 
@@ -1004,15 +1004,15 @@ public partial class StatusStripTests
         }
     }
 
-    public static IEnumerable<object[]> Dispose_NotDisposing_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, bool, int>> Dispose_NotDisposing_TestData()
     {
-        yield return new object[] { RightToLeft.Yes, true, 1 };
-        yield return new object[] { RightToLeft.No, true, 0 };
-        yield return new object[] { RightToLeft.Inherit, true, 0 };
+        yield return new(RightToLeft.Yes, true, 1);
+        yield return new(RightToLeft.No, true, 0);
+        yield return new(RightToLeft.Inherit, true, 0);
 
-        yield return new object[] { RightToLeft.Yes, false, 0 };
-        yield return new object[] { RightToLeft.No, false, 0 };
-        yield return new object[] { RightToLeft.Inherit, false, 0 };
+        yield return new(RightToLeft.Yes, false, 0);
+        yield return new(RightToLeft.No, false, 0);
+        yield return new(RightToLeft.Inherit, false, 0);
     }
 
     [WinFormsTheory]
@@ -1124,15 +1124,15 @@ public partial class StatusStripTests
         Assert.Equal(expected, control.GetStyle(flag));
     }
 
-    public static IEnumerable<object[]> OnLayout_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripLayoutStyle, DockStyle, LayoutEventArgs>> OnLayout_TestData()
     {
         foreach (ToolStripLayoutStyle layoutStyle in Enum.GetValues(typeof(ToolStripLayoutStyle)))
         {
             foreach (DockStyle dock in Enum.GetValues(typeof(DockStyle)))
             {
-                yield return new object[] { layoutStyle, dock, new LayoutEventArgs(null, null) };
-                yield return new object[] { layoutStyle, dock, new LayoutEventArgs(new Control(), "AffectedProperty") };
-                yield return new object[] { layoutStyle, dock, new LayoutEventArgs(new SubToolStripItem(), "AffectedProperty") };
+                yield return new(layoutStyle, dock, new LayoutEventArgs(null, null));
+                yield return new(layoutStyle, dock, new LayoutEventArgs(new Control(), "AffectedProperty"));
+                yield return new(layoutStyle, dock, new LayoutEventArgs(new SubToolStripItem(), "AffectedProperty"));
             }
         }
     }
@@ -1196,12 +1196,12 @@ public partial class StatusStripTests
         Assert.Throws<NullReferenceException>(() => control.OnLayout(null));
     }
 
-    public static IEnumerable<object[]> OnPaintBackground_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, bool>> OnPaintBackground_TestData()
     {
         foreach (RightToLeft rightToLeft in Enum.GetValues(typeof(RightToLeft)))
         {
-            yield return new object[] { rightToLeft, true };
-            yield return new object[] { rightToLeft, false };
+            yield return new(rightToLeft, true);
+            yield return new(rightToLeft, false);
         }
     }
 

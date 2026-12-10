@@ -1,8 +1,10 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.Reflection;
 using Xunit;
 using static System.Windows.Forms.Analyzers.ApplicationConfig;
+using DrawingGraphicsUnit = System.Drawing.GraphicsUnit;
 
 namespace System.Windows.Forms.Analyzers.Tests;
 
@@ -28,5 +30,54 @@ public class GraphicsUnitTests
     {
         GraphicsUnit value = Enum.Parse<GraphicsUnit>(input);
         Assert.Equal(expected, value);
+    }
+
+    // The generator keeps its own copy of GraphicsUnit; it must stay a non-flags enum with the runtime names and values.
+    [Fact]
+    public void Members_match_runtime_GraphicsUnit()
+    {
+        Assert.Equal(Enum.GetNames<DrawingGraphicsUnit>(), Enum.GetNames<GraphicsUnit>());
+        Assert.Equal(
+            Enum.GetValues<DrawingGraphicsUnit>().Select(value => (int)value),
+            Enum.GetValues<GraphicsUnit>().Select(value => (int)value));
+        Assert.Equal(Enum.GetUnderlyingType(typeof(DrawingGraphicsUnit)), Enum.GetUnderlyingType(typeof(GraphicsUnit)));
+        Assert.Null(typeof(DrawingGraphicsUnit).GetCustomAttribute<FlagsAttribute>());
+        Assert.Null(typeof(GraphicsUnit).GetCustomAttribute<FlagsAttribute>());
+    }
+
+    // Each unit must format and emit a value that the runtime reads back as the same GraphicsUnit.
+    [Theory]
+    [InlineData(GraphicsUnit.World, DrawingGraphicsUnit.World)]
+    [InlineData(GraphicsUnit.Display, DrawingGraphicsUnit.Display)]
+    [InlineData(GraphicsUnit.Pixel, DrawingGraphicsUnit.Pixel)]
+    [InlineData(GraphicsUnit.Point, DrawingGraphicsUnit.Point)]
+    [InlineData(GraphicsUnit.Inch, DrawingGraphicsUnit.Inch)]
+    [InlineData(GraphicsUnit.Document, DrawingGraphicsUnit.Document)]
+    [InlineData(GraphicsUnit.Millimeter, DrawingGraphicsUnit.Millimeter)]
+    internal void Unit_maps_to_runtime_GraphicsUnit(GraphicsUnit unit, DrawingGraphicsUnit expected)
+    {
+        Assert.Equal((int)expected, (int)unit);
+        Assert.Equal(expected.ToString(), unit.ToString());
+        Assert.Equal(expected, Enum.Parse<DrawingGraphicsUnit>(unit.ToString()));
+
+        FontDescriptor descriptor = new("Arial", 10f, FontStyle.Regular, unit);
+
+        Assert.Equal(
+            "new global::System.Drawing.Font(new global::System.Drawing.FontFamily(\"Arial\"), 10f, "
+                + $"(global::System.Drawing.FontStyle)0, (global::System.Drawing.GraphicsUnit){(int)expected})",
+            descriptor.ToString());
+    }
+
+    // The helper is a private generator implementation type, not an extra public System.Drawing API.
+    [Fact]
+    public void GraphicsUnit_is_generator_implementation_type()
+    {
+        Type helper = typeof(GraphicsUnit);
+
+        Assert.NotEqual(typeof(DrawingGraphicsUnit), helper);
+        Assert.Equal(typeof(ApplicationConfig), helper.DeclaringType);
+        Assert.Equal("System.Windows.Forms.Analyzers", helper.Namespace);
+        Assert.False(helper.IsVisible);
+        Assert.DoesNotContain(helper.Assembly.GetExportedTypes(), type => type.Name == nameof(GraphicsUnit));
     }
 }

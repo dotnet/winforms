@@ -616,12 +616,12 @@ public class ToolTipTests
         Assert.Equal(!value, toolTip.UseFading);
     }
 
-    public static IEnumerable<object[]> CanExtend_TestData()
+    public static IEnumerable<TheoryDataRow<object, bool>> CanExtend_TestData()
     {
-        yield return new object[] { null, false };
-        yield return new object[] { new(), false };
-        yield return new object[] { new ToolTip(), false };
-        yield return new object[] { new Control(), true };
+        yield return new(null, false);
+        yield return new(new object(), false);
+        yield return new(new ToolTip(), false);
+        yield return new(new Control(), true);
     }
 
     [WinFormsTheory]
@@ -632,10 +632,10 @@ public class ToolTipTests
         Assert.Equal(expected, toolTip.CanExtend(target));
     }
 
-    public static IEnumerable<object[]> GetToolTip_NoSuchControl_TestData()
+    public static IEnumerable<TheoryDataRow<Control>> GetToolTip_NoSuchControl_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Control() };
+        yield return new(null);
+        yield return new(new Control());
     }
 
     [WinFormsTheory]
@@ -733,13 +733,13 @@ public class ToolTipTests
         toolTip.Show(text, mockWindow.Object);
     }
 
-    public static IEnumerable<object[]> Show_StringIWin32WindowInt_TestData()
+    public static IEnumerable<TheoryDataRow<string, int>> Show_StringIWin32WindowInt_TestData()
     {
         foreach (int duration in new int[] { 0, 10 })
         {
-            yield return new object[] { null, duration };
-            yield return new object[] { string.Empty, duration };
-            yield return new object[] { "text", duration };
+            yield return new(null, duration);
+            yield return new(string.Empty, duration);
+            yield return new("text", duration);
         }
     }
 
@@ -902,6 +902,114 @@ public class ToolTipTests
         int size = (int)&toolInfo.lParam - (int)&toolInfo + sizeof(LPARAM);
         int expected = (int)default(ToolInfoWrapper<Control>).TestAccessor.Dynamic.TTTOOLINFO_V2_Size;
         size.Should().Be(expected);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void ToolTip_Show_WhileShowingDifferentText_DoesNotRepaintPreviousText(bool differentWindow, bool useAnimation)
+    {
+        const string PreviousText = "Previous tooltip text that is noticeably longer";
+        const string NewText = "New";
+
+        using ToolTip toolTip = new() { UseAnimation = useAnimation, UseFading = useAnimation };
+        using NoActivateControl previousOwner = new();
+        using NoActivateControl newOwner = new();
+        previousOwner.CreateControl();
+        newOwner.CreateControl();
+
+        toolTip.Show(PreviousText, previousOwner, new Point(0, 0));
+        using ToolTipPaintSpy spy = new(toolTip.HWND);
+        ((bool)PInvoke.IsWindowVisible(spy)).Should().BeTrue();
+        PInvokeCore.GetWindowText(spy).Should().Be(PreviousText);
+        PInvokeCore.GetWindowRect(spy, out var previousBounds);
+
+        spy.Start();
+        toolTip.Show(NewText, differentWindow ? newOwner : previousOwner, new Point(10, 40));
+        PInvoke.UpdateWindow((HWND)spy.Handle);
+        spy.Stop();
+
+        spy.PaintedTexts.Should().NotContain(PreviousText);
+        spy.PaintedTexts.Should().Contain(NewText);
+        ((bool)PInvoke.IsWindowVisible(spy)).Should().BeTrue();
+        PInvokeCore.GetWindowText(spy).Should().Be(NewText);
+        PInvokeCore.GetWindowRect(spy, out var newBounds);
+        newBounds.Width.Should().BeLessThan(previousBounds.Width);
+
+        if (differentWindow)
+        {
+            toolTip.GetToolTip(previousOwner).Should().BeEmpty();
+        }
+
+        toolTip.Hide(differentWindow ? newOwner : previousOwner);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ToolTip_Show_WhileShowing_PreservesTimerAndOnlyHidesForNewText(bool changeText)
+    {
+        using ToolTip toolTip = new() { UseAnimation = false, UseFading = false };
+        using NoActivateControl owner = new();
+        owner.CreateControl();
+        toolTip.Show("Original", owner, Point.Empty, 60000);
+        Timer timer = toolTip.TestAccessor.Dynamic._timer;
+        using ToolTipPaintSpy spy = new(toolTip.HWND);
+
+        spy.Start();
+        toolTip.Show(changeText ? "New" : "Original", owner, new Point(10, 40));
+        spy.Stop();
+
+        Timer currentTimer = toolTip.TestAccessor.Dynamic._timer;
+        currentTimer.Should().BeSameAs(timer);
+        currentTimer.Enabled.Should().BeTrue();
+        spy.HiddenCount.Should().Be(changeText ? 1 : 0);
+        PInvokeCore.GetWindowText(spy).Should().Be(changeText ? "New" : "Original");
+    }
+
+    /// <summary>
+    ///  Allows tracking tooltips without activating a foreground window.
+    /// </summary>
+    private sealed class NoActivateControl : Control
+    {
+        internal override SHOW_WINDOW_CMD ShowParams => SHOW_WINDOW_CMD.SW_SHOWNOACTIVATE;
+    }
+
+    /// <summary>
+    ///  Records visible paints and hides while a tracking tooltip is updated.
+    /// </summary>
+    private sealed class ToolTipPaintSpy : NativeWindow, IDisposable
+    {
+        private bool _recording;
+
+        public ToolTipPaintSpy(HWND hwnd) => AssignHandle(hwnd);
+
+        public List<string> PaintedTexts { get; } = [];
+
+        public int HiddenCount { get; private set; }
+
+        public void Start() => _recording = true;
+
+        public void Stop() => _recording = false;
+
+        protected override void WndProc(ref Message m)
+        {
+            if (_recording && m.MsgInternal == PInvokeCore.WM_PAINT && PInvoke.IsWindowVisible(this))
+            {
+                PaintedTexts.Add(PInvokeCore.GetWindowText(this));
+            }
+
+            if (_recording && m.MsgInternal == PInvokeCore.WM_SHOWWINDOW && m.WParam == 0)
+            {
+                HiddenCount++;
+            }
+
+            base.WndProc(ref m);
+        }
+
+        public void Dispose() => ReleaseHandle();
     }
 
     private class SubToolTip : ToolTip

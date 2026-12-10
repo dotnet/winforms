@@ -10,11 +10,11 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class DrawTreeNodeEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Graphics_TreeNode_Rectangle_TreeNodeStates_TestData()
+    public static IEnumerable<TheoryDataRow<TreeNode, Rectangle, TreeNodeStates>> Ctor_Graphics_TreeNode_Rectangle_TreeNodeStates_TestData()
     {
-        yield return new object[] { null, Rectangle.Empty, TreeNodeStates.Checked - 1 };
-        yield return new object[] { new TreeNode(), new Rectangle(1, 2, 3, 4), TreeNodeStates.Checked };
-        yield return new object[] { new TreeNode(), new Rectangle(-1, -2, -3, -4), TreeNodeStates.Checked };
+        yield return new(null, Rectangle.Empty, TreeNodeStates.Checked - 1);
+        yield return new(new TreeNode(), new Rectangle(1, 2, 3, 4), TreeNodeStates.Checked);
+        yield return new(new TreeNode(), new Rectangle(-1, -2, -3, -4), TreeNodeStates.Checked);
     }
 
     [Theory]

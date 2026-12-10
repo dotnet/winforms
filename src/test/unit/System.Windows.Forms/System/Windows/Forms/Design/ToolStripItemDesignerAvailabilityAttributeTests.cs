@@ -34,10 +34,10 @@ public class ToolStripItemDesignerAvailabilityAttributeTests
         Assert.True(attribute.IsDefaultAttribute());
     }
 
-    public static IEnumerable<object[]> IsDefaultAttribute_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripItemDesignerAvailabilityAttribute, bool>> IsDefaultAttribute_TestData()
     {
-        yield return new object[] { new ToolStripItemDesignerAvailabilityAttribute(), true };
-        yield return new object[] { new ToolStripItemDesignerAvailabilityAttribute(ToolStripItemDesignerAvailability.All), false };
+        yield return new(new ToolStripItemDesignerAvailabilityAttribute(), true);
+        yield return new(new ToolStripItemDesignerAvailabilityAttribute(ToolStripItemDesignerAvailability.All), false);
     }
 
     [Theory]
@@ -47,15 +47,15 @@ public class ToolStripItemDesignerAvailabilityAttributeTests
         Assert.Equal(expected, attribute.IsDefaultAttribute());
     }
 
-    public static IEnumerable<object[]> Equals_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripItemDesignerAvailabilityAttribute, object, bool>> Equals_TestData()
     {
         ToolStripItemDesignerAvailabilityAttribute attribute = new(ToolStripItemDesignerAvailability.All);
-        yield return new object[] { attribute, attribute, true };
-        yield return new object[] { attribute, new ToolStripItemDesignerAvailabilityAttribute(ToolStripItemDesignerAvailability.All), true };
-        yield return new object[] { attribute, new ToolStripItemDesignerAvailabilityAttribute(ToolStripItemDesignerAvailability.None), false };
+        yield return new(attribute, attribute, true);
+        yield return new(attribute, new ToolStripItemDesignerAvailabilityAttribute(ToolStripItemDesignerAvailability.All), true);
+        yield return new(attribute, new ToolStripItemDesignerAvailabilityAttribute(ToolStripItemDesignerAvailability.None), false);
 
-        yield return new object[] { attribute, new(), false };
-        yield return new object[] { attribute, null, false };
+        yield return new(attribute, new object(), false);
+        yield return new(attribute, null, false);
     }
 
     [Theory]

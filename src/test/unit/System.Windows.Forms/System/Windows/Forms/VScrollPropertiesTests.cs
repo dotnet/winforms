@@ -8,10 +8,10 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class VScrollPropertiesTests
 {
-    public static IEnumerable<object[]> Ctor_ScrollableControl_TestData()
+    public static IEnumerable<TheoryDataRow<ScrollableControl>> Ctor_ScrollableControl_TestData()
     {
-        yield return new object[] { new ScrollableControl() };
-        yield return new object[] { null };
+        yield return new(new ScrollableControl());
+        yield return new(null);
     }
 
     [Theory]

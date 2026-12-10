@@ -3,6 +3,7 @@
 
 #nullable disable
 
+using System.Drawing;
 using System.Runtime.CompilerServices;
 using System.Windows.Forms.Automation;
 using Windows.Win32.System.Variant;
@@ -144,7 +145,8 @@ public class Control_ControlAccessibleObjectTests
     [WinFormsFact]
     public void ControlAccessibleObject_created_via_owner_ensure_handle_reset_when_owner_destroyed()
     {
-        using Control ownerControl = new();
+        // A retained owner-cached object must not expose native relationships after its window is disposed.
+        using Control ownerControl = new() { Size = new Size(30, 20) };
         ownerControl.CreateControl();
 
         AccessibleObject accessibleObject = ownerControl.AccessibilityObject;
@@ -153,11 +155,88 @@ public class Control_ControlAccessibleObjectTests
         Control.ControlAccessibleObject controlAccessibleObject = (Control.ControlAccessibleObject)accessibleObject;
         Assert.True(ownerControl.IsHandleCreated);
         Assert.Equal(ownerControl.Handle, controlAccessibleObject.Handle);
+        Assert.NotNull(controlAccessibleObject.Parent);
+        Assert.True(controlAccessibleObject.Bounds.Width > 0);
+        Assert.True(controlAccessibleObject.Bounds.Height > 0);
 
         ownerControl.Dispose();
 
         Assert.False(ownerControl.IsHandleCreated);
         Assert.Equal(IntPtr.Zero, controlAccessibleObject.Handle);
+        Assert.Null(controlAccessibleObject.SystemIAccessible);
+        Assert.Equal(Rectangle.Empty, controlAccessibleObject.Bounds);
+        Assert.Null(controlAccessibleObject.Parent);
+        Assert.Equal(AccessibleStates.None, controlAccessibleObject.State);
+        Assert.False(ownerControl.IsHandleCreated);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ControlAccessibleObject_Properties_ReflectOwnerChanges(bool createHandle)
+    {
+        // Cached accessibility metadata follows owner edits, empty overrides, and resetting to defaults.
+        using Control ownerControl = new() { Text = "&Original" };
+        AccessibleObject accessibleObject = ownerControl.AccessibilityObject;
+        if (createHandle)
+        {
+            ownerControl.CreateControl();
+        }
+
+        Assert.Equal("Original", accessibleObject.Name);
+
+        ownerControl.AccessibleName = "Custom name";
+        ownerControl.AccessibleDescription = "Custom description";
+        ownerControl.AccessibleDefaultActionDescription = "Custom action";
+        ownerControl.AccessibleRole = AccessibleRole.Link;
+
+        Assert.Equal("Custom name", accessibleObject.Name);
+        Assert.Equal("Custom description", accessibleObject.Description);
+        Assert.Equal("Custom action", accessibleObject.DefaultAction);
+        Assert.Equal(AccessibleRole.Link, accessibleObject.Role);
+
+        ownerControl.AccessibleName = string.Empty;
+        ownerControl.AccessibleDescription = string.Empty;
+        ownerControl.AccessibleDefaultActionDescription = string.Empty;
+        ownerControl.Text = "&Updated";
+
+        Assert.Empty(accessibleObject.Name);
+        Assert.Empty(accessibleObject.Description);
+        Assert.Empty(accessibleObject.DefaultAction);
+
+        ownerControl.AccessibleName = null;
+        ownerControl.AccessibleDescription = null;
+        ownerControl.AccessibleDefaultActionDescription = null;
+        ownerControl.AccessibleRole = AccessibleRole.Default;
+
+        Assert.Equal("Updated", accessibleObject.Name);
+        Assert.Null(accessibleObject.Description);
+        Assert.Null(accessibleObject.DefaultAction);
+        Assert.Equal(createHandle ? AccessibleRole.Client : AccessibleRole.None, accessibleObject.Role);
+        Assert.Same(accessibleObject, ownerControl.AccessibilityObject);
+        Assert.Equal(createHandle, ownerControl.IsHandleCreated);
+    }
+
+    [WinFormsFact]
+    public void ControlAccessibleObject_State_HiddenOwnerReflectsEnabledChanges()
+    {
+        // Hidden windows remain invisible to MSAA while enabled-state changes are read from the live HWND.
+        using Control ownerControl = new() { Visible = false };
+        AccessibleObject accessibleObject = ownerControl.AccessibilityObject;
+        Assert.False(ownerControl.IsHandleCreated);
+        Assert.NotEqual(IntPtr.Zero, ownerControl.Handle);
+
+        Assert.True(accessibleObject.State.HasFlag(AccessibleStates.Invisible));
+        Assert.False(accessibleObject.State.HasFlag(AccessibleStates.Unavailable));
+
+        ownerControl.Enabled = false;
+        Assert.True(accessibleObject.State.HasFlag(AccessibleStates.Invisible | AccessibleStates.Unavailable));
+
+        ownerControl.Enabled = true;
+        Assert.True(accessibleObject.State.HasFlag(AccessibleStates.Invisible));
+        Assert.False(accessibleObject.State.HasFlag(AccessibleStates.Unavailable));
+        Assert.False(ownerControl.Visible);
+        Assert.True(ownerControl.IsHandleCreated);
     }
 
     [WinFormsFact]
@@ -175,22 +254,115 @@ public class Control_ControlAccessibleObjectTests
         Assert.Equal(ownerControl.Handle, accessibleObject.Handle);
     }
 
-    [WinFormsFact]
-    public void ControlAccessibleObject_created_detached_owner_ensure_handle_reset_when_owner_destroyed()
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ControlAccessibleObject_created_detached_owner_ensure_handle_reset_when_owner_destroyed(bool queryProviderFirst)
     {
-        using Control ownerControl = new();
-        var controlAccessibleObject = new Control.ControlAccessibleObject(ownerControl);
+        // An object the owner doesn't cache gets no destruction notification, but its first handle or
+        // standard-provider query after disposal must drop the stale HWND-backed state.
+        using Control ownerControl = new() { Size = new Size(30, 20) };
         ownerControl.CreateControl();
+        var controlAccessibleObject = new Control.ControlAccessibleObject(ownerControl);
 
         Assert.True(ownerControl.IsHandleCreated);
         Assert.Equal(ownerControl.Handle, controlAccessibleObject.Handle);
+        Assert.NotNull(controlAccessibleObject.SystemIAccessible);
+        Assert.NotNull(controlAccessibleObject.Parent);
+        Assert.True(controlAccessibleObject.Bounds.Width > 0);
 
         ownerControl.Dispose();
 
         Assert.False(ownerControl.IsHandleCreated);
+        if (queryProviderFirst)
+        {
+            Assert.Null(controlAccessibleObject.SystemIAccessible);
+            Assert.Equal(IntPtr.Zero, (nint)controlAccessibleObject.HandleInternal);
+        }
+        else
+        {
+            Assert.Equal(IntPtr.Zero, (nint)controlAccessibleObject.HandleInternal);
+            Assert.Null(controlAccessibleObject.SystemIAccessible);
+        }
 
-        // NB: Detached object, so we don't get notifications
-        Assert.NotEqual(IntPtr.Zero, controlAccessibleObject.Handle);
+        Assert.Equal(IntPtr.Zero, controlAccessibleObject.Handle);
+        Assert.Equal(Rectangle.Empty, controlAccessibleObject.Bounds);
+        Assert.Null(controlAccessibleObject.Parent);
+        Assert.False(ownerControl.IsHandleCreated);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ControlAccessibleObject_created_detached_owner_queried_from_Disposed_event_has_no_handle(bool createHandleFirst)
+    {
+        // Disposed handlers run after the owner's window is destroyed but before IsDisposed is set; a detached
+        // object queried there must neither return the destroyed HWND nor create a new window.
+        using Control ownerControl = new();
+        if (createHandleFirst)
+        {
+            ownerControl.CreateControl();
+        }
+
+        var controlAccessibleObject = new Control.ControlAccessibleObject(ownerControl);
+        Assert.Equal(createHandleFirst, ownerControl.IsHandleCreated);
+
+        IntPtr handleInHandler = -1;
+        bool providerExistsInHandler = true;
+        bool handleCreatedInHandler = true;
+        bool? disposedInHandler = null;
+        ownerControl.Disposed += (sender, e) =>
+        {
+            if (disposedInHandler.HasValue)
+            {
+                return;
+            }
+
+            disposedInHandler = ownerControl.IsDisposed;
+            handleInHandler = controlAccessibleObject.Handle;
+            providerExistsInHandler = controlAccessibleObject.SystemIAccessible is not null;
+            handleCreatedInHandler = ownerControl.IsHandleCreated;
+        };
+
+        ownerControl.Dispose();
+
+        Assert.False(disposedInHandler);
+        Assert.Equal(IntPtr.Zero, handleInHandler);
+        Assert.False(providerExistsInHandler);
+        Assert.False(handleCreatedInHandler);
+        Assert.False(ownerControl.IsHandleCreated);
+    }
+
+    [WinFormsFact]
+    public void ControlAccessibleObject_created_detached_handleless_owner_returns_zero_handle_after_dispose()
+    {
+        // Reading the handle of a detached object for the first time after its handle-less owner is disposed
+        // reports no window instead of trying to create one for the disposed owner.
+        using Control ownerControl = new();
+        var controlAccessibleObject = new Control.ControlAccessibleObject(ownerControl);
+        Assert.False(ownerControl.IsHandleCreated);
+
+        ownerControl.Dispose();
+
+        Assert.Equal(IntPtr.Zero, controlAccessibleObject.Handle);
+        Assert.Null(controlAccessibleObject.SystemIAccessible);
+        Assert.False(ownerControl.IsHandleCreated);
+    }
+
+    [WinFormsFact]
+    public void ControlAccessibleObject_created_detached_owner_keeps_handle_while_owner_alive()
+    {
+        // Without disposal, a detached object keeps reporting the owner's live window and its standard accessible object.
+        using Control ownerControl = new();
+        ownerControl.CreateControl();
+        var controlAccessibleObject = new Control.ControlAccessibleObject(ownerControl);
+        IntPtr handle = ownerControl.Handle;
+
+        Assert.Equal(handle, (nint)controlAccessibleObject.HandleInternal);
+        Assert.Equal(handle, controlAccessibleObject.Handle);
+        Assert.NotNull(controlAccessibleObject.SystemIAccessible);
+        Assert.False(ownerControl.IsDisposed);
+        Assert.True(ownerControl.IsHandleCreated);
     }
 
     [WinFormsTheory]
@@ -313,26 +485,26 @@ public class Control_ControlAccessibleObjectTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> KeyboardShortcut_Get_TestData()
+    public static IEnumerable<TheoryDataRow<bool, string, string>> KeyboardShortcut_Get_TestData()
     {
-        yield return new object[] { true, null, null };
-        yield return new object[] { true, string.Empty, null };
-        yield return new object[] { true, "Text", null };
-        yield return new object[] { false, null, null };
-        yield return new object[] { false, string.Empty, null };
-        yield return new object[] { false, "Text", null };
+        yield return new(true, null, null);
+        yield return new(true, string.Empty, null);
+        yield return new(true, "Text", null);
+        yield return new(false, null, null);
+        yield return new(false, string.Empty, null);
+        yield return new(false, "Text", null);
 
         // With mnemonic.
-        yield return new object[] { true, "&", null };
-        yield return new object[] { true, "&&a", null };
-        yield return new object[] { true, "a&", null };
-        yield return new object[] { true, "a&b", "Alt+b" };
-        yield return new object[] { true, "a&bc", "Alt+b" };
-        yield return new object[] { false, "&", null };
-        yield return new object[] { false, "&&a", null };
-        yield return new object[] { false, "a&", null };
-        yield return new object[] { false, "a&b", null };
-        yield return new object[] { false, "a&bc", null };
+        yield return new(true, "&", null);
+        yield return new(true, "&&a", null);
+        yield return new(true, "a&", null);
+        yield return new(true, "a&b", "Alt+b");
+        yield return new(true, "a&bc", "Alt+b");
+        yield return new(false, "&", null);
+        yield return new(false, "&&a", null);
+        yield return new(false, "a&", null);
+        yield return new(false, "a&b", null);
+        yield return new(false, "a&bc", null);
     }
 
     [WinFormsTheory]
@@ -378,49 +550,49 @@ public class Control_ControlAccessibleObjectTests
         Assert.Equal(expected, accessibleObject.KeyboardShortcut);
     }
 
-    public static IEnumerable<object[]> KeyboardShortcut_GetWithPreviousLabel_TestData()
+    public static IEnumerable<TheoryDataRow<bool, string, string, string>> KeyboardShortcut_GetWithPreviousLabel_TestData()
     {
-        yield return new object[] { true, null, null, null };
-        yield return new object[] { true, null, string.Empty, null };
-        yield return new object[] { true, null, "LabelText", null };
-        yield return new object[] { true, string.Empty, null, null };
-        yield return new object[] { true, string.Empty, string.Empty, null };
-        yield return new object[] { true, string.Empty, "LabelText", null };
-        yield return new object[] { true, "Text", null, null };
-        yield return new object[] { true, "Text", string.Empty, null };
-        yield return new object[] { true, "Text", "LabelText", null };
-        yield return new object[] { false, null, null, null };
-        yield return new object[] { false, null, string.Empty, null };
-        yield return new object[] { false, null, "LabelText", null };
-        yield return new object[] { false, string.Empty, null, null };
-        yield return new object[] { false, string.Empty, string.Empty, null };
-        yield return new object[] { false, string.Empty, "LabelText", null };
-        yield return new object[] { false, "Text", null, null };
-        yield return new object[] { false, "Text", string.Empty, null };
-        yield return new object[] { false, "Text", "LabelText", null };
+        yield return new(true, null, null, null);
+        yield return new(true, null, string.Empty, null);
+        yield return new(true, null, "LabelText", null);
+        yield return new(true, string.Empty, null, null);
+        yield return new(true, string.Empty, string.Empty, null);
+        yield return new(true, string.Empty, "LabelText", null);
+        yield return new(true, "Text", null, null);
+        yield return new(true, "Text", string.Empty, null);
+        yield return new(true, "Text", "LabelText", null);
+        yield return new(false, null, null, null);
+        yield return new(false, null, string.Empty, null);
+        yield return new(false, null, "LabelText", null);
+        yield return new(false, string.Empty, null, null);
+        yield return new(false, string.Empty, string.Empty, null);
+        yield return new(false, string.Empty, "LabelText", null);
+        yield return new(false, "Text", null, null);
+        yield return new(false, "Text", string.Empty, null);
+        yield return new(false, "Text", "LabelText", null);
 
         // With mnemonic.
-        yield return new object[] { true, "&", null, null };
-        yield return new object[] { true, "&&a", null, null };
-        yield return new object[] { true, "a&", null, null };
-        yield return new object[] { true, "a&b", null, "Alt+b" };
-        yield return new object[] { true, "a&bc", null, "Alt+b" };
-        yield return new object[] { true, null, "&", null };
-        yield return new object[] { true, null, "&&a", null };
-        yield return new object[] { true, null, "a&", null };
-        yield return new object[] { true, null, "a&b", "Alt+b" };
-        yield return new object[] { true, null, "a&bc", "Alt+b" };
+        yield return new(true, "&", null, null);
+        yield return new(true, "&&a", null, null);
+        yield return new(true, "a&", null, null);
+        yield return new(true, "a&b", null, "Alt+b");
+        yield return new(true, "a&bc", null, "Alt+b");
+        yield return new(true, null, "&", null);
+        yield return new(true, null, "&&a", null);
+        yield return new(true, null, "a&", null);
+        yield return new(true, null, "a&b", "Alt+b");
+        yield return new(true, null, "a&bc", "Alt+b");
 
-        yield return new object[] { false, "&", null, null };
-        yield return new object[] { false, "&&a", null, null };
-        yield return new object[] { false, "a&", null, null };
-        yield return new object[] { false, "a&b", null, null };
-        yield return new object[] { false, "a&bc", null, null };
-        yield return new object[] { false, null, "&", null };
-        yield return new object[] { false, null, "&&a", null };
-        yield return new object[] { false, null, "a&", null };
-        yield return new object[] { false, null, "a&b", "Alt+b" };
-        yield return new object[] { false, null, "a&bc", "Alt+b" };
+        yield return new(false, "&", null, null);
+        yield return new(false, "&&a", null, null);
+        yield return new(false, "a&", null, null);
+        yield return new(false, "a&b", null, null);
+        yield return new(false, "a&bc", null, null);
+        yield return new(false, null, "&", null);
+        yield return new(false, null, "&&a", null);
+        yield return new(false, null, "a&", null);
+        yield return new(false, null, "a&b", "Alt+b");
+        yield return new(false, null, "a&bc", "Alt+b");
     }
 
     [WinFormsTheory]
@@ -497,41 +669,41 @@ public class Control_ControlAccessibleObjectTests
         Assert.Equal(expected, accessibleObject.KeyboardShortcut);
     }
 
-    public static IEnumerable<object[]> Name_Get_TestData()
+    public static IEnumerable<TheoryDataRow<bool, string, string, string>> Name_Get_TestData()
     {
-        yield return new object[] { true, null, null, null };
-        yield return new object[] { true, null, string.Empty, null };
-        yield return new object[] { true, null, "text", "text" };
-        yield return new object[] { true, string.Empty, null, string.Empty };
-        yield return new object[] { true, string.Empty, string.Empty, string.Empty };
-        yield return new object[] { true, string.Empty, "text", string.Empty };
-        yield return new object[] { true, "name", null, "name" };
-        yield return new object[] { true, "name", string.Empty, "name" };
-        yield return new object[] { true, "name", "text", "name" };
+        yield return new(true, null, null, null);
+        yield return new(true, null, string.Empty, null);
+        yield return new(true, null, "text", "text");
+        yield return new(true, string.Empty, null, string.Empty);
+        yield return new(true, string.Empty, string.Empty, string.Empty);
+        yield return new(true, string.Empty, "text", string.Empty);
+        yield return new(true, "name", null, "name");
+        yield return new(true, "name", string.Empty, "name");
+        yield return new(true, "name", "text", "name");
 
-        yield return new object[] { false, null, null, null };
-        yield return new object[] { false, null, string.Empty, null };
-        yield return new object[] { false, null, "text", null };
-        yield return new object[] { false, string.Empty, null, string.Empty };
-        yield return new object[] { false, string.Empty, string.Empty, string.Empty };
-        yield return new object[] { false, string.Empty, "text", string.Empty };
-        yield return new object[] { false, "name", null, "name" };
-        yield return new object[] { false, "name", string.Empty, "name" };
-        yield return new object[] { false, "name", "text", "name" };
+        yield return new(false, null, null, null);
+        yield return new(false, null, string.Empty, null);
+        yield return new(false, null, "text", null);
+        yield return new(false, string.Empty, null, string.Empty);
+        yield return new(false, string.Empty, string.Empty, string.Empty);
+        yield return new(false, string.Empty, "text", string.Empty);
+        yield return new(false, "name", null, "name");
+        yield return new(false, "name", string.Empty, "name");
+        yield return new(false, "name", "text", "name");
 
         // With mnemonic.
-        yield return new object[] { true, "Name1&Name2", "text", "Name1&Name2" };
-        yield return new object[] { true, null, "&", string.Empty };
-        yield return new object[] { true, null, "&&Name", "&Name" };
-        yield return new object[] { true, null, "Name1&Name2", "Name1Name2" };
-        yield return new object[] { true, null, "Name1&Name2&Name3", "Name1Name2Name3" };
-        yield return new object[] { true, null, "Name1&Name2&", "Name1Name2" };
-        yield return new object[] { false, "Name1&Name2", "text", "Name1&Name2" };
-        yield return new object[] { false, null, "&", null };
-        yield return new object[] { false, null, "&&Name", null };
-        yield return new object[] { false, null, "Name1&Name2", null };
-        yield return new object[] { false, null, "Name1&Name2&Name3", null };
-        yield return new object[] { false, null, "Name1&Name2&", null };
+        yield return new(true, "Name1&Name2", "text", "Name1&Name2");
+        yield return new(true, null, "&", string.Empty);
+        yield return new(true, null, "&&Name", "&Name");
+        yield return new(true, null, "Name1&Name2", "Name1Name2");
+        yield return new(true, null, "Name1&Name2&Name3", "Name1Name2Name3");
+        yield return new(true, null, "Name1&Name2&", "Name1Name2");
+        yield return new(false, "Name1&Name2", "text", "Name1&Name2");
+        yield return new(false, null, "&", null);
+        yield return new(false, null, "&&Name", null);
+        yield return new(false, null, "Name1&Name2", null);
+        yield return new(false, null, "Name1&Name2&Name3", null);
+        yield return new(false, null, "Name1&Name2&", null);
     }
 
     [WinFormsTheory]
@@ -580,87 +752,87 @@ public class Control_ControlAccessibleObjectTests
         Assert.Equal(expected, accessibleObject.Name);
     }
 
-    public static IEnumerable<object[]> Name_GetWithPreviousLabel_TestData()
+    public static IEnumerable<TheoryDataRow<bool, string, string, string, string>> Name_GetWithPreviousLabel_TestData()
     {
-        yield return new object[] { true, null, null, null, null };
-        yield return new object[] { true, null, null, string.Empty, null };
-        yield return new object[] { true, null, null, "LabelText", "LabelText" };
-        yield return new object[] { true, null, string.Empty, null, null };
-        yield return new object[] { true, null, string.Empty, string.Empty, null };
-        yield return new object[] { true, null, string.Empty, "LabelText", "LabelText" };
-        yield return new object[] { true, null, "text", null, "text" };
-        yield return new object[] { true, null, "text", string.Empty, "text" };
-        yield return new object[] { true, null, "text", "LabelText", "text" };
-        yield return new object[] { true, string.Empty, null, null, string.Empty };
-        yield return new object[] { true, string.Empty, null, string.Empty, string.Empty };
-        yield return new object[] { true, string.Empty, null, "LabelText", string.Empty };
-        yield return new object[] { true, string.Empty, string.Empty, null, string.Empty };
-        yield return new object[] { true, string.Empty, string.Empty, string.Empty, string.Empty };
-        yield return new object[] { true, string.Empty, string.Empty, "LabelText", string.Empty };
-        yield return new object[] { true, string.Empty, "text", null, string.Empty };
-        yield return new object[] { true, string.Empty, "text", string.Empty, string.Empty };
-        yield return new object[] { true, string.Empty, "text", "LabelText", string.Empty };
-        yield return new object[] { true, "name", null, null, "name" };
-        yield return new object[] { true, "name", null, string.Empty, "name" };
-        yield return new object[] { true, "name", null, "LabelText", "name" };
-        yield return new object[] { true, "name", string.Empty, null, "name" };
-        yield return new object[] { true, "name", string.Empty, string.Empty, "name" };
-        yield return new object[] { true, "name", string.Empty, "LabelText", "name" };
-        yield return new object[] { true, "name", "text", null, "name" };
-        yield return new object[] { true, "name", "text", string.Empty, "name" };
-        yield return new object[] { true, "name", "text", "LabelText", "name" };
+        yield return new(true, null, null, null, null);
+        yield return new(true, null, null, string.Empty, null);
+        yield return new(true, null, null, "LabelText", "LabelText");
+        yield return new(true, null, string.Empty, null, null);
+        yield return new(true, null, string.Empty, string.Empty, null);
+        yield return new(true, null, string.Empty, "LabelText", "LabelText");
+        yield return new(true, null, "text", null, "text");
+        yield return new(true, null, "text", string.Empty, "text");
+        yield return new(true, null, "text", "LabelText", "text");
+        yield return new(true, string.Empty, null, null, string.Empty);
+        yield return new(true, string.Empty, null, string.Empty, string.Empty);
+        yield return new(true, string.Empty, null, "LabelText", string.Empty);
+        yield return new(true, string.Empty, string.Empty, null, string.Empty);
+        yield return new(true, string.Empty, string.Empty, string.Empty, string.Empty);
+        yield return new(true, string.Empty, string.Empty, "LabelText", string.Empty);
+        yield return new(true, string.Empty, "text", null, string.Empty);
+        yield return new(true, string.Empty, "text", string.Empty, string.Empty);
+        yield return new(true, string.Empty, "text", "LabelText", string.Empty);
+        yield return new(true, "name", null, null, "name");
+        yield return new(true, "name", null, string.Empty, "name");
+        yield return new(true, "name", null, "LabelText", "name");
+        yield return new(true, "name", string.Empty, null, "name");
+        yield return new(true, "name", string.Empty, string.Empty, "name");
+        yield return new(true, "name", string.Empty, "LabelText", "name");
+        yield return new(true, "name", "text", null, "name");
+        yield return new(true, "name", "text", string.Empty, "name");
+        yield return new(true, "name", "text", "LabelText", "name");
 
-        yield return new object[] { false, null, null, null, null };
-        yield return new object[] { false, null, null, string.Empty, null };
-        yield return new object[] { false, null, null, "LabelText", "LabelText" };
-        yield return new object[] { false, null, string.Empty, null, null };
-        yield return new object[] { false, null, string.Empty, string.Empty, null };
-        yield return new object[] { false, null, string.Empty, "LabelText", "LabelText" };
-        yield return new object[] { false, null, "text", null, null };
-        yield return new object[] { false, null, "text", string.Empty, null };
-        yield return new object[] { false, null, "text", "LabelText", "LabelText" };
-        yield return new object[] { false, string.Empty, null, null, string.Empty };
-        yield return new object[] { false, string.Empty, null, string.Empty, string.Empty };
-        yield return new object[] { false, string.Empty, null, "LabelText", string.Empty };
-        yield return new object[] { false, string.Empty, string.Empty, null, string.Empty };
-        yield return new object[] { false, string.Empty, string.Empty, string.Empty, string.Empty };
-        yield return new object[] { false, string.Empty, string.Empty, "LabelText", string.Empty };
-        yield return new object[] { false, string.Empty, "text", null, string.Empty };
-        yield return new object[] { false, string.Empty, "text", string.Empty, string.Empty };
-        yield return new object[] { false, string.Empty, "text", "LabelText", string.Empty };
-        yield return new object[] { false, "name", null, null, "name" };
-        yield return new object[] { false, "name", null, string.Empty, "name" };
-        yield return new object[] { false, "name", null, "LabelText", "name" };
-        yield return new object[] { false, "name", string.Empty, null, "name" };
-        yield return new object[] { false, "name", string.Empty, string.Empty, "name" };
-        yield return new object[] { false, "name", string.Empty, "LabelText", "name" };
-        yield return new object[] { false, "name", "text", null, "name" };
-        yield return new object[] { false, "name", "text", string.Empty, "name" };
-        yield return new object[] { false, "name", "text", "LabelText", "name" };
+        yield return new(false, null, null, null, null);
+        yield return new(false, null, null, string.Empty, null);
+        yield return new(false, null, null, "LabelText", "LabelText");
+        yield return new(false, null, string.Empty, null, null);
+        yield return new(false, null, string.Empty, string.Empty, null);
+        yield return new(false, null, string.Empty, "LabelText", "LabelText");
+        yield return new(false, null, "text", null, null);
+        yield return new(false, null, "text", string.Empty, null);
+        yield return new(false, null, "text", "LabelText", "LabelText");
+        yield return new(false, string.Empty, null, null, string.Empty);
+        yield return new(false, string.Empty, null, string.Empty, string.Empty);
+        yield return new(false, string.Empty, null, "LabelText", string.Empty);
+        yield return new(false, string.Empty, string.Empty, null, string.Empty);
+        yield return new(false, string.Empty, string.Empty, string.Empty, string.Empty);
+        yield return new(false, string.Empty, string.Empty, "LabelText", string.Empty);
+        yield return new(false, string.Empty, "text", null, string.Empty);
+        yield return new(false, string.Empty, "text", string.Empty, string.Empty);
+        yield return new(false, string.Empty, "text", "LabelText", string.Empty);
+        yield return new(false, "name", null, null, "name");
+        yield return new(false, "name", null, string.Empty, "name");
+        yield return new(false, "name", null, "LabelText", "name");
+        yield return new(false, "name", string.Empty, null, "name");
+        yield return new(false, "name", string.Empty, string.Empty, "name");
+        yield return new(false, "name", string.Empty, "LabelText", "name");
+        yield return new(false, "name", "text", null, "name");
+        yield return new(false, "name", "text", string.Empty, "name");
+        yield return new(false, "name", "text", "LabelText", "name");
 
         // With mnemonic.
-        yield return new object[] { true, "Name1&Name2", "text", null, "Name1&Name2" };
-        yield return new object[] { true, null, "&", null, string.Empty };
-        yield return new object[] { true, null, "&&Name", null, "&Name" };
-        yield return new object[] { true, null, "Name1&Name2", null, "Name1Name2" };
-        yield return new object[] { true, null, "Name1&Name2&Name3", null, "Name1Name2Name3" };
-        yield return new object[] { true, null, "Name1&Name2&", null, "Name1Name2" };
-        yield return new object[] { true, null, null, "&", string.Empty };
-        yield return new object[] { true, null, null, "&&Name", "&Name" };
-        yield return new object[] { true, null, null, "Name1&Name2", "Name1Name2" };
-        yield return new object[] { true, null, null, "Name1&Name2&Name3", "Name1Name2Name3" };
-        yield return new object[] { true, null, null, "Name1&Name2&", "Name1Name2" };
-        yield return new object[] { false, "Name1&Name2", "text", null, "Name1&Name2" };
-        yield return new object[] { false, null, "&", null, null };
-        yield return new object[] { false, null, "&&Name", null, null };
-        yield return new object[] { false, null, "Name1&Name2", null, null };
-        yield return new object[] { false, null, "Name1&Name2&Name3", null, null };
-        yield return new object[] { false, null, "Name1&Name2&", null, null };
-        yield return new object[] { false, null, null, "&", string.Empty };
-        yield return new object[] { false, null, null, "&&Name", "&Name" };
-        yield return new object[] { false, null, null, "Name1&Name2", "Name1Name2" };
-        yield return new object[] { false, null, null, "Name1&Name2&Name3", "Name1Name2Name3" };
-        yield return new object[] { false, null, null, "Name1&Name2&", "Name1Name2" };
+        yield return new(true, "Name1&Name2", "text", null, "Name1&Name2");
+        yield return new(true, null, "&", null, string.Empty);
+        yield return new(true, null, "&&Name", null, "&Name");
+        yield return new(true, null, "Name1&Name2", null, "Name1Name2");
+        yield return new(true, null, "Name1&Name2&Name3", null, "Name1Name2Name3");
+        yield return new(true, null, "Name1&Name2&", null, "Name1Name2");
+        yield return new(true, null, null, "&", string.Empty);
+        yield return new(true, null, null, "&&Name", "&Name");
+        yield return new(true, null, null, "Name1&Name2", "Name1Name2");
+        yield return new(true, null, null, "Name1&Name2&Name3", "Name1Name2Name3");
+        yield return new(true, null, null, "Name1&Name2&", "Name1Name2");
+        yield return new(false, "Name1&Name2", "text", null, "Name1&Name2");
+        yield return new(false, null, "&", null, null);
+        yield return new(false, null, "&&Name", null, null);
+        yield return new(false, null, "Name1&Name2", null, null);
+        yield return new(false, null, "Name1&Name2&Name3", null, null);
+        yield return new(false, null, "Name1&Name2&", null, null);
+        yield return new(false, null, null, "&", string.Empty);
+        yield return new(false, null, null, "&&Name", "&Name");
+        yield return new(false, null, null, "Name1&Name2", "Name1Name2");
+        yield return new(false, null, null, "Name1&Name2&Name3", "Name1Name2Name3");
+        yield return new(false, null, null, "Name1&Name2&", "Name1Name2");
     }
 
     [WinFormsTheory]
@@ -760,73 +932,73 @@ public class Control_ControlAccessibleObjectTests
         Assert.Equal(value, ownerControl.AccessibleName);
     }
 
-    public static IEnumerable<object[]> Role_Get_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> Role_Get_TestData()
     {
-        yield return new object[] { AccessibleRole.None };
-        yield return new object[] { AccessibleRole.TitleBar };
-        yield return new object[] { AccessibleRole.MenuBar };
-        yield return new object[] { AccessibleRole.ScrollBar };
-        yield return new object[] { AccessibleRole.Grip };
-        yield return new object[] { AccessibleRole.Sound };
-        yield return new object[] { AccessibleRole.Cursor };
-        yield return new object[] { AccessibleRole.Caret };
-        yield return new object[] { AccessibleRole.Alert };
-        yield return new object[] { AccessibleRole.Window };
-        yield return new object[] { AccessibleRole.Client };
-        yield return new object[] { AccessibleRole.MenuPopup };
-        yield return new object[] { AccessibleRole.MenuItem };
-        yield return new object[] { AccessibleRole.ToolTip };
-        yield return new object[] { AccessibleRole.Application };
-        yield return new object[] { AccessibleRole.Document };
-        yield return new object[] { AccessibleRole.Pane };
-        yield return new object[] { AccessibleRole.Chart };
-        yield return new object[] { AccessibleRole.Dialog };
-        yield return new object[] { AccessibleRole.Border };
-        yield return new object[] { AccessibleRole.Grouping };
-        yield return new object[] { AccessibleRole.Separator };
-        yield return new object[] { AccessibleRole.ToolBar };
-        yield return new object[] { AccessibleRole.StatusBar };
-        yield return new object[] { AccessibleRole.Table };
-        yield return new object[] { AccessibleRole.ColumnHeader };
-        yield return new object[] { AccessibleRole.RowHeader };
-        yield return new object[] { AccessibleRole.Column };
-        yield return new object[] { AccessibleRole.Row };
-        yield return new object[] { AccessibleRole.Cell };
-        yield return new object[] { AccessibleRole.Link };
-        yield return new object[] { AccessibleRole.HelpBalloon };
-        yield return new object[] { AccessibleRole.Character };
-        yield return new object[] { AccessibleRole.List };
-        yield return new object[] { AccessibleRole.ListItem };
-        yield return new object[] { AccessibleRole.Outline };
-        yield return new object[] { AccessibleRole.OutlineItem };
-        yield return new object[] { AccessibleRole.PageTab };
-        yield return new object[] { AccessibleRole.PropertyPage };
-        yield return new object[] { AccessibleRole.Indicator };
-        yield return new object[] { AccessibleRole.Graphic };
-        yield return new object[] { AccessibleRole.StaticText };
-        yield return new object[] { AccessibleRole.Text };
-        yield return new object[] { AccessibleRole.PushButton };
-        yield return new object[] { AccessibleRole.CheckButton };
-        yield return new object[] { AccessibleRole.RadioButton };
-        yield return new object[] { AccessibleRole.ComboBox };
-        yield return new object[] { AccessibleRole.DropList };
-        yield return new object[] { AccessibleRole.ProgressBar };
-        yield return new object[] { AccessibleRole.Dial };
-        yield return new object[] { AccessibleRole.HotkeyField };
-        yield return new object[] { AccessibleRole.Slider };
-        yield return new object[] { AccessibleRole.SpinButton };
-        yield return new object[] { AccessibleRole.Diagram };
-        yield return new object[] { AccessibleRole.Animation };
-        yield return new object[] { AccessibleRole.Equation };
-        yield return new object[] { AccessibleRole.ButtonDropDown };
-        yield return new object[] { AccessibleRole.ButtonMenu };
-        yield return new object[] { AccessibleRole.ButtonDropDownGrid };
-        yield return new object[] { AccessibleRole.WhiteSpace };
-        yield return new object[] { AccessibleRole.PageTabList };
-        yield return new object[] { AccessibleRole.Clock };
-        yield return new object[] { AccessibleRole.SplitButton };
-        yield return new object[] { AccessibleRole.IpAddress };
-        yield return new object[] { AccessibleRole.OutlineButton };
+        yield return new(AccessibleRole.None);
+        yield return new(AccessibleRole.TitleBar);
+        yield return new(AccessibleRole.MenuBar);
+        yield return new(AccessibleRole.ScrollBar);
+        yield return new(AccessibleRole.Grip);
+        yield return new(AccessibleRole.Sound);
+        yield return new(AccessibleRole.Cursor);
+        yield return new(AccessibleRole.Caret);
+        yield return new(AccessibleRole.Alert);
+        yield return new(AccessibleRole.Window);
+        yield return new(AccessibleRole.Client);
+        yield return new(AccessibleRole.MenuPopup);
+        yield return new(AccessibleRole.MenuItem);
+        yield return new(AccessibleRole.ToolTip);
+        yield return new(AccessibleRole.Application);
+        yield return new(AccessibleRole.Document);
+        yield return new(AccessibleRole.Pane);
+        yield return new(AccessibleRole.Chart);
+        yield return new(AccessibleRole.Dialog);
+        yield return new(AccessibleRole.Border);
+        yield return new(AccessibleRole.Grouping);
+        yield return new(AccessibleRole.Separator);
+        yield return new(AccessibleRole.ToolBar);
+        yield return new(AccessibleRole.StatusBar);
+        yield return new(AccessibleRole.Table);
+        yield return new(AccessibleRole.ColumnHeader);
+        yield return new(AccessibleRole.RowHeader);
+        yield return new(AccessibleRole.Column);
+        yield return new(AccessibleRole.Row);
+        yield return new(AccessibleRole.Cell);
+        yield return new(AccessibleRole.Link);
+        yield return new(AccessibleRole.HelpBalloon);
+        yield return new(AccessibleRole.Character);
+        yield return new(AccessibleRole.List);
+        yield return new(AccessibleRole.ListItem);
+        yield return new(AccessibleRole.Outline);
+        yield return new(AccessibleRole.OutlineItem);
+        yield return new(AccessibleRole.PageTab);
+        yield return new(AccessibleRole.PropertyPage);
+        yield return new(AccessibleRole.Indicator);
+        yield return new(AccessibleRole.Graphic);
+        yield return new(AccessibleRole.StaticText);
+        yield return new(AccessibleRole.Text);
+        yield return new(AccessibleRole.PushButton);
+        yield return new(AccessibleRole.CheckButton);
+        yield return new(AccessibleRole.RadioButton);
+        yield return new(AccessibleRole.ComboBox);
+        yield return new(AccessibleRole.DropList);
+        yield return new(AccessibleRole.ProgressBar);
+        yield return new(AccessibleRole.Dial);
+        yield return new(AccessibleRole.HotkeyField);
+        yield return new(AccessibleRole.Slider);
+        yield return new(AccessibleRole.SpinButton);
+        yield return new(AccessibleRole.Diagram);
+        yield return new(AccessibleRole.Animation);
+        yield return new(AccessibleRole.Equation);
+        yield return new(AccessibleRole.ButtonDropDown);
+        yield return new(AccessibleRole.ButtonMenu);
+        yield return new(AccessibleRole.ButtonDropDownGrid);
+        yield return new(AccessibleRole.WhiteSpace);
+        yield return new(AccessibleRole.PageTabList);
+        yield return new(AccessibleRole.Clock);
+        yield return new(AccessibleRole.SplitButton);
+        yield return new(AccessibleRole.IpAddress);
+        yield return new(AccessibleRole.OutlineButton);
     }
 
     [WinFormsTheory]
@@ -1244,11 +1416,11 @@ public class Control_ControlAccessibleObjectTests
         Assert.True(actual);
     }
 
-    public static IEnumerable<object[]> ControlAccessibleObject_TestData()
+    public static IEnumerable<TheoryDataRow<Type>> ControlAccessibleObject_TestData()
     {
         return ReflectionHelper.GetPublicNotAbstractClasses<Control>()
            .Where(t => !s_unsupportedControls.Contains(t))
-           .Select(type => new object[] { type });
+           .Select(type => new TheoryDataRow<Type>(type));
     }
 
     [WinFormsTheory]
@@ -1348,7 +1520,7 @@ public class Control_ControlAccessibleObjectTests
         Assert.Equal("Test Name", ((BSTR)controlAccessibleObject.GetPropertyValue(UIA_PROPERTY_ID.UIA_NamePropertyId)).ToStringAndFree());
     }
 
-    public static IEnumerable<object[]> ControlAccessibleObject_DefaultName_TestData()
+    public static IEnumerable<TheoryDataRow<Type, string>> ControlAccessibleObject_DefaultName_TestData()
     {
         // These controls have AccessibleName defined.
         // MonthCalendar has "Month" view by default and returns current date as AccessibleName
@@ -1368,11 +1540,9 @@ public class Control_ControlAccessibleObjectTests
                 continue;
             }
 
-            yield return new object[]
-            {
+            yield return new(
                 type,
-                typeDefaultValues.TryGetValue(type, out string value) ? value : null
-            };
+                typeDefaultValues.TryGetValue(type, out string value) ? value : null);
         }
     }
 
@@ -1398,13 +1568,13 @@ public class Control_ControlAccessibleObjectTests
         }
     }
 
-    public static IEnumerable<object[]> ControlAccessibleObject_GetPropertyValue_ControlTypeProperty_ReturnsCorrectValue_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> ControlAccessibleObject_GetPropertyValue_ControlTypeProperty_ReturnsCorrectValue_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
         foreach (AccessibleRole role in roles)
         {
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 
@@ -1663,14 +1833,14 @@ public class Control_ControlAccessibleObjectTests
         }
     }
 
-    public static IEnumerable<object[]> ControlAccessibleObject_Name_KeyboardShortcut_TestData()
+    public static IEnumerable<TheoryDataRow<Type>> ControlAccessibleObject_Name_KeyboardShortcut_TestData()
     {
         // Controls that have UseMnemonic property.
-        yield return new object[] { typeof(Label) };
-        yield return new object[] { typeof(LinkLabel) };
-        yield return new object[] { typeof(Button) };
-        yield return new object[] { typeof(RadioButton) };
-        yield return new object[] { typeof(CheckBox) };
+        yield return new(typeof(Label));
+        yield return new(typeof(LinkLabel));
+        yield return new(typeof(Button));
+        yield return new(typeof(RadioButton));
+        yield return new(typeof(CheckBox));
     }
 
     // Unit test for https://github.com/dotnet/winforms/issues/9296

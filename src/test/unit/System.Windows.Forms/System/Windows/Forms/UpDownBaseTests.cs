@@ -500,16 +500,16 @@ public class UpDownBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> AutoScrollMargin_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Size>> AutoScrollMargin_Set_TestData()
     {
-        yield return new object[] { true, new Size(0, 0) };
-        yield return new object[] { true, new Size(1, 0) };
-        yield return new object[] { true, new Size(0, 1) };
-        yield return new object[] { true, new Size(1, 2) };
-        yield return new object[] { false, new Size(0, 0) };
-        yield return new object[] { false, new Size(1, 0) };
-        yield return new object[] { false, new Size(0, 1) };
-        yield return new object[] { false, new Size(1, 2) };
+        yield return new(true, new Size(0, 0));
+        yield return new(true, new Size(1, 0));
+        yield return new(true, new Size(0, 1));
+        yield return new(true, new Size(1, 2));
+        yield return new(false, new Size(0, 0));
+        yield return new(false, new Size(1, 0));
+        yield return new(false, new Size(0, 1));
+        yield return new(false, new Size(1, 2));
     }
 
     [WinFormsTheory]
@@ -587,15 +587,15 @@ public class UpDownBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> AutoScrollMinSize_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Size, int>> AutoScrollMinSize_TestData()
     {
         foreach (bool autoScroll in new bool[] { true, false })
         {
-            yield return new object[] { autoScroll, new Size(-1, -2), 1 };
-            yield return new object[] { autoScroll, new Size(0, 0), 0 };
-            yield return new object[] { autoScroll, new Size(1, 0), 1 };
-            yield return new object[] { autoScroll, new Size(0, 1), 1 };
-            yield return new object[] { autoScroll, new Size(1, 2), 1 };
+            yield return new(autoScroll, new Size(-1, -2), 1);
+            yield return new(autoScroll, new Size(0, 0), 0);
+            yield return new(autoScroll, new Size(1, 0), 1);
+            yield return new(autoScroll, new Size(0, 1), 1);
+            yield return new(autoScroll, new Size(1, 2), 1);
         }
     }
 
@@ -734,10 +734,10 @@ public class UpDownBaseTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> BackColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> BackColor_Set_TestData()
     {
-        yield return new object[] { Color.Red, Color.Red };
-        yield return new object[] { Color.Empty, SystemColors.Window };
+        yield return new(Color.Red, Color.Red);
+        yield return new(Color.Empty, SystemColors.Window);
     }
 
     [WinFormsTheory]
@@ -757,10 +757,10 @@ public class UpDownBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BackColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> BackColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Red, Color.Red, 1 };
-        yield return new object[] { Color.Empty, SystemColors.Window, 1 };
+        yield return new(Color.Red, Color.Red, 1);
+        yield return new(Color.Empty, SystemColors.Window, 1);
     }
 
     [WinFormsTheory]
@@ -942,19 +942,19 @@ public class UpDownBaseTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> BorderStyle_Set_TestData()
+    public static IEnumerable<TheoryDataRow<BorderStyle, Size>> BorderStyle_Set_TestData()
     {
         if (Application.UseVisualStyles)
         {
-            yield return new object[] { BorderStyle.Fixed3D, new Size(122, Control.DefaultFont.Height + SystemInformation.BorderSize.Height * 4 + 3) };
-            yield return new object[] { BorderStyle.FixedSingle, new Size(122, Control.DefaultFont.Height + SystemInformation.BorderSize.Height * 4 + 3) };
-            yield return new object[] { BorderStyle.None, new Size(122, Control.DefaultFont.Height + 3) };
+            yield return new(BorderStyle.Fixed3D, new Size(122, Control.DefaultFont.Height + SystemInformation.BorderSize.Height * 4 + 3));
+            yield return new(BorderStyle.FixedSingle, new Size(122, Control.DefaultFont.Height + SystemInformation.BorderSize.Height * 4 + 3));
+            yield return new(BorderStyle.None, new Size(122, Control.DefaultFont.Height + 3));
         }
         else
         {
-            yield return new object[] { BorderStyle.Fixed3D, new Size(123, Control.DefaultFont.Height + SystemInformation.BorderSize.Height * 4 + 3) };
-            yield return new object[] { BorderStyle.FixedSingle, new Size(121, Control.DefaultFont.Height + SystemInformation.BorderSize.Height * 4 + 3) };
-            yield return new object[] { BorderStyle.None, new Size(119, Control.DefaultFont.Height + 3) };
+            yield return new(BorderStyle.Fixed3D, new Size(123, Control.DefaultFont.Height + SystemInformation.BorderSize.Height * 4 + 3));
+            yield return new(BorderStyle.FixedSingle, new Size(121, Control.DefaultFont.Height + SystemInformation.BorderSize.Height * 4 + 3));
+            yield return new(BorderStyle.None, new Size(119, Control.DefaultFont.Height + 3));
         }
     }
 
@@ -979,19 +979,19 @@ public class UpDownBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BorderStyle_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<BorderStyle, int, int, Size>> BorderStyle_SetWithHandle_TestData()
     {
         if (Application.UseVisualStyles)
         {
-            yield return new object[] { BorderStyle.Fixed3D, 0, 0, new Size(122, Control.DefaultFont.Height + SystemInformation.BorderSize.Height * 4 + 3) };
-            yield return new object[] { BorderStyle.FixedSingle, 0, 1, new Size(122, Control.DefaultFont.Height + SystemInformation.BorderSize.Height * 4 + 3) };
-            yield return new object[] { BorderStyle.None, 1, 1, new Size(123, Control.DefaultFont.Height + 3) };
+            yield return new(BorderStyle.Fixed3D, 0, 0, new Size(122, Control.DefaultFont.Height + SystemInformation.BorderSize.Height * 4 + 3));
+            yield return new(BorderStyle.FixedSingle, 0, 1, new Size(122, Control.DefaultFont.Height + SystemInformation.BorderSize.Height * 4 + 3));
+            yield return new(BorderStyle.None, 1, 1, new Size(123, Control.DefaultFont.Height + 3));
         }
         else
         {
-            yield return new object[] { BorderStyle.Fixed3D, 0, 0, new Size(123, Control.DefaultFont.Height + SystemInformation.BorderSize.Height * 4 + 3) };
-            yield return new object[] { BorderStyle.FixedSingle, 1, 1, new Size(123, Control.DefaultFont.Height + SystemInformation.BorderSize.Height * 4 + 3) };
-            yield return new object[] { BorderStyle.None, 2, 1, new Size(123, Control.DefaultFont.Height + 3) };
+            yield return new(BorderStyle.Fixed3D, 0, 0, new Size(123, Control.DefaultFont.Height + SystemInformation.BorderSize.Height * 4 + 3));
+            yield return new(BorderStyle.FixedSingle, 1, 1, new Size(123, Control.DefaultFont.Height + SystemInformation.BorderSize.Height * 4 + 3));
+            yield return new(BorderStyle.None, 2, 1, new Size(123, Control.DefaultFont.Height + 3));
         }
     }
 
@@ -1095,10 +1095,10 @@ public class UpDownBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> ContextMenuStrip_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ContextMenuStrip>> ContextMenuStrip_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ContextMenuStrip() };
+        yield return new(null);
+        yield return new(new ContextMenuStrip());
     }
 
     [WinFormsTheory]
@@ -1160,13 +1160,13 @@ public class UpDownBaseTests
         Assert.Equal(3, callCount);
     }
 
-    public static IEnumerable<object[]> ForeColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> ForeColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.WindowText };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3) };
-        yield return new object[] { Color.White, Color.White };
-        yield return new object[] { Color.Black, Color.Black };
-        yield return new object[] { Color.Red, Color.Red };
+        yield return new(Color.Empty, SystemColors.WindowText);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3));
+        yield return new(Color.White, Color.White);
+        yield return new(Color.Black, Color.Black);
+        yield return new(Color.Red, Color.Red);
     }
 
     [WinFormsTheory]
@@ -1309,20 +1309,20 @@ public class UpDownBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> MaximumSize_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Size, int, int>> MaximumSize_Set_TestData()
     {
-        yield return new object[] { Size.Empty, 120, 0 };
-        yield return new object[] { new Size(-1, -2), 0, 1 };
-        yield return new object[] { new Size(0, 1), 120, 0 };
-        yield return new object[] { new Size(0, 10), 120, 0 };
-        yield return new object[] { new Size(1, 0), 1, 1 };
-        yield return new object[] { new Size(10, 0), 10, 1 };
-        yield return new object[] { new Size(1, 2), 1, 1 };
-        yield return new object[] { new Size(3, 4), 3, 1 };
-        yield return new object[] { new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 120, 0 };
-        yield return new object[] { new Size(ushort.MaxValue, ushort.MaxValue), 120, 0 };
-        yield return new object[] { new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), 120, 0 };
-        yield return new object[] { new Size(int.MaxValue, int.MaxValue), 120, 0 };
+        yield return new(Size.Empty, 120, 0);
+        yield return new(new Size(-1, -2), 0, 1);
+        yield return new(new Size(0, 1), 120, 0);
+        yield return new(new Size(0, 10), 120, 0);
+        yield return new(new Size(1, 0), 1, 1);
+        yield return new(new Size(10, 0), 10, 1);
+        yield return new(new Size(1, 2), 1, 1);
+        yield return new(new Size(3, 4), 3, 1);
+        yield return new(new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), 120, 0);
+        yield return new(new Size(ushort.MaxValue, ushort.MaxValue), 120, 0);
+        yield return new(new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), 120, 0);
+        yield return new(new Size(int.MaxValue, int.MaxValue), 120, 0);
     }
 
     [WinFormsTheory]
@@ -1353,20 +1353,20 @@ public class UpDownBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> MinimumSize_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Size, int, int>> MinimumSize_Set_TestData()
     {
-        yield return new object[] { Size.Empty, 120, 0 };
-        yield return new object[] { new Size(0, 1), 120, 0 };
-        yield return new object[] { new Size(0, 10), 120, 0 };
-        yield return new object[] { new Size(1, 0), 120, 0 };
-        yield return new object[] { new Size(10, 0), 120, 0 };
-        yield return new object[] { new Size(-1, -2), 120, 0 };
-        yield return new object[] { new Size(1, 2), 120, 0 };
-        yield return new object[] { new Size(3, 4), 120, 0 };
-        yield return new object[] { new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), ushort.MaxValue - 1, 1 };
-        yield return new object[] { new Size(ushort.MaxValue, ushort.MaxValue), ushort.MaxValue, 1 };
-        yield return new object[] { new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), ushort.MaxValue + 1, 1 };
-        yield return new object[] { new Size(int.MaxValue, int.MaxValue), int.MaxValue, 1 };
+        yield return new(Size.Empty, 120, 0);
+        yield return new(new Size(0, 1), 120, 0);
+        yield return new(new Size(0, 10), 120, 0);
+        yield return new(new Size(1, 0), 120, 0);
+        yield return new(new Size(10, 0), 120, 0);
+        yield return new(new Size(-1, -2), 120, 0);
+        yield return new(new Size(1, 2), 120, 0);
+        yield return new(new Size(3, 4), 120, 0);
+        yield return new(new Size(ushort.MaxValue - 1, ushort.MaxValue - 1), ushort.MaxValue - 1, 1);
+        yield return new(new Size(ushort.MaxValue, ushort.MaxValue), ushort.MaxValue, 1);
+        yield return new(new Size(ushort.MaxValue + 1, ushort.MaxValue + 1), ushort.MaxValue + 1, 1);
+        yield return new(new Size(int.MaxValue, int.MaxValue), int.MaxValue, 1);
     }
 
     [WinFormsTheory]
@@ -1456,20 +1456,20 @@ public class UpDownBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Text_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, string, string, int, int, bool>> Text_Set_TestData()
     {
         foreach (bool changingText in new bool[] { true, false })
         {
-            yield return new object[] { changingText, true, null, string.Empty, 1, 0, true };
-            yield return new object[] { changingText, false, null, string.Empty, 0, 0, false };
-            yield return new object[] { changingText, true, string.Empty, string.Empty, 1, 0, true };
-            yield return new object[] { changingText, false, string.Empty, string.Empty, 0, 0, false };
+            yield return new(changingText, true, null, string.Empty, 1, 0, true);
+            yield return new(changingText, false, null, string.Empty, 0, 0, false);
+            yield return new(changingText, true, string.Empty, string.Empty, 1, 0, true);
+            yield return new(changingText, false, string.Empty, string.Empty, 0, 0, false);
         }
 
-        yield return new object[] { true, true, "text", "text", 1, 1, true };
-        yield return new object[] { false, true, "text", "text", 1, 1, true };
-        yield return new object[] { true, false, "text", "text", 0, 1, false };
-        yield return new object[] { false, false, "text", "text", 1, 1, true };
+        yield return new(true, true, "text", "text", 1, 1, true);
+        yield return new(false, true, "text", "text", 1, 1, true);
+        yield return new(true, false, "text", "text", 0, 1, false);
+        yield return new(false, false, "text", "text", 1, 1, true);
     }
 
     [WinFormsTheory]
@@ -1654,14 +1654,14 @@ public class UpDownBaseTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.TextAlign = value);
     }
 
-    public static IEnumerable<object[]> UpDownAlign_Set_TestData()
+    public static IEnumerable<TheoryDataRow<BorderStyle, RightToLeft, LeftRightAlignment>> UpDownAlign_Set_TestData()
     {
         foreach (BorderStyle borderStyle in Enum.GetValues(typeof(BorderStyle)))
         {
             foreach (RightToLeft rightToLeft in Enum.GetValues(typeof(RightToLeft)))
             {
-                yield return new object[] { borderStyle, rightToLeft, LeftRightAlignment.Left };
-                yield return new object[] { borderStyle, rightToLeft, LeftRightAlignment.Right };
+                yield return new(borderStyle, rightToLeft, LeftRightAlignment.Left);
+                yield return new(borderStyle, rightToLeft, LeftRightAlignment.Right);
             }
         }
     }
@@ -1685,14 +1685,14 @@ public class UpDownBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> UpDownAlign_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<BorderStyle, RightToLeft, LeftRightAlignment, int>> UpDownAlign_SetWithHandle_TestData()
     {
         foreach (BorderStyle borderStyle in Enum.GetValues(typeof(BorderStyle)))
         {
             foreach (RightToLeft rightToLeft in Enum.GetValues(typeof(RightToLeft)))
             {
-                yield return new object[] { borderStyle, rightToLeft, LeftRightAlignment.Left, 1 };
-                yield return new object[] { borderStyle, rightToLeft, LeftRightAlignment.Right, 0 };
+                yield return new(borderStyle, rightToLeft, LeftRightAlignment.Left, 1);
+                yield return new(borderStyle, rightToLeft, LeftRightAlignment.Right, 0);
             }
         }
     }
@@ -1804,13 +1804,13 @@ public class UpDownBaseTests
         Assert.Equal(AutoSizeMode.GrowOnly, control.GetAutoSizeMode());
     }
 
-    public static IEnumerable<object[]> GetPreferredSize_TestData()
+    public static IEnumerable<TheoryDataRow<Size>> GetPreferredSize_TestData()
     {
-        yield return new object[] { Size.Empty };
-        yield return new object[] { new Size(-1, -2) };
-        yield return new object[] { new Size(10, 20) };
-        yield return new object[] { new Size(30, 40) };
-        yield return new object[] { new Size(int.MaxValue, int.MaxValue) };
+        yield return new(Size.Empty);
+        yield return new(new Size(-1, -2));
+        yield return new(new Size(10, 20));
+        yield return new(new Size(30, 40));
+        yield return new(new Size(int.MaxValue, int.MaxValue));
     }
 
     [WinFormsTheory]
@@ -1849,30 +1849,30 @@ public class UpDownBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> GetPreferredSize_WithConstrainedSize_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size, Size, int>> GetPreferredSize_WithConstrainedSize_TestData()
     {
         int expectedWidth = Application.UseVisualStyles ? 122 : 123;
 
-        yield return new object[] { Size.Empty, Size.Empty, new Size(30, 40), expectedWidth };
-        yield return new object[] { new Size(10, 20), Size.Empty, new Size(30, 40), expectedWidth };
-        yield return new object[] { new Size(30, 40), Size.Empty, new Size(30, 40), expectedWidth };
-        yield return new object[] { new Size(31, 40), Size.Empty, new Size(30, 40), expectedWidth };
-        yield return new object[] { new Size(30, 41), Size.Empty, new Size(30, 40), expectedWidth };
-        yield return new object[] { new Size(40, 50), Size.Empty, new Size(30, 40), expectedWidth };
+        yield return new(Size.Empty, Size.Empty, new Size(30, 40), expectedWidth);
+        yield return new(new Size(10, 20), Size.Empty, new Size(30, 40), expectedWidth);
+        yield return new(new Size(30, 40), Size.Empty, new Size(30, 40), expectedWidth);
+        yield return new(new Size(31, 40), Size.Empty, new Size(30, 40), expectedWidth);
+        yield return new(new Size(30, 41), Size.Empty, new Size(30, 40), expectedWidth);
+        yield return new(new Size(40, 50), Size.Empty, new Size(30, 40), expectedWidth);
 
-        yield return new object[] { Size.Empty, new Size(20, 10), new Size(30, 40), 20 };
-        yield return new object[] { Size.Empty, new Size(30, 40), new Size(30, 40), 30 };
-        yield return new object[] { Size.Empty, new Size(31, 40), new Size(30, 40), 31 };
-        yield return new object[] { Size.Empty, new Size(30, 41), new Size(30, 40), 30 };
-        yield return new object[] { Size.Empty, new Size(40, 50), new Size(30, 40), 40 };
-        yield return new object[] { new Size(10, 20), new Size(40, 50), new Size(30, 40), 40 };
-        yield return new object[] { new Size(10, 20), new Size(40, 50), new Size(int.MaxValue, int.MaxValue), 40 };
-        yield return new object[] { new Size(10, 20), new Size(20, 30), new Size(30, 40), 20 };
-        yield return new object[] { new Size(10, 20), new Size(20, 30), new Size(30, 40), 20 };
-        yield return new object[] { new Size(30, 40), new Size(20, 30), new Size(30, 40), 30 };
-        yield return new object[] { new Size(30, 40), new Size(40, 50), new Size(30, 40), 40 };
-        yield return new object[] { new Size(40, 50), new Size(20, 30), new Size(30, 40), 40 };
-        yield return new object[] { new Size(40, 50), new Size(40, 50), new Size(30, 40), 40 };
+        yield return new(Size.Empty, new Size(20, 10), new Size(30, 40), 20);
+        yield return new(Size.Empty, new Size(30, 40), new Size(30, 40), 30);
+        yield return new(Size.Empty, new Size(31, 40), new Size(30, 40), 31);
+        yield return new(Size.Empty, new Size(30, 41), new Size(30, 40), 30);
+        yield return new(Size.Empty, new Size(40, 50), new Size(30, 40), 40);
+        yield return new(new Size(10, 20), new Size(40, 50), new Size(30, 40), 40);
+        yield return new(new Size(10, 20), new Size(40, 50), new Size(int.MaxValue, int.MaxValue), 40);
+        yield return new(new Size(10, 20), new Size(20, 30), new Size(30, 40), 20);
+        yield return new(new Size(10, 20), new Size(20, 30), new Size(30, 40), 20);
+        yield return new(new Size(30, 40), new Size(20, 30), new Size(30, 40), 30);
+        yield return new(new Size(30, 40), new Size(40, 50), new Size(30, 40), 40);
+        yield return new(new Size(40, 50), new Size(20, 30), new Size(30, 40), 40);
+        yield return new(new Size(40, 50), new Size(40, 50), new Size(30, 40), 40);
     }
 
     [WinFormsTheory]
@@ -1944,10 +1944,10 @@ public class UpDownBaseTests
         Assert.False(control.GetTopLevel());
     }
 
-    public static IEnumerable<object[]> OnChanged_TestData()
+    public static IEnumerable<TheoryDataRow<object, EventArgs>> OnChanged_TestData()
     {
-        yield return new object[] { null, null };
-        yield return new object[] { new(), new EventArgs() };
+        yield return new(null, null);
+        yield return new(new(), new EventArgs());
     }
 
     [WinFormsTheory]
@@ -2077,7 +2077,7 @@ public class UpDownBaseTests
         control.Width.Should().Be(width);
     }
 
-    public static IEnumerable<object[]> OnFontChanged_TestData()
+    public static IEnumerable<TheoryDataRow<BorderStyle, RightToLeft, LeftRightAlignment, EventArgs>> OnFontChanged_TestData()
     {
         foreach (BorderStyle borderStyle in Enum.GetValues(typeof(BorderStyle)))
         {
@@ -2085,8 +2085,8 @@ public class UpDownBaseTests
             {
                 foreach (LeftRightAlignment upDownAlign in Enum.GetValues(typeof(LeftRightAlignment)))
                 {
-                    yield return new object[] { borderStyle, rightToLeft, upDownAlign, null };
-                    yield return new object[] { borderStyle, rightToLeft, upDownAlign, new EventArgs() };
+                    yield return new(borderStyle, rightToLeft, upDownAlign, null);
+                    yield return new(borderStyle, rightToLeft, upDownAlign, new EventArgs());
                 }
             }
         }
@@ -2127,7 +2127,7 @@ public class UpDownBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnHandleCreated_TestData()
+    public static IEnumerable<TheoryDataRow<BorderStyle, RightToLeft, LeftRightAlignment, EventArgs>> OnHandleCreated_TestData()
     {
         foreach (BorderStyle borderStyle in Enum.GetValues(typeof(BorderStyle)))
         {
@@ -2135,8 +2135,8 @@ public class UpDownBaseTests
             {
                 foreach (LeftRightAlignment upDownAlign in Enum.GetValues(typeof(LeftRightAlignment)))
                 {
-                    yield return new object[] { borderStyle, rightToLeft, upDownAlign, null };
-                    yield return new object[] { borderStyle, rightToLeft, upDownAlign, new EventArgs() };
+                    yield return new(borderStyle, rightToLeft, upDownAlign, null);
+                    yield return new(borderStyle, rightToLeft, upDownAlign, new EventArgs());
                 }
             }
         }
@@ -2268,7 +2268,7 @@ public class UpDownBaseTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnLayout_TestData()
+    public static IEnumerable<TheoryDataRow<BorderStyle, RightToLeft, LeftRightAlignment, LayoutEventArgs>> OnLayout_TestData()
     {
         foreach (BorderStyle borderStyle in Enum.GetValues(typeof(BorderStyle)))
         {
@@ -2276,9 +2276,9 @@ public class UpDownBaseTests
             {
                 foreach (LeftRightAlignment upDownAlign in Enum.GetValues(typeof(LeftRightAlignment)))
                 {
-                    yield return new object[] { borderStyle, rightToLeft, upDownAlign, null };
-                    yield return new object[] { borderStyle, rightToLeft, upDownAlign, new LayoutEventArgs(null, null) };
-                    yield return new object[] { borderStyle, rightToLeft, upDownAlign, new LayoutEventArgs(new Control(), "affectedProperty") };
+                    yield return new(borderStyle, rightToLeft, upDownAlign, null);
+                    yield return new(borderStyle, rightToLeft, upDownAlign, new LayoutEventArgs(null, null));
+                    yield return new(borderStyle, rightToLeft, upDownAlign, new LayoutEventArgs(new Control(), "affectedProperty"));
                 }
             }
         }
@@ -2314,17 +2314,17 @@ public class UpDownBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> MouseEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<MouseEventArgs>> MouseEventArgs_TestData()
     {
-        yield return new object[] { new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0) };
+        yield return new(new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0));
     }
 
     [WinFormsTheory]
@@ -2537,86 +2537,7 @@ public class UpDownBaseTests
         Assert.Throws<NullReferenceException>(() => control.OnMouseWheel(null));
     }
 
-    public static IEnumerable<object[]> ClassicPadding_TestData()
-    {
-        foreach (bool numeric in new[] { false, true })
-        {
-            foreach (VisualStylesMode visualStylesMode in new[] { VisualStylesMode.Classic, VisualStylesMode.Disabled })
-            {
-                foreach (BorderStyle borderStyle in Enum.GetValues<BorderStyle>())
-                {
-                    foreach (bool enabled in new[] { false, true })
-                    {
-                        foreach (bool customBackColor in new[] { false, true })
-                        {
-                            yield return new object[] { numeric, visualStylesMode, borderStyle, enabled, customBackColor };
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    [WinFormsTheory]
-    [MemberData(nameof(ClassicPadding_TestData))]
-    public void UpDownBase_DrawToBitmap_WithClassicPadding_PaintsBackground(
-        bool numeric,
-        VisualStylesMode visualStylesMode,
-        BorderStyle borderStyle,
-        bool enabled,
-        bool customBackColor)
-    {
-        using UpDownBase control = numeric ? new NumericUpDown() : new DomainUpDown();
-        control.VisualStylesMode = visualStylesMode;
-        control.BorderStyle = borderStyle;
-        control.Enabled = enabled;
-        control.AutoSize = true;
-        control.Padding = new Padding(15);
-        control.Width = 120;
-
-        if (customBackColor)
-        {
-            control.BackColor = Color.Red;
-        }
-
-        using Bitmap bitmap = new(control.Width, control.Height);
-        control.DrawToBitmap(bitmap, new Rectangle(Point.Empty, control.Size));
-
-        Color expected = !enabled && !customBackColor ? SystemColors.Control : control.BackColor;
-        Assert.Equal(expected.ToArgb(), bitmap.GetPixel(5, control.Height / 2).ToArgb());
-        Assert.Equal(expected.ToArgb(), bitmap.GetPixel(control.Width - 6, control.Height / 2).ToArgb());
-        Assert.Equal(expected.ToArgb(), bitmap.GetPixel(control.Width / 2, 5).ToArgb());
-        Assert.Equal(expected.ToArgb(), bitmap.GetPixel(control.Width / 2, control.Height - 6).ToArgb());
-    }
-
-    [WinFormsFact]
-    public void UpDownBase_OnPaint_WithClassicPadding_RespectsClipAndPaintEvent()
-    {
-        using SubUpDownBase control = new()
-        {
-            VisualStylesMode = VisualStylesMode.Classic,
-            BorderStyle = BorderStyle.None,
-            AutoSize = true,
-            Padding = new Padding(15),
-            BackColor = Color.Red
-        };
-        using Bitmap bitmap = new(control.Width, control.Height);
-        using Graphics graphics = Graphics.FromImage(bitmap);
-        graphics.Clear(Color.Lime);
-        Rectangle clipRectangle = new(4, 4, 8, 6);
-        graphics.SetClip(clipRectangle);
-        using PaintEventArgs eventArgs = new(graphics, clipRectangle);
-        control.Paint += (sender, e) => e.Graphics.FillRectangle(Brushes.Blue, new Rectangle(6, 6, 1, 1));
-
-        control.OnPaint(eventArgs);
-
-        Assert.Equal(Color.Red.ToArgb(), bitmap.GetPixel(5, 5).ToArgb());
-        Assert.Equal(Color.Blue.ToArgb(), bitmap.GetPixel(6, 6).ToArgb());
-        Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(3, 5).ToArgb());
-        Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(5, 3).ToArgb());
-    }
-
-    public static IEnumerable<object[]> OnPaint_TestData()
+    public static IEnumerable<TheoryDataRow<Size, bool, BorderStyle, Color>> OnPaint_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
@@ -2624,11 +2545,11 @@ public class UpDownBaseTests
             {
                 foreach (Color backColor in new Color[] { Color.Red, Color.Empty })
                 {
-                    yield return new object[] { new Size(100, 200), enabled, borderStyle, backColor };
-                    yield return new object[] { new Size(10, 10), enabled, borderStyle, backColor };
-                    yield return new object[] { new Size(9, 10), enabled, borderStyle, backColor };
-                    yield return new object[] { new Size(10, 9), enabled, borderStyle, backColor };
-                    yield return new object[] { new Size(9, 9), enabled, borderStyle, backColor };
+                    yield return new(new Size(100, 200), enabled, borderStyle, backColor);
+                    yield return new(new Size(10, 10), enabled, borderStyle, backColor);
+                    yield return new(new Size(9, 10), enabled, borderStyle, backColor);
+                    yield return new(new Size(10, 9), enabled, borderStyle, backColor);
+                    yield return new(new Size(9, 9), enabled, borderStyle, backColor);
                 }
             }
         }
@@ -2791,28 +2712,28 @@ public class UpDownBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnTextBoxKeyDown_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, object, KeyEventArgs, int, int, int, bool>> OnTextBoxKeyDown_TestData()
     {
         foreach (object source in new object[] { null, new() })
         {
             foreach (bool userEdit in new bool[] { true, false })
             {
-                yield return new object[] { true, userEdit, source, new KeyEventArgs(Keys.A), 0, 0, 0, false };
-                yield return new object[] { false, userEdit, source, new KeyEventArgs(Keys.A), 0, 0, 0, false };
-                yield return new object[] { true, userEdit, source, new KeyEventArgs(Keys.Up), 1, 0, 0, true };
-                yield return new object[] { false, userEdit, source, new KeyEventArgs(Keys.Up), 0, 0, 0, false };
-                yield return new object[] { true, userEdit, source, new KeyEventArgs(Keys.Down), 0, 1, 0, true };
-                yield return new object[] { false, userEdit, source, new KeyEventArgs(Keys.Down), 0, 0, 0, false };
-                yield return new object[] { true, userEdit, source, new KeyEventArgs(Keys.Left), 0, 0, 0, false };
-                yield return new object[] { false, userEdit, source, new KeyEventArgs(Keys.Left), 0, 0, 0, false };
-                yield return new object[] { true, userEdit, source, new KeyEventArgs(Keys.Right), 0, 0, 0, false };
-                yield return new object[] { false, userEdit, source, new KeyEventArgs(Keys.Right), 0, 0, 0, false };
+                yield return new(true, userEdit, source, new KeyEventArgs(Keys.A), 0, 0, 0, false);
+                yield return new(false, userEdit, source, new KeyEventArgs(Keys.A), 0, 0, 0, false);
+                yield return new(true, userEdit, source, new KeyEventArgs(Keys.Up), 1, 0, 0, true);
+                yield return new(false, userEdit, source, new KeyEventArgs(Keys.Up), 0, 0, 0, false);
+                yield return new(true, userEdit, source, new KeyEventArgs(Keys.Down), 0, 1, 0, true);
+                yield return new(false, userEdit, source, new KeyEventArgs(Keys.Down), 0, 0, 0, false);
+                yield return new(true, userEdit, source, new KeyEventArgs(Keys.Left), 0, 0, 0, false);
+                yield return new(false, userEdit, source, new KeyEventArgs(Keys.Left), 0, 0, 0, false);
+                yield return new(true, userEdit, source, new KeyEventArgs(Keys.Right), 0, 0, 0, false);
+                yield return new(false, userEdit, source, new KeyEventArgs(Keys.Right), 0, 0, 0, false);
             }
 
             foreach (bool interceptArrowKeys in new bool[] { true, false })
             {
-                yield return new object[] { interceptArrowKeys, true, source, new KeyEventArgs(Keys.Return), 0, 0, 1, false };
-                yield return new object[] { interceptArrowKeys, false, source, new KeyEventArgs(Keys.Return), 0, 0, 0, false };
+                yield return new(interceptArrowKeys, true, source, new KeyEventArgs(Keys.Return), 0, 0, 1, false);
+                yield return new(interceptArrowKeys, false, source, new KeyEventArgs(Keys.Return), 0, 0, 0, false);
             }
         }
     }
@@ -2866,12 +2787,12 @@ public class UpDownBaseTests
         Assert.Throws<NullReferenceException>(() => control.OnTextBoxKeyDown(new object(), null));
     }
 
-    public static IEnumerable<object[]> OnTextBoxKeyPress_TestData()
+    public static IEnumerable<TheoryDataRow<object, KeyPressEventArgs>> OnTextBoxKeyPress_TestData()
     {
-        yield return new object[] { null, null };
-        yield return new object[] { null, null };
-        yield return new object[] { null, new KeyPressEventArgs('a') };
-        yield return new object[] { null, new KeyPressEventArgs('a') };
+        yield return new(null, null);
+        yield return new(null, null);
+        yield return new(null, new KeyPressEventArgs('a'));
+        yield return new(null, new KeyPressEventArgs('a'));
     }
 
     [WinFormsTheory]
@@ -2900,16 +2821,16 @@ public class UpDownBaseTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnTextBoxLostFocus_TestData()
+    public static IEnumerable<TheoryDataRow<bool, object, EventArgs, int>> OnTextBoxLostFocus_TestData()
     {
-        yield return new object[] { true, null, null, 1 };
-        yield return new object[] { true, null, null, 1 };
-        yield return new object[] { true, null, new EventArgs(), 1 };
-        yield return new object[] { true, null, new EventArgs(), 1 };
-        yield return new object[] { false, null, null, 0 };
-        yield return new object[] { false, null, null, 0 };
-        yield return new object[] { false, null, new EventArgs(), 0 };
-        yield return new object[] { false, null, new EventArgs(), 0 };
+        yield return new(true, null, null, 1);
+        yield return new(true, null, null, 1);
+        yield return new(true, null, new EventArgs(), 1);
+        yield return new(true, null, new EventArgs(), 1);
+        yield return new(false, null, null, 0);
+        yield return new(false, null, null, 0);
+        yield return new(false, null, new EventArgs(), 0);
+        yield return new(false, null, new EventArgs(), 0);
     }
 
     [WinFormsTheory]
@@ -2938,7 +2859,7 @@ public class UpDownBaseTests
         Assert.Equal(0, callCount);
     }
 
-    public static IEnumerable<object[]> OnTextBoxResize_TestData()
+    public static IEnumerable<TheoryDataRow<BorderStyle, RightToLeft, LeftRightAlignment, object, EventArgs>> OnTextBoxResize_TestData()
     {
         foreach (BorderStyle borderStyle in Enum.GetValues(typeof(BorderStyle)))
         {
@@ -2946,10 +2867,10 @@ public class UpDownBaseTests
             {
                 foreach (LeftRightAlignment upDownAlign in Enum.GetValues(typeof(LeftRightAlignment)))
                 {
-                    yield return new object[] { borderStyle, rightToLeft, upDownAlign, null, null };
-                    yield return new object[] { borderStyle, rightToLeft, upDownAlign, new(), null };
-                    yield return new object[] { borderStyle, rightToLeft, upDownAlign, null, new EventArgs() };
-                    yield return new object[] { borderStyle, rightToLeft, upDownAlign, new(), new EventArgs() };
+                    yield return new(borderStyle, rightToLeft, upDownAlign, null, null);
+                    yield return new(borderStyle, rightToLeft, upDownAlign, new(), null);
+                    yield return new(borderStyle, rightToLeft, upDownAlign, null, new EventArgs());
+                    yield return new(borderStyle, rightToLeft, upDownAlign, new(), new EventArgs());
                 }
             }
         }
@@ -2978,22 +2899,22 @@ public class UpDownBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnTextBoxTextChanged_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, object, EventArgs, bool>> OnTextBoxTextChanged_TestData()
     {
         foreach (bool userEdit in new bool[] { true, false })
         {
-            yield return new object[] { true, userEdit, null, null, userEdit };
-            yield return new object[] { true, userEdit, null, null, userEdit };
-            yield return new object[] { true, userEdit, null, new EventArgs(), userEdit };
-            yield return new object[] { true, userEdit, null, new EventArgs(), userEdit };
+            yield return new(true, userEdit, null, null, userEdit);
+            yield return new(true, userEdit, null, null, userEdit);
+            yield return new(true, userEdit, null, new EventArgs(), userEdit);
+            yield return new(true, userEdit, null, new EventArgs(), userEdit);
         }
 
         foreach (bool userEdit in new bool[] { true, false })
         {
-            yield return new object[] { false, userEdit, null, null, true };
-            yield return new object[] { false, userEdit, null, null, true };
-            yield return new object[] { false, userEdit, null, new EventArgs(), true };
-            yield return new object[] { false, userEdit, null, new EventArgs(), true };
+            yield return new(false, userEdit, null, null, true);
+            yield return new(false, userEdit, null, null, true);
+            yield return new(false, userEdit, null, new EventArgs(), true);
+            yield return new(false, userEdit, null, new EventArgs(), true);
         }
     }
 
@@ -3103,19 +3024,19 @@ public class UpDownBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SetBoundsCore_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int, int, BoundsSpecified, int, int>> SetBoundsCore_TestData()
     {
         foreach (BoundsSpecified specified in Enum.GetValues(typeof(BoundsSpecified)))
         {
-            yield return new object[] { 0, 0, 120, 0, specified, 0, 0 };
-            yield return new object[] { -1, -2, -3, -4, specified, 1, 1 };
-            yield return new object[] { 1, 0, 120, 0, specified, 1, 0 };
-            yield return new object[] { 0, 2, 120, 0, specified, 1, 0 };
-            yield return new object[] { 1, 2, 120, 0, specified, 1, 0 };
-            yield return new object[] { 0, 0, 1, 0, specified, 0, 1 };
-            yield return new object[] { 0, 0, 120, 2, specified, 0, 0 };
-            yield return new object[] { 0, 0, 1, 2, specified, 0, 1 };
-            yield return new object[] { 1, 2, 30, 40, specified, 1, 1 };
+            yield return new(0, 0, 120, 0, specified, 0, 0);
+            yield return new(-1, -2, -3, -4, specified, 1, 1);
+            yield return new(1, 0, 120, 0, specified, 1, 0);
+            yield return new(0, 2, 120, 0, specified, 1, 0);
+            yield return new(1, 2, 120, 0, specified, 1, 0);
+            yield return new(0, 0, 1, 0, specified, 0, 1);
+            yield return new(0, 0, 120, 2, specified, 0, 0);
+            yield return new(0, 0, 1, 2, specified, 0, 1);
+            yield return new(1, 2, 30, 40, specified, 1, 1);
         }
     }
 

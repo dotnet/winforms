@@ -348,7 +348,7 @@ public class ListViewGroup_ListViewGroupAccessibleObjectTests
         Assert.Equal(expectedBounds, actualBounds);
     }
 
-    public static IEnumerable<object[]> ListViewGroupAccessibleObject_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool, bool>> ListViewGroupAccessibleObject_TestData()
     {
         foreach (View view in Enum.GetValues(typeof(View)))
         {
@@ -356,7 +356,7 @@ public class ListViewGroup_ListViewGroupAccessibleObjectTests
             {
                 foreach (bool createHandle in new[] { true, false })
                 {
-                    yield return new object[] { view, showGroups, createHandle };
+                    yield return new(view, showGroups, createHandle);
                 }
             }
         }
@@ -629,7 +629,7 @@ public class ListViewGroup_ListViewGroupAccessibleObjectTests
         Assert.Equal(createHandle, listView.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ListViewGroup_GroupAddedWithItem_AccessibleObject_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool, bool, bool>> ListViewGroup_GroupAddedWithItem_AccessibleObject_TestData()
     {
         foreach (bool virtualMode in new[] { true, false })
         {
@@ -645,7 +645,7 @@ public class ListViewGroup_ListViewGroupAccessibleObjectTests
                 {
                     foreach (bool createHandle in new[] { true, false })
                     {
-                        yield return new object[] { view, showGroups, createHandle, virtualMode };
+                        yield return new(view, showGroups, createHandle, virtualMode);
                     }
                 }
             }
@@ -1294,7 +1294,7 @@ public class ListViewGroup_ListViewGroupAccessibleObjectTests
         Assert.Equal(createHandle, listView.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ListViewGroupAccessibleObject_IsPatternSupported_TestData()
+    public static IEnumerable<TheoryDataRow<View, bool, bool, ListViewGroupCollapsedState>> ListViewGroupAccessibleObject_IsPatternSupported_TestData()
     {
         foreach (View view in Enum.GetValues(typeof(View)))
         {
@@ -1304,7 +1304,7 @@ public class ListViewGroup_ListViewGroupAccessibleObjectTests
                 {
                     foreach (ListViewGroupCollapsedState listViewGroupCollapsedState in Enum.GetValues(typeof(ListViewGroupCollapsedState)))
                     {
-                        yield return new object[] { view, showGroups, createHandle, listViewGroupCollapsedState };
+                        yield return new(view, showGroups, createHandle, listViewGroupCollapsedState);
                     }
                 }
             }

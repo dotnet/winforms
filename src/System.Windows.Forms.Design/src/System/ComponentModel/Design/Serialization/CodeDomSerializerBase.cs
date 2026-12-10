@@ -74,6 +74,7 @@ public abstract partial class CodeDomSerializerBase
         else
         {
             // create the MyGeneric`2[ part
+            typeName.Append(typeref.BaseType);
             if (!typeref.BaseType.Contains('`'))
             {
                 typeName.Append($"`{typeref.TypeArguments.Count}");
@@ -934,7 +935,9 @@ public abstract partial class CodeDomSerializerBase
                     Type? targetType = manager.GetType(GetTypeNameFromCodeTypeReference(manager, castEx.TargetType));
                     if (targetType is not null)
                     {
-                        result = ic.ToType(targetType, null);
+                        result = targetType.IsEnum && result is sbyte or byte or short or ushort or int or uint or long or ulong
+                            ? Enum.ToObject(targetType, ic.ToType(targetType.GetEnumUnderlyingType(), null))
+                            : ic.ToType(targetType, null);
                     }
                 }
 
@@ -1289,6 +1292,7 @@ public abstract partial class CodeDomSerializerBase
         // We must operate on the highest bitness to keep fidelity.
         ReadOnlySpan<TypeCode> compatibleTypes =
         [
+            TypeCode.SByte,
             TypeCode.Byte,
             TypeCode.Char,
             TypeCode.Int16,
@@ -1330,6 +1334,14 @@ public abstract partial class CodeDomSerializerBase
         object result = left;
         switch (compatibleTypes[maxIndex])
         {
+            case TypeCode.SByte:
+                {
+                    sbyte leftValue = left.ToSByte(null);
+                    sbyte rightValue = right.ToSByte(null);
+                    result = ExecuteBinaryOperator(leftValue, rightValue, op);
+                    break;
+                }
+
             case TypeCode.Byte:
                 {
                     byte leftValue = left.ToByte(null);
