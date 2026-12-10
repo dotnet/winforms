@@ -6,8 +6,6 @@
 using System.Drawing;
 using Microsoft.DotNet.RemoteExecutor;
 
-using Microsoft.DotNet.RemoteExecutor;
-
 namespace System.Windows.Forms.Tests;
 
 public class ApplicationContextTests
@@ -998,21 +996,6 @@ public class ApplicationContextTests
         public new void OnMainFormClosed(object sender, EventArgs e) => base.OnMainFormClosed(sender, e);
     }
 
-    private class MainFormClosedTrackingContext : ApplicationContext
-    {
-        public MainFormClosedTrackingContext(Form mainForm) : base(mainForm)
-        {
-        }
-
-        public List<object> ClosedSenders { get; } = [];
-
-        protected override void OnMainFormClosed(object sender, EventArgs e)
-        {
-            ClosedSenders.Add(sender);
-            base.OnMainFormClosed(sender, e);
-        }
-    }
-
     private class SubForm : Form
     {
         public new void OnHandleDestroyed(EventArgs e) => base.OnHandleDestroyed(e);
@@ -1029,6 +1012,8 @@ public class ApplicationContextTests
         }
 
         public List<object> MainFormClosedSenders { get; } = [];
+
+        public List<object> ClosedSenders => MainFormClosedSenders;
 
         public int ExitThreadCoreCount { get; private set; }
 
