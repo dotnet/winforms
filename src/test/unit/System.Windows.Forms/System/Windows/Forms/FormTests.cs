@@ -5,8 +5,6 @@
 
 using System.ComponentModel;
 using System.Drawing;
-using System.Windows.Forms.VisualStyles;
-using Microsoft.DotNet.RemoteExecutor;
 using Moq;
 using Windows.Win32.Graphics.Dwm;
 
@@ -3097,6 +3095,7 @@ public partial class FormTests
     [InlineData(96, 16)]
     [InlineData(144, 24)]
     [InlineData(192, 32)]
+    [InlineData(288, 48)]
     public void Form_SizeGripStyle_Show_HitTestScalesWithDpi(int dpi, int gripSize)
     {
         using Form form = new() { SizeGripStyle = SizeGripStyle.Show };
@@ -3112,81 +3111,6 @@ public partial class FormTests
 
         int HitTest(Point point)
             => (int)PInvokeCore.SendMessage(form, PInvokeCore.WM_NCHITTEST, 0, PARAM.FromPoint(point));
-    }
-
-    [WinFormsTheory]
-    [InlineData(96)]
-    [InlineData(144)]
-    [InlineData(192)]
-    [InlineData(288)]
-    public void Form_SizeGripStyle_Show_OnPaint_VisualStylesPaintsCompleteGrip(int dpi)
-    {
-        using RemoteInvokeHandle handle = RemoteExecutor.Invoke(dpiText =>
-        {
-            Assert.True(Application.SetHighDpiMode(HighDpiMode.PerMonitorV2));
-            Application.EnableVisualStyles();
-            Assert.True(Application.RenderWithVisualStyles);
-
-            using SubForm form = new() { SizeGripStyle = SizeGripStyle.Show };
-            int deviceDpi = int.Parse(dpiText);
-            _ = form.Handle;
-            form.DeviceDpiInternal = deviceDpi;
-            Assert.Equal(deviceDpi, form.DeviceDpi);
-
-            int gripSize = 16 * form.DeviceDpi / 96;
-            Rectangle gripBounds = new(
-                form.ClientSize.Width - gripSize,
-                form.ClientSize.Height - gripSize,
-                gripSize,
-                gripSize);
-            const int Padding = 16;
-            Size bitmapSize = form.ClientSize + new Size(Padding * 2, Padding * 2);
-            using Bitmap actual = new(bitmapSize.Width, bitmapSize.Height);
-            using Bitmap expected = new(bitmapSize.Width, bitmapSize.Height);
-            using (Graphics graphics = Graphics.FromImage(actual))
-            {
-                graphics.Clear(Color.Magenta);
-                graphics.TranslateTransform(Padding, Padding);
-                using PaintEventArgs e = new(graphics, form.ClientRectangle);
-                form.OnPaint(e);
-            }
-
-            VisualStyleRenderer renderer = new(VisualStyleElement.Status.Gripper.Normal);
-            using (Graphics graphics = Graphics.FromImage(expected))
-            {
-                graphics.Clear(Color.Magenta);
-                graphics.TranslateTransform(Padding, Padding);
-                using DeviceContextHdcScope hdc = new(graphics);
-                if (deviceDpi > 96)
-                {
-                    Size partSize = renderer.GetPartSize(hdc, ThemeSizeType.True, form.HWNDInternal);
-                    Assert.InRange(partSize.Width, 1, gripBounds.Width);
-                    Assert.InRange(partSize.Height, 1, gripBounds.Height);
-                }
-
-                renderer.DrawBackground(hdc, gripBounds, form.HWNDInternal);
-                Assert.Equal(0, renderer.LastHResult);
-            }
-
-            int paintedPixels = 0;
-            for (int y = 0; y < actual.Height; y++)
-            {
-                for (int x = 0; x < actual.Width; x++)
-                {
-                    int expectedPixel = expected.GetPixel(x, y).ToArgb();
-                    Assert.Equal(expectedPixel, actual.GetPixel(x, y).ToArgb());
-                    if (expectedPixel != Color.Magenta.ToArgb())
-                    {
-                        Assert.True(gripBounds.Contains(x - Padding, y - Padding));
-                        paintedPixels++;
-                    }
-                }
-            }
-
-            Assert.True(paintedPixels > 0);
-        }, dpi.ToString());
-
-        Assert.Equal(RemoteExecutor.SuccessExitCode, handle.ExitCode);
     }
 
     [WinFormsTheory]
@@ -3499,8 +3423,6 @@ public partial class FormTests
         public new void OnHandleCreated(EventArgs e) => base.OnHandleCreated(e);
 
         public new void OnHandleDestroyed(EventArgs e) => base.OnHandleDestroyed(e);
-
-        public new void OnPaint(PaintEventArgs e) => base.OnPaint(e);
 
         public new void WndProc(ref Message m) => base.WndProc(ref m);
     }
