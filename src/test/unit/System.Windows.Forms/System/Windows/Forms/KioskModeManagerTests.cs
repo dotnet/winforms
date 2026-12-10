@@ -3,6 +3,7 @@
 
 #nullable disable
 
+using System.Collections;
 using System.ComponentModel;
 using System.ComponentModel.Design;
 using System.Drawing;
@@ -101,6 +102,48 @@ public class KioskModeManagerTests
 
         RefreshPropertiesAttribute refreshAttribute = descriptor.Attributes.OfType<RefreshPropertiesAttribute>().Single();
         Assert.Equal(RefreshProperties.All, refreshAttribute.RefreshProperties);
+    }
+
+    [WinFormsTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void KioskModeManager_ContainerControl_PropertyGridRefreshesExpandedProperties(bool expandBeforeChanging)
+    {
+        using Form form = new();
+        using UserControl userControl = new();
+        using KioskModeManager manager = new() { ContainerControl = form };
+        using PropertyGrid propertyGrid = new() { PropertySort = PropertySort.Alphabetical };
+        propertyGrid.SelectedObject = manager;
+        dynamic gridView = propertyGrid.TestAccessor.Dynamic._gridView;
+
+        GridItem GetContainerControlEntry()
+            => ((IEnumerable)gridView.TopLevelGridEntries)
+                .Cast<GridItem>()
+                .Single(item => item.PropertyDescriptor?.Name == nameof(KioskModeManager.ContainerControl));
+
+        GridItem containerControlEntry = GetContainerControlEntry();
+
+        if (expandBeforeChanging)
+        {
+            containerControlEntry.Expanded = true;
+            Assert.Contains(
+                containerControlEntry.GridItems.OfType<GridItem>(),
+                item => item.PropertyDescriptor?.Name == nameof(Form.FormBorderStyle));
+            containerControlEntry.Expanded = false;
+        }
+
+        Assert.True((bool)gridView.CommitValue((dynamic)containerControlEntry, userControl));
+        Assert.Same(userControl, manager.ContainerControl);
+
+        containerControlEntry = GetContainerControlEntry();
+        containerControlEntry.Expanded = true;
+
+        Assert.Contains(
+            containerControlEntry.GridItems.OfType<GridItem>(),
+            item => item.PropertyDescriptor?.Name == nameof(UserControl.BorderStyle));
+        Assert.DoesNotContain(
+            containerControlEntry.GridItems.OfType<GridItem>(),
+            item => item.PropertyDescriptor?.Name == nameof(Form.FormBorderStyle));
     }
 
     [WinFormsTheory]
