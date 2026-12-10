@@ -6556,17 +6556,25 @@ public partial class ControlTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.ImeModeBase = value);
     }
 
+    // Scenario: without a handle anywhere in the parent chain, InvokeRequired is false even on a worker thread, so
+    // it does not prove that the control can be used there; Invoke from that worker fails instead of marshaling.
     [WinFormsFact]
-    public async Task Control_InvokeRequired_Get_ReturnsExpected()
+    public async Task Control_InvokeRequired_GetWithoutHandle_ReturnsFalseOnWorkerThread()
     {
-        using Control control = new();
-        Assert.NotEqual(IntPtr.Zero, control.Handle);
-        Assert.False(control.InvokeRequired);
+        using Control parent = new();
+        using Control child = new();
+        parent.Controls.Add(child);
+        Assert.False(child.InvokeRequired);
 
-        await Task.Run(() =>
-        {
-            Assert.True(control.InvokeRequired);
-        });
+        (bool parentInvokeRequired, bool childInvokeRequired, Exception invokeException) = await Task.Run(
+            () => (parent.InvokeRequired, child.InvokeRequired, Record.Exception(() => child.Invoke(() => { }))),
+            TestContext.Current.CancellationToken);
+
+        Assert.False(parentInvokeRequired);
+        Assert.False(childInvokeRequired);
+        Assert.IsType<InvalidOperationException>(invokeException);
+        Assert.False(parent.IsHandleCreated);
+        Assert.False(child.IsHandleCreated);
     }
 
     [WinFormsFact]

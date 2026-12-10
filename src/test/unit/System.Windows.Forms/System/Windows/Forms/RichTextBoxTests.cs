@@ -9386,8 +9386,9 @@ public partial class RichTextBoxTests
             Text = "Hello World"
         };
 
+        // Scenario: text set before the handle is created is restored when SaveFile creates the handle,
+        // and the saved stream contains that text.
         using MemoryStream stream = new();
-        // Saving before the handle exists must still write the text that was set, as it does once the handle is created.
         control.SaveFile(stream, RichTextBoxStreamType.PlainText);
         Assert.Equal("Hello World", Encoding.ASCII.GetString(stream.ToArray()));
         Assert.True(control.IsHandleCreated);
@@ -9456,8 +9457,9 @@ public partial class RichTextBoxTests
             Text = "Hello World"
         };
 
+        // Scenario: text set before the handle is created is restored when SaveFile creates the handle,
+        // and the saved stream contains that text.
         using MemoryStream stream = new();
-        // Saving before the handle exists must still write the text that was set, as it does once the handle is created.
         control.SaveFile(stream, RichTextBoxStreamType.UnicodePlainText);
         Assert.Equal("Hello World", Encoding.Unicode.GetString(stream.ToArray()));
         Assert.True(control.IsHandleCreated);
@@ -9527,8 +9529,9 @@ public partial class RichTextBoxTests
             Text = "Hello World"
         };
 
+        // Scenario: text set before the handle is created is restored when SaveFile creates the handle,
+        // and the saved stream contains that text.
         using MemoryStream stream = new();
-        // Saving before the handle exists must still write the text that was set, as it does once the handle is created.
         control.SaveFile(stream, RichTextBoxStreamType.RichText);
         string text = Encoding.ASCII.GetString(stream.ToArray());
         Assert.StartsWith("{\\rtf", text);
@@ -9602,8 +9605,9 @@ public partial class RichTextBoxTests
             Text = "Hello World"
         };
 
+        // Scenario: text set before the handle is created is restored when SaveFile creates the handle,
+        // and the saved stream contains that text.
         using MemoryStream stream = new();
-        // Saving before the handle exists must still write the text that was set, as it does once the handle is created.
         control.SaveFile(stream, RichTextBoxStreamType.TextTextOleObjs);
         Assert.Equal("Hello World", Encoding.ASCII.GetString(stream.ToArray()));
         Assert.True(control.IsHandleCreated);
@@ -9662,8 +9666,9 @@ public partial class RichTextBoxTests
             Text = "Hello World"
         };
 
+        // Scenario: text set before the handle is created is restored when SaveFile creates the handle,
+        // and the saved stream contains that text.
         using MemoryStream stream = new();
-        // Saving before the handle exists must still write the text that was set, as it does once the handle is created.
         control.SaveFile(stream, RichTextBoxStreamType.RichNoOleObjs);
         string text = Encoding.ASCII.GetString(stream.ToArray());
         Assert.StartsWith("{\\rtf", text);
@@ -10728,25 +10733,17 @@ public partial class RichTextBoxTests
         };
         using RichTextBox richTextBox2 = new();
 
-        string fileName = "SaveRichTextBox.rtf";
-        string projectDirectory = Path.Join(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "..");
-        string filePath = $"{projectDirectory}/src/test/unit/System.Windows.Forms/TestResources/Files/{fileName}";
+        // Scenario: RTF saved to a unique temporary file round-trips, including hidden text.
+        using TempFile file = TempFile.Create();
 
-        try
-        {
-            richTextBox1.SaveFile(filePath);
-            richTextBox2.LoadFile(filePath);
-            int startOfSample = richTextBox2.Text.IndexOf("Sample", StringComparison.Ordinal);
-            int endOfText = richTextBox2.Text.IndexOf("text", StringComparison.Ordinal) + "text".Length;
-            richTextBox2.Select(startOfSample, endOfText - startOfSample);
+        richTextBox1.SaveFile(file.Path);
+        richTextBox2.LoadFile(file.Path);
+        int startOfSample = richTextBox2.Text.IndexOf("Sample", StringComparison.Ordinal);
+        int endOfText = richTextBox2.Text.IndexOf("text", StringComparison.Ordinal) + "text".Length;
+        richTextBox2.Select(startOfSample, endOfText - startOfSample);
 
-            richTextBox2.Rtf.Should().NotBeNullOrEmpty();
-            richTextBox2.SelectedText.Should().Be("Sample for HIDDEN text");
-        }
-        finally
-        {
-            File.Delete(filePath);
-        }
+        richTextBox2.Rtf.Should().NotBeNullOrEmpty();
+        richTextBox2.SelectedText.Should().Be("Sample for HIDDEN text");
     }
 
     [WinFormsTheory]
@@ -10757,20 +10754,40 @@ public partial class RichTextBoxTests
     [InlineData(RichTextBoxStreamType.TextTextOleObjs)]
     public void RichTextBox_SaveFile_Invoke_Success(RichTextBoxStreamType fileType)
     {
-        using RichTextBox richTextBox1 = new();
-
-        string projectDirectory = Path.Join(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "..");
-        string filePath = Path.Join(projectDirectory, "/src/test/unit/System.Windows.Forms/TestResources/Files/Test");
-
-        try
+        // Scenario: text set before the handle exists is saved to a unique temporary file in the
+        // requested format and can be loaded back.
+        using RichTextBox richTextBox1 = new()
         {
-            richTextBox1.SaveFile(filePath, fileType);
-            File.Exists(filePath).Should().BeTrue();
-        }
-        finally
+            Text = "Hello"
+        };
+        using TempFile file = TempFile.Create();
+
+        richTextBox1.SaveFile(file.Path, fileType);
+
+        byte[] bytes = File.ReadAllBytes(file.Path);
+        RichTextBoxStreamType loadType = fileType switch
         {
-            File.Delete(filePath);
+            RichTextBoxStreamType.RichNoOleObjs => RichTextBoxStreamType.RichText,
+            RichTextBoxStreamType.TextTextOleObjs => RichTextBoxStreamType.PlainText,
+            _ => fileType
+        };
+
+        switch (loadType)
+        {
+            case RichTextBoxStreamType.RichText:
+                Encoding.ASCII.GetString(bytes).Should().StartWith("{\\rtf1");
+                break;
+            case RichTextBoxStreamType.PlainText:
+                bytes.Should().Equal(Encoding.ASCII.GetBytes("Hello"));
+                break;
+            case RichTextBoxStreamType.UnicodePlainText:
+                bytes.Should().Equal(Encoding.Unicode.GetBytes("Hello"));
+                break;
         }
+
+        using RichTextBox richTextBox2 = new();
+        richTextBox2.LoadFile(file.Path, loadType);
+        richTextBox2.Text.Should().Be("Hello");
     }
 
     [WinFormsFact]
