@@ -74,6 +74,40 @@ public class ComManagedStreamTests
         destinationBuffer.Take(sourceBytes.Length).Should().Equal(sourceBytes);
     }
 
+    [Fact]
+    public unsafe void Read_SequentialCalls_ContinueFromPriorPosition()
+    {
+        // Sequential reads should continue from the previous stream position. See issue #14064.
+        byte[] sourceBytes = new byte[100];
+        for (int index = 0; index < sourceBytes.Length; index++)
+        {
+            sourceBytes[index] = (byte)index;
+        }
+
+        using ChunkingStream shortReadStream = new(sourceBytes, chunkSize: 10);
+        ComManagedStream comManagedStream = new(shortReadStream);
+
+        byte[] firstBuffer = new byte[sourceBytes.Length / 2];
+        uint firstBytesReadCount;
+        fixed (byte* destinationPointer = firstBuffer)
+        {
+            ((IStream.Interface)comManagedStream).Read(destinationPointer, (uint)firstBuffer.Length, &firstBytesReadCount).Should().Be(HRESULT.S_OK);
+        }
+
+        firstBytesReadCount.Should().Be((uint)firstBuffer.Length);
+        firstBuffer.Should().Equal(sourceBytes.Take(firstBuffer.Length));
+
+        byte[] secondBuffer = new byte[sourceBytes.Length / 2];
+        uint secondBytesReadCount;
+        fixed (byte* destinationPointer = secondBuffer)
+        {
+            ((IStream.Interface)comManagedStream).Read(destinationPointer, (uint)secondBuffer.Length, &secondBytesReadCount).Should().Be(HRESULT.S_OK);
+        }
+
+        secondBytesReadCount.Should().Be((uint)secondBuffer.Length);
+        secondBuffer.Should().Equal(sourceBytes.Skip(firstBuffer.Length));
+    }
+
     private class TestStream : MemoryStream
     {
         private readonly bool _canSeek;
