@@ -537,8 +537,12 @@ public partial class GraphicsTests
     [InlineData(FlushIntention.Sync + 1)] // Not in the range of valid values of FlushIntention.
     public void Flush_MultipleTimes_Success(FlushIntention intention)
     {
+        // Flushing repeatedly, including with out-of-range values that the native API accepts, must not
+        // disturb drawing already done or prevent further drawing on the same Graphics. The final Sync
+        // only makes the bitmap contents observable; it does not prove any asynchronous ordering.
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.FillRectangle(Brushes.Red, 0, 0, 5, 10);
         if (intention == FlushIntention.Flush)
         {
             graphics.Flush();
@@ -546,7 +550,14 @@ public partial class GraphicsTests
         }
 
         graphics.Flush(intention);
+        graphics.FillRectangle(Brushes.Blue, 5, 0, 5, 10);
         graphics.Flush(intention);
+        graphics.Flush(FlushIntention.Sync);
+
+        Assert.Equal(Color.Red.ToArgb(), image.GetPixel(0, 0).ToArgb());
+        Assert.Equal(Color.Red.ToArgb(), image.GetPixel(4, 9).ToArgb());
+        Assert.Equal(Color.Blue.ToArgb(), image.GetPixel(5, 0).ToArgb());
+        Assert.Equal(Color.Blue.ToArgb(), image.GetPixel(9, 9).ToArgb());
     }
 
     [Fact]
@@ -1902,12 +1913,24 @@ public partial class GraphicsTests
     {
         yield return new(PixelFormat.Format32bppArgb, Color.Red, Color.FromArgb(Color.Red.ToArgb()));
         yield return new(PixelFormat.Format16bppRgb555, Color.Red, Color.FromArgb(255, 248, 0, 0));
+
+        // Opaque channel values just below and at a 5-bit step stay exact on full-depth targets.
+        yield return new(PixelFormat.Format32bppArgb, Color.FromArgb(255, 7, 8, 247), Color.FromArgb(255, 7, 8, 247));
+        yield return new(PixelFormat.Format24bppRgb, Color.FromArgb(255, 7, 8, 247), Color.FromArgb(255, 7, 8, 247));
+
+        // A 5-bit-per-channel target drops the low three bits of every channel.
+        yield return new(PixelFormat.Format16bppRgb555, Color.FromArgb(255, 7, 8, 247), Color.FromArgb(255, 0, 8, 240));
+
+        // A 565 target keeps six bits of green, so green 4 survives while red and blue still drop three bits.
+        yield return new(PixelFormat.Format16bppRgb565, Color.FromArgb(255, 7, 4, 8), Color.FromArgb(255, 0, 4, 8));
+        yield return new(PixelFormat.Format16bppRgb565, Color.FromArgb(255, 8, 255, 7), Color.FromArgb(255, 8, 252, 0));
     }
 
     [Theory]
     [MemberData(nameof(GetNearestColor_TestData))]
     public void GetNearestColor_Color_ReturnsExpected(PixelFormat pixelFormat, Color color, Color expected)
     {
+        // The nearest color is approximated against the bit depth of the image the Graphics draws to.
         using Bitmap image = new(10, 10, pixelFormat);
         using Graphics graphics = Graphics.FromImage(image);
         Assert.Equal(expected, graphics.GetNearestColor(color));
@@ -1937,6 +1960,37 @@ public partial class GraphicsTests
         graphics.Dispose();
 
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.GetNearestColor(Color.Red));
+    }
+
+    [Fact]
+    public void GetHalftonePalette_InvokeMultipleTimes_ReturnsSameSharedReadablePalette()
+    {
+        // The halftone palette is a shared, process-wide handle owned by System.Drawing. Every call returns the
+        // same handle, it is not tied to any Graphics instance, and callers may read it but must never delete it.
+        IntPtr palette = Graphics.GetHalftonePalette();
+        Assert.NotEqual(IntPtr.Zero, palette);
+
+        using (Bitmap image = new(10, 10))
+        {
+            Graphics.FromImage(image).Dispose();
+        }
+
+        Assert.Equal(palette, Graphics.GetHalftonePalette());
+
+        Span<PALETTEENTRY> first = new PALETTEENTRY[256];
+        Span<PALETTEENTRY> second = new PALETTEENTRY[256];
+        uint firstCount = PInvokeCore.GetPaletteEntries((HPALETTE)palette, first);
+        uint secondCount = PInvokeCore.GetPaletteEntries((HPALETTE)palette, second);
+
+        Assert.NotEqual(0u, firstCount);
+        Assert.Equal(firstCount, secondCount);
+        for (int i = 0; i < firstCount; i++)
+        {
+            Assert.Equal(first[i].peRed, second[i].peRed);
+            Assert.Equal(first[i].peGreen, second[i].peGreen);
+            Assert.Equal(first[i].peBlue, second[i].peBlue);
+            Assert.Equal(first[i].peFlags, second[i].peFlags);
+        }
     }
 
     [Fact]
