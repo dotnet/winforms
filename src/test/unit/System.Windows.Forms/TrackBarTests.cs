@@ -3107,6 +3107,137 @@ public class TrackBarTests
         Assert.Equal(0, createdCallCount);
     }
 
+    [WinFormsTheory]
+    [InlineData(Orientation.Horizontal)]
+    [InlineData(Orientation.Vertical)]
+    public void TrackBar_SizeChanged_ResizesManualTicks_WithoutRecreatingHandle(Orientation orientation)
+    {
+        using TrackBar control = new()
+        {
+            AutoSize = false,
+            Maximum = 100,
+            Orientation = orientation,
+            TickFrequency = 3,
+            TickStyle = TickStyle.Both
+        };
+        control.Size = GetTrackBarSize(orientation, 20);
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        int createdCallCount = 0;
+        control.HandleCreated += (sender, e) => createdCallCount++;
+
+        control.Size = GetTrackBarSize(orientation, 30);
+
+        Assert.True(control.IsHandleCreated);
+        Assert.Equal(0, createdCallCount);
+        Assert.Equal([6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72, 78, 84, 90, 96], GetNativeTickPositions(control));
+    }
+
+    [WinFormsTheory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void TrackBar_SizeChanged_WithLargeRangeAndManualTicks_UsesBoundedTickCount(int length)
+    {
+        using TrackBar control = new()
+        {
+            AutoSize = false,
+            Maximum = int.MaxValue,
+            Minimum = int.MinValue,
+            TickStyle = TickStyle.Both
+        };
+        control.Size = GetTrackBarSize(Orientation.Horizontal, 104);
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        control.Size = GetTrackBarSize(Orientation.Horizontal, length);
+
+        Assert.True(control.IsHandleCreated);
+        Assert.InRange(GetNativeTickPositions(control).Length, 0, 2);
+    }
+
+    [WinFormsTheory]
+    [InlineData(Orientation.Horizontal)]
+    [InlineData(Orientation.Vertical)]
+    public void TrackBar_SizeChanged_CrossesFromManualToAutoTicks_RecreatesHandle(Orientation orientation)
+    {
+        using TrackBar control = new()
+        {
+            AutoSize = false,
+            Maximum = 100,
+            Orientation = orientation,
+            TickFrequency = 3,
+            TickStyle = TickStyle.Both
+        };
+        control.Size = GetTrackBarSize(orientation, 20);
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        int createdCallCount = 0;
+        control.HandleCreated += (sender, e) => createdCallCount++;
+
+        control.Size = GetTrackBarSize(orientation, 204);
+
+        Assert.True(control.IsHandleCreated);
+        Assert.Equal(1, createdCallCount);
+        Assert.Equal(35, GetNativeTickPositions(control).Length);
+    }
+
+    [WinFormsTheory]
+    [InlineData(Orientation.Horizontal)]
+    [InlineData(Orientation.Vertical)]
+    public void TrackBar_SizeChanged_CrossesFromAutoToManualTicks_RecreatesHandle(Orientation orientation)
+    {
+        using TrackBar control = new()
+        {
+            AutoSize = false,
+            Maximum = 100,
+            Orientation = orientation,
+            TickFrequency = 3,
+            TickStyle = TickStyle.Both
+        };
+        control.Size = GetTrackBarSize(orientation, 204);
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        int createdCallCount = 0;
+        control.HandleCreated += (sender, e) => createdCallCount++;
+
+        control.Size = GetTrackBarSize(orientation, 20);
+
+        Assert.True(control.IsHandleCreated);
+        Assert.Equal(1, createdCallCount);
+        Assert.Equal([10, 20, 30, 40, 50, 60, 70, 80, 90], GetNativeTickPositions(control));
+    }
+
+    [WinFormsTheory]
+    [InlineData(Orientation.Horizontal)]
+    [InlineData(Orientation.Vertical)]
+    public void TrackBar_SizeChanged_WithoutHandle_DoesNotCreateHandle(Orientation orientation)
+    {
+        using TrackBar control = new()
+        {
+            AutoSize = false,
+            Maximum = 100,
+            Orientation = orientation,
+            TickFrequency = 3,
+            TickStyle = TickStyle.Both
+        };
+        control.Size = GetTrackBarSize(orientation, 20);
+
+        control.Size = GetTrackBarSize(orientation, 204);
+
+        Assert.False(control.IsHandleCreated);
+    }
+
+    private static Size GetTrackBarSize(Orientation orientation, int length)
+        => orientation == Orientation.Horizontal ? new Size(length, s_dimension) : new Size(s_dimension, length);
+
+    private static int[] GetNativeTickPositions(TrackBar control)
+    {
+        int tickCount = (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETNUMTICS);
+        return Enumerable.Range(0, tickCount)
+            .Select(index => (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETTIC, (WPARAM)index))
+            .Where(position => position >= 0)
+            .ToArray();
+    }
+
     [WinFormsFact]
     public void TrackBar_ToString_Invoke_ReturnsExpected()
     {
