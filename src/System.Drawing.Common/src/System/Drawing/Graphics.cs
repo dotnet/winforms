@@ -3662,6 +3662,7 @@ public sealed unsafe partial class Graphics : MarshalByRefObject, IDisposable, I
             (Unit)srcUnit).ThrowIfFailed();
 
         GC.KeepAlive(effect);
+        GC.KeepAlive(transform);
         GC.KeepAlive(imageAttr);
         GC.KeepAlive(image);
         GC.KeepAlive(this);
