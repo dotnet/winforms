@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
+using System.Numerics;
 using System.Runtime.InteropServices;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -1141,17 +1142,34 @@ public partial class GraphicsTests
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.Transform = matrix);
     }
 
-    [Fact]
-    public void ResetTransform_Invoke_SetsTransformToIdentity()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ResetTransform_Invoke_SetsTransformToIdentity(bool useTransformElements)
     {
+        // Reset clears all six world-transform elements regardless of which setter supplied them.
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
         using Matrix transform = new(1, 2, 3, 4, 5, 6);
-        graphics.Transform = transform;
-        Assert.False(graphics.Transform.IsIdentity);
+        if (useTransformElements)
+        {
+            graphics.TransformElements = transform.MatrixElements;
+        }
+        else
+        {
+            graphics.Transform = transform;
+        }
+
+        Assert.Equal(transform.MatrixElements, graphics.TransformElements);
+        using Matrix beforeReset = graphics.Transform;
+        Assert.False(beforeReset.IsIdentity);
 
         graphics.ResetTransform();
-        Assert.True(graphics.Transform.IsIdentity);
+        Assert.Equal(Matrix3x2.Identity, graphics.TransformElements);
+        using Matrix afterReset = graphics.Transform;
+        Assert.True(afterReset.IsIdentity);
+        Assert.Equal(Matrix3x2.Identity, afterReset.MatrixElements);
+        Assert.Equal(new float[] { 1, 0, 0, 1, 0, 0 }, afterReset.Elements);
     }
 
     [Fact]
