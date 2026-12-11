@@ -14,7 +14,8 @@ public class DataGridViewTextBoxCellEditingTests
         grid.Columns.Add(new DataGridViewTextBoxColumn { ValueType = valueType });
         foreach (object? value in values)
         {
-            grid.Rows.Add(value);
+            // Null is a deliberate cell value; Add stores it as a single-element row.
+            grid.Rows.Add(value!);
         }
 
         form.Controls.Add(grid);
