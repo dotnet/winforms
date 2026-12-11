@@ -233,6 +233,7 @@ public sealed class ToolStripInSituEditingLifetimeTests
             {
                 if (disposing)
                 {
+                    Commands?.Dispose();
                     _frame?.Dispose();
                 }
             }
