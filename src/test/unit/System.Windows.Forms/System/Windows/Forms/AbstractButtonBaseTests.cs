@@ -11,6 +11,67 @@ public abstract class AbstractButtonBaseTests
 {
     protected abstract ButtonBase CreateButton();
 
+    public static IEnumerable<object[]> DownChangeRectangle_TestData()
+    {
+        foreach (bool autoCheck in new[] { false, true })
+        {
+            foreach (VisualStylesMode mode in new[] { VisualStylesMode.Classic, VisualStylesMode.Net11 })
+            {
+                foreach (Appearance appearance in new[] { Appearance.Normal, Appearance.Button, Appearance.ToggleSwitch })
+                {
+                    foreach (FlatStyle flatStyle in Enum.GetValues<FlatStyle>())
+                    {
+                        yield return new object[] { autoCheck, mode, appearance, flatStyle };
+                    }
+                }
+            }
+        }
+    }
+
+    protected static void VerifyAutoCheckFalseInvalidation(
+        ButtonBase control,
+        Action<MouseEventArgs> mouseDown,
+        Action<MouseEventArgs> mouseMove,
+        Action reset,
+        Action<KeyEventArgs> keyDown,
+        Action<KeyEventArgs> keyUp,
+        Func<bool> getChecked,
+        bool isChecked)
+    {
+        control.CreateControl();
+        List<Rectangle> invalidated = [];
+        control.Invalidated += (sender, e) => invalidated.Add(e.InvalidRect);
+        int clicks = 0;
+        control.Click += (sender, e) => clicks++;
+        MouseEventArgs inside = new(MouseButtons.Left, 1, 1, 1, 0);
+        MouseEventArgs outside = new(MouseButtons.Left, 1, control.Width + 1, 1, 0);
+
+        mouseDown(inside);
+        Assert.Contains(control.ClientRectangle, invalidated);
+        invalidated.Clear();
+
+        mouseMove(outside);
+        Assert.Contains(control.ClientRectangle, invalidated);
+        invalidated.Clear();
+
+        mouseMove(inside);
+        Assert.Contains(control.ClientRectangle, invalidated);
+        invalidated.Clear();
+
+        reset();
+        Assert.Contains(control.ClientRectangle, invalidated);
+        invalidated.Clear();
+
+        keyDown(new KeyEventArgs(Keys.Space));
+        Assert.Contains(control.ClientRectangle, invalidated);
+        invalidated.Clear();
+
+        keyUp(new KeyEventArgs(Keys.Space));
+        Assert.Contains(control.ClientRectangle, invalidated);
+        Assert.Equal(isChecked, getChecked());
+        Assert.Equal(1, clicks);
+    }
+
     protected void ButtonBase_FlatStyle_ValidFlatButtonBorder(int borderSize)
     {
         using var control = CreateButton();
