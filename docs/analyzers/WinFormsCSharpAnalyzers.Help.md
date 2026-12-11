@@ -10,8 +10,11 @@ derived from `Control` and could potentially serialize design-time data by the d
 
 ### [WFO1000](https://aka.ms/winforms-warnings/wfo1000): Missing property serialization configuration.
 
-Properties of classes derived from `Control` should have `DesignerSerializationVisibilityAttribute` 
-set to `DesignerSerializationVisibility.Content` or `DesignerSerializationVisibility.Visible`.
+Properties of classes derived from `Control` should declare serialization intent with
+`System.ComponentModel.DefaultValueAttribute`, `System.ComponentModel.DesignerSerializationVisibilityAttribute`
+(`Hidden`, `Visible`, or `Content`), or a parameterless, non-generic Boolean
+`ShouldSerialize<PropertyName>` method. A `Reset<PropertyName>` method alone does not configure serialization.
+Convention methods may be non-public; inherited private methods are not recognized.
 
 | Item      | Value            |
 |-----------|------------------|
