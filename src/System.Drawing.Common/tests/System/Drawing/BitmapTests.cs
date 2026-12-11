@@ -1428,6 +1428,214 @@ public class BitmapTests : FileCleanupTestBase
         }
     }
 
+    [Theory]
+    [InlineData(ImageLockMode.ReadOnly, PixelFormat.Format24bppRgb, false)]
+    [InlineData(ImageLockMode.WriteOnly, PixelFormat.Format24bppRgb, false)]
+    [InlineData(ImageLockMode.ReadWrite, PixelFormat.Format24bppRgb, false)]
+    [InlineData(ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb, false)]
+    [InlineData(ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb, false)]
+    [InlineData(ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb, false)]
+    [InlineData(ImageLockMode.ReadOnly, PixelFormat.Format24bppRgb, true)]
+    [InlineData(ImageLockMode.WriteOnly, PixelFormat.Format24bppRgb, true)]
+    [InlineData(ImageLockMode.ReadWrite, PixelFormat.Format24bppRgb, true)]
+    [InlineData(ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb, true)]
+    [InlineData(ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb, true)]
+    [InlineData(ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb, true)]
+    public void LockBits_MapsRows(ImageLockMode mode, PixelFormat format, bool subrectangle)
+    {
+        // Full-image and non-origin multi-row locks must map pixels and write back only the selected rectangle.
+        using Bitmap bitmap = new(5, 4, PixelFormat.Format32bppArgb);
+        byte[] expected = CreateLockBitsPixels(format);
+        WriteLockBitsPixels(bitmap, expected);
+        Rectangle rectangle = subrectangle ? new(2, 1, 3, 2) : new(0, 0, 5, 4);
+        int bytesPerPixel = Image.GetPixelFormatSize(format) / 8;
+        BitmapData data = bitmap.LockBits(rectangle, mode, format);
+        try
+        {
+            Assert.Equal(rectangle.Width, data.Width);
+            Assert.Equal(rectangle.Height, data.Height);
+            Assert.Equal(format, data.PixelFormat);
+            Assert.Equal(format == PixelFormat.Format24bppRgb ? (rectangle.Width * 3 + 3) & ~3 : 20, data.Stride);
+            Assert.NotEqual(IntPtr.Zero, data.Scan0);
+            for (int y = 0; y < rectangle.Height; y++)
+            {
+                for (int x = 0; x < rectangle.Width; x++)
+                {
+                    for (int channel = 0; channel < bytesPerPixel; channel++)
+                    {
+                        int imageOffset = ((y + rectangle.Y) * 5 + x + rectangle.X) * 4 + channel;
+                        int lockOffset = y * data.Stride + x * bytesPerPixel + channel;
+                        if (mode != ImageLockMode.WriteOnly)
+                        {
+                            Assert.Equal(expected[imageOffset], Marshal.ReadByte(data.Scan0, lockOffset));
+                        }
+
+                        if (mode != ImageLockMode.ReadOnly)
+                        {
+                            byte value = (byte)(100 + y * 20 + x * 4 + channel);
+                            Marshal.WriteByte(data.Scan0, lockOffset, value);
+                            expected[imageOffset] = value;
+                        }
+                    }
+                }
+            }
+        }
+        finally
+        {
+            bitmap.UnlockBits(data);
+        }
+
+        AssertLockBitsPixels(bitmap, expected);
+    }
+
+    [Theory]
+    [InlineData(ImageLockMode.ReadOnly, false, false)]
+    [InlineData(ImageLockMode.WriteOnly, false, false)]
+    [InlineData(ImageLockMode.ReadWrite, false, false)]
+    [InlineData(ImageLockMode.ReadOnly, true, false)]
+    [InlineData(ImageLockMode.WriteOnly, true, false)]
+    [InlineData(ImageLockMode.ReadWrite, true, false)]
+    [InlineData(ImageLockMode.ReadOnly, false, true)]
+    [InlineData(ImageLockMode.WriteOnly, false, true)]
+    [InlineData(ImageLockMode.ReadWrite, false, true)]
+    [InlineData(ImageLockMode.ReadOnly, true, true)]
+    [InlineData(ImageLockMode.WriteOnly, true, true)]
+    [InlineData(ImageLockMode.ReadWrite, true, true)]
+    public unsafe void LockBits_UserInputBuffer_MapsRows(ImageLockMode mode, bool negativeStride, bool subrectangle)
+    {
+        // Caller-owned rows, including bottom-up storage, must map pixels without writing outside the pitched rows.
+        using Bitmap bitmap = new(5, 4, PixelFormat.Format32bppArgb);
+        byte[] expected = CreateLockBitsPixels();
+        WriteLockBitsPixels(bitmap, expected);
+        Rectangle rectangle = subrectangle ? new(2, 1, 3, 2) : new(0, 0, 5, 4);
+        const int Pitch = 24;
+        // Either stride sign remains inside the allocation even if a native regression reverses it.
+        const int GuardSize = Pitch * 4;
+        const byte Sentinel = 0xCC;
+        byte[] buffer = new byte[GuardSize + Pitch * 4 + GuardSize];
+        Array.Fill(buffer, Sentinel);
+        int stride = negativeStride ? -Pitch : Pitch;
+        int firstRow = GuardSize + (negativeStride ? (rectangle.Height - 1) * Pitch : 0);
+        fixed (byte* pointer = buffer)
+        {
+            IntPtr scan0 = (IntPtr)(pointer + firstRow);
+            BitmapData supplied = new()
+            {
+                Width = rectangle.Width,
+                Height = rectangle.Height,
+                Stride = stride,
+                PixelFormat = PixelFormat.Format24bppRgb,
+                Scan0 = scan0
+            };
+            BitmapData data = bitmap.LockBits(rectangle, mode | ImageLockMode.UserInputBuffer, PixelFormat.Format24bppRgb, supplied);
+            try
+            {
+                Assert.Same(supplied, data);
+                Assert.Equal(rectangle.Width, data.Width);
+                Assert.Equal(rectangle.Height, data.Height);
+                Assert.Equal(stride, data.Stride);
+                Assert.Equal(PixelFormat.Format24bppRgb, data.PixelFormat);
+                Assert.Equal(scan0, data.Scan0);
+                for (int y = 0; y < rectangle.Height; y++)
+                {
+                    for (int x = 0; x < rectangle.Width; x++)
+                    {
+                        for (int channel = 0; channel < 3; channel++)
+                        {
+                            int imageOffset = ((y + rectangle.Y) * 5 + x + rectangle.X) * 4 + channel;
+                            int bufferOffset = firstRow + y * stride + x * 3 + channel;
+                            if (mode != ImageLockMode.WriteOnly)
+                            {
+                                Assert.Equal(expected[imageOffset], buffer[bufferOffset]);
+                            }
+
+                            byte value = (byte)(100 + y * 20 + x * 4 + channel);
+                            buffer[bufferOffset] = value;
+                            if (mode != ImageLockMode.ReadOnly)
+                            {
+                                expected[imageOffset] = value;
+                            }
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                bitmap.UnlockBits(data);
+            }
+        }
+
+        for (int offset = 0; offset < buffer.Length; offset++)
+        {
+            int relative = offset - GuardSize;
+            bool activeRow = relative >= 0 && relative < rectangle.Height * Pitch;
+            if (!activeRow)
+            {
+                Assert.Equal(Sentinel, buffer[offset]);
+            }
+        }
+
+        AssertLockBitsPixels(bitmap, expected);
+    }
+
+    [Theory]
+    [InlineData(ImageLockMode.ReadOnly)]
+    [InlineData(ImageLockMode.WriteOnly)]
+    [InlineData(ImageLockMode.ReadWrite)]
+    public void LockBits_UserInputBuffer_NullScan0_ThrowsArgumentException(ImageLockMode mode)
+    {
+        // Combined user-buffer modes require storage; rejection must leave the bitmap lockable.
+        using Bitmap bitmap = new(4, 4, PixelFormat.Format32bppArgb);
+        BitmapData supplied = new() { Width = 4, Height = 4, Stride = 16, PixelFormat = PixelFormat.Format32bppArgb };
+        AssertExtensions.Throws<ArgumentException>(null, () => bitmap.LockBits(new(0, 0, 4, 4), mode | ImageLockMode.UserInputBuffer, PixelFormat.Format32bppArgb, supplied));
+        Assert.Equal(IntPtr.Zero, supplied.Scan0);
+        BitmapData data = bitmap.LockBits(new(0, 0, 4, 4), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+        bitmap.UnlockBits(data);
+    }
+
+    private static byte[] CreateLockBitsPixels(PixelFormat format = PixelFormat.Format24bppRgb)
+    {
+        byte[] pixels = new byte[5 * 4 * 4];
+        for (int y = 0; y < 4; y++)
+        {
+            for (int x = 0; x < 5; x++)
+            {
+                int offset = (y * 5 + x) * 4;
+                pixels[offset] = (byte)(10 + x);
+                pixels[offset + 1] = (byte)(40 + y);
+                pixels[offset + 2] = (byte)(70 + x + y * 5);
+                pixels[offset + 3] = format == PixelFormat.Format32bppArgb ? (byte)(128 + x + y * 5) : (byte)255;
+            }
+        }
+
+        return pixels;
+    }
+
+    private static void WriteLockBitsPixels(Bitmap bitmap, byte[] pixels)
+    {
+        for (int y = 0; y < 4; y++)
+        {
+            for (int x = 0; x < 5; x++)
+            {
+                int offset = (y * 5 + x) * 4;
+                bitmap.SetPixel(x, y, Color.FromArgb(pixels[offset + 3], pixels[offset + 2], pixels[offset + 1], pixels[offset]));
+            }
+        }
+    }
+
+    private static void AssertLockBitsPixels(Bitmap bitmap, byte[] expected)
+    {
+        for (int y = 0; y < 4; y++)
+        {
+            for (int x = 0; x < 5; x++)
+            {
+                int offset = (y * 5 + x) * 4;
+                Color color = Color.FromArgb(expected[offset + 3], expected[offset + 2], expected[offset + 1], expected[offset]);
+                Assert.Equal(color, bitmap.GetPixel(x, y));
+            }
+        }
+    }
+
     [Fact]
     public void LockBits_NullBitmapData_ThrowsArgumentNullException()
     {
@@ -1520,16 +1728,54 @@ public class BitmapTests : FileCleanupTestBase
     }
 
     [Fact]
-    public void LockBits_AlreadyLocked_ThrowsInvalidOperationException()
+    public unsafe void LockBits_AlreadyLocked_ThrowsInvalidOperationException()
     {
-        using Bitmap bitmap = new(1, 1);
-        bitmap.LockBits(new Rectangle(0, 0, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat);
+        // Rejected overlapping and disjoint locks must not prevent a balanced unlock and subsequent lock.
+        using Bitmap bitmap = new(2, 2);
+        BitmapData data = bitmap.LockBits(new Rectangle(0, 0, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat);
+        try
+        {
+            Assert.Throws<InvalidOperationException>(() => bitmap.LockBits(new Rectangle(0, 0, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat));
+            Assert.Throws<InvalidOperationException>(() => bitmap.LockBits(new Rectangle(0, 0, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat, new BitmapData()));
 
-        Assert.Throws<InvalidOperationException>(() => bitmap.LockBits(new Rectangle(0, 0, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat));
-        Assert.Throws<InvalidOperationException>(() => bitmap.LockBits(new Rectangle(0, 0, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat, new BitmapData()));
+            Assert.Throws<InvalidOperationException>(() => bitmap.LockBits(new Rectangle(1, 1, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat));
+            Assert.Throws<InvalidOperationException>(() => bitmap.LockBits(new Rectangle(1, 1, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat, new BitmapData()));
 
-        Assert.Throws<InvalidOperationException>(() => bitmap.LockBits(new Rectangle(1, 1, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat));
-        Assert.Throws<InvalidOperationException>(() => bitmap.LockBits(new Rectangle(1, 1, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat, new BitmapData()));
+            byte[] buffer = new byte[64];
+            Array.Fill(buffer, (byte)0xCC);
+            fixed (byte* pointer = buffer)
+            {
+                BitmapData supplied = new()
+                {
+                    Width = 1,
+                    Height = 1,
+                    Stride = 8,
+                    PixelFormat = PixelFormat.Format32bppArgb,
+                    Scan0 = (IntPtr)(pointer + 16)
+                };
+                BitmapData? unexpected = null;
+                try
+                {
+                    Assert.Throws<InvalidOperationException>(() =>
+                        unexpected = bitmap.LockBits(new(1, 1, 1, 1), ImageLockMode.ReadWrite | ImageLockMode.UserInputBuffer, bitmap.PixelFormat, supplied));
+                    Assert.All(buffer, value => Assert.Equal((byte)0xCC, value));
+                }
+                finally
+                {
+                    if (unexpected is not null)
+                    {
+                        bitmap.UnlockBits(unexpected);
+                    }
+                }
+            }
+        }
+        finally
+        {
+            bitmap.UnlockBits(data);
+        }
+
+        data = bitmap.LockBits(new Rectangle(0, 0, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat);
+        bitmap.UnlockBits(data);
     }
 
     [Theory]
