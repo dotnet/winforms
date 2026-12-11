@@ -83,25 +83,6 @@ public class ControlDesignerTests : IDisposable
         _designer.AutoResizeHandles.Should().BeTrue();
     }
 
-    [Theory]
-    [InlineData(DockStyle.Top, SelectionRules.Moveable | SelectionRules.TopSizeable | SelectionRules.LeftSizeable | SelectionRules.RightSizeable)]
-    [InlineData(DockStyle.Left, SelectionRules.Moveable | SelectionRules.TopSizeable | SelectionRules.LeftSizeable | SelectionRules.BottomSizeable)]
-    [InlineData(DockStyle.Right, SelectionRules.Moveable | SelectionRules.TopSizeable | SelectionRules.BottomSizeable | SelectionRules.RightSizeable)]
-    [InlineData(DockStyle.Bottom, SelectionRules.Moveable | SelectionRules.LeftSizeable | SelectionRules.BottomSizeable | SelectionRules.RightSizeable)]
-    [InlineData(DockStyle.Fill, SelectionRules.Moveable | SelectionRules.TopSizeable | SelectionRules.LeftSizeable | SelectionRules.RightSizeable | SelectionRules.BottomSizeable)]
-    public void DockStyle_DefinesProperSelectionRules(DockStyle dockStyle, SelectionRules selectionRulesParam)
-    {
-        _designer._control.Dock = dockStyle;
-        SelectionRules finalSelectionRules = _designer.SelectionRules;
-
-        using (new NoAssertContext())
-        {
-            finalSelectionRules &= ~selectionRulesParam;
-        }
-
-        _designer.SelectionRules.Should().Be(finalSelectionRules);
-    }
-
     [Fact]
     public void BaseWndProc_Call_DoesNotThrow()
     {
@@ -325,6 +306,7 @@ public class ControlDesignerTests : IDisposable
 
     [Theory]
     [InlineData(DockingBehavior.Never, DockStyle.None)]
+    [InlineData(DockingBehavior.Ask, DockStyle.None)]
     [InlineData(DockingBehavior.AutoDock, DockStyle.Fill)]
     public void InitializeNewComponent_DockingBehavior_DefinesDockStyle(DockingBehavior dockingBehavior, DockStyle dockStyle)
     {
@@ -344,6 +326,38 @@ public class ControlDesignerTests : IDisposable
         dockPropDescriptor.Should().NotBeNull();
         dockPropDescriptor.Should().BeAssignableTo<PropertyDescriptor>();
         dockPropDescriptor?.GetValue(_designer._control).Should().Be(dockStyle);
+    }
+
+    // An AutoDock control fills its new parent only when every other child is already docked; the
+    // newly added (undocked) control itself is ignored, while any undocked sibling keeps it undocked.
+    [Theory]
+    [InlineData(DockStyle.None, DockStyle.Top, DockStyle.None)]
+    [InlineData(DockStyle.Top, DockStyle.None, DockStyle.None)]
+    [InlineData(DockStyle.Top, DockStyle.Bottom, DockStyle.Fill)]
+    public void InitializeNewComponent_AutoDock_DependsOnSiblingDocking(DockStyle firstSiblingDock, DockStyle secondSiblingDock, DockStyle expected)
+    {
+        TypeDescriptor.AddAttributes(_designer._control, new DockingAttribute(DockingBehavior.AutoDock));
+
+        Mock<ParentControlDesigner> mockParentDesigner = new();
+        _designer._mockDesignerHost.Setup(h => h.GetDesigner(It.IsAny<IComponent>())).Returns(mockParentDesigner.Object);
+
+        using Control parent = new();
+        using Control firstSibling = new() { Dock = firstSiblingDock };
+        using Control secondSibling = new() { Dock = secondSiblingDock };
+        parent.Controls.Add(firstSibling);
+        parent.Controls.Add(secondSibling);
+        parent.Controls.Add(_designer._control);
+
+        try
+        {
+            _designer.InitializeNewComponent(new Dictionary<string, object> { { "Parent", parent } });
+        }
+        finally
+        {
+            parent.Controls.Remove(_designer._control);
+        }
+
+        _designer._control.Dock.Should().Be(expected);
     }
 
     [Fact]

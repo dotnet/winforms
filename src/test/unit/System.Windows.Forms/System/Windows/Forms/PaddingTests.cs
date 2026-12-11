@@ -386,6 +386,11 @@ public class PaddingTests
         yield return new(new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 3), false);
         yield return new(new Padding(1, 2, 3, 4), new Padding(1), false);
 
+        // Padding has no range validation, so negative sides compare by value like any other side.
+        yield return new(new Padding(-1), new Padding(-1, -1, -1, -1), true);
+        yield return new(new Padding(-1, -2, -3, -4), new Padding(-1, -2, -3, -4), true);
+        yield return new(new Padding(-1, -2, -3, -4), new Padding(1, 2, 3, 4), false);
+
         yield return new(new Padding(1, 2, 3, 4), new(), false);
         yield return new(new Padding(1, 2, 3, 4), null, false);
     }
@@ -398,7 +403,11 @@ public class PaddingTests
         {
             Assert.Equal(expected, padding == otherPadding);
             Assert.Equal(!expected, padding != otherPadding);
-            Assert.Equal(expected, padding.GetHashCode().Equals(otherPadding.GetHashCode()));
+            if (expected)
+            {
+                // Only equal values are required to share a hash code; unequal values may collide.
+                Assert.Equal(padding.GetHashCode(), otherPadding.GetHashCode());
+            }
         }
 
         Assert.Equal(expected, padding.Equals(other));
@@ -416,6 +425,26 @@ public class PaddingTests
     {
         Padding padding = new(1);
         Assert.Equal("{Left=1,Top=1,Right=1,Bottom=1}", padding.ToString());
+    }
+
+    [Fact]
+    public void Padding_DefaultAndEmpty_AreEqualButReportDifferentAll()
+    {
+        // default(Padding) has no uniform "All" value while Padding.Empty is created as All = 0,
+        // yet both describe zero on every side and must compare, hash and format identically.
+        Padding defaultPadding = default;
+        Padding empty = Padding.Empty;
+
+        Assert.Equal(-1, defaultPadding.All);
+        Assert.Equal(0, empty.All);
+
+        Assert.True(defaultPadding.Equals(empty));
+        Assert.True(empty.Equals((object)defaultPadding));
+        Assert.True(defaultPadding == empty);
+        Assert.False(defaultPadding != empty);
+        Assert.Equal(empty.GetHashCode(), defaultPadding.GetHashCode());
+        Assert.Equal("{Left=0,Top=0,Right=0,Bottom=0}", defaultPadding.ToString());
+        Assert.Equal(defaultPadding.ToString(), empty.ToString());
     }
 
     [Fact]

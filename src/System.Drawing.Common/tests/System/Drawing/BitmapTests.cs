@@ -23,8 +23,13 @@
 // OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 // WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+using System.Buffers.Binary;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+using Windows.Win32;
+using Windows.Win32.Graphics.Gdi;
+using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace System.Drawing.Tests;
 
@@ -80,14 +85,21 @@ public class BitmapTests : FileCleanupTestBase
         AssertExtensions.Throws<ArgumentException>(paramName, null, () => new Bitmap(filename, true));
     }
 
-    [Fact]
-    public void Ctor_Type_ResourceName()
+    [Theory]
+    [InlineData(typeof(BitmapTests))]
+    [InlineData(typeof(ImageTests))]
+    public void Ctor_Type_ResourceName(Type type)
     {
-        using Bitmap bitmap = new(typeof(BitmapTests), "bitmap_173x183_indexed_8bit.bmp");
+        // The resource name is resolved relative to the namespace of the given type, so any type in the namespace
+        // the image is embedded under finds it, and the decoded pixels match the same image loaded from its file.
+        using Bitmap bitmap = new(type, "bitmap_173x183_indexed_8bit.bmp");
         Assert.Equal(173, bitmap.Width);
         Assert.Equal(183, bitmap.Height);
         Assert.Equal(PixelFormat.Format8bppIndexed, bitmap.PixelFormat);
         Assert.Equal(ImageFormat.Bmp, bitmap.RawFormat);
+
+        using Bitmap fromFile = new(Helpers.GetTestBitmapPath("bitmap_173x183_indexed_8bit.bmp"));
+        AssertSamePixels(fromFile, bitmap);
     }
 
     [Fact]
@@ -101,8 +113,13 @@ public class BitmapTests : FileCleanupTestBase
     [InlineData(typeof(Bitmap), "bitmap_173x183_indexed_8bit.bmp")]
     [InlineData(typeof(BitmapTests), "bitmap_173x183_INDEXED_8bit.bmp")]
     [InlineData(typeof(BitmapTests), "empty.file")]
+    [InlineData(typeof(BitmapTests), "System.Drawing.Tests.bitmap_173x183_indexed_8bit.bmp")]
+    [InlineData(typeof(Imaging.Tests.ImageAttributesTests), "bitmap_173x183_indexed_8bit.bmp")]
     public void Ctor_InvalidResource_ThrowsArgumentException(Type type, string resource)
     {
+        // Missing resources are rejected: the name is case-sensitive and is always prefixed with the namespace of
+        // the type, so a fully qualified name or a type from another namespace of the same assembly does not find
+        // it. An existing resource with no image data is rejected as well.
         AssertExtensions.Throws<ArgumentException>(null, () => new Bitmap(type, resource));
     }
 
@@ -116,12 +133,17 @@ public class BitmapTests : FileCleanupTestBase
     [MemberData(nameof(Ctor_FilePath_TestData))]
     public void Ctor_Stream(string filename, int width, int height, PixelFormat pixelFormat, ImageFormat rawFormat)
     {
-        using Stream stream = File.OpenRead(Helpers.GetTestBitmapPath(filename));
+        // Loading from a stream must produce the same image, down to every pixel, as loading the file by path.
+        string path = Helpers.GetTestBitmapPath(filename);
+        using Stream stream = File.OpenRead(path);
         using Bitmap bitmap = new(stream);
         Assert.Equal(width, bitmap.Width);
         Assert.Equal(height, bitmap.Height);
         Assert.Equal(pixelFormat, bitmap.PixelFormat);
         Assert.Equal(rawFormat, bitmap.RawFormat);
+
+        using Bitmap fromFile = new(path);
+        AssertSamePixels(fromFile, bitmap);
     }
 
     [Theory]
@@ -153,6 +175,133 @@ public class BitmapTests : FileCleanupTestBase
         AssertExtensions.Throws<ArgumentException>(null, () => new Bitmap(stream));
         AssertExtensions.Throws<ArgumentException>(null, () => new Bitmap(stream, false));
         AssertExtensions.Throws<ArgumentException>(null, () => new Bitmap(stream, true));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Ctor_FilePath_LoadsExactPixels(bool? useIcm)
+    {
+        // Every file path overload must decode the exact pixels of an image that has no embedded color profile.
+        // Color management only applies a profile embedded in the image, so useIcm must not alter these pixels.
+        using TempFile file = TempFile.Create(CreateTestBmp());
+
+        using Bitmap bitmap = CreateBitmap(file.Path, useIcm);
+        AssertTestBmp(bitmap);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Ctor_Stream_LoadsExactPixels(bool? useIcm)
+    {
+        // Every stream overload must decode the exact pixels of an image that has no embedded color profile,
+        // whether or not color management is requested.
+        using MemoryStream stream = new(CreateTestBmp());
+
+        using Bitmap bitmap = CreateBitmap(stream, useIcm);
+        AssertTestBmp(bitmap);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Ctor_NonSeekableStream_ReadsFromCurrentPosition(bool? useIcm)
+    {
+        // A non-seekable stream is consumed from its current position, so data the caller has already read past
+        // (here a prefix in front of the image) is not part of the image that is decoded.
+        byte[] prefix = "Prefix"u8.ToArray();
+        using MemoryStream source = new([.. prefix, .. CreateTestBmp()]);
+        source.Position = prefix.Length;
+        using TestStream stream = new(source, canSeek: false);
+
+        using Bitmap bitmap = CreateBitmap(stream, useIcm);
+        AssertTestBmp(bitmap);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Ctor_UnreadableNonSeekableStream_ThrowsNotSupportedException(bool? useIcm)
+    {
+        // A non-seekable stream is copied into memory before it is decoded, so a stream that cannot be read is
+        // rejected by that copy.
+        using MemoryStream source = new(CreateTestBmp());
+        using TestStream stream = new(source, canRead: false, canSeek: false);
+
+        Assert.Throws<NotSupportedException>(() => { using Bitmap _ = CreateBitmap(stream, useIcm); });
+    }
+
+    [Theory]
+    [InlineData("Empty")]
+    [InlineData("NotAnImage")]
+    public void Ctor_UnrecognizedImageData_ThrowsArgumentException(string content)
+    {
+        // Data that is empty or is not in any image format must be rejected with ArgumentException by every file
+        // path and stream overload.
+        byte[] data = content == "Empty" ? [] : "This is plain text, not an image."u8.ToArray();
+        using TempFile file = TempFile.Create(data);
+
+        foreach (bool? useIcm in new bool?[] { null, false, true })
+        {
+            AssertExtensions.Throws<ArgumentException>(null, () => { using Bitmap _ = CreateBitmap(file.Path, useIcm); });
+
+            using MemoryStream stream = new(data);
+            AssertExtensions.Throws<ArgumentException>(null, () => { using Bitmap _ = CreateBitmap(stream, useIcm); });
+        }
+    }
+
+    [Fact]
+    public void Ctor_TruncatedImageHeader_Throws()
+    {
+        // A BMP that ends inside its header is recognized as a BMP but cannot be decoded, so every file path and
+        // stream overload must reject it. The exception is translated from the GDI+ failure status, which depends
+        // on the decoding stage that detects the truncation, so any of the GDI+ failure exceptions is accepted.
+        byte[] data = CreateTestBmp()[..30];
+        using TempFile file = TempFile.Create(data);
+
+        foreach (bool? useIcm in new bool?[] { null, false, true })
+        {
+            AssertGdiPlusFailure(Record.Exception(() => { using Bitmap _ = CreateBitmap(file.Path, useIcm); }));
+
+            using MemoryStream stream = new(data);
+            AssertGdiPlusFailure(Record.Exception(() => { using Bitmap _ = CreateBitmap(stream, useIcm); }));
+        }
+
+        static void AssertGdiPlusFailure(Exception? exception) =>
+            Assert.True(
+                exception is ArgumentException or ExternalException or OutOfMemoryException,
+                $"Expected a GDI+ failure exception, but got: {exception?.ToString() ?? "no exception"}");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Ctor_Stream_AnimatedGif_LoadsAllFrames(bool canSeek)
+    {
+        // A multi-frame GIF loaded from a seekable or non-seekable stream must expose the same frames, with the
+        // same pixels, as the GIF loaded from its file.
+        string path = Helpers.GetTestBitmapPath("animated-timer-1fps-repeat-2.gif");
+        using Bitmap fromFile = new(path);
+        int frameCount = fromFile.GetFrameCount(FrameDimension.Time);
+        Assert.True(frameCount > 1);
+
+        using MemoryStream source = new(File.ReadAllBytes(path));
+        using TestStream stream = new(source, canSeek: canSeek);
+        using Bitmap bitmap = new(stream);
+
+        Assert.Equal(ImageFormat.Gif, bitmap.RawFormat);
+        Assert.Equal(frameCount, bitmap.GetFrameCount(FrameDimension.Time));
+        for (int frame = 0; frame < frameCount; frame++)
+        {
+            fromFile.SelectActiveFrame(FrameDimension.Time, frame);
+            bitmap.SelectActiveFrame(FrameDimension.Time, frame);
+            AssertSamePixels(fromFile, bitmap);
+        }
     }
 
     [Theory]
@@ -550,20 +699,58 @@ public class BitmapTests : FileCleanupTestBase
     }
 
     [Theory]
+    [InlineData(PixelFormat.Format24bppRgb)]
+    [InlineData(PixelFormat.Format32bppRgb)]
+    [InlineData(PixelFormat.Format32bppArgb)]
+    [InlineData(PixelFormat.Format32bppPArgb)]
+    public void GetPixel_GraphicsInitialized_ReturnsExpected(PixelFormat format)
+    {
+        // Read asymmetric channels initialized independently of SetPixel at every coordinate.
+        using Bitmap bitmap = new(3, 2, format);
+        Color expected = Color.FromArgb(255, 19, 137, 241);
+        using (Graphics graphics = Graphics.FromImage(bitmap))
+        {
+            graphics.Clear(expected);
+            graphics.FillRectangle(Brushes.Red, 2, 0, 1, 1);
+            graphics.FillRectangle(Brushes.Lime, 0, 1, 1, 1);
+        }
+
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                Color expectedPixel = (x, y) switch
+                {
+                    (2, 0) => Color.FromArgb(255, 255, 0, 0),
+                    (0, 1) => Color.FromArgb(255, 0, 255, 0),
+                    _ => expected
+                };
+                Assert.Equal(expectedPixel, bitmap.GetPixel(x, y));
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(int.MinValue)]
     [InlineData(-1)]
-    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(int.MaxValue)]
     public void GetPixel_InvalidX_ThrowsArgumentOutOfRangeException(int x)
     {
-        using Bitmap bitmap = new(1, 1);
+        // Reject values outside the width, including integer extremes.
+        using Bitmap bitmap = new(3, 2);
         AssertExtensions.Throws<ArgumentOutOfRangeException>("x", () => bitmap.GetPixel(x, 0));
     }
 
     [Theory]
+    [InlineData(int.MinValue)]
     [InlineData(-1)]
-    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(int.MaxValue)]
     public void GetPixel_InvalidY_ThrowsArgumentOutOfRangeException(int y)
     {
-        using Bitmap bitmap = new(1, 1);
+        // Reject values outside the height independently of the larger width.
+        using Bitmap bitmap = new(3, 2);
         AssertExtensions.Throws<ArgumentOutOfRangeException>("y", () => bitmap.GetPixel(0, y));
     }
 
@@ -583,23 +770,25 @@ public class BitmapTests : FileCleanupTestBase
         AssertExtensions.Throws<ArgumentException>(null, () => bitmap.GetPixel(0, 0));
     }
 
-    public static IEnumerable<TheoryDataRow<Bitmap, int, int>> GetHbitmap_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, PixelFormat>> GetHbitmap_TestData()
     {
-        yield return new(new Bitmap(1, 1, PixelFormat.Format32bppRgb), 1, 1);
-        yield return new(new Bitmap(32, 32, PixelFormat.Format32bppArgb), 32, 32);
-        yield return new(new Bitmap(512, 512, PixelFormat.Format16bppRgb555), 512, 512);
+        yield return new(1, 1, PixelFormat.Format32bppRgb);
+        yield return new(32, 32, PixelFormat.Format32bppArgb);
+        yield return new(512, 512, PixelFormat.Format16bppRgb555);
     }
 
     [Theory]
     [MemberData(nameof(GetHbitmap_TestData))]
-    public void GetHbitmap_FromHbitmap_ReturnsExpected(Bitmap bitmap, int width, int height)
+    public void GetHbitmap_FromHbitmap_ReturnsExpected(int width, int height, PixelFormat format)
     {
-        IntPtr handle = bitmap.GetHbitmap();
+        // Exported handles belong to the caller and survive disposal of the source and imported copies.
+        using Bitmap bitmap = new(width, height, format);
+        using OwnedBitmapHandle handle = new(bitmap.GetHbitmap());
         try
         {
-            Assert.NotEqual(IntPtr.Zero, handle);
+            Assert.False(handle.IsInvalid);
 
-            using Bitmap result = Image.FromHbitmap(handle);
+            using Bitmap result = Image.FromHbitmap(handle.DangerousGetHandle());
             Assert.Equal(width, result.Width);
             Assert.Equal(height, result.Height);
             Assert.Equal(PixelFormat.Format32bppRgb, result.PixelFormat);
@@ -611,7 +800,7 @@ public class BitmapTests : FileCleanupTestBase
         }
 
         // Hbitmap survives original bitmap disposal.
-        using (Bitmap result = Image.FromHbitmap(handle))
+        using (Bitmap result = Image.FromHbitmap(handle.DangerousGetHandle()))
         {
             Assert.Equal(width, result.Width);
             Assert.Equal(height, result.Height);
@@ -620,7 +809,7 @@ public class BitmapTests : FileCleanupTestBase
         }
 
         // Hbitmap can be used multiple times.
-        using (Bitmap result = Image.FromHbitmap(handle))
+        using (Bitmap result = Image.FromHbitmap(handle.DangerousGetHandle()))
         {
             Assert.Equal(width, result.Width);
             Assert.Equal(height, result.Height);
@@ -651,48 +840,53 @@ public class BitmapTests : FileCleanupTestBase
     [Fact]
     public void FromHbitmap_InvalidHandle_ThrowsExternalException()
     {
+        // A null native bitmap is rejected without manufacturing an invalid pointer.
         Assert.Throws<ExternalException>(() => Image.FromHbitmap(IntPtr.Zero));
-        Assert.Throws<ExternalException>(() => Image.FromHbitmap(10));
+        Assert.Throws<ExternalException>(() => Image.FromHbitmap(IntPtr.Zero, IntPtr.Zero));
     }
 
-    public static IEnumerable<TheoryDataRow<Icon, int, int>> FromHicon_Icon_TestData()
+    public static IEnumerable<TheoryDataRow<string, int, int>> FromHicon_Icon_TestData()
     {
-        yield return new(new Icon(Helpers.GetTestBitmapPath("16x16_one_entry_4bit.ico")), 16, 16);
-        yield return new(new Icon(Helpers.GetTestBitmapPath("32x32_one_entry_4bit.ico")), 32, 32);
-        yield return new(new Icon(Helpers.GetTestBitmapPath("64x64_one_entry_8bit.ico")), 64, 64);
-        yield return new(new Icon(Helpers.GetTestBitmapPath("96x96_one_entry_8bit.ico")), 96, 96);
+        yield return new("16x16_one_entry_4bit.ico", 16, 16);
+        yield return new("32x32_one_entry_4bit.ico", 32, 32);
+        yield return new("64x64_one_entry_8bit.ico", 64, 64);
+        yield return new("96x96_one_entry_8bit.ico", 96, 96);
     }
 
     [Theory]
     [MemberData(nameof(FromHicon_Icon_TestData))]
-    public void FromHicon_IconHandle_ReturnsExpected(Icon icon, int width, int height)
+    public void FromHicon_IconHandle_ReturnsExpected(string fileName, int width, int height)
     {
-        IntPtr handle;
-        try
-        {
-            GetHicon_FromHicon_ReturnsExpected(icon.Handle, width, height);
-            using var bitmap = Bitmap.FromHicon(icon.Handle);
-            handle = bitmap.GetHicon();
-        }
-        finally
-        {
-            icon.Dispose();
-        }
+        // Imports borrow the fixture handle; only this fixture and the separately exported icon own handles.
+        using OwnedIconHandle source = CreateOwnedIcon(fileName, width, height);
+        AssertHiconBitmap(source.DangerousGetHandle(), width, height);
+        using Bitmap bitmap = Bitmap.FromHicon(source.DangerousGetHandle());
+        using OwnedIconHandle handle = new(bitmap.GetHicon());
+        bitmap.Dispose();
+        source.Dispose();
 
         // Hicon survives bitmap and icon disposal.
-        GetHicon_FromHicon_ReturnsExpected(handle, width, height);
+        AssertHiconBitmap(handle.DangerousGetHandle(), width, height);
     }
 
-    public static IEnumerable<TheoryDataRow<IntPtr, int, int>> FromHicon_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, PixelFormat>> FromHicon_TestData()
     {
-        yield return new(new Bitmap(1, 1, PixelFormat.Format32bppRgb).GetHicon(), 1, 1);
-        yield return new(new Bitmap(32, 32, PixelFormat.Format32bppRgb).GetHicon(), 32, 32);
-        yield return new(new Bitmap(512, 512, PixelFormat.Format16bppRgb555).GetHicon(), 512, 512);
+        yield return new(1, 1, PixelFormat.Format32bppRgb);
+        yield return new(32, 32, PixelFormat.Format32bppRgb);
+        yield return new(512, 512, PixelFormat.Format16bppRgb555);
     }
 
     [Theory]
     [MemberData(nameof(FromHicon_TestData))]
-    public void GetHicon_FromHicon_ReturnsExpected(IntPtr handle, int width, int height)
+    public void GetHicon_FromHicon_ReturnsExpected(int width, int height, PixelFormat format)
+    {
+        // Create native handles during execution, not theory discovery, and always destroy owned exports.
+        using Bitmap bitmap = new(width, height, format);
+        using OwnedIconHandle handle = new(bitmap.GetHicon());
+        AssertHiconBitmap(handle.DangerousGetHandle(), width, height);
+    }
+
+    private static void AssertHiconBitmap(IntPtr handle, int width, int height)
     {
         Assert.NotEqual(IntPtr.Zero, handle);
 
@@ -703,6 +897,116 @@ public class BitmapTests : FileCleanupTestBase
         Assert.Equal(ImageFormat.MemoryBmp, result.RawFormat);
         Assert.Equal(335888, result.Flags);
         Assert.Empty(result.Palette.Entries);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public void GetHbitmap_FromHbitmap_PreservesPixelsAndBorrowedHandle(bool defaultBackground, bool explicitPalette)
+    {
+        // HBITMAP imports discard alpha; transparent pixels are flattened against the export background.
+        using Bitmap source = new(2, 1, PixelFormat.Format32bppArgb);
+        source.SetPixel(0, 0, Color.FromArgb(255, 17, 83, 149));
+        source.SetPixel(1, 0, Color.FromArgb(0, 0, 0, 0));
+        Color background = defaultBackground ? Color.LightGray : Color.FromArgb(255, 97, 31, 97);
+        using OwnedBitmapHandle handle = new(defaultBackground ? source.GetHbitmap() : source.GetHbitmap(background));
+        Assert.False(handle.IsInvalid);
+        source.Dispose();
+
+        for (int i = 0; i < 2; i++)
+        {
+            using Bitmap imported = explicitPalette
+                ? Image.FromHbitmap(handle.DangerousGetHandle(), IntPtr.Zero)
+                : Image.FromHbitmap(handle.DangerousGetHandle());
+            Assert.Equal(new Size(2, 1), imported.Size);
+            Assert.Equal(Color.FromArgb(255, 17, 83, 149), imported.GetPixel(0, 0));
+            Assert.Equal(background.ToArgb(), imported.GetPixel(1, 0).ToArgb());
+        }
+
+        Assert.True(PInvokeCore.DeleteObject((HGDIOBJ)handle.DangerousGetHandle()));
+        handle.SetHandleAsInvalid();
+    }
+
+    [Fact]
+    public void GetHicon_FromHicon_PreservesPixelsAndBorrowedHandle()
+    {
+        // Verify opaque color and the transparent mask without assuming partial alpha survives FromHicon.
+        using Bitmap source = new(2, 1, PixelFormat.Format32bppArgb);
+        source.SetPixel(0, 0, Color.FromArgb(255, 17, 83, 149));
+        source.SetPixel(1, 0, Color.FromArgb(0, 0, 0, 0));
+        using OwnedIconHandle handle = new(source.GetHicon());
+        Assert.False(handle.IsInvalid);
+        source.Dispose();
+
+        for (int i = 0; i < 2; i++)
+        {
+            using Bitmap imported = Bitmap.FromHicon(handle.DangerousGetHandle());
+            Assert.Equal(new Size(2, 1), imported.Size);
+            Assert.Equal(Color.FromArgb(255, 17, 83, 149), imported.GetPixel(0, 0));
+            Assert.Equal(0, imported.GetPixel(1, 0).A);
+        }
+
+        Assert.True(PInvokeCore.DestroyIcon((HICON)handle.DangerousGetHandle()));
+        handle.SetHandleAsInvalid();
+    }
+
+    /// <summary>
+    ///  Owns a bitmap exported by GDI+ and releases it with DeleteObject.
+    /// </summary>
+    private sealed class OwnedBitmapHandle : SafeHandleZeroOrMinusOneIsInvalid
+    {
+        public OwnedBitmapHandle(IntPtr handle) : base(ownsHandle: true) => SetHandle(handle);
+
+        protected override bool ReleaseHandle() => PInvokeCore.DeleteObject((HGDIOBJ)handle);
+    }
+
+    /// <summary>
+    ///  Owns an icon exported by GDI+ and releases it with DestroyIcon.
+    /// </summary>
+    private sealed class OwnedIconHandle : SafeHandleZeroOrMinusOneIsInvalid
+    {
+        public OwnedIconHandle(IntPtr handle) : base(ownsHandle: true) => SetHandle(handle);
+
+        protected override bool ReleaseHandle() => PInvokeCore.DestroyIcon((HICON)handle);
+    }
+
+    private static unsafe OwnedIconHandle CreateOwnedIcon(string fileName, int width, int height)
+    {
+        byte[] file = File.ReadAllBytes(Helpers.GetTestBitmapPath(fileName));
+        // These single-entry ICO fixtures contain an image resource after the 6-byte header and 16-byte entry.
+        int length = BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(14, 4));
+        int offset = BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(18, 4));
+        // Win32 requires DWORD alignment; the ICO payload begins at an unaligned file offset.
+        byte[] resource = file.AsSpan(offset, length).ToArray();
+        fixed (byte* bits = resource)
+        {
+            OwnedIconHandle handle = new((IntPtr)PInvoke.CreateIconFromResourceEx(
+                bits, (uint)resource.Length, fIcon: true, 0x00030000, width, height, 0));
+            Assert.False(handle.IsInvalid);
+            return handle;
+        }
+    }
+
+    [Fact]
+    public void FromHbitmap_IconHandle_ThrowsExternalException()
+    {
+        // A live icon is not a GDI bitmap; rejection must leave the caller-owned icon usable.
+        using OwnedIconHandle handle = CreateOwnedIcon("16x16_one_entry_4bit.ico", 16, 16);
+        Assert.Throws<ExternalException>(() => Image.FromHbitmap(handle.DangerousGetHandle()));
+        AssertHiconBitmap(handle.DangerousGetHandle(), 16, 16);
+    }
+
+    [Fact]
+    public void FromHicon_BitmapHandle_ThrowsArgumentException()
+    {
+        // A live GDI bitmap is not an icon; rejection must not consume the borrowed bitmap.
+        using Bitmap source = new(1, 1);
+        using OwnedBitmapHandle handle = new(source.GetHbitmap());
+        AssertExtensions.Throws<ArgumentException>(null, () => Bitmap.FromHicon(handle.DangerousGetHandle()));
+        using Bitmap imported = Image.FromHbitmap(handle.DangerousGetHandle());
+        Assert.Equal(new Size(1, 1), imported.Size);
     }
 
     [Fact]
@@ -756,35 +1060,40 @@ public class BitmapTests : FileCleanupTestBase
     [Fact]
     public void FromHicon_InvalidHandle_ThrowsArgumentException()
     {
+        // Null is a safely rejected native icon input.
         AssertExtensions.Throws<ArgumentException>(null, () => Bitmap.FromHicon(IntPtr.Zero));
-        AssertExtensions.Throws<ArgumentException>(null, () => Bitmap.FromHicon(10));
     }
 
     [Fact]
     public void FromHicon_1bppIcon_ThrowsArgumentException()
     {
-        using Icon icon = new(Helpers.GetTestBitmapPath("48x48_one_entry_1bit.ico"));
-        AssertExtensions.Throws<ArgumentException>(null, () => Bitmap.FromHicon(icon.Handle));
+        // GDI+ cannot import this monochrome icon; the fixture avoids display-dependent Icon construction.
+        using OwnedIconHandle icon = CreateOwnedIcon("48x48_one_entry_1bit.ico", 48, 48);
+        AssertExtensions.Throws<ArgumentException>(null, () => Bitmap.FromHicon(icon.DangerousGetHandle()));
     }
 
     [Fact]
-    public void FromResource_InvalidHandle_ThrowsArgumentException()
+    public void FromResource_MissingBitmap_ThrowsArgumentException()
     {
+        // A null module and an unknown resource name are safely rejected by native lookup.
         AssertExtensions.Throws<ArgumentException>(null, () => Bitmap.FromResource(IntPtr.Zero, "Name"));
-        AssertExtensions.Throws<ArgumentException>(null, () => Bitmap.FromResource(10, "Name"));
     }
 
     [Fact]
     public void FromResource_InvalidBitmapName_ThrowsArgumentException()
     {
-        AssertExtensions.Throws<ArgumentException>(null, () => Bitmap.FromResource(IntPtr.Zero, "Name"));
-        AssertExtensions.Throws<ArgumentException>(null, () => Bitmap.FromResource(10, "Name"));
+        // A null name is rejected in managed code before native resource lookup.
+        Assert.Throws<ArgumentNullException>("bitmapName", () => Bitmap.FromResource(IntPtr.Zero, null!));
     }
 
-    [Fact]
-    public void MakeTransparent_NoColorWithMatches_SetsMatchingPixelsToTransparent()
+    [Theory]
+    [InlineData(PixelFormat.Format24bppRgb)]
+    [InlineData(PixelFormat.Format32bppRgb)]
+    [InlineData(PixelFormat.Format32bppArgb)]
+    public void MakeTransparent_NoColorWithMatches_SetsMatchingPixelsToTransparent(PixelFormat format)
     {
-        using Bitmap bitmap = new(10, 10);
+        // The bottom-left opaque color is removed while other colors survive conversion to ARGB.
+        using Bitmap bitmap = new(10, 10, format);
         for (int x = 0; x < bitmap.Width; x++)
         {
             for (int y = 0; y < bitmap.Height; y++)
@@ -801,6 +1110,8 @@ public class BitmapTests : FileCleanupTestBase
         }
 
         bitmap.MakeTransparent();
+        Assert.Equal(PixelFormat.Format32bppArgb, bitmap.PixelFormat);
+        Assert.Equal(new Size(10, 10), bitmap.Size);
         for (int x = 0; x < bitmap.Width; x++)
         {
             for (int y = 0; y < bitmap.Height; y++)
@@ -817,10 +1128,14 @@ public class BitmapTests : FileCleanupTestBase
         }
     }
 
-    [Fact]
-    public void MakeTransparent_CustomColorExists_SetsMatchingPixelsToTransparent()
+    [Theory]
+    [InlineData(PixelFormat.Format24bppRgb)]
+    [InlineData(PixelFormat.Format32bppRgb)]
+    [InlineData(PixelFormat.Format32bppArgb)]
+    public void MakeTransparent_CustomColorExists_SetsMatchingPixelsToTransparent(PixelFormat format)
     {
-        using Bitmap bitmap = new(10, 10);
+        // An explicit key removes only matching pixels, including when RGB storage must be converted.
+        using Bitmap bitmap = new(10, 10, format);
         for (int x = 0; x < bitmap.Width; x++)
         {
             for (int y = 0; y < bitmap.Height; y++)
@@ -837,6 +1152,7 @@ public class BitmapTests : FileCleanupTestBase
         }
 
         bitmap.MakeTransparent(Color.Blue);
+        Assert.Equal(PixelFormat.Format32bppArgb, bitmap.PixelFormat);
         for (int x = 0; x < bitmap.Width; x++)
         {
             for (int y = 0; y < bitmap.Height; y++)
@@ -853,10 +1169,14 @@ public class BitmapTests : FileCleanupTestBase
         }
     }
 
-    [Fact]
-    public void MakeTransparent_CustomColorDoesNotExist_DoesNothing()
+    [Theory]
+    [InlineData(PixelFormat.Format24bppRgb)]
+    [InlineData(PixelFormat.Format32bppRgb)]
+    [InlineData(PixelFormat.Format32bppArgb)]
+    public void MakeTransparent_CustomColorDoesNotExist_PreservesPixels(PixelFormat format)
     {
-        using Bitmap bitmap = new(10, 10);
+        // Even a missing key converts the format, without changing any pixel colors.
+        using Bitmap bitmap = new(10, 10, format);
         for (int x = 0; x < bitmap.Width; x++)
         {
             for (int y = 0; y < bitmap.Height; y++)
@@ -866,6 +1186,7 @@ public class BitmapTests : FileCleanupTestBase
         }
 
         bitmap.MakeTransparent(Color.Red);
+        Assert.Equal(PixelFormat.Format32bppArgb, bitmap.PixelFormat);
         for (int x = 0; x < bitmap.Width; x++)
         {
             for (int y = 0; y < bitmap.Height; y++)
@@ -873,6 +1194,124 @@ public class BitmapTests : FileCleanupTestBase
                 Assert.Equal(Color.FromArgb(255, 0, 0, 255), bitmap.GetPixel(x, y));
             }
         }
+    }
+
+    [Theory]
+    [InlineData(PixelFormat.Format1bppIndexed, true, true)]
+    [InlineData(PixelFormat.Format4bppIndexed, true, true)]
+    [InlineData(PixelFormat.Format8bppIndexed, true, true)]
+    [InlineData(PixelFormat.Format1bppIndexed, false, true)]
+    [InlineData(PixelFormat.Format4bppIndexed, false, true)]
+    [InlineData(PixelFormat.Format8bppIndexed, false, true)]
+    [InlineData(PixelFormat.Format1bppIndexed, false, false)]
+    [InlineData(PixelFormat.Format4bppIndexed, false, false)]
+    [InlineData(PixelFormat.Format8bppIndexed, false, false)]
+    public void MakeTransparent_Indexed_ConvertsToArgb(PixelFormat format, bool useDefaultKey, bool keyExists)
+    {
+        // Both overloads expand palette indices to ARGB, preserving non-key pixels even for an absent key.
+        using Bitmap bitmap = new(2, 2, format);
+        ColorPalette palette = bitmap.Palette;
+        palette.Entries[0] = Color.Red;
+        palette.Entries[1] = Color.Blue;
+        bitmap.Palette = palette;
+        BitmapData data = bitmap.LockBits(new Rectangle(0, 0, 2, 2), ImageLockMode.WriteOnly, format);
+        try
+        {
+            for (int y = 0; y < 2; y++)
+            {
+                byte indices = format switch
+                {
+                    PixelFormat.Format1bppIndexed => y == 0 ? (byte)0x80 : (byte)0x40,
+                    PixelFormat.Format4bppIndexed => y == 0 ? (byte)0x10 : (byte)0x01,
+                    _ => (byte)(1 - y)
+                };
+                Marshal.WriteByte(data.Scan0, y * data.Stride, indices);
+                if (format == PixelFormat.Format8bppIndexed)
+                {
+                    Marshal.WriteByte(data.Scan0, (y * data.Stride) + 1, (byte)y);
+                }
+            }
+        }
+        finally
+        {
+            bitmap.UnlockBits(data);
+        }
+
+        Assert.Equal(Color.Blue.ToArgb(), bitmap.GetPixel(0, 0).ToArgb());
+        Assert.Equal(Color.Red.ToArgb(), bitmap.GetPixel(1, 0).ToArgb());
+        Assert.Equal(Color.Red.ToArgb(), bitmap.GetPixel(0, 1).ToArgb());
+        Assert.Equal(Color.Blue.ToArgb(), bitmap.GetPixel(1, 1).ToArgb());
+
+        if (useDefaultKey)
+        {
+            bitmap.MakeTransparent();
+        }
+        else
+        {
+            bitmap.MakeTransparent(keyExists ? Color.Red : Color.Lime);
+        }
+
+        Assert.Equal(PixelFormat.Format32bppArgb, bitmap.PixelFormat);
+        Assert.Equal(ImageFormat.MemoryBmp, bitmap.RawFormat);
+        Assert.Equal(new Size(2, 2), bitmap.Size);
+        Assert.Equal(Color.Blue.ToArgb(), bitmap.GetPixel(0, 0).ToArgb());
+        Assert.Equal(keyExists ? 0 : Color.Red.ToArgb(), bitmap.GetPixel(1, 0).ToArgb());
+        Assert.Equal(keyExists ? 0 : Color.Red.ToArgb(), bitmap.GetPixel(0, 1).ToArgb());
+        Assert.Equal(Color.Blue.ToArgb(), bitmap.GetPixel(1, 1).ToArgb());
+    }
+
+    [Theory]
+    [InlineData(PixelFormat.Format32bppArgb)]
+    [InlineData(PixelFormat.Format32bppPArgb)]
+    public void MakeTransparent_ExistingAlpha_PreservesNonMatchingPixels(PixelFormat format)
+    {
+        // Explicit keying removes red without discarding existing transparency or opaque dark pixels.
+        using Bitmap bitmap = new(5, 1, format);
+        bitmap.SetPixel(0, 0, Color.Red);
+        bitmap.SetPixel(1, 0, Color.FromArgb(128, 0, 0, 0));
+        bitmap.SetPixel(2, 0, Color.Black);
+        bitmap.SetPixel(3, 0, Color.FromArgb(0, 0, 0, 0));
+        bitmap.SetPixel(4, 0, Color.FromArgb(128, 0, 0, 255));
+        Color translucentBlue = bitmap.GetPixel(4, 0);
+
+        bitmap.MakeTransparent(Color.Red);
+
+        Assert.Equal(PixelFormat.Format32bppArgb, bitmap.PixelFormat);
+        Assert.Equal(0, bitmap.GetPixel(0, 0).ToArgb());
+        Assert.Equal(Color.FromArgb(128, 0, 0, 0), bitmap.GetPixel(1, 0));
+        Assert.Equal(Color.Black.ToArgb(), bitmap.GetPixel(2, 0).ToArgb());
+        Assert.Equal(0, bitmap.GetPixel(3, 0).ToArgb());
+        Color actualBlue = bitmap.GetPixel(4, 0);
+        Assert.Equal(translucentBlue.A, actualBlue.A);
+        Assert.Equal(translucentBlue.R, actualBlue.R);
+        Assert.Equal(translucentBlue.G, actualBlue.G);
+        Assert.InRange((int)actualBlue.B, translucentBlue.B - 1, translucentBlue.B + 1);
+    }
+
+    [Theory]
+    [InlineData(PixelFormat.Format32bppArgb, 0)]
+    [InlineData(PixelFormat.Format32bppArgb, 128)]
+    [InlineData(PixelFormat.Format32bppArgb, 254)]
+    [InlineData(PixelFormat.Format32bppPArgb, 0)]
+    [InlineData(PixelFormat.Format32bppPArgb, 128)]
+    [InlineData(PixelFormat.Format32bppPArgb, 254)]
+    public void MakeTransparent_TransparentDefaultKey_PreservesAllPixels(PixelFormat format, int alpha)
+    {
+        // A non-opaque bottom-left key is a no-op, not a request to remove opaque black.
+        using Bitmap bitmap = new(2, 2, format);
+        bitmap.SetPixel(0, 0, Color.Black);
+        bitmap.SetPixel(1, 0, Color.FromArgb(255, 1, 1, 1));
+        bitmap.SetPixel(0, 1, Color.FromArgb(alpha, 0, 0, 0));
+        bitmap.SetPixel(1, 1, Color.Red);
+
+        bitmap.MakeTransparent();
+
+        Assert.Equal(format, bitmap.PixelFormat);
+        Assert.Equal(new Size(2, 2), bitmap.Size);
+        Assert.Equal(Color.Black.ToArgb(), bitmap.GetPixel(0, 0).ToArgb());
+        Assert.Equal(Color.FromArgb(255, 1, 1, 1), bitmap.GetPixel(1, 0));
+        Assert.Equal(Color.FromArgb(alpha, 0, 0, 0), bitmap.GetPixel(0, 1));
+        Assert.Equal(Color.Red.ToArgb(), bitmap.GetPixel(1, 1).ToArgb());
     }
 
     [Fact]
@@ -908,18 +1347,58 @@ public class BitmapTests : FileCleanupTestBase
         Assert.Throws<InvalidOperationException>(() => bitmap.MakeTransparent(Color.Red));
     }
 
-    public static IEnumerable<TheoryDataRow<Bitmap, int, int, Color>> SetPixel_TestData()
+    public static IEnumerable<TheoryDataRow<PixelFormat, int, int, Color, Color>> SetPixel_TestData()
     {
-        yield return new(new Bitmap(100, 100, PixelFormat.Format32bppRgb), 0, 0, Color.FromArgb(255, 128, 128, 128));
-        yield return new(new Bitmap(100, 100, PixelFormat.Format32bppRgb), 99, 99, Color.FromArgb(255, 128, 128, 128));
+        PixelFormat[] formats =
+        [
+            PixelFormat.Format24bppRgb,
+            PixelFormat.Format32bppRgb,
+            PixelFormat.Format32bppArgb,
+            PixelFormat.Format32bppPArgb
+        ];
+        (int X, int Y)[] coordinates = [(0, 0), (2, 0), (0, 3), (2, 3), (1, 1)];
+        Color color = Color.FromArgb(128, 64, 32, 16);
+        foreach (PixelFormat format in formats)
+        {
+            Color expected = format switch
+            {
+                PixelFormat.Format32bppArgb => color,
+                PixelFormat.Format32bppPArgb => Color.FromArgb(128, 63, 31, 15),
+                _ => Color.FromArgb(255, 64, 32, 16)
+            };
+            foreach ((int x, int y) in coordinates)
+            {
+                yield return new(format, x, y, color, expected);
+            }
+        }
+
+        foreach (int alpha in new[] { 0, 1, 73, 254, 255 })
+        {
+            Color argb = Color.FromArgb(alpha, 19, 137, 241);
+            yield return new(PixelFormat.Format32bppArgb, 1, 1, argb, argb);
+        }
     }
 
     [Theory]
     [MemberData(nameof(SetPixel_TestData))]
-    public void SetPixel_ValidPixelFormat_Success(Bitmap bitmap, int x, int y, Color color)
+    public void SetPixel_ValidPixelFormat_Success(PixelFormat format, int x, int y, Color color, Color expected)
     {
+        // Writing a boundary or interior pixel must preserve every independently initialized neighbor.
+        using Bitmap bitmap = new(3, 4, format);
+        using (Graphics graphics = Graphics.FromImage(bitmap))
+        {
+            graphics.Clear(Color.Blue);
+        }
+
         bitmap.SetPixel(x, y, color);
-        Assert.Equal(color, bitmap.GetPixel(x, y));
+        for (int row = 0; row < bitmap.Height; row++)
+        {
+            for (int column = 0; column < bitmap.Width; column++)
+            {
+                Color expectedPixel = column == x && row == y ? expected : Color.FromArgb(255, 0, 0, 255);
+                Assert.Equal(expectedPixel, bitmap.GetPixel(column, row));
+            }
+        }
     }
 
     [Theory]
@@ -933,20 +1412,26 @@ public class BitmapTests : FileCleanupTestBase
     }
 
     [Theory]
+    [InlineData(int.MinValue)]
     [InlineData(-1)]
-    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(int.MaxValue)]
     public void SetPixel_InvalidX_ThrowsArgumentOutOfRangeException(int x)
     {
-        using Bitmap bitmap = new(1, 1);
+        // Reject values outside the width, including integer extremes.
+        using Bitmap bitmap = new(3, 2);
         AssertExtensions.Throws<ArgumentOutOfRangeException>("x", () => bitmap.SetPixel(x, 0, Color.Red));
     }
 
     [Theory]
+    [InlineData(int.MinValue)]
     [InlineData(-1)]
-    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(int.MaxValue)]
     public void SetPixel_InvalidY_ThrowsArgumentOutOfRangeException(int y)
     {
-        using Bitmap bitmap = new(1, 1);
+        // Reject values outside the height independently of the larger width.
+        using Bitmap bitmap = new(3, 2);
         AssertExtensions.Throws<ArgumentOutOfRangeException>("y", () => bitmap.SetPixel(0, y, Color.Red));
     }
 
@@ -1087,6 +1572,214 @@ public class BitmapTests : FileCleanupTestBase
         }
     }
 
+    [Theory]
+    [InlineData(ImageLockMode.ReadOnly, PixelFormat.Format24bppRgb, false)]
+    [InlineData(ImageLockMode.WriteOnly, PixelFormat.Format24bppRgb, false)]
+    [InlineData(ImageLockMode.ReadWrite, PixelFormat.Format24bppRgb, false)]
+    [InlineData(ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb, false)]
+    [InlineData(ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb, false)]
+    [InlineData(ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb, false)]
+    [InlineData(ImageLockMode.ReadOnly, PixelFormat.Format24bppRgb, true)]
+    [InlineData(ImageLockMode.WriteOnly, PixelFormat.Format24bppRgb, true)]
+    [InlineData(ImageLockMode.ReadWrite, PixelFormat.Format24bppRgb, true)]
+    [InlineData(ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb, true)]
+    [InlineData(ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb, true)]
+    [InlineData(ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb, true)]
+    public void LockBits_MapsRows(ImageLockMode mode, PixelFormat format, bool subrectangle)
+    {
+        // Full-image and non-origin multi-row locks must map pixels and write back only the selected rectangle.
+        using Bitmap bitmap = new(5, 4, PixelFormat.Format32bppArgb);
+        byte[] expected = CreateLockBitsPixels(format);
+        WriteLockBitsPixels(bitmap, expected);
+        Rectangle rectangle = subrectangle ? new(2, 1, 3, 2) : new(0, 0, 5, 4);
+        int bytesPerPixel = Image.GetPixelFormatSize(format) / 8;
+        BitmapData data = bitmap.LockBits(rectangle, mode, format);
+        try
+        {
+            Assert.Equal(rectangle.Width, data.Width);
+            Assert.Equal(rectangle.Height, data.Height);
+            Assert.Equal(format, data.PixelFormat);
+            Assert.Equal(format == PixelFormat.Format24bppRgb ? (rectangle.Width * 3 + 3) & ~3 : 20, data.Stride);
+            Assert.NotEqual(IntPtr.Zero, data.Scan0);
+            for (int y = 0; y < rectangle.Height; y++)
+            {
+                for (int x = 0; x < rectangle.Width; x++)
+                {
+                    for (int channel = 0; channel < bytesPerPixel; channel++)
+                    {
+                        int imageOffset = ((y + rectangle.Y) * 5 + x + rectangle.X) * 4 + channel;
+                        int lockOffset = y * data.Stride + x * bytesPerPixel + channel;
+                        if (mode != ImageLockMode.WriteOnly)
+                        {
+                            Assert.Equal(expected[imageOffset], Marshal.ReadByte(data.Scan0, lockOffset));
+                        }
+
+                        if (mode != ImageLockMode.ReadOnly)
+                        {
+                            byte value = (byte)(100 + y * 20 + x * 4 + channel);
+                            Marshal.WriteByte(data.Scan0, lockOffset, value);
+                            expected[imageOffset] = value;
+                        }
+                    }
+                }
+            }
+        }
+        finally
+        {
+            bitmap.UnlockBits(data);
+        }
+
+        AssertLockBitsPixels(bitmap, expected);
+    }
+
+    [Theory]
+    [InlineData(ImageLockMode.ReadOnly, false, false)]
+    [InlineData(ImageLockMode.WriteOnly, false, false)]
+    [InlineData(ImageLockMode.ReadWrite, false, false)]
+    [InlineData(ImageLockMode.ReadOnly, true, false)]
+    [InlineData(ImageLockMode.WriteOnly, true, false)]
+    [InlineData(ImageLockMode.ReadWrite, true, false)]
+    [InlineData(ImageLockMode.ReadOnly, false, true)]
+    [InlineData(ImageLockMode.WriteOnly, false, true)]
+    [InlineData(ImageLockMode.ReadWrite, false, true)]
+    [InlineData(ImageLockMode.ReadOnly, true, true)]
+    [InlineData(ImageLockMode.WriteOnly, true, true)]
+    [InlineData(ImageLockMode.ReadWrite, true, true)]
+    public unsafe void LockBits_UserInputBuffer_MapsRows(ImageLockMode mode, bool negativeStride, bool subrectangle)
+    {
+        // Caller-owned rows, including bottom-up storage, must map pixels without writing outside the pitched rows.
+        using Bitmap bitmap = new(5, 4, PixelFormat.Format32bppArgb);
+        byte[] expected = CreateLockBitsPixels();
+        WriteLockBitsPixels(bitmap, expected);
+        Rectangle rectangle = subrectangle ? new(2, 1, 3, 2) : new(0, 0, 5, 4);
+        const int Pitch = 24;
+        // Either stride sign remains inside the allocation even if a native regression reverses it.
+        const int GuardSize = Pitch * 4;
+        const byte Sentinel = 0xCC;
+        byte[] buffer = new byte[GuardSize + Pitch * 4 + GuardSize];
+        Array.Fill(buffer, Sentinel);
+        int stride = negativeStride ? -Pitch : Pitch;
+        int firstRow = GuardSize + (negativeStride ? (rectangle.Height - 1) * Pitch : 0);
+        fixed (byte* pointer = buffer)
+        {
+            IntPtr scan0 = (IntPtr)(pointer + firstRow);
+            BitmapData supplied = new()
+            {
+                Width = rectangle.Width,
+                Height = rectangle.Height,
+                Stride = stride,
+                PixelFormat = PixelFormat.Format24bppRgb,
+                Scan0 = scan0
+            };
+            BitmapData data = bitmap.LockBits(rectangle, mode | ImageLockMode.UserInputBuffer, PixelFormat.Format24bppRgb, supplied);
+            try
+            {
+                Assert.Same(supplied, data);
+                Assert.Equal(rectangle.Width, data.Width);
+                Assert.Equal(rectangle.Height, data.Height);
+                Assert.Equal(stride, data.Stride);
+                Assert.Equal(PixelFormat.Format24bppRgb, data.PixelFormat);
+                Assert.Equal(scan0, data.Scan0);
+                for (int y = 0; y < rectangle.Height; y++)
+                {
+                    for (int x = 0; x < rectangle.Width; x++)
+                    {
+                        for (int channel = 0; channel < 3; channel++)
+                        {
+                            int imageOffset = ((y + rectangle.Y) * 5 + x + rectangle.X) * 4 + channel;
+                            int bufferOffset = firstRow + y * stride + x * 3 + channel;
+                            if (mode != ImageLockMode.WriteOnly)
+                            {
+                                Assert.Equal(expected[imageOffset], buffer[bufferOffset]);
+                            }
+
+                            byte value = (byte)(100 + y * 20 + x * 4 + channel);
+                            buffer[bufferOffset] = value;
+                            if (mode != ImageLockMode.ReadOnly)
+                            {
+                                expected[imageOffset] = value;
+                            }
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                bitmap.UnlockBits(data);
+            }
+        }
+
+        for (int offset = 0; offset < buffer.Length; offset++)
+        {
+            int relative = offset - GuardSize;
+            bool activeRow = relative >= 0 && relative < rectangle.Height * Pitch;
+            if (!activeRow)
+            {
+                Assert.Equal(Sentinel, buffer[offset]);
+            }
+        }
+
+        AssertLockBitsPixels(bitmap, expected);
+    }
+
+    [Theory]
+    [InlineData(ImageLockMode.ReadOnly)]
+    [InlineData(ImageLockMode.WriteOnly)]
+    [InlineData(ImageLockMode.ReadWrite)]
+    public void LockBits_UserInputBuffer_NullScan0_ThrowsArgumentException(ImageLockMode mode)
+    {
+        // Combined user-buffer modes require storage; rejection must leave the bitmap lockable.
+        using Bitmap bitmap = new(4, 4, PixelFormat.Format32bppArgb);
+        BitmapData supplied = new() { Width = 4, Height = 4, Stride = 16, PixelFormat = PixelFormat.Format32bppArgb };
+        AssertExtensions.Throws<ArgumentException>(null, () => bitmap.LockBits(new(0, 0, 4, 4), mode | ImageLockMode.UserInputBuffer, PixelFormat.Format32bppArgb, supplied));
+        Assert.Equal(IntPtr.Zero, supplied.Scan0);
+        BitmapData data = bitmap.LockBits(new(0, 0, 4, 4), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+        bitmap.UnlockBits(data);
+    }
+
+    private static byte[] CreateLockBitsPixels(PixelFormat format = PixelFormat.Format24bppRgb)
+    {
+        byte[] pixels = new byte[5 * 4 * 4];
+        for (int y = 0; y < 4; y++)
+        {
+            for (int x = 0; x < 5; x++)
+            {
+                int offset = (y * 5 + x) * 4;
+                pixels[offset] = (byte)(10 + x);
+                pixels[offset + 1] = (byte)(40 + y);
+                pixels[offset + 2] = (byte)(70 + x + y * 5);
+                pixels[offset + 3] = format == PixelFormat.Format32bppArgb ? (byte)(128 + x + y * 5) : (byte)255;
+            }
+        }
+
+        return pixels;
+    }
+
+    private static void WriteLockBitsPixels(Bitmap bitmap, byte[] pixels)
+    {
+        for (int y = 0; y < 4; y++)
+        {
+            for (int x = 0; x < 5; x++)
+            {
+                int offset = (y * 5 + x) * 4;
+                bitmap.SetPixel(x, y, Color.FromArgb(pixels[offset + 3], pixels[offset + 2], pixels[offset + 1], pixels[offset]));
+            }
+        }
+    }
+
+    private static void AssertLockBitsPixels(Bitmap bitmap, byte[] expected)
+    {
+        for (int y = 0; y < 4; y++)
+        {
+            for (int x = 0; x < 5; x++)
+            {
+                int offset = (y * 5 + x) * 4;
+                Color color = Color.FromArgb(expected[offset + 3], expected[offset + 2], expected[offset + 1], expected[offset]);
+                Assert.Equal(color, bitmap.GetPixel(x, y));
+            }
+        }
+    }
+
     [Fact]
     public void LockBits_NullBitmapData_ThrowsArgumentNullException()
     {
@@ -1179,16 +1872,54 @@ public class BitmapTests : FileCleanupTestBase
     }
 
     [Fact]
-    public void LockBits_AlreadyLocked_ThrowsInvalidOperationException()
+    public unsafe void LockBits_AlreadyLocked_ThrowsInvalidOperationException()
     {
-        using Bitmap bitmap = new(1, 1);
-        bitmap.LockBits(new Rectangle(0, 0, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat);
+        // Rejected overlapping and disjoint locks must not prevent a balanced unlock and subsequent lock.
+        using Bitmap bitmap = new(2, 2);
+        BitmapData data = bitmap.LockBits(new Rectangle(0, 0, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat);
+        try
+        {
+            Assert.Throws<InvalidOperationException>(() => bitmap.LockBits(new Rectangle(0, 0, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat));
+            Assert.Throws<InvalidOperationException>(() => bitmap.LockBits(new Rectangle(0, 0, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat, new BitmapData()));
 
-        Assert.Throws<InvalidOperationException>(() => bitmap.LockBits(new Rectangle(0, 0, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat));
-        Assert.Throws<InvalidOperationException>(() => bitmap.LockBits(new Rectangle(0, 0, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat, new BitmapData()));
+            Assert.Throws<InvalidOperationException>(() => bitmap.LockBits(new Rectangle(1, 1, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat));
+            Assert.Throws<InvalidOperationException>(() => bitmap.LockBits(new Rectangle(1, 1, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat, new BitmapData()));
 
-        Assert.Throws<InvalidOperationException>(() => bitmap.LockBits(new Rectangle(1, 1, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat));
-        Assert.Throws<InvalidOperationException>(() => bitmap.LockBits(new Rectangle(1, 1, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat, new BitmapData()));
+            byte[] buffer = new byte[64];
+            Array.Fill(buffer, (byte)0xCC);
+            fixed (byte* pointer = buffer)
+            {
+                BitmapData supplied = new()
+                {
+                    Width = 1,
+                    Height = 1,
+                    Stride = 8,
+                    PixelFormat = PixelFormat.Format32bppArgb,
+                    Scan0 = (IntPtr)(pointer + 16)
+                };
+                BitmapData? unexpected = null;
+                try
+                {
+                    Assert.Throws<InvalidOperationException>(() =>
+                        unexpected = bitmap.LockBits(new(1, 1, 1, 1), ImageLockMode.ReadWrite | ImageLockMode.UserInputBuffer, bitmap.PixelFormat, supplied));
+                    Assert.All(buffer, value => Assert.Equal((byte)0xCC, value));
+                }
+                finally
+                {
+                    if (unexpected is not null)
+                    {
+                        bitmap.UnlockBits(unexpected);
+                    }
+                }
+            }
+        }
+        finally
+        {
+            bitmap.UnlockBits(data);
+        }
+
+        data = bitmap.LockBits(new Rectangle(0, 0, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat);
+        bitmap.UnlockBits(data);
     }
 
     [Theory]
@@ -1562,18 +2293,23 @@ public class BitmapTests : FileCleanupTestBase
     [Fact]
     public void FromNonSeekableStream()
     {
-        string path = GetTestFilePath();
-        using (Bitmap bitmap = new(100, 100))
+        // A non-seekable stream is read to its end and buffered while the bitmap is constructed, so the bitmap has
+        // the exact pixels and stays usable after the caller disposes the source stream.
+        MemoryStream source = new(CreateTestBmp());
+        Bitmap bitmap;
+        using (TestStream stream = new(source, canSeek: false))
         {
-            bitmap.Save(path, ImageFormat.Png);
+            bitmap = new(stream);
         }
 
-        using (FileStream stream = new(path, FileMode.Open))
+        using (bitmap)
         {
-            using Bitmap bitmap = new(new TestStream(stream, canSeek: false));
-            Assert.Equal(100, bitmap.Height);
-            Assert.Equal(100, bitmap.Width);
-            Assert.Equal(ImageFormat.Png, bitmap.RawFormat);
+            Assert.Equal(source.Length, source.Position);
+            source.Dispose();
+
+            AssertTestBmp(bitmap);
+            using Bitmap clone = (Bitmap)bitmap.Clone();
+            AssertTestBmp(clone);
         }
     }
 
@@ -1677,15 +2413,489 @@ public class BitmapTests : FileCleanupTestBase
         PixelFormat.Format4bppIndexed
     };
 
+    // Scenario: Conversion updates the existing bitmap and preserves representable pixels when repeated.
     [Theory]
     [MemberData(nameof(AllValidPixelFormats))]
     public void Bitmap_Convert_SingleArgument(PixelFormat format)
     {
-        using Bitmap bitmap = new(1, 1);
+        using Bitmap bitmap = new(3, 2);
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                bitmap.SetPixel(x, y, (x + y) % 2 == 0 ? Color.Black : Color.White);
+            }
+        }
+
         bitmap.ConvertFormat(format);
         bitmap.PixelFormat.Should().Be(format);
+        bitmap.Size.Should().Be(new Size(3, 2));
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                bitmap.GetPixel(x, y).ToArgb().Should().Be(((x + y) % 2 == 0 ? Color.Black : Color.White).ToArgb());
+            }
+        }
+
+        bitmap.ConvertFormat(format);
+        bitmap.PixelFormat.Should().Be(format);
+        bitmap.Size.Should().Be(new Size(3, 2));
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                bitmap.GetPixel(x, y).ToArgb().Should().Be(((x + y) % 2 == 0 ? Color.Black : Color.White).ToArgb());
+            }
+        }
+    }
+
+    // Scenario: Depth changes and equivalent formats preserve RGB and honor the target's alpha support.
+    [Theory]
+    [InlineData(PixelFormat.Format24bppRgb, PixelFormat.Format32bppArgb, 255, 255)]
+    [InlineData(PixelFormat.Format32bppArgb, PixelFormat.Format24bppRgb, 85, 255)]
+    [InlineData(PixelFormat.Format32bppArgb, PixelFormat.Format32bppRgb, 85, 255)]
+    [InlineData(PixelFormat.Format32bppArgb, PixelFormat.Format32bppPArgb, 85, 85)]
+    [InlineData(PixelFormat.Format32bppArgb, PixelFormat.Format32bppArgb, 85, 85)]
+    [InlineData(PixelFormat.Format32bppPArgb, PixelFormat.Format32bppArgb, 85, 85)]
+    public void Bitmap_Convert_SingleArgument_NonIndexedPixels(
+        PixelFormat sourceFormat,
+        PixelFormat targetFormat,
+        int sourceAlpha,
+        int expectedAlpha)
+    {
+        using Bitmap bitmap = new(2, 1, sourceFormat);
+        bitmap.SetPixel(0, 0, Color.FromArgb(sourceAlpha, 255, 153, 51));
+        bitmap.SetPixel(1, 0, Color.FromArgb(sourceAlpha, 51, 153, 255));
+        bitmap.GetPixel(0, 0).ToArgb().Should().Be(Color.FromArgb(sourceAlpha, 255, 153, 51).ToArgb());
+        bitmap.GetPixel(1, 0).ToArgb().Should().Be(Color.FromArgb(sourceAlpha, 51, 153, 255).ToArgb());
+
+        bitmap.ConvertFormat(targetFormat);
+
+        bitmap.PixelFormat.Should().Be(targetFormat);
+        bitmap.Size.Should().Be(new Size(2, 1));
+        bitmap.GetPixel(0, 0).ToArgb().Should().Be(Color.FromArgb(expectedAlpha, 255, 153, 51).ToArgb());
+        bitmap.GetPixel(1, 0).ToArgb().Should().Be(Color.FromArgb(expectedAlpha, 51, 153, 255).ToArgb());
+    }
+
+    // Scenario: Reducing to a 1-bit alpha format keeps transparent pixels transparent and opaque pixels opaque.
+    [Fact]
+    public void Bitmap_Convert_SingleArgument_OneBitAlpha()
+    {
+        using Bitmap bitmap = new(2, 1, PixelFormat.Format32bppArgb);
+        bitmap.SetPixel(0, 0, Color.FromArgb(0, 255, 255, 255));
+        bitmap.SetPixel(1, 0, Color.FromArgb(255, 0, 0, 0));
+
+        bitmap.ConvertFormat(PixelFormat.Format16bppArgb1555);
+
+        bitmap.PixelFormat.Should().Be(PixelFormat.Format16bppArgb1555);
+        bitmap.Size.Should().Be(new Size(2, 1));
+        bitmap.GetPixel(0, 0).A.Should().Be(0);
+        bitmap.GetPixel(1, 0).ToArgb().Should().Be(Color.FromArgb(255, 0, 0, 0).ToArgb());
+    }
+
+    // Scenario: Reducing channel precision uses solid quantization rather than a spatial dither pattern.
+    [Theory]
+    [InlineData(PixelFormat.Format16bppRgb555)]
+    [InlineData(PixelFormat.Format16bppRgb565)]
+    public void Bitmap_Convert_SingleArgument_SolidQuantization(PixelFormat format)
+    {
+        using Bitmap bitmap = new(16, 16);
+        Color source = Color.FromArgb(100, 150, 200);
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                bitmap.SetPixel(x, y, source);
+            }
+        }
+
+        bitmap.ConvertFormat(format);
+
+        bitmap.PixelFormat.Should().Be(format);
+        Color quantized = bitmap.GetPixel(0, 0);
+        quantized.R.Should().BeInRange((byte)92, (byte)108);
+        quantized.G.Should().BeInRange((byte)142, (byte)158);
+        quantized.B.Should().BeInRange((byte)192, (byte)208);
+        quantized.A.Should().Be(255);
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                bitmap.GetPixel(x, y).ToArgb().Should().Be(quantized.ToArgb());
+            }
+        }
+    }
+
+    // Scenario: Adaptive palettes preserve non-default colors up to each indexed format's color capacity.
+    [Theory]
+    [InlineData(PixelFormat.Format1bppIndexed, 2)]
+    [InlineData(PixelFormat.Format4bppIndexed, 16)]
+    [InlineData(PixelFormat.Format8bppIndexed, 256)]
+    public void Bitmap_Convert_SingleArgument_OptimalPalette(PixelFormat format, int colorCount)
+    {
+        using Bitmap bitmap = new(colorCount, 2);
+        Color[] colors = new Color[colorCount];
+        for (int x = 0; x < colorCount; x++)
+        {
+            colors[x] = Color.FromArgb(16 + 32 * (x % 8), 16 + 32 * ((x / 8) % 8), 32 + 64 * (x / 64));
+        }
+
+        for (int x = 0; x < colorCount; x++)
+        {
+            bitmap.SetPixel(x, 0, colors[x]);
+            bitmap.SetPixel(x, 1, colors[colorCount - 1 - x]);
+        }
+
+        bitmap.ConvertFormat(format);
+
+        bitmap.PixelFormat.Should().Be(format);
+        bitmap.Size.Should().Be(new Size(colorCount, 2));
+        bitmap.Palette.Entries.Length.Should().BeInRange(colorCount, 1 << Image.GetPixelFormatSize(format));
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < colorCount; x++)
+            {
+                Color expected = colors[y == 0 ? x : colorCount - 1 - x];
+                Color actual = bitmap.GetPixel(x, y);
+                actual.A.Should().Be(255);
+                actual.R.Should().BeInRange((byte)(expected.R - 8), (byte)(expected.R + 8));
+                actual.G.Should().BeInRange((byte)(expected.G - 8), (byte)(expected.G + 8));
+                actual.B.Should().BeInRange((byte)(expected.B - 8), (byte)(expected.B + 8));
+            }
+        }
+    }
+
+    // Scenario: Over-capacity indexed conversion selects an adaptive palette and diffuses error instead of choosing solid palette matches.
+    [Theory]
+    [InlineData(PixelFormat.Format1bppIndexed)]
+    [InlineData(PixelFormat.Format4bppIndexed)]
+    [InlineData(PixelFormat.Format8bppIndexed)]
+    public void Bitmap_Convert_SingleArgument_ErrorDiffusion(PixelFormat format)
+    {
+        const int Width = 64;
+        const int Height = 64;
+        using Bitmap bitmap = new(Width, Height);
+        using Bitmap solid = new(Width, Height);
+        using Bitmap diffused = new(Width, Height);
+        for (int y = 0; y < Height; y++)
+        {
+            for (int x = 0; x < Width; x++)
+            {
+                int index = y * Width + x;
+                Color color = Color.FromArgb(17 * (index % 16), 17 * ((index / 16) % 16), 17 * (index / 256));
+                bitmap.SetPixel(x, y, color);
+                solid.SetPixel(x, y, color);
+                diffused.SetPixel(x, y, color);
+            }
+        }
+
+        // Build the expected adaptive palette independently from an untouched copy of the source pixels.
+        int paletteSize = format switch
+        {
+            PixelFormat.Format1bppIndexed => 2,
+            PixelFormat.Format4bppIndexed => 16,
+            _ => 256
+        };
+
+        ColorPalette palette = ColorPalette.CreateOptimalPalette(paletteSize, useTransparentColor: false, diffused);
+        bitmap.ConvertFormat(format);
+        solid.ConvertFormat(format, DitherType.Solid, PaletteType.Custom, palette);
+        diffused.ConvertFormat(format, DitherType.ErrorDiffusion, PaletteType.Custom, palette, .25f);
+
+        bitmap.PixelFormat.Should().Be(format);
+        bitmap.Size.Should().Be(new Size(Width, Height));
+        int[] paletteColors = palette.Entries.Select(c => c.ToArgb()).ToArray();
+        int differentPixels = 0;
+        for (int y = 0; y < Height; y++)
+        {
+            for (int x = 0; x < Width; x++)
+            {
+                int actual = bitmap.GetPixel(x, y).ToArgb();
+                paletteColors.Should().Contain(actual);
+                actual.Should().Be(diffused.GetPixel(x, y).ToArgb());
+                if (actual != solid.GetPixel(x, y).ToArgb())
+                {
+                    differentPixels++;
+                }
+            }
+        }
+
+        differentPixels.Should().BeGreaterThan(0);
+    }
+
+    // Scenario: Indexed conversion treats only fully transparent pixels as transparent: a lower alpha threshold would keep
+    // them as normal colors, and a higher one would also treat partially transparent pixels as transparent.
+    [Fact]
+    public void Bitmap_Convert_SingleArgument_IndexedAlphaThreshold()
+    {
+        const int Length = 16;
+        const int HalfTransparent = 8;
+        const int NearlyTransparent = 4;
+        const int FullyTransparent = 12;
+        using Bitmap bitmap = new(Length, Length);
+        using Bitmap expected = new(Length, Length);
+        using Bitmap thresholdControl = new(Length, Length);
+        using Bitmap lowThresholdControl = new(Length, Length);
+        using Bitmap zeroThresholdControl = new(Length, Length);
+        for (int y = 0; y < Length; y++)
+        {
+            for (int x = 0; x < Length; x++)
+            {
+                Color color = (x, y) switch
+                {
+                    (HalfTransparent, HalfTransparent) => Color.FromArgb(128, 255, 255, 255),
+                    (NearlyTransparent, NearlyTransparent) => Color.FromArgb(1, 255, 255, 255),
+                    (FullyTransparent, FullyTransparent) => Color.FromArgb(0, 255, 255, 255),
+                    _ => Color.FromArgb(17 * x, 17 * y, 17 * ((x + y) / 2))
+                };
+                bitmap.SetPixel(x, y, color);
+                expected.SetPixel(x, y, color);
+                thresholdControl.SetPixel(x, y, color);
+                lowThresholdControl.SetPixel(x, y, color);
+                zeroThresholdControl.SetPixel(x, y, color);
+            }
+        }
+
+        ColorPalette palette = ColorPalette.CreateOptimalPalette(256, useTransparentColor: false, expected);
+        bitmap.ConvertFormat(PixelFormat.Format8bppIndexed);
+        expected.ConvertFormat(PixelFormat.Format8bppIndexed, DitherType.ErrorDiffusion, PaletteType.Custom, palette, .25f);
+        thresholdControl.ConvertFormat(PixelFormat.Format8bppIndexed, DitherType.ErrorDiffusion, PaletteType.Custom, palette, 100f);
+        lowThresholdControl.ConvertFormat(PixelFormat.Format8bppIndexed, DitherType.ErrorDiffusion, PaletteType.Custom, palette, 1f);
+        zeroThresholdControl.ConvertFormat(PixelFormat.Format8bppIndexed, DitherType.ErrorDiffusion, PaletteType.Custom, palette, 0f);
+
+        bitmap.PixelFormat.Should().Be(PixelFormat.Format8bppIndexed);
+        thresholdControl.GetPixel(HalfTransparent, HalfTransparent).ToArgb()
+            .Should().NotBe(expected.GetPixel(HalfTransparent, HalfTransparent).ToArgb());
+        lowThresholdControl.GetPixel(NearlyTransparent, NearlyTransparent).ToArgb()
+            .Should().NotBe(expected.GetPixel(NearlyTransparent, NearlyTransparent).ToArgb());
+        zeroThresholdControl.GetPixel(FullyTransparent, FullyTransparent).ToArgb()
+            .Should().NotBe(expected.GetPixel(FullyTransparent, FullyTransparent).ToArgb());
+        for (int y = 0; y < Length; y++)
+        {
+            for (int x = 0; x < Length; x++)
+            {
+                bitmap.GetPixel(x, y).ToArgb().Should().Be(expected.GetPixel(x, y).ToArgb());
+            }
+        }
+    }
+
+    // Scenario: Expanding, reconverting, or changing between indexed formats honors a custom source palette, not the default palette.
+    // Higher source indices make sure pixels are remapped through the palette rather than truncated to the target depth.
+    [Theory]
+    [InlineData(PixelFormat.Format1bppIndexed, 0, 1, PixelFormat.Format32bppArgb)]
+    [InlineData(PixelFormat.Format4bppIndexed, 2, 4, PixelFormat.Format32bppArgb)]
+    [InlineData(PixelFormat.Format8bppIndexed, 2, 4, PixelFormat.Format32bppArgb)]
+    [InlineData(PixelFormat.Format1bppIndexed, 0, 1, PixelFormat.Format1bppIndexed)]
+    [InlineData(PixelFormat.Format4bppIndexed, 2, 4, PixelFormat.Format4bppIndexed)]
+    [InlineData(PixelFormat.Format8bppIndexed, 2, 4, PixelFormat.Format8bppIndexed)]
+    [InlineData(PixelFormat.Format8bppIndexed, 2, 4, PixelFormat.Format1bppIndexed)]
+    [InlineData(PixelFormat.Format1bppIndexed, 0, 1, PixelFormat.Format8bppIndexed)]
+    public void Bitmap_Convert_SingleArgument_IndexedSource(PixelFormat sourceFormat, int firstIndex, int secondIndex, PixelFormat targetFormat)
+    {
+        using Bitmap bitmap = new(2, 1, sourceFormat);
+        ColorPalette palette = bitmap.Palette;
+        palette.Entries[firstIndex] = Color.FromArgb(255, 32, 96, 160);
+        palette.Entries[secondIndex] = Color.FromArgb(255, 192, 64, 128);
+        bitmap.Palette = palette;
+        Color[] expectedColors = [palette.Entries[firstIndex], palette.Entries[secondIndex]];
+        BitmapData data = bitmap.LockBits(new Rectangle(0, 0, 2, 1), ImageLockMode.WriteOnly, sourceFormat);
+        try
+        {
+            switch (sourceFormat)
+            {
+                case PixelFormat.Format1bppIndexed:
+                    Marshal.WriteByte(data.Scan0, (byte)((firstIndex << 7) | (secondIndex << 6)));
+                    break;
+                case PixelFormat.Format4bppIndexed:
+                    Marshal.WriteByte(data.Scan0, (byte)((firstIndex << 4) | secondIndex));
+                    break;
+                default:
+                    Marshal.WriteByte(data.Scan0, (byte)firstIndex);
+                    Marshal.WriteByte(data.Scan0, 1, (byte)secondIndex);
+                    break;
+            }
+        }
+        finally
+        {
+            bitmap.UnlockBits(data);
+        }
+
+        bitmap.ConvertFormat(targetFormat);
+
+        bitmap.PixelFormat.Should().Be(targetFormat);
+        bitmap.Size.Should().Be(new Size(2, 1));
+        int tolerance = targetFormat.HasFlag(PixelFormat.Indexed) ? 8 : 0;
+        for (int x = 0; x < bitmap.Width; x++)
+        {
+            Color actual = bitmap.GetPixel(x, 0);
+            Color expected = expectedColors[x];
+            actual.A.Should().Be(255);
+            actual.R.Should().BeInRange((byte)(expected.R - tolerance), (byte)(expected.R + tolerance));
+            actual.G.Should().BeInRange((byte)(expected.G - tolerance), (byte)(expected.G + tolerance));
+            actual.B.Should().BeInRange((byte)(expected.B - tolerance), (byte)(expected.B + tolerance));
+        }
+    }
+
+    // Scenario: Expanding an indexed bitmap to ARGB keeps the alpha of transparent palette entries.
+    [Fact]
+    public void Bitmap_Convert_SingleArgument_IndexedPaletteAlpha()
+    {
+        using Bitmap bitmap = new(2, 1, PixelFormat.Format8bppIndexed);
+        ColorPalette palette = bitmap.Palette;
+        palette.Entries[2] = Color.FromArgb(0, 32, 96, 160);
+        palette.Entries[4] = Color.FromArgb(255, 192, 64, 128);
+        bitmap.Palette = palette;
+        BitmapData data = bitmap.LockBits(new Rectangle(0, 0, 2, 1), ImageLockMode.WriteOnly, PixelFormat.Format8bppIndexed);
+        try
+        {
+            Marshal.WriteByte(data.Scan0, 2);
+            Marshal.WriteByte(data.Scan0, 1, 4);
+        }
+        finally
+        {
+            bitmap.UnlockBits(data);
+        }
+
+        bitmap.GetPixel(0, 0).A.Should().Be(0);
+
+        bitmap.ConvertFormat(PixelFormat.Format32bppArgb);
+
+        bitmap.PixelFormat.Should().Be(PixelFormat.Format32bppArgb);
+        bitmap.GetPixel(0, 0).A.Should().Be(0);
+        bitmap.GetPixel(1, 0).ToArgb().Should().Be(Color.FromArgb(255, 192, 64, 128).ToArgb());
+    }
+
+    // Scenario: Unsupported formats fail without replacing the existing format or pixel data.
+    // GDI+ reports the undefined (zero) format as a value overflow rather than an invalid parameter.
+    [Theory]
+    [InlineData(PixelFormat.Undefined, typeof(OverflowException))]
+    [InlineData(PixelFormat.Format16bppGrayScale, typeof(ArgumentException))]
+    [InlineData((PixelFormat)(-1), typeof(ArgumentException))]
+    public void Bitmap_Convert_SingleArgument_InvalidFormat(PixelFormat format, Type expectedException)
+    {
+        using Bitmap bitmap = new(1, 1);
+        bitmap.SetPixel(0, 0, Color.CornflowerBlue);
+
+        bitmap.Invoking(b => b.ConvertFormat(format)).Should().Throw<Exception>().Which.Should().BeAssignableTo(expectedException);
+
+        bitmap.PixelFormat.Should().Be(PixelFormat.Format32bppArgb);
+        bitmap.GetPixel(0, 0).ToArgb().Should().Be(Color.CornflowerBlue.ToArgb());
+    }
+
+    // Scenario: Conversion rejects a disposed bitmap rather than producing a replacement.
+    [Fact]
+    public void Bitmap_Convert_SingleArgument_Disposed()
+    {
+        using Bitmap bitmap = new(1, 1);
+        bitmap.Dispose();
+
+        bitmap.Invoking(b => b.ConvertFormat(PixelFormat.Format8bppIndexed)).Should().Throw<ArgumentException>();
     }
 #endif
+
+    // Expected pixels of the image produced by CreateTestBmp, listed from the top row down.
+    private static readonly Color[][] s_testBmpRows =
+    [
+        [Color.FromArgb(255, 0, 0), Color.FromArgb(0, 255, 0), Color.FromArgb(0, 0, 255)],
+        [Color.FromArgb(255, 255, 255), Color.FromArgb(0, 0, 0), Color.FromArgb(0x12, 0x34, 0x56)]
+    ];
+
+    // Builds a minimal uncompressed 24-bit BMP without a color profile by hand, so that the expected pixels do not
+    // depend on an image encoder.
+    private static byte[] CreateTestBmp()
+    {
+        int width = s_testBmpRows[0].Length;
+        int height = s_testBmpRows.Length;
+        int stride = (width * 3 + 3) & ~3;
+        const int PixelDataOffset = 14 + 40;
+
+        using MemoryStream stream = new();
+        using (BinaryWriter writer = new(stream, System.Text.Encoding.ASCII, leaveOpen: true))
+        {
+            // BITMAPFILEHEADER
+            writer.Write((byte)'B');
+            writer.Write((byte)'M');
+            writer.Write(PixelDataOffset + stride * height);
+            writer.Write(0);
+            writer.Write(PixelDataOffset);
+
+            // BITMAPINFOHEADER: a positive height means rows are stored bottom-up.
+            writer.Write(40);
+            writer.Write(width);
+            writer.Write(height);
+            writer.Write((short)1);
+            writer.Write((short)24);
+            writer.Write(0);
+            writer.Write(stride * height);
+            writer.Write(0);
+            writer.Write(0);
+            writer.Write(0);
+            writer.Write(0);
+
+            for (int y = height - 1; y >= 0; y--)
+            {
+                foreach (Color color in s_testBmpRows[y])
+                {
+                    writer.Write(color.B);
+                    writer.Write(color.G);
+                    writer.Write(color.R);
+                }
+
+                for (int padding = width * 3; padding < stride; padding++)
+                {
+                    writer.Write((byte)0);
+                }
+            }
+        }
+
+        return stream.ToArray();
+    }
+
+    private static void AssertTestBmp(Bitmap bitmap)
+    {
+        Assert.Equal(new Size(s_testBmpRows[0].Length, s_testBmpRows.Length), bitmap.Size);
+        Assert.Equal(PixelFormat.Format24bppRgb, bitmap.PixelFormat);
+        Assert.Equal(ImageFormat.Bmp, bitmap.RawFormat);
+        for (int y = 0; y < s_testBmpRows.Length; y++)
+        {
+            for (int x = 0; x < s_testBmpRows[y].Length; x++)
+            {
+                Assert.Equal(s_testBmpRows[y][x], bitmap.GetPixel(x, y));
+            }
+        }
+    }
+
+    private static Bitmap CreateBitmap(string path, bool? useIcm) =>
+        useIcm is { } icm ? new Bitmap(path, icm) : new Bitmap(path);
+
+    private static Bitmap CreateBitmap(Stream stream, bool? useIcm) =>
+        useIcm is { } icm ? new Bitmap(stream, icm) : new Bitmap(stream);
+
+    private static void AssertSamePixels(Bitmap expected, Bitmap actual)
+    {
+        Assert.Equal(expected.Size, actual.Size);
+        Assert.Equal(GetArgbPixels(expected), GetArgbPixels(actual));
+    }
+
+    private static int[] GetArgbPixels(Bitmap bitmap)
+    {
+        BitmapData data = bitmap.LockBits(new Rectangle(Point.Empty, bitmap.Size), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+        try
+        {
+            int[] pixels = new int[bitmap.Width * bitmap.Height];
+            for (int y = 0; y < bitmap.Height; y++)
+            {
+                Marshal.Copy(data.Scan0 + y * data.Stride, pixels, y * bitmap.Width, bitmap.Width);
+            }
+
+            return pixels;
+        }
+        finally
+        {
+            bitmap.UnlockBits(data);
+        }
+    }
 
     private class TestStream : Stream
     {

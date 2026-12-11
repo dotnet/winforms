@@ -6,6 +6,7 @@
 using System.Collections;
 using System.ComponentModel;
 using System.ComponentModel.Design.Serialization;
+using System.Globalization;
 
 namespace System.Windows.Forms.Tests;
 
@@ -71,6 +72,11 @@ public class TableLayoutPanelCellPositionTests
         yield return new(new TableLayoutPanelCellPosition(1, 2), new TableLayoutPanelCellPosition(2, 2), false);
         yield return new(new TableLayoutPanelCellPosition(1, 2), new TableLayoutPanelCellPosition(1, 3), false);
 
+        // The default value is the same cell as an explicit (0, 0), and -1 is the "unassigned" sentinel.
+        yield return new(default, new TableLayoutPanelCellPosition(0, 0), true);
+        yield return new(new TableLayoutPanelCellPosition(-1, -1), new TableLayoutPanelCellPosition(-1, -1), true);
+        yield return new(new TableLayoutPanelCellPosition(-1, -1), default(TableLayoutPanelCellPosition), false);
+
         yield return new(new TableLayoutPanelCellPosition(1, 2), new object(), false);
         yield return new(new TableLayoutPanelCellPosition(1, 2), null, false);
     }
@@ -81,7 +87,12 @@ public class TableLayoutPanelCellPositionTests
     {
         if (other is TableLayoutPanelCellPosition otherPosition)
         {
-            Assert.Equal(expected, position.GetHashCode().Equals(other.GetHashCode()));
+            if (expected)
+            {
+                // Only equal values are required to share a hash code; unequal values may collide.
+                Assert.Equal(position.GetHashCode(), otherPosition.GetHashCode());
+            }
+
             Assert.Equal(expected, position == otherPosition);
             Assert.Equal(!expected, position != otherPosition);
         }
@@ -178,6 +189,65 @@ public class TableLayoutPanelCellPositionTests
         Assert.Equal(typeof(TableLayoutPanelCellPosition).GetConstructor([typeof(int), typeof(int)]), descriptor.MemberInfo);
         Assert.Equal(new object[] { 1, 2 }, descriptor.Arguments);
         Assert.True(descriptor.IsComplete);
+    }
+
+    public static IEnumerable<TheoryDataRow<TableLayoutPanelCellPosition, string>> ConvertToString_RoundTrip_TestData()
+    {
+        yield return new(default, "0,0");
+        yield return new(new TableLayoutPanelCellPosition(-1, -1), "-1,-1");
+        yield return new(new TableLayoutPanelCellPosition(1, 2), "1,2");
+        yield return new(new TableLayoutPanelCellPosition(int.MaxValue, 0), "2147483647,0");
+    }
+
+    [Theory]
+    [MemberData(nameof(ConvertToString_RoundTrip_TestData))]
+    public void TableLayoutPanelCellPosition_ConverterConvertToString_RoundTripsWithInvariantCulture(TableLayoutPanelCellPosition position, string expectedText)
+    {
+        // The string form is "column,row" and parses back to an equal position, including the -1 sentinel and the default cell.
+        // Formatting uses the current thread culture's number format, which is pinned for the exact-text check.
+        using ThreadCultureChange cultureChange = new(CultureInfo.InvariantCulture);
+        TypeConverter converter = TypeDescriptor.GetConverter(typeof(TableLayoutPanelCellPosition));
+
+        string text = Assert.IsType<string>(converter.ConvertTo(null, CultureInfo.InvariantCulture, position, typeof(string)));
+        Assert.Equal(expectedText, text);
+
+        TableLayoutPanelCellPosition result = Assert.IsType<TableLayoutPanelCellPosition>(converter.ConvertFrom(null, CultureInfo.InvariantCulture, text));
+        Assert.Equal(position, result);
+        Assert.Equal(position.GetHashCode(), result.GetHashCode());
+    }
+
+    public static IEnumerable<TheoryDataRow<TableLayoutPanelCellPosition>> ConvertToInstanceDescriptor_RoundTrip_TestData()
+    {
+        yield return new(default);
+        yield return new(new TableLayoutPanelCellPosition(-1, -1));
+        yield return new(new TableLayoutPanelCellPosition(1, 2));
+    }
+
+    [Theory]
+    [MemberData(nameof(ConvertToInstanceDescriptor_RoundTrip_TestData))]
+    public void TableLayoutPanelCellPosition_ConverterConvertToInstanceDescriptor_InvokeRecreatesEqualPosition(TableLayoutPanelCellPosition position)
+    {
+        // Designer code generated from the descriptor must rebuild an equal position, including the default cell and -1 sentinel.
+        TypeConverter converter = TypeDescriptor.GetConverter(typeof(TableLayoutPanelCellPosition));
+        InstanceDescriptor descriptor = Assert.IsType<InstanceDescriptor>(converter.ConvertTo(position, typeof(InstanceDescriptor)));
+
+        Assert.Equal(position, Assert.IsType<TableLayoutPanelCellPosition>(descriptor.Invoke()));
+    }
+
+    [Fact]
+    public void TableLayoutPanelCellPosition_ConverterCulture_ParsesWithListSeparatorButFormatsWithComma()
+    {
+        // Unlike Padding, the cell position always formats with a comma (its ToString), while parsing
+        // splits on the supplied culture's list separator.
+        using ThreadCultureChange cultureChange = new(CultureInfo.InvariantCulture);
+        TypeConverter converter = TypeDescriptor.GetConverter(typeof(TableLayoutPanelCellPosition));
+        CultureInfo semicolonCulture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        semicolonCulture.TextInfo.ListSeparator = ";";
+
+        Assert.Equal("1,2", converter.ConvertTo(null, semicolonCulture, new TableLayoutPanelCellPosition(1, 2), typeof(string)));
+        Assert.Equal(new TableLayoutPanelCellPosition(1, 2), converter.ConvertFrom(null, semicolonCulture, " 1 ; 2 "));
+        Assert.Equal(new TableLayoutPanelCellPosition(-1, -1), converter.ConvertFrom(null, semicolonCulture, "-1;-1"));
+        Assert.Throws<ArgumentException>("value", () => converter.ConvertFrom(null, semicolonCulture, "1,2"));
     }
 
     [Fact]

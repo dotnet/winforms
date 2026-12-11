@@ -104,6 +104,79 @@ Public NotInheritable Class ImplementITypedDataObjectTests
         Await NoWarning(input)
     End Function
 
+    <Fact>
+    Public Async Function InheritedFromTypedBase() As Task
+        ' Classes that inherit ITypedDataObject from a typed base class
+        ' are already typed, whether they rely on inheritance alone or re-list IDataObject themselves.
+        Dim input As String = Await TestFileLoader.GetVBAnalyzerTestCodeAsync()
+        Await NoWarning(input)
+    End Function
+
+    <Fact>
+    Public Async Function UntypedBaseDerivations() As Task
+        ' The untyped base and a derived class that re-lists IDataObject both warn, while a derived
+        ' class that adds ITypedDataObject on top of the untyped base is typed and does not warn.
+        Dim input As String = Await TestFileLoader.GetVBAnalyzerTestCodeAsync()
+        Await RaiseTheWarning(input, New List(Of DiagnosticResult) From {
+            DiagnosticResult.CompilerWarning(DiagnosticId).WithSpan(7, 18, 7, 18 + "RelistsIDataObject".Length) _
+                .WithArguments("RelistsIDataObject"),
+            DiagnosticResult.CompilerWarning(DiagnosticId).WithSpan(33, 18, 33, 18 + "UntypedBase".Length) _
+                .WithArguments("UntypedBase")
+        })
+    End Function
+
+    <Fact>
+    Public Async Function InterfaceInheritance() As Task
+        ' Interfaces are not reported. A class implementing an interface that inherits IDataObject warns,
+        ' while a class implementing an interface that inherits ITypedDataObject does not.
+        Dim input As String = Await TestFileLoader.GetVBAnalyzerTestCodeAsync()
+        Await RaiseTheWarning(input, New List(Of DiagnosticResult) From {
+            DiagnosticResult.CompilerWarning(DiagnosticId).WithSpan(15, 18, 15, 18 + "ExtendedImplementation".Length) _
+                .WithArguments("ExtendedImplementation")
+        })
+    End Function
+
+    <Fact>
+    Public Async Function QualifiedAndAliasedNames() As Task
+        ' Outside the System.Windows.Forms namespace, Global qualification and a namespace alias resolve
+        ' to the WinForms interfaces: the untyped classes warn and the typed class does not.
+        Dim input As String = Await TestFileLoader.GetVBAnalyzerTestCodeAsync()
+        Await RaiseTheWarning(input, New List(Of DiagnosticResult) From {
+            DiagnosticResult.CompilerWarning(DiagnosticId).WithSpan(8, 18, 8, 18 + "GlobalQualified".Length) _
+                .WithArguments("GlobalQualified"),
+            DiagnosticResult.CompilerWarning(DiagnosticId).WithSpan(56, 18, 56, 18 + "NamespaceAliasQualified".Length) _
+                .WithArguments("NamespaceAliasQualified")
+        })
+    End Function
+
+    <Fact>
+    Public Async Function LookalikeInterfaces() As Task
+        ' Interfaces named IDataObject and ITypedDataObject in a namespace that merely ends with
+        ' System.Windows.Forms are not the WinForms interfaces: implementing the lookalike IDataObject does
+        ' not warn, and a lookalike ITypedDataObject does not silence the warning for the real IDataObject.
+        Dim input As String = Await TestFileLoader.GetVBAnalyzerTestCodeAsync()
+        Await RaiseTheWarning(input, New List(Of DiagnosticResult) From {
+            DiagnosticResult.CompilerWarning(DiagnosticId).WithSpan(26, 18, 26, 18 + "RealWithLookalikeTyped".Length) _
+                .WithArguments("RealWithLookalikeTyped")
+        })
+    End Function
+
+    <Fact>
+    Public Async Function PartialNestedAndGenericDeclarations() As Task
+        ' Only the partial declaration that lists IDataObject is reported, not the partial declaration
+        ' without an Implements or Inherits statement. Nested and generic classes are reported on their
+        ' identifier only, and the containing class is not reported.
+        Dim input As String = Await TestFileLoader.GetVBAnalyzerTestCodeAsync()
+        Await RaiseTheWarning(input, New List(Of DiagnosticResult) From {
+            DiagnosticResult.CompilerWarning(DiagnosticId).WithSpan(28, 26, 28, 26 + "PartialUntyped".Length) _
+                .WithArguments("PartialUntyped"),
+            DiagnosticResult.CompilerWarning(DiagnosticId).WithSpan(58, 22, 58, 22 + "NestedUntyped".Length) _
+                .WithArguments("NestedUntyped"),
+            DiagnosticResult.CompilerWarning(DiagnosticId).WithSpan(108, 18, 108, 18 + "GenericUntyped".Length) _
+                .WithArguments("GenericUntyped")
+        })
+    End Function
+
     Private Shared Async Function RaiseTheWarning(input As String, diagnostics As List(Of DiagnosticResult)) As Task
         Dim context = CreateContext(input)
         context.TestState.ExpectedDiagnostics.AddRange(diagnostics)

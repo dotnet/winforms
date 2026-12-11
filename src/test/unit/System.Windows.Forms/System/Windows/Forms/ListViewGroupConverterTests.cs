@@ -197,10 +197,15 @@ public class ListViewGroupConverterTests
     [MemberData(nameof(ConvertTo_InstanceDescriptor_TestData))]
     public void ListViewGroupConverter_ConvertTo_InstanceDescriptor_ReturnsExpected(ListViewGroup value, Type[] parameterTypes, object[] arguments)
     {
+        // The group constructor restores header and alignment, not every group property.
         TypeConverter converter = TypeDescriptor.GetConverter(typeof(ListViewGroup));
         InstanceDescriptor descriptor = Assert.IsType<InstanceDescriptor>(converter.ConvertTo(value, typeof(InstanceDescriptor)));
         Assert.Equal(typeof(ListViewGroup).GetConstructor(parameterTypes), descriptor.MemberInfo);
         Assert.Equal(arguments, descriptor.Arguments);
+        Assert.False(descriptor.IsComplete);
+        ListViewGroup restored = Assert.IsType<ListViewGroup>(descriptor.Invoke());
+        Assert.Equal(value.Header, restored.Header);
+        Assert.Equal(value.HeaderAlignment, restored.HeaderAlignment);
     }
 
     [Theory]
