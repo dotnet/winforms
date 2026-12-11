@@ -169,18 +169,33 @@ public class Graphics_DrawLineTests : DrawingTest
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
         using Pen pen = new(Color.Red);
+        // Each overload must reject drawing while busy and render independently after release.
+        graphics.Clear(Color.White);
         graphics.GetHdc();
         try
         {
-            Assert.Throws<InvalidOperationException>(() => graphics.DrawLine(pen, Point.Empty, Point.Empty));
-            Assert.Throws<InvalidOperationException>(() => graphics.DrawLine(pen, 0, 0, 0, 0));
-            Assert.Throws<InvalidOperationException>(() => graphics.DrawLine(pen, PointF.Empty, PointF.Empty));
-            Assert.Throws<InvalidOperationException>(() => graphics.DrawLine(pen, 0f, 0f, 0f, 0f));
+            Assert.Throws<InvalidOperationException>(() => graphics.DrawLine(pen, new Point(1, 2), new Point(8, 2)));
+            Assert.Throws<InvalidOperationException>(() => graphics.DrawLine(pen, 1, 4, 8, 4));
+            Assert.Throws<InvalidOperationException>(() => graphics.DrawLine(pen, new PointF(1, 6), new PointF(8, 6)));
+            Assert.Throws<InvalidOperationException>(() => graphics.DrawLine(pen, 1f, 8f, 8f, 8f));
         }
         finally
         {
             graphics.ReleaseHdc();
         }
+
+        AssertAllPixels(image, Color.White);
+
+        graphics.DrawLine(pen, new Point(1, 2), new Point(8, 2));
+        graphics.DrawLine(pen, 1, 4, 8, 4);
+        graphics.DrawLine(pen, new PointF(1, 6), new PointF(8, 6));
+        graphics.DrawLine(pen, 1f, 8f, 8f, 8f);
+
+        Assert.Equal(Color.Red.ToArgb(), image.GetPixel(4, 2).ToArgb());
+        Assert.Equal(Color.Red.ToArgb(), image.GetPixel(4, 4).ToArgb());
+        Assert.Equal(Color.Red.ToArgb(), image.GetPixel(4, 6).ToArgb());
+        Assert.Equal(Color.Red.ToArgb(), image.GetPixel(4, 8).ToArgb());
+        Assert.Equal(Color.White.ToArgb(), image.GetPixel(0, 0).ToArgb());
     }
 
     [Fact]
@@ -268,16 +283,50 @@ public class Graphics_DrawLineTests : DrawingTest
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
         using Pen pen = new(Color.Red);
+        Point[] points = [new(1, 2), new(4, 2), new(8, 2)];
+        PointF[] pointFs = [new(1, 4), new(4, 4), new(8, 4)];
+#if NET9_0_OR_GREATER
+        Point[] spanPoints = [new(1, 6), new(4, 6), new(8, 6)];
+        PointF[] spanPointFs = [new(1, 8), new(4, 8), new(8, 8)];
+#endif
+
+        // Array and span overloads must reject drawing while busy and recover on the same Graphics.
+        graphics.Clear(Color.White);
         graphics.GetHdc();
         try
         {
-            Assert.Throws<InvalidOperationException>(() => graphics.DrawLines(pen, new Point[2]));
-            Assert.Throws<InvalidOperationException>(() => graphics.DrawLines(pen, new PointF[2]));
+            Assert.Throws<InvalidOperationException>(() => graphics.DrawLines(pen, points));
+            Assert.Throws<InvalidOperationException>(() => graphics.DrawLines(pen, pointFs));
+#if NET9_0_OR_GREATER
+            Assert.Throws<InvalidOperationException>(() => graphics.DrawLines(pen, spanPoints.AsSpan()));
+            Assert.Throws<InvalidOperationException>(() => graphics.DrawLines(pen, spanPointFs.AsSpan()));
+#endif
         }
         finally
         {
             graphics.ReleaseHdc();
         }
+
+        AssertAllPixels(image, Color.White);
+
+        graphics.DrawLines(pen, points);
+        graphics.DrawLines(pen, pointFs);
+#if NET9_0_OR_GREATER
+        graphics.DrawLines(pen, spanPoints.AsSpan());
+        graphics.DrawLines(pen, spanPointFs.AsSpan());
+#endif
+
+        Assert.Equal(Color.Red.ToArgb(), image.GetPixel(3, 2).ToArgb());
+        Assert.Equal(Color.Red.ToArgb(), image.GetPixel(6, 2).ToArgb());
+        Assert.Equal(Color.Red.ToArgb(), image.GetPixel(3, 4).ToArgb());
+        Assert.Equal(Color.Red.ToArgb(), image.GetPixel(6, 4).ToArgb());
+#if NET9_0_OR_GREATER
+        Assert.Equal(Color.Red.ToArgb(), image.GetPixel(3, 6).ToArgb());
+        Assert.Equal(Color.Red.ToArgb(), image.GetPixel(6, 6).ToArgb());
+        Assert.Equal(Color.Red.ToArgb(), image.GetPixel(3, 8).ToArgb());
+        Assert.Equal(Color.Red.ToArgb(), image.GetPixel(6, 8).ToArgb());
+#endif
+        Assert.Equal(Color.White.ToArgb(), image.GetPixel(0, 0).ToArgb());
     }
 
     [Fact]
@@ -295,5 +344,16 @@ public class Graphics_DrawLineTests : DrawingTest
 #endif
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawLines(pen, new Point[2]));
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawLines(pen, new PointF[2]));
+    }
+
+    private static void AssertAllPixels(Bitmap image, Color expected)
+    {
+        for (int y = 0; y < image.Height; y++)
+        {
+            for (int x = 0; x < image.Width; x++)
+            {
+                Assert.Equal(expected.ToArgb(), image.GetPixel(x, y).ToArgb());
+            }
+        }
     }
 }
