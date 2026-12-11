@@ -68,6 +68,7 @@ public sealed class SerializationIntentOptOutTests
     [InlineData("internal bool ShouldSerializeValue() => false;", false)]
     [InlineData("public bool ShouldSerializeValue() => true;", false)]
     [InlineData("private static bool ShouldSerializeValue() => false;", false)]
+    [InlineData("[System.Runtime.InteropServices.DllImport(\"serialization-hooks\")] private static extern bool ShouldSerializeValue();", false)]
     [InlineData("private bool ShouldSerializeValue() => false; private void ResetValue() { }", false)]
     [InlineData("private bool ShouldSerializeValue(int value) => false; private bool ShouldSerializeValue() => true;", false)]
     [InlineData("private bool ShouldSerializeValue() => true; private bool ShouldSerializeValue(int value) => false;", false)]
@@ -91,6 +92,7 @@ public sealed class SerializationIntentOptOutTests
     public async Task ConventionSignatures(string members, bool reportsDiagnostic)
     {
         // A callable parameterless Boolean convention suffices without Reset, regardless of overload order.
+        // Native declarations are compiled only; their library is never loaded.
         string source = $$"""
             public class Sample : System.ComponentModel.Component
             {

@@ -49,7 +49,7 @@ internal static class SerializationIntentFacts
             IMethodSymbol[] candidates = type.GetMembers(name)
                 .OfType<IMethodSymbol>()
                 .Where(m => m.MetadataName == name
-                    && m.MethodKind == MethodKind.Ordinary
+                    && m.MethodKind is MethodKind.Ordinary or MethodKind.DeclareMethod
                     && m.Parameters.IsEmpty
                     && (!inherited || (m.DeclaredAccessibility != Accessibility.Private && !m.IsStatic)))
                 .ToArray();

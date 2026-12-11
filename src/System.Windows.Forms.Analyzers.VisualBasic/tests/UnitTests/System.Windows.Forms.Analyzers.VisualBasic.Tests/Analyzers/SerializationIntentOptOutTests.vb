@@ -80,6 +80,9 @@ End Function", False)>
     <InlineData("Private Shared Function ShouldSerializeValue() As Boolean
 Return False
 End Function", False)>
+    <InlineData("Private Declare Function ShouldSerializeValue Lib ""serialization-hooks"" () As Boolean", False)>
+    <InlineData("Private Declare Function ShouldSerializeValue Lib ""serialization-hooks"" () As Integer", True)>
+    <InlineData("Private Declare Function ShouldSerializeValue Lib ""serialization-hooks"" (value As Integer) As Boolean", True)>
     <InlineData("Private Function ShouldSerializeValue() As Boolean
 Return False
 End Function
@@ -157,6 +160,7 @@ Return False
 End Function", False)>
     Public Async Function ConventionSignatures(members As String, reportsDiagnostic As Boolean) As Task
         ' A callable parameterless Boolean convention suffices without Reset, regardless of overload order.
+        ' Native declarations are compiled only; their library is never loaded.
         Dim source As String = $"
 Public Class Sample
     Inherits System.ComponentModel.Component
