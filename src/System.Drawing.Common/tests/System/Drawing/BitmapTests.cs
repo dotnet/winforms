@@ -2264,13 +2264,384 @@ public class BitmapTests : FileCleanupTestBase
         PixelFormat.Format4bppIndexed
     };
 
+    // Scenario: Conversion updates the existing bitmap and preserves representable pixels when repeated.
     [Theory]
     [MemberData(nameof(AllValidPixelFormats))]
     public void Bitmap_Convert_SingleArgument(PixelFormat format)
     {
-        using Bitmap bitmap = new(1, 1);
+        using Bitmap bitmap = new(3, 2);
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                bitmap.SetPixel(x, y, (x + y) % 2 == 0 ? Color.Black : Color.White);
+            }
+        }
+
         bitmap.ConvertFormat(format);
         bitmap.PixelFormat.Should().Be(format);
+        bitmap.Size.Should().Be(new Size(3, 2));
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                bitmap.GetPixel(x, y).ToArgb().Should().Be(((x + y) % 2 == 0 ? Color.Black : Color.White).ToArgb());
+            }
+        }
+
+        bitmap.ConvertFormat(format);
+        bitmap.PixelFormat.Should().Be(format);
+        bitmap.Size.Should().Be(new Size(3, 2));
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                bitmap.GetPixel(x, y).ToArgb().Should().Be(((x + y) % 2 == 0 ? Color.Black : Color.White).ToArgb());
+            }
+        }
+    }
+
+    // Scenario: Depth changes and equivalent formats preserve RGB and honor the target's alpha support.
+    [Theory]
+    [InlineData(PixelFormat.Format24bppRgb, PixelFormat.Format32bppArgb, 255, 255)]
+    [InlineData(PixelFormat.Format32bppArgb, PixelFormat.Format24bppRgb, 85, 255)]
+    [InlineData(PixelFormat.Format32bppArgb, PixelFormat.Format32bppRgb, 85, 255)]
+    [InlineData(PixelFormat.Format32bppArgb, PixelFormat.Format32bppPArgb, 85, 85)]
+    [InlineData(PixelFormat.Format32bppArgb, PixelFormat.Format32bppArgb, 85, 85)]
+    [InlineData(PixelFormat.Format32bppPArgb, PixelFormat.Format32bppArgb, 85, 85)]
+    public void Bitmap_Convert_SingleArgument_NonIndexedPixels(
+        PixelFormat sourceFormat,
+        PixelFormat targetFormat,
+        int sourceAlpha,
+        int expectedAlpha)
+    {
+        using Bitmap bitmap = new(2, 1, sourceFormat);
+        bitmap.SetPixel(0, 0, Color.FromArgb(sourceAlpha, 255, 153, 51));
+        bitmap.SetPixel(1, 0, Color.FromArgb(sourceAlpha, 51, 153, 255));
+        bitmap.GetPixel(0, 0).ToArgb().Should().Be(Color.FromArgb(sourceAlpha, 255, 153, 51).ToArgb());
+        bitmap.GetPixel(1, 0).ToArgb().Should().Be(Color.FromArgb(sourceAlpha, 51, 153, 255).ToArgb());
+
+        bitmap.ConvertFormat(targetFormat);
+
+        bitmap.PixelFormat.Should().Be(targetFormat);
+        bitmap.Size.Should().Be(new Size(2, 1));
+        bitmap.GetPixel(0, 0).ToArgb().Should().Be(Color.FromArgb(expectedAlpha, 255, 153, 51).ToArgb());
+        bitmap.GetPixel(1, 0).ToArgb().Should().Be(Color.FromArgb(expectedAlpha, 51, 153, 255).ToArgb());
+    }
+
+    // Scenario: Reducing to a 1-bit alpha format keeps transparent pixels transparent and opaque pixels opaque.
+    [Fact]
+    public void Bitmap_Convert_SingleArgument_OneBitAlpha()
+    {
+        using Bitmap bitmap = new(2, 1, PixelFormat.Format32bppArgb);
+        bitmap.SetPixel(0, 0, Color.FromArgb(0, 255, 255, 255));
+        bitmap.SetPixel(1, 0, Color.FromArgb(255, 0, 0, 0));
+
+        bitmap.ConvertFormat(PixelFormat.Format16bppArgb1555);
+
+        bitmap.PixelFormat.Should().Be(PixelFormat.Format16bppArgb1555);
+        bitmap.Size.Should().Be(new Size(2, 1));
+        bitmap.GetPixel(0, 0).A.Should().Be(0);
+        bitmap.GetPixel(1, 0).ToArgb().Should().Be(Color.FromArgb(255, 0, 0, 0).ToArgb());
+    }
+
+    // Scenario: Reducing channel precision uses solid quantization rather than a spatial dither pattern.
+    [Theory]
+    [InlineData(PixelFormat.Format16bppRgb555)]
+    [InlineData(PixelFormat.Format16bppRgb565)]
+    public void Bitmap_Convert_SingleArgument_SolidQuantization(PixelFormat format)
+    {
+        using Bitmap bitmap = new(16, 16);
+        Color source = Color.FromArgb(100, 150, 200);
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                bitmap.SetPixel(x, y, source);
+            }
+        }
+
+        bitmap.ConvertFormat(format);
+
+        bitmap.PixelFormat.Should().Be(format);
+        Color quantized = bitmap.GetPixel(0, 0);
+        quantized.R.Should().BeInRange((byte)92, (byte)108);
+        quantized.G.Should().BeInRange((byte)142, (byte)158);
+        quantized.B.Should().BeInRange((byte)192, (byte)208);
+        quantized.A.Should().Be(255);
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                bitmap.GetPixel(x, y).ToArgb().Should().Be(quantized.ToArgb());
+            }
+        }
+    }
+
+    // Scenario: Adaptive palettes preserve non-default colors up to each indexed format's color capacity.
+    [Theory]
+    [InlineData(PixelFormat.Format1bppIndexed, 2)]
+    [InlineData(PixelFormat.Format4bppIndexed, 16)]
+    [InlineData(PixelFormat.Format8bppIndexed, 256)]
+    public void Bitmap_Convert_SingleArgument_OptimalPalette(PixelFormat format, int colorCount)
+    {
+        using Bitmap bitmap = new(colorCount, 2);
+        Color[] colors = new Color[colorCount];
+        for (int x = 0; x < colorCount; x++)
+        {
+            colors[x] = Color.FromArgb(16 + 32 * (x % 8), 16 + 32 * ((x / 8) % 8), 32 + 64 * (x / 64));
+        }
+
+        for (int x = 0; x < colorCount; x++)
+        {
+            bitmap.SetPixel(x, 0, colors[x]);
+            bitmap.SetPixel(x, 1, colors[colorCount - 1 - x]);
+        }
+
+        bitmap.ConvertFormat(format);
+
+        bitmap.PixelFormat.Should().Be(format);
+        bitmap.Size.Should().Be(new Size(colorCount, 2));
+        bitmap.Palette.Entries.Length.Should().BeInRange(colorCount, 1 << Image.GetPixelFormatSize(format));
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < colorCount; x++)
+            {
+                Color expected = colors[y == 0 ? x : colorCount - 1 - x];
+                Color actual = bitmap.GetPixel(x, y);
+                actual.A.Should().Be(255);
+                actual.R.Should().BeInRange((byte)(expected.R - 8), (byte)(expected.R + 8));
+                actual.G.Should().BeInRange((byte)(expected.G - 8), (byte)(expected.G + 8));
+                actual.B.Should().BeInRange((byte)(expected.B - 8), (byte)(expected.B + 8));
+            }
+        }
+    }
+
+    // Scenario: Over-capacity indexed conversion selects an adaptive palette and diffuses error instead of choosing solid palette matches.
+    [Theory]
+    [InlineData(PixelFormat.Format1bppIndexed)]
+    [InlineData(PixelFormat.Format4bppIndexed)]
+    [InlineData(PixelFormat.Format8bppIndexed)]
+    public void Bitmap_Convert_SingleArgument_ErrorDiffusion(PixelFormat format)
+    {
+        const int Width = 64;
+        const int Height = 64;
+        using Bitmap bitmap = new(Width, Height);
+        using Bitmap solid = new(Width, Height);
+        using Bitmap diffused = new(Width, Height);
+        for (int y = 0; y < Height; y++)
+        {
+            for (int x = 0; x < Width; x++)
+            {
+                int index = y * Width + x;
+                Color color = Color.FromArgb(17 * (index % 16), 17 * ((index / 16) % 16), 17 * (index / 256));
+                bitmap.SetPixel(x, y, color);
+                solid.SetPixel(x, y, color);
+                diffused.SetPixel(x, y, color);
+            }
+        }
+
+        // Build the expected adaptive palette independently from an untouched copy of the source pixels.
+        int paletteSize = format switch
+        {
+            PixelFormat.Format1bppIndexed => 2,
+            PixelFormat.Format4bppIndexed => 16,
+            _ => 256
+        };
+
+        ColorPalette palette = ColorPalette.CreateOptimalPalette(paletteSize, useTransparentColor: false, diffused);
+        bitmap.ConvertFormat(format);
+        solid.ConvertFormat(format, DitherType.Solid, PaletteType.Custom, palette);
+        diffused.ConvertFormat(format, DitherType.ErrorDiffusion, PaletteType.Custom, palette, .25f);
+
+        bitmap.PixelFormat.Should().Be(format);
+        bitmap.Size.Should().Be(new Size(Width, Height));
+        int[] paletteColors = palette.Entries.Select(c => c.ToArgb()).ToArray();
+        int differentPixels = 0;
+        for (int y = 0; y < Height; y++)
+        {
+            for (int x = 0; x < Width; x++)
+            {
+                int actual = bitmap.GetPixel(x, y).ToArgb();
+                paletteColors.Should().Contain(actual);
+                actual.Should().Be(diffused.GetPixel(x, y).ToArgb());
+                if (actual != solid.GetPixel(x, y).ToArgb())
+                {
+                    differentPixels++;
+                }
+            }
+        }
+
+        differentPixels.Should().BeGreaterThan(0);
+    }
+
+    // Scenario: Indexed conversion treats only fully transparent pixels as transparent: a lower alpha threshold would keep
+    // them as normal colors, and a higher one would also treat partially transparent pixels as transparent.
+    [Fact]
+    public void Bitmap_Convert_SingleArgument_IndexedAlphaThreshold()
+    {
+        const int Length = 16;
+        const int HalfTransparent = 8;
+        const int NearlyTransparent = 4;
+        const int FullyTransparent = 12;
+        using Bitmap bitmap = new(Length, Length);
+        using Bitmap expected = new(Length, Length);
+        using Bitmap thresholdControl = new(Length, Length);
+        using Bitmap lowThresholdControl = new(Length, Length);
+        using Bitmap zeroThresholdControl = new(Length, Length);
+        for (int y = 0; y < Length; y++)
+        {
+            for (int x = 0; x < Length; x++)
+            {
+                Color color = (x, y) switch
+                {
+                    (HalfTransparent, HalfTransparent) => Color.FromArgb(128, 255, 255, 255),
+                    (NearlyTransparent, NearlyTransparent) => Color.FromArgb(1, 255, 255, 255),
+                    (FullyTransparent, FullyTransparent) => Color.FromArgb(0, 255, 255, 255),
+                    _ => Color.FromArgb(17 * x, 17 * y, 17 * ((x + y) / 2))
+                };
+                bitmap.SetPixel(x, y, color);
+                expected.SetPixel(x, y, color);
+                thresholdControl.SetPixel(x, y, color);
+                lowThresholdControl.SetPixel(x, y, color);
+                zeroThresholdControl.SetPixel(x, y, color);
+            }
+        }
+
+        ColorPalette palette = ColorPalette.CreateOptimalPalette(256, useTransparentColor: false, expected);
+        bitmap.ConvertFormat(PixelFormat.Format8bppIndexed);
+        expected.ConvertFormat(PixelFormat.Format8bppIndexed, DitherType.ErrorDiffusion, PaletteType.Custom, palette, .25f);
+        thresholdControl.ConvertFormat(PixelFormat.Format8bppIndexed, DitherType.ErrorDiffusion, PaletteType.Custom, palette, 100f);
+        lowThresholdControl.ConvertFormat(PixelFormat.Format8bppIndexed, DitherType.ErrorDiffusion, PaletteType.Custom, palette, 1f);
+        zeroThresholdControl.ConvertFormat(PixelFormat.Format8bppIndexed, DitherType.ErrorDiffusion, PaletteType.Custom, palette, 0f);
+
+        bitmap.PixelFormat.Should().Be(PixelFormat.Format8bppIndexed);
+        thresholdControl.GetPixel(HalfTransparent, HalfTransparent).ToArgb()
+            .Should().NotBe(expected.GetPixel(HalfTransparent, HalfTransparent).ToArgb());
+        lowThresholdControl.GetPixel(NearlyTransparent, NearlyTransparent).ToArgb()
+            .Should().NotBe(expected.GetPixel(NearlyTransparent, NearlyTransparent).ToArgb());
+        zeroThresholdControl.GetPixel(FullyTransparent, FullyTransparent).ToArgb()
+            .Should().NotBe(expected.GetPixel(FullyTransparent, FullyTransparent).ToArgb());
+        for (int y = 0; y < Length; y++)
+        {
+            for (int x = 0; x < Length; x++)
+            {
+                bitmap.GetPixel(x, y).ToArgb().Should().Be(expected.GetPixel(x, y).ToArgb());
+            }
+        }
+    }
+
+    // Scenario: Expanding, reconverting, or changing between indexed formats honors a custom source palette, not the default palette.
+    // Higher source indices make sure pixels are remapped through the palette rather than truncated to the target depth.
+    [Theory]
+    [InlineData(PixelFormat.Format1bppIndexed, 0, 1, PixelFormat.Format32bppArgb)]
+    [InlineData(PixelFormat.Format4bppIndexed, 2, 4, PixelFormat.Format32bppArgb)]
+    [InlineData(PixelFormat.Format8bppIndexed, 2, 4, PixelFormat.Format32bppArgb)]
+    [InlineData(PixelFormat.Format1bppIndexed, 0, 1, PixelFormat.Format1bppIndexed)]
+    [InlineData(PixelFormat.Format4bppIndexed, 2, 4, PixelFormat.Format4bppIndexed)]
+    [InlineData(PixelFormat.Format8bppIndexed, 2, 4, PixelFormat.Format8bppIndexed)]
+    [InlineData(PixelFormat.Format8bppIndexed, 2, 4, PixelFormat.Format1bppIndexed)]
+    [InlineData(PixelFormat.Format1bppIndexed, 0, 1, PixelFormat.Format8bppIndexed)]
+    public void Bitmap_Convert_SingleArgument_IndexedSource(PixelFormat sourceFormat, int firstIndex, int secondIndex, PixelFormat targetFormat)
+    {
+        using Bitmap bitmap = new(2, 1, sourceFormat);
+        ColorPalette palette = bitmap.Palette;
+        palette.Entries[firstIndex] = Color.FromArgb(255, 32, 96, 160);
+        palette.Entries[secondIndex] = Color.FromArgb(255, 192, 64, 128);
+        bitmap.Palette = palette;
+        Color[] expectedColors = [palette.Entries[firstIndex], palette.Entries[secondIndex]];
+        BitmapData data = bitmap.LockBits(new Rectangle(0, 0, 2, 1), ImageLockMode.WriteOnly, sourceFormat);
+        try
+        {
+            switch (sourceFormat)
+            {
+                case PixelFormat.Format1bppIndexed:
+                    Marshal.WriteByte(data.Scan0, (byte)((firstIndex << 7) | (secondIndex << 6)));
+                    break;
+                case PixelFormat.Format4bppIndexed:
+                    Marshal.WriteByte(data.Scan0, (byte)((firstIndex << 4) | secondIndex));
+                    break;
+                default:
+                    Marshal.WriteByte(data.Scan0, (byte)firstIndex);
+                    Marshal.WriteByte(data.Scan0, 1, (byte)secondIndex);
+                    break;
+            }
+        }
+        finally
+        {
+            bitmap.UnlockBits(data);
+        }
+
+        bitmap.ConvertFormat(targetFormat);
+
+        bitmap.PixelFormat.Should().Be(targetFormat);
+        bitmap.Size.Should().Be(new Size(2, 1));
+        int tolerance = targetFormat.HasFlag(PixelFormat.Indexed) ? 8 : 0;
+        for (int x = 0; x < bitmap.Width; x++)
+        {
+            Color actual = bitmap.GetPixel(x, 0);
+            Color expected = expectedColors[x];
+            actual.A.Should().Be(255);
+            actual.R.Should().BeInRange((byte)(expected.R - tolerance), (byte)(expected.R + tolerance));
+            actual.G.Should().BeInRange((byte)(expected.G - tolerance), (byte)(expected.G + tolerance));
+            actual.B.Should().BeInRange((byte)(expected.B - tolerance), (byte)(expected.B + tolerance));
+        }
+    }
+
+    // Scenario: Expanding an indexed bitmap to ARGB keeps the alpha of transparent palette entries.
+    [Fact]
+    public void Bitmap_Convert_SingleArgument_IndexedPaletteAlpha()
+    {
+        using Bitmap bitmap = new(2, 1, PixelFormat.Format8bppIndexed);
+        ColorPalette palette = bitmap.Palette;
+        palette.Entries[2] = Color.FromArgb(0, 32, 96, 160);
+        palette.Entries[4] = Color.FromArgb(255, 192, 64, 128);
+        bitmap.Palette = palette;
+        BitmapData data = bitmap.LockBits(new Rectangle(0, 0, 2, 1), ImageLockMode.WriteOnly, PixelFormat.Format8bppIndexed);
+        try
+        {
+            Marshal.WriteByte(data.Scan0, 2);
+            Marshal.WriteByte(data.Scan0, 1, 4);
+        }
+        finally
+        {
+            bitmap.UnlockBits(data);
+        }
+
+        bitmap.GetPixel(0, 0).A.Should().Be(0);
+
+        bitmap.ConvertFormat(PixelFormat.Format32bppArgb);
+
+        bitmap.PixelFormat.Should().Be(PixelFormat.Format32bppArgb);
+        bitmap.GetPixel(0, 0).A.Should().Be(0);
+        bitmap.GetPixel(1, 0).ToArgb().Should().Be(Color.FromArgb(255, 192, 64, 128).ToArgb());
+    }
+
+    // Scenario: Unsupported formats fail without replacing the existing format or pixel data.
+    // GDI+ reports the undefined (zero) format as a value overflow rather than an invalid parameter.
+    [Theory]
+    [InlineData(PixelFormat.Undefined, typeof(OverflowException))]
+    [InlineData(PixelFormat.Format16bppGrayScale, typeof(ArgumentException))]
+    [InlineData((PixelFormat)(-1), typeof(ArgumentException))]
+    public void Bitmap_Convert_SingleArgument_InvalidFormat(PixelFormat format, Type expectedException)
+    {
+        using Bitmap bitmap = new(1, 1);
+        bitmap.SetPixel(0, 0, Color.CornflowerBlue);
+
+        bitmap.Invoking(b => b.ConvertFormat(format)).Should().Throw<Exception>().Which.Should().BeAssignableTo(expectedException);
+
+        bitmap.PixelFormat.Should().Be(PixelFormat.Format32bppArgb);
+        bitmap.GetPixel(0, 0).ToArgb().Should().Be(Color.CornflowerBlue.ToArgb());
+    }
+
+    // Scenario: Conversion rejects a disposed bitmap rather than producing a replacement.
+    [Fact]
+    public void Bitmap_Convert_SingleArgument_Disposed()
+    {
+        using Bitmap bitmap = new(1, 1);
+        bitmap.Dispose();
+
+        bitmap.Invoking(b => b.ConvertFormat(PixelFormat.Format8bppIndexed)).Should().Throw<ArgumentException>();
     }
 #endif
 
