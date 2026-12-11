@@ -536,6 +536,103 @@ public class PropertyAllocatesNewInstanceAnalyzerTests
             testCase).RunAsync(TestContext.Current.CancellationToken);
     }
 
+    // A new instance returned through interface upcasts, 'as' casts, or chained casts is
+    // still a fresh allocation per access, so each getter shape warns once.
+    [Theory]
+    [InlineData("new List<int>()")]
+    [InlineData("(IEnumerable<int>)new List<int>()")]
+    [InlineData("new List<int>() as IEnumerable<int>")]
+    [InlineData("(IEnumerable<int>)(object)(new List<int>())")]
+    public async Task CSharp_ReferenceConversionOfDirectCreation_ReportsWarning(string expression)
+    {
+        AnalyzerTestCase testCase = new(
+            ReferenceAssemblies.Net.Net90,
+            new AnalyzerTestSource("Example.cs",
+                $$"""
+                using System.Collections.Generic;
+                class Example
+                {
+                    public IEnumerable<int> {|WFO2000:ExpressionBodied|} => {{expression}};
+                    public static IEnumerable<int> {|WFO2000:StaticGetter|}
+                    {
+                        get { return {{expression}}; }
+                    }
+                    public IEnumerable<int> {|WFO2000:ReadWrite|}
+                    {
+                        get => {{expression}};
+                        set { }
+                    }
+                }
+                """));
+
+        await AnalyzerTestFactory.CreateCSharpAnalyzerTest<PropertyAllocatesNewInstanceAnalyzer>(testCase)
+            .RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    // Target-typed 'new()' still allocates on every access, whether returned from an
+    // expression body, a block getter, or a cast that supplies the target type.
+    [Fact]
+    public async Task CSharp_TargetTypedObjectCreation_ReportsWarning()
+    {
+        AnalyzerTestCase testCase = new(
+            ReferenceAssemblies.Net.Net90,
+            new AnalyzerTestSource("Example.cs",
+                """
+                using System.Collections.Generic;
+                class Example
+                {
+                    public List<int> {|WFO2000:ExpressionBodied|} => new();
+                    public List<int> {|WFO2000:Getter|}
+                    {
+                        get { return new(); }
+                    }
+                    public object {|WFO2000:Cast|} => (List<int>)new();
+                }
+                """));
+
+        await AnalyzerTestFactory.CreateCSharpAnalyzerTest<PropertyAllocatesNewInstanceAnalyzer>(testCase)
+            .RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    // A new instance returned through widening interface conversions, DirectCast, TryCast, or
+    // nested CType/CObj with parentheses still warns for shared and read-write getters.
+    [Theory]
+    [InlineData("New List(Of Integer)()")]
+    [InlineData("DirectCast(New List(Of Integer)(), IEnumerable(Of Integer))")]
+    [InlineData("TryCast(New List(Of Integer)(), IEnumerable(Of Integer))")]
+    [InlineData("CType(CObj((New List(Of Integer)())), IEnumerable(Of Integer))")]
+    public async Task VisualBasic_ReferenceConversionOfDirectCreation_ReportsWarning(string expression)
+    {
+        AnalyzerTestCase testCase = new(
+            ReferenceAssemblies.Net.Net90,
+            new AnalyzerTestSource("Example.vb",
+                $$"""
+                Imports System.Collections.Generic
+                Class Example
+                    Public ReadOnly Property {|WFO2000:Value|} As IEnumerable(Of Integer)
+                        Get
+                            Return {{expression}}
+                        End Get
+                    End Property
+                    Public Shared ReadOnly Property {|WFO2000:SharedValue|} As IEnumerable(Of Integer)
+                        Get
+                            Return {{expression}}
+                        End Get
+                    End Property
+                    Public Property {|WFO2000:ReadWrite|} As IEnumerable(Of Integer)
+                        Get
+                            Return {{expression}}
+                        End Get
+                        Set(value As IEnumerable(Of Integer))
+                        End Set
+                    End Property
+                End Class
+                """));
+
+        await AnalyzerTestFactory.CreateVisualBasicAnalyzerTest<PropertyAllocatesNewInstanceAnalyzer>(testCase)
+            .RunAsync(TestContext.Current.CancellationToken);
+    }
+
     [Fact]
     public async Task CSharp_UserDefinedConversion_NoDiagnostic()
     {
