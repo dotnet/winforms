@@ -40,7 +40,7 @@ public class BindingContextTests
         int count = ((ICollection)context).Count;
         Assert.Equal(2, count);
         Assert.All(staleSources, source => Assert.False(context.Contains(source)));
-        Assert.All(liveManagers, manager => Assert.True(context.Contains(manager.Current)));
+        Assert.All(liveManagers, manager => Assert.Same(manager, context[manager.Current]));
     }
 
     [Fact]
@@ -567,6 +567,8 @@ public class BindingContextTests
 
         Assert.Throws<ArgumentException>(() => context[dataSource, dataMember]);
         Assert.False(context.Contains(dataSource, dataMember));
+        Assert.False(context.Contains(dataSource, RootPath));
+        Assert.False(context.Contains(dataSource, NestedPath));
 
         BindingManagerBase rootProperty = context[dataSource, RootPath];
         BindingManagerBase nestedProperty = context[dataSource, NestedPath];
