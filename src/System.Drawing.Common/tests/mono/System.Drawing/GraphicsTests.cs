@@ -2047,6 +2047,217 @@ public class GraphicsTest : IDisposable
         }
     }
 
+    private static Region[] MeasureRanges(Graphics graphics, string text, Font font, RectangleF layout, StringFormat format, bool useSpan) =>
+        useSpan
+            ? graphics.MeasureCharacterRanges(text.AsSpan(), font, layout, format)
+            : graphics.MeasureCharacterRanges(text, font, layout, format);
+
+    private static void DisposeAll(Region[] regions)
+    {
+        foreach (Region region in regions)
+        {
+            region?.Dispose();
+        }
+    }
+
+    private static PointF Center(RectangleF bounds) => new(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2);
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MeasureCharacterRanges_AdjacentRanges_ReturnContiguousBoundsOnOneLine(bool useSpan)
+    {
+        // Scenario: adjacent ranges on one unwrapped line each get their own region, laid out left to right
+        // with no gap or overlap, and a range covering the whole text spans exactly the same extent.
+        const string Text = "abcdef";
+        using Font font = new("Arial", 16, GraphicsUnit.Pixel);
+        using StringFormat format = new(StringFormatFlags.NoWrap);
+        format.SetMeasurableCharacterRanges([new(0, 2), new(2, 2), new(4, 2), new(0, 6)]);
+        using Bitmap bitmap = new(200, 50);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        RectangleF layout = new(10, 5, 180, 40);
+
+        Region[] regions = MeasureRanges(graphics, Text, font, layout, format, useSpan);
+        try
+        {
+            Assert.Equal(4, regions.Length);
+            RectangleF[] bounds = Array.ConvertAll(regions, region => region.GetBounds(graphics));
+            foreach (RectangleF rangeBounds in bounds)
+            {
+                Assert.True(rangeBounds.Width > 0);
+                Assert.True(rangeBounds.Height > 0);
+                Assert.True(layout.Contains(rangeBounds));
+            }
+
+            for (int i = 0; i < 2; i++)
+            {
+                Assert.Equal(bounds[i].Y, bounds[i + 1].Y, 0.01f);
+                Assert.Equal(bounds[i].Height, bounds[i + 1].Height, 0.01f);
+                Assert.Equal(bounds[i].Right, bounds[i + 1].X, 0.01f);
+            }
+
+            Assert.Equal(bounds[0].X, bounds[3].X, 0.01f);
+            Assert.Equal(bounds[2].Right, bounds[3].Right, 0.01f);
+            Assert.Equal(bounds[0].Y, bounds[3].Y, 0.01f);
+            Assert.Equal(bounds[0].Height, bounds[3].Height, 0.01f);
+        }
+        finally
+        {
+            DisposeAll(regions);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MeasureCharacterRanges_RangeCrossingWrappedLine_CoversBothLineFragments(bool useSpan)
+    {
+        // Scenario: when word wrapping moves the second word to a new line, a range that starts in the first
+        // word and ends in the second word returns one region made of two line fragments. The region covers
+        // only the measured characters on each line, not the whole bounding box.
+        const string Text = "aaaa bbbb";
+        using Font font = new("Arial", 16, GraphicsUnit.Pixel);
+        using StringFormat format = new();
+        using Bitmap bitmap = new(200, 100);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+
+        // Derive the wrapping width from the measured single-line width so it does not depend on exact glyph widths.
+        format.SetMeasurableCharacterRanges([new(0, Text.Length)]);
+        Region[] singleLine = MeasureRanges(graphics, Text, font, new RectangleF(0, 0, 1000, 100), format, useSpan);
+        float singleLineWidth;
+        try
+        {
+            singleLineWidth = Assert.Single(singleLine).GetBounds(graphics).Width;
+        }
+        finally
+        {
+            DisposeAll(singleLine);
+        }
+
+        format.SetMeasurableCharacterRanges(
+        [
+            new(0, 2), new(2, 2), new(5, 3), new(8, 1), new(2, 6),
+            new(1, 1), new(2, 1), new(3, 1), new(5, 1), new(6, 1), new(7, 1)
+        ]);
+        RectangleF layout = new(0, 0, singleLineWidth * 0.75f, 100);
+        Region[] regions = MeasureRanges(graphics, Text, font, layout, format, useSpan);
+        try
+        {
+            Assert.Equal(11, regions.Length);
+            RectangleF firstWordStart = regions[0].GetBounds(graphics);
+            RectangleF firstWordEnd = regions[1].GetBounds(graphics);
+            RectangleF secondWordStart = regions[2].GetBounds(graphics);
+            RectangleF secondWordEnd = regions[3].GetBounds(graphics);
+            RectangleF crossing = regions[4].GetBounds(graphics);
+
+            // The second word starts a new line below the first one, at the same left edge.
+            Assert.Equal(firstWordStart.Y, firstWordEnd.Y, 0.01f);
+            Assert.Equal(secondWordStart.Y, secondWordEnd.Y, 0.01f);
+            Assert.True(secondWordStart.Y >= firstWordEnd.Bottom - 0.01f);
+            Assert.Equal(firstWordStart.X, secondWordStart.X, 0.01f);
+
+            // The crossing range spans from the top of the first line to the bottom of the second line.
+            Assert.Equal(firstWordEnd.Y, crossing.Y, 0.01f);
+            Assert.Equal(secondWordStart.Bottom, crossing.Bottom, 0.01f);
+            Assert.Equal(secondWordStart.X, crossing.X, 0.01f);
+            Assert.True(crossing.Right >= firstWordEnd.Right - 0.01f);
+
+            // Every selected character on both lines is inside the crossing region; the characters just
+            // outside the range on each line are not.
+            for (int i = 6; i < regions.Length; i++)
+            {
+                Assert.True(regions[4].IsVisible(Center(regions[i].GetBounds(graphics))));
+            }
+
+            Assert.False(regions[4].IsVisible(Center(regions[5].GetBounds(graphics))));
+            Assert.False(regions[4].IsVisible(Center(firstWordStart)));
+            Assert.False(regions[4].IsVisible(Center(secondWordEnd)));
+        }
+        finally
+        {
+            DisposeAll(regions);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MeasureCharacterRanges_ZeroLengthRanges_ReturnEmptyRegions(bool useSpan)
+    {
+        // Scenario: zero-length ranges are accepted and produce empty regions, while a non-empty range
+        // in the same request is still measured.
+        const string Text = "abcd";
+        using Font font = new("Arial", 16, GraphicsUnit.Pixel);
+        using StringFormat format = new();
+        format.SetMeasurableCharacterRanges([new(0, 0), new(1, 2), new(2, 0)]);
+        using Bitmap bitmap = new(100, 50);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+
+        Region[] regions = MeasureRanges(graphics, Text, font, new RectangleF(0, 0, 100, 50), format, useSpan);
+        try
+        {
+            Assert.Equal(3, regions.Length);
+            Assert.True(regions[0].IsEmpty(graphics));
+            Assert.Equal(RectangleF.Empty, regions[0].GetBounds(graphics));
+            Assert.False(regions[1].IsEmpty(graphics));
+            Assert.True(regions[1].GetBounds(graphics).Width > 0);
+            Assert.True(regions[2].IsEmpty(graphics));
+            Assert.Equal(RectangleF.Empty, regions[2].GetBounds(graphics));
+        }
+        finally
+        {
+            DisposeAll(regions);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MeasureCharacterRanges_ReturnedRegions_AreIndependentlyOwned(bool useSpan)
+    {
+        // Scenario: every call returns new Region instances owned by the caller. Changing or disposing one
+        // returned region does not affect its siblings or the regions returned by another call.
+        const string Text = "abcd";
+        using Font font = new("Arial", 16, GraphicsUnit.Pixel);
+        using StringFormat format = new();
+        format.SetMeasurableCharacterRanges([new(0, 2), new(2, 2)]);
+        using Bitmap bitmap = new(100, 50);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        RectangleF layout = new(0, 0, 100, 50);
+
+        Region[] first = MeasureRanges(graphics, Text, font, layout, format, useSpan);
+        Region[] second = [];
+        try
+        {
+            second = MeasureRanges(graphics, Text, font, layout, format, useSpan);
+            Assert.Equal(2, first.Length);
+            Assert.Equal(2, second.Length);
+            Assert.NotSame(first[0], first[1]);
+            RectangleF expectedFirstRange = second[0].GetBounds(graphics);
+            RectangleF expectedSecondRange = second[1].GetBounds(graphics);
+            for (int i = 0; i < first.Length; i++)
+            {
+                Assert.NotSame(first[i], second[i]);
+                Assert.Equal(second[i].GetBounds(graphics), first[i].GetBounds(graphics));
+            }
+
+            first[0].Dispose();
+            Assert.Throws<ArgumentException>(() => first[0].GetBounds(graphics));
+            Assert.Equal(expectedSecondRange, first[1].GetBounds(graphics));
+            Assert.Equal(expectedFirstRange, second[0].GetBounds(graphics));
+
+            first[1].MakeEmpty();
+            Assert.True(first[1].IsEmpty(graphics));
+            Assert.False(second[1].IsEmpty(graphics));
+            Assert.Equal(expectedSecondRange, second[1].GetBounds(graphics));
+        }
+        finally
+        {
+            DisposeAll(first);
+            DisposeAll(second);
+        }
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
