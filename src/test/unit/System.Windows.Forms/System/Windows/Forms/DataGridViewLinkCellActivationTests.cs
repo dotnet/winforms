@@ -1,4 +1,4 @@
-// Licensed to the .NET Foundation under one or more agreements.
+﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Drawing;
@@ -35,18 +35,19 @@ public class DataGridViewLinkCellActivationTests
         List<string> events = [];
         dataGridView.CellClick += (sender, e) => events.Add($"CellClick({e.ColumnIndex},{e.RowIndex})");
         dataGridView.CellContentClick += (sender, e) => events.Add($"CellContentClick({e.ColumnIndex},{e.RowIndex})");
+        dataGridView.CellDoubleClick += (sender, e) => events.Add($"CellDoubleClick({e.ColumnIndex},{e.RowIndex})");
         dataGridView.CellContentDoubleClick += (sender, e) => events.Add($"CellContentDoubleClick({e.ColumnIndex},{e.RowIndex})");
         dataGridView.CellBeginEdit += (sender, e) => events.Add($"CellBeginEdit({e.ColumnIndex},{e.RowIndex})");
         return events;
     }
 
     // Scenario: a left click on the link text of the current cell raises CellClick followed by CellContentClick (a
-    // double click raises CellContentDoubleClick) and, while visited state is tracked, marks the link as visited.
-    // Activation is a notification only: it does not start editing or change the value.
+    // double click raises CellDoubleClick then CellContentDoubleClick) and, while visited state is tracked, marks the
+    // link as visited. Activation is a notification only: it does not start editing or change the value.
     [WinFormsTheory]
     [InlineData(true, false, new[] { "CellClick(0,0)", "CellContentClick(0,0)" })]
     [InlineData(false, false, new[] { "CellClick(0,0)", "CellContentClick(0,0)" })]
-    [InlineData(true, true, new[] { "CellContentDoubleClick(0,0)" })]
+    [InlineData(true, true, new[] { "CellDoubleClick(0,0)", "CellContentDoubleClick(0,0)" })]
     public void PressAndRelease_InsideLink_RaisesClickEvents_AndTracksVisitedState(
         bool trackVisitedState,
         bool doubleClick,

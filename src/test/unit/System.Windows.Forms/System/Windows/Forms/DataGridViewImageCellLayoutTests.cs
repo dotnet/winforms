@@ -1,4 +1,4 @@
-// Licensed to the .NET Foundation under one or more agreements.
+﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.ComponentModel;
@@ -315,13 +315,13 @@ public class DataGridViewImageCellLayoutTests
     }
 
     // Scenario: a left click on the image of the current cell raises CellClick followed by CellContentClick (a double
-    // click raises CellContentDoubleClick), while a click in the empty area beside a Normal-layout image only clicks
-    // the cell. Activation never starts editing or changes the cell value.
+    // click raises CellDoubleClick then CellContentDoubleClick), while a click or double click in the empty area beside
+    // a Normal-layout image only raises the cell-level event. Activation never starts editing or changes the value.
     [WinFormsTheory]
     [InlineData(true, false, new[] { "CellClick(0,0)", "CellContentClick(0,0)" })]
-    [InlineData(true, true, new[] { "CellContentDoubleClick(0,0)" })]
+    [InlineData(true, true, new[] { "CellDoubleClick(0,0)", "CellContentDoubleClick(0,0)" })]
     [InlineData(false, false, new[] { "CellClick(0,0)" })]
-    [InlineData(false, true, new string[0])]
+    [InlineData(false, true, new[] { "CellDoubleClick(0,0)" })]
     public void PressAndRelease_RaisesContentEventOnlyOnImage(bool onImage, bool doubleClick, string[] expectedEvents)
     {
         using Bitmap image = CreateSolidBitmap(ImageWidth, ImageHeight, Color.Red);
@@ -334,6 +334,7 @@ public class DataGridViewImageCellLayoutTests
             List<string> events = [];
             dataGridView.CellClick += (sender, e) => events.Add($"CellClick({e.ColumnIndex},{e.RowIndex})");
             dataGridView.CellContentClick += (sender, e) => events.Add($"CellContentClick({e.ColumnIndex},{e.RowIndex})");
+            dataGridView.CellDoubleClick += (sender, e) => events.Add($"CellDoubleClick({e.ColumnIndex},{e.RowIndex})");
             dataGridView.CellContentDoubleClick += (sender, e) => events.Add($"CellContentDoubleClick({e.ColumnIndex},{e.RowIndex})");
             dataGridView.CellBeginEdit += (sender, e) => events.Add("CellBeginEdit");
             Rectangle content = cell.GetContentBounds(0);

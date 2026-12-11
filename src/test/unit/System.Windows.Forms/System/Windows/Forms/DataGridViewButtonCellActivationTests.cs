@@ -1,4 +1,4 @@
-// Licensed to the .NET Foundation under one or more agreements.
+﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.ComponentModel;
@@ -31,6 +31,7 @@ public class DataGridViewButtonCellActivationTests
         List<string> events = [];
         dataGridView.CellClick += (sender, e) => events.Add($"CellClick({e.ColumnIndex},{e.RowIndex})");
         dataGridView.CellContentClick += (sender, e) => events.Add($"CellContentClick({e.ColumnIndex},{e.RowIndex})");
+        dataGridView.CellDoubleClick += (sender, e) => events.Add($"CellDoubleClick({e.ColumnIndex},{e.RowIndex})");
         dataGridView.CellContentDoubleClick += (sender, e) => events.Add($"CellContentDoubleClick({e.ColumnIndex},{e.RowIndex})");
         dataGridView.CellBeginEdit += (sender, e) => events.Add($"CellBeginEdit({e.ColumnIndex},{e.RowIndex})");
         return events;
@@ -112,11 +113,11 @@ public class DataGridViewButtonCellActivationTests
     }
 
     // Scenario: a left click inside the button content of the current cell raises CellClick followed by
-    // CellContentClick, and a double click raises CellContentDoubleClick. Activation is a notification only: it does
-    // not start editing, change the value, or leave the button pushed.
+    // CellContentClick, and a double click raises CellDoubleClick followed by CellContentDoubleClick. Activation is a
+    // notification only: it does not start editing, change the value, or leave the button pushed.
     [WinFormsTheory]
     [InlineData(false, new[] { "CellClick(0,0)", "CellContentClick(0,0)" })]
-    [InlineData(true, new[] { "CellContentDoubleClick(0,0)" })]
+    [InlineData(true, new[] { "CellDoubleClick(0,0)", "CellContentDoubleClick(0,0)" })]
     public void PressAndRelease_InsideContent_RaisesClickEventsInOrder(bool doubleClick, string[] expectedEvents)
     {
         var (dataGridView, _, cell) = CreateGrid();

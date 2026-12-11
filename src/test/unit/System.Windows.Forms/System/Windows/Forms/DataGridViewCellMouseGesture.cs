@@ -1,4 +1,4 @@
-// Licensed to the .NET Foundation under one or more agreements.
+﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Collections.Specialized;
@@ -50,14 +50,17 @@ internal static class DataGridViewCellMouseGesture
             cell.OnMouseDownInternal(CreateCellMouseArgs(cell, press, button, pressClicks));
             cell.TestAccessor.Dynamic.OnMouseMove(CreateCellMouseArgs(cell, release, MouseButtons.None));
 
-            // Control raises the click (or double click) before the mouse up for the same release.
+            // Control raises Click/MouseClick (or DoubleClick/MouseDoubleClick) before the mouse up for the same release.
+            MouseEventArgs gridArgs = new(button, doubleClick ? 2 : 1, gridRelease.X, gridRelease.Y, 0);
             if (doubleClick)
             {
-                dataGridView.TestAccessor.Dynamic.OnMouseDoubleClick(new MouseEventArgs(button, 2, gridRelease.X, gridRelease.Y, 0));
+                dataGridView.TestAccessor.Dynamic.OnDoubleClick(gridArgs);
+                dataGridView.TestAccessor.Dynamic.OnMouseDoubleClick(gridArgs);
             }
             else
             {
-                dataGridView.TestAccessor.Dynamic.OnMouseClick(new MouseEventArgs(button, 1, gridRelease.X, gridRelease.Y, 0));
+                dataGridView.TestAccessor.Dynamic.OnClick(gridArgs);
+                dataGridView.TestAccessor.Dynamic.OnMouseClick(gridArgs);
             }
 
             // OnMouseUp reports a double click to the cell only when the grid's click handling flagged one.
