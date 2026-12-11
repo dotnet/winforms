@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text;
 using Moq;
+using Windows.Win32.System.Com;
 using Windows.Win32.Web.MsHtml;
 
 namespace System.Windows.Forms.Tests;
@@ -50,8 +51,8 @@ public partial class HtmlWindowTests
         oldWindow.Resize += handler;
         manager.OnWindowUnloaded(oldWindow);
 
-        // MSHTML can reuse a window's COM identity across navigation. The disposed wrapper has the
-        // same dictionary hash as the replacement, but its revoked registration must not be queried.
+        // MSHTML can reuse a window's COM identity across navigation. Looking up the replacement
+        // must not query the revoked registration on the old wrapper.
         HtmlWindow replacement = new(manager, ComHelpers.GetComPointer<IHTMLWindow2>(source.Object));
         replacement.Resize += handler;
         oldWindow.Resize -= handler;
@@ -121,6 +122,32 @@ public partial class HtmlWindowTests
         }
     }
 
+    [WinFormsFact]
+    public async Task HtmlWindow_Lifetime_SubscribeAfterMarshalingWindow_FindsSameShim()
+    {
+        using Control parent = new();
+        using WebBrowser browser = new() { Parent = parent };
+        HtmlDocument document = await NavigateLifetimeDocument(browser, LifetimeHtml);
+        HtmlWindow window = document.Window!;
+        HtmlShimManager manager = document.TestAccessor.Dynamic._shimManager;
+
+        // Marshaling the window can change the IUnknown returned by MSHTML in the browser's apartment.
+        Task marshalWindow = new(() =>
+        {
+            using var identity = window.NativeHtmlWindow.GetInterface<IUnknown>();
+        });
+        Thread thread = new(() => marshalWindow.RunSynchronously(TaskScheduler.Default)) { IsBackground = true };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        await marshalWindow.WaitAsync(TimeSpan.FromSeconds(30));
+
+        document.Click += (_, _) => { };
+        HtmlWindow currentWindow = document.Window!;
+        Assert.Equal(window, currentWindow);
+        HtmlWindow.HtmlWindowShim shim = Assert.IsType<HtmlWindow.HtmlWindowShim>(manager.GetWindowShim(currentWindow));
+        Assert.Same(shim, manager.GetWindowShim(window));
+    }
+
     [WinFormsTheory]
     [InlineData(false, false, false)]
     [InlineData(false, false, true)]
@@ -176,7 +203,7 @@ public partial class HtmlWindowTests
             HtmlShim shim = elementEvents
                 ? manager.GetElementShim(button)!
                 : manager.GetDocumentShim(document)!;
-            HtmlWindow.HtmlWindowShim windowShim = manager.GetWindowShim(window)!;
+            HtmlWindow.HtmlWindowShim windowShim = Assert.IsType<HtmlWindow.HtmlWindowShim>(manager.GetWindowShim(window));
             AxHost.ConnectionPointCookie cookie = windowShim.TestAccessor.Dynamic._cookie;
             AgileComPointer<IHTMLWindow2> associatedWindow = shim.TestAccessor.Dynamic._associatedWindow;
             Assert.True(cookie.Connected);
