@@ -405,6 +405,176 @@ public class DataGridViewPaintEventsTests
         Assert.Equal(s_cellBackColor.ToArgb(), GetFillPixel(bitmap, bounds[(1, 1)]));
     }
 
+    public enum FocusIndicator
+    {
+        None,
+        CurrentCell,
+        GridPerimeter
+    }
+
+    [WinFormsTheory]
+    [InlineData(true, true, true, true, FocusIndicator.CurrentCell)]
+    [InlineData(true, true, true, false, FocusIndicator.None)]
+    [InlineData(true, false, true, true, FocusIndicator.None)]
+    [InlineData(true, true, false, true, FocusIndicator.None)]
+    [InlineData(false, true, true, true, FocusIndicator.GridPerimeter)]
+    [InlineData(false, false, true, true, FocusIndicator.None)]
+    [InlineData(false, true, false, true, FocusIndicator.None)]
+    public void DataGridView_Paint_FocusIndicator_DrawnOnlyWhenFocusedWithCuesAndFocusPart(
+        bool hasCurrentCell,
+        bool focused,
+        bool showFocusCues,
+        bool keepFocusPart,
+        FocusIndicator expected)
+    {
+        // Scenario: compared with a baseline that cannot paint any focus indicator, a focused grid that shows focus
+        // cues adds only a focus rectangle outline: inside the current cell when the row keeps the Focus paint part,
+        // or along the grid perimeter when there is no current cell. Removing the Focus part in RowPrePaint, losing
+        // focus or hiding focus cues leaves the painted output unchanged.
+        using PaintingDataGridView grid = CreateGrid();
+
+        // The grid perimeter crosses the grid background, so keep that background distinct from every color the
+        // focus pen can use: black, the inverse of the control color, or the high contrast caption text color.
+        Color control = SystemColors.Control;
+        int[] penColors =
+        [
+            Color.Black.ToArgb(),
+            Color.FromArgb(255, 255 - control.R, 255 - control.G, 255 - control.B).ToArgb(),
+            SystemColors.ActiveCaptionText.ToArgb()
+        ];
+        grid.BackgroundColor = new[] { s_unpainted, Color.Cyan, Color.Orange }.First(c => !penColors.Contains(c.ToArgb()));
+        grid.CurrentCell = hasCurrentCell ? grid.Rows[0].Cells[0] : null;
+        grid.ClearSelection();
+        bool baseline = true;
+        List<CellPaintingRecord> cells = [];
+        grid.RowPrePaint += (sender, e) =>
+        {
+            if (baseline || !keepFocusPart)
+            {
+                e.PaintParts &= ~DataGridViewPaintParts.Focus;
+            }
+        };
+        grid.CellPainting += (sender, e) =>
+        {
+            if (!baseline)
+            {
+                cells.Add(CellPaintingRecord.From(e));
+            }
+        };
+
+        // The baseline is unfocused, hides focus cues and omits the Focus part, so no focus indicator can appear.
+        grid.FocusedOverride = false;
+        grid.ShowFocusCuesOverride = false;
+        using Bitmap noFocus = Render(grid);
+        baseline = false;
+        grid.FocusedOverride = focused;
+        grid.ShowFocusCuesOverride = showFocusCues;
+        using Bitmap actual = Render(grid);
+
+        CellPaintingRecord current = Find(cells, 0, 0);
+        Assert.Equal(keepFocusPart, (current.PaintParts & DataGridViewPaintParts.Focus) != 0);
+        Assert.Equal(DataGridViewElementStates.None, current.State & DataGridViewElementStates.Selected);
+
+        List<Point> differences = GetDifferences(noFocus, actual);
+        switch (expected)
+        {
+            case FocusIndicator.None:
+                Assert.Empty(differences);
+                break;
+            case FocusIndicator.CurrentCell:
+                Rectangle cellFocus = AssertRectangleOutline(differences);
+                Assert.True(
+                    GetInterior(current.CellBounds).Contains(cellFocus),
+                    $"Focus rectangle {cellFocus} is outside the current cell {current.CellBounds}.");
+                break;
+            case FocusIndicator.GridPerimeter:
+                // Without a border or scroll bars the headers and data area fill the client area, and the grid focus
+                // rectangle is inset one pixel from it.
+                Rectangle expectedGridFocus = Rectangle.Inflate(new Rectangle(Point.Empty, grid.ClientSize), -1, -1);
+                Assert.Equal(expectedGridFocus, AssertRectangleOutline(differences));
+                break;
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(true, true, true)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(false, true, false)]
+    public void DataGridView_Paint_RowDrawFocus_DrawsRequestedRectangleOnBorrowedGraphics(
+        bool fromRowPostPaint,
+        bool rowSelected,
+        bool cellsPaintSelectionBackground)
+    {
+        // Scenario: a handler that replaces the cell focus rectangle with its own row focus rectangle removes the Focus
+        // paint part and calls DrawFocus from RowPostPaint, or from RowPrePaint after taking over the row with Handled.
+        // Removing the Focus part keeps the focused current cell from drawing its own rectangle; DrawFocus then adds
+        // exactly the requested dotted outline to the caller's Graphics, with colors derived from the selection back
+        // color only for a selected row when cellsPaintSelectionBackground is true.
+        using PaintingDataGridView grid = CreateGrid();
+        Dictionary<(int Row, int Column), Rectangle> bounds = CaptureCellBounds(grid);
+
+        // A distinct dark selection color makes the focus pen's inverted color identify which back color was used.
+        grid.DefaultCellStyle.SelectionBackColor = Color.Navy;
+        grid.CurrentCell = grid.Rows[0].Cells[0];
+        grid.ClearSelection();
+        grid.Rows[0].Selected = rowSelected;
+
+        Rectangle focusBounds = Rectangle.FromLTRB(
+            bounds[(0, 0)].Left,
+            bounds[(0, 0)].Top,
+            bounds[(0, 1)].Right - 1,
+            bounds[(0, 0)].Bottom - 1);
+        bool drawFocus = false;
+        int drawFocusCalls = 0;
+        grid.RowPrePaint += (sender, e) =>
+        {
+            e.PaintParts &= ~DataGridViewPaintParts.Focus;
+            if (!fromRowPostPaint && e.RowIndex == 0)
+            {
+                Assert.Equal(rowSelected, (e.State & DataGridViewElementStates.Selected) != 0);
+                e.Handled = true;
+                if (drawFocus)
+                {
+                    e.DrawFocus(focusBounds, cellsPaintSelectionBackground);
+                    drawFocusCalls++;
+                }
+            }
+        };
+        grid.RowPostPaint += (sender, e) =>
+        {
+            if (fromRowPostPaint && e.RowIndex == 0)
+            {
+                Assert.Equal(rowSelected, (e.State & DataGridViewElementStates.Selected) != 0);
+                if (drawFocus)
+                {
+                    e.DrawFocus(focusBounds, cellsPaintSelectionBackground);
+                    drawFocusCalls++;
+                }
+            }
+        };
+
+        grid.FocusedOverride = false;
+        grid.ShowFocusCuesOverride = false;
+        using Bitmap unfocused = Render(grid);
+        grid.FocusedOverride = true;
+        grid.ShowFocusCuesOverride = true;
+        using Bitmap withoutFocus = Render(grid);
+        Assert.Empty(GetDifferences(unfocused, withoutFocus));
+
+        drawFocus = true;
+        using Bitmap withFocus = Render(grid);
+
+        Assert.Equal(1, drawFocusCalls);
+        Assert.Equal(focusBounds, AssertRectangleOutline(GetDifferences(withoutFocus, withFocus)));
+
+        // A dark back color makes the focus pen alternate black with the inverse of that back color, pixel by pixel.
+        Color backColor = rowSelected && cellsPaintSelectionBackground ? Color.Navy : s_cellBackColor;
+        Color inverted = Color.FromArgb(255, 255 - backColor.R, 255 - backColor.G, 255 - backColor.B);
+        AssertAlternatingOutline(withFocus, focusBounds, Color.Black, inverted);
+    }
+
     private static PaintingDataGridView CreateGrid()
     {
         PaintingDataGridView grid = new()
@@ -500,6 +670,80 @@ public class DataGridViewPaintEventsTests
         return false;
     }
 
+    private static Bitmap Render(PaintingDataGridView grid)
+    {
+        Bitmap bitmap = CreateCanvas(grid);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        grid.PaintOffscreen(graphics);
+        return bitmap;
+    }
+
+    private static List<Point> GetDifferences(Bitmap expected, Bitmap actual)
+    {
+        Assert.Equal(expected.Size, actual.Size);
+        List<Point> differences = [];
+        for (int y = 0; y < expected.Height; y++)
+        {
+            for (int x = 0; x < expected.Width; x++)
+            {
+                if (expected.GetPixel(x, y).ToArgb() != actual.GetPixel(x, y).ToArgb())
+                {
+                    differences.Add(new Point(x, y));
+                }
+            }
+        }
+
+        return differences;
+    }
+
+    // Verifies that the changed pixels lie only on the four edges of their bounding rectangle, each edge having
+    // changed pixels, which is what drawing a focus rectangle adds. Returns that rectangle.
+    private static Rectangle AssertRectangleOutline(List<Point> differences)
+    {
+        Assert.NotEmpty(differences);
+        int left = differences.Min(p => p.X);
+        int right = differences.Max(p => p.X);
+        int top = differences.Min(p => p.Y);
+        int bottom = differences.Max(p => p.Y);
+        Assert.True(right - left > 2 && bottom - top > 2, $"Changed area ({left}, {top})-({right}, {bottom}) is too small for a rectangle.");
+
+        Assert.All(differences, p => Assert.True(
+            p.X == left || p.X == right || p.Y == top || p.Y == bottom,
+            $"Pixel {p} is inside the outline ({left}, {top})-({right}, {bottom})."));
+        Assert.Contains(differences, p => p.X == left && p.Y > top && p.Y < bottom);
+        Assert.Contains(differences, p => p.X == right && p.Y > top && p.Y < bottom);
+        Assert.Contains(differences, p => p.Y == top && p.X > left && p.X < right);
+        Assert.Contains(differences, p => p.Y == bottom && p.X > left && p.X < right);
+
+        return Rectangle.FromLTRB(left, top, right + 1, bottom + 1);
+    }
+
+    // Verifies every pixel on the four edges of the outline is one of the two pen colors and that the colors alternate
+    // from one pixel to the next, which is the dotted pattern a focus rectangle is drawn with.
+    private static void AssertAlternatingOutline(Bitmap bitmap, Rectangle outline, Color first, Color second)
+    {
+        int right = outline.Right - 1;
+        int bottom = outline.Bottom - 1;
+        AssertAlternates([.. Enumerable.Range(outline.Left, outline.Width).Select(x => new Point(x, outline.Top))]);
+        AssertAlternates([.. Enumerable.Range(outline.Left, outline.Width).Select(x => new Point(x, bottom))]);
+        AssertAlternates([.. Enumerable.Range(outline.Top, outline.Height).Select(y => new Point(outline.Left, y))]);
+        AssertAlternates([.. Enumerable.Range(outline.Top, outline.Height).Select(y => new Point(right, y))]);
+
+        void AssertAlternates(Point[] edge)
+        {
+            int previous = 0;
+            for (int i = 0; i < edge.Length; i++)
+            {
+                int color = bitmap.GetPixel(edge[i].X, edge[i].Y).ToArgb();
+                Assert.True(
+                    color == first.ToArgb() || color == second.ToArgb(),
+                    $"Unexpected focus pen color {Color.FromArgb(color)} at {edge[i]}.");
+                Assert.True(i == 0 || color != previous, $"Focus pen color does not alternate at {edge[i]}.");
+                previous = color;
+            }
+        }
+    }
+
     private readonly record struct CellPaintingRecord(
         int RowIndex,
         int ColumnIndex,
@@ -515,6 +759,16 @@ public class DataGridViewPaintEventsTests
 
     private sealed class PaintingDataGridView : DataGridView
     {
+        // Keyboard focus belongs to the active window, which a hidden test grid never is. These let a test choose
+        // whether the grid paints as focused and with focus cues without showing a window or moving focus.
+        public bool? FocusedOverride { get; set; }
+
+        public bool? ShowFocusCuesOverride { get; set; }
+
+        public override bool Focused => FocusedOverride ?? base.Focused;
+
+        protected internal override bool ShowFocusCues => ShowFocusCuesOverride ?? base.ShowFocusCues;
+
         public void CreateHiddenHandle()
         {
             Assert.False(Visible);
