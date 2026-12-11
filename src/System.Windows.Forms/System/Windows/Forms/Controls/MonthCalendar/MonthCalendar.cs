@@ -339,7 +339,7 @@ public partial class MonthCalendar : Control
         DateTime currentDate = displayRange.Start;
         while (currentDate <= displayRange.End)
         {
-            bool currentDateIsBolded = _boldDates.Contains(currentDate)
+            bool currentDateIsBolded = _boldDates.Any(d => d.Date == currentDate.Date)
                 || _annualBoldDates.Any(d => d.Month == currentDate.Month && d.Day == currentDate.Day)
                 || _monthlyBoldDates.Any(d => d.Day == currentDate.Day);
 
@@ -1081,14 +1081,16 @@ public partial class MonthCalendar : Control
         boldDates.Clear();
 
         SelectionRange range = GetDisplayRange(visible: false);
-        DateTime start = range.Start;
+        DateTime start = range.Start.Date;
+        DateTime end = range.End.Date;
         int startMonth = start.Month;
         int startYear = start.Year;
 
-        // Add the non-recurrent dates to bold.
-        foreach (DateTime date in _boldDates)
+        // Add the non-recurrent dates to bold. Only the date part matters, so dates with a time of day still bold their day.
+        foreach (DateTime boldDate in _boldDates)
         {
-            if (DateTime.Compare(date, start) >= 0 && DateTime.Compare(date, range.End) <= 0)
+            DateTime date = boldDate.Date;
+            if (date >= start && date <= end)
             {
                 // Date is within the display range, convert it into month count starting from the first displayed month.
                 int monthIndex = (date.Year - startYear) * MonthsInYear + date.Month - startMonth;
@@ -1573,9 +1575,7 @@ public partial class MonthCalendar : Control
     /// </summary>
     public void RemoveMonthlyBoldedDate(DateTime date)
     {
-        int length = _monthlyBoldDates.Count;
-        int i = 0;
-        for (; i < length; ++i)
+        for (int i = 0; i < _monthlyBoldDates.Count; ++i)
         {
             if (CompareDayAndMonth(_monthlyBoldDates[i], date))
             {
@@ -1584,16 +1584,11 @@ public partial class MonthCalendar : Control
             }
         }
 
-        --length;
-        for (int j = i; j < length; ++j)
+        // Monthly dates bold by day only, so keep the day bolded while any remaining monthly date uses it.
+        if (!_monthlyBoldDates.Any(d => d.Day == date.Day))
         {
-            if (CompareDayAndMonth(_monthlyBoldDates[j], date))
-            {
-                return;
-            }
+            _datesToBoldMonthly &= ~(0x00000001 << (date.Day - 1));
         }
-
-        _datesToBoldMonthly &= ~(0x00000001 << (date.Day - 1));
     }
 
     private void ResetAnnuallyBoldedDates() => _annualBoldDates.Clear();

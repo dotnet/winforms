@@ -810,6 +810,259 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(2, callCount);
     }
 
+    [WinFormsFact]
+    public void ButtonBase_CommandParameter_IsUsedForCanExecuteAndExecute()
+    {
+        // CanExecute and Execute both receive the current CommandParameter, so a parameter change
+        // followed by CanExecuteChanged re-evaluates the enabled state and what a click executes.
+        List<object> canExecuteParameters = [];
+        List<object> executeParameters = [];
+        RelayCommand command = new(
+            executeParameters.Add,
+            parameter =>
+            {
+                canExecuteParameters.Add(parameter);
+                return "allowed".Equals(parameter);
+            });
+
+        using SubButtonBase button = new() { CommandParameter = "blocked" };
+        int parameterChangedCount = 0;
+        button.CommandParameterChanged += (sender, e) => parameterChangedCount++;
+
+        button.Command = command;
+        canExecuteParameters.Should().Equal("blocked");
+        button.Enabled.Should().BeFalse();
+
+        button.CommandParameter = "allowed";
+        parameterChangedCount.Should().Be(1);
+        command.RaiseCanExecuteChanged();
+        canExecuteParameters.Should().Equal("blocked", "allowed");
+        button.Enabled.Should().BeTrue();
+
+        button.OnClick(EventArgs.Empty);
+        executeParameters.Should().Equal("allowed");
+
+        // Setting an equal parameter value does not raise CommandParameterChanged.
+        button.CommandParameter = "allowed";
+        parameterChangedCount.Should().Be(1);
+
+        // A parameter change alone does not re-query CanExecute, but the next click
+        // executes with the current parameter rather than the last evaluated one.
+        button.CommandParameter = "updated";
+        parameterChangedCount.Should().Be(2);
+        canExecuteParameters.Should().Equal("blocked", "allowed");
+        button.Enabled.Should().BeTrue();
+        button.OnClick(EventArgs.Empty);
+        executeParameters.Should().Equal("allowed", "updated");
+
+        command.RaiseCanExecuteChanged();
+        canExecuteParameters.Should().Equal("blocked", "allowed", "updated");
+        button.Enabled.Should().BeFalse();
+    }
+
+    [WinFormsFact]
+    public void ButtonBase_CommandCanExecuteChanged_RaisedWithButtonAsSenderAndUpdatesEnabled()
+    {
+        // Each CanExecuteChanged notification from the bound command is re-raised by the button
+        // with the button as sender and the command's event args, and toggles Enabled accordingly.
+        bool canExecute = true;
+        Mock<Input.ICommand> command = new();
+        command.Setup(c => c.CanExecute(It.IsAny<object>())).Returns(() => canExecute);
+        using SubButtonBase button = new();
+
+        List<(object Sender, EventArgs Args)> raised = [];
+        int enabledChangedCount = 0;
+        button.CommandCanExecuteChanged += (sender, e) => raised.Add((sender, e));
+        button.EnabledChanged += (sender, e) => enabledChangedCount++;
+
+        // Binding queries CanExecute but does not raise CommandCanExecuteChanged.
+        button.Command = command.Object;
+        raised.Should().BeEmpty();
+        button.Enabled.Should().BeTrue();
+        enabledChangedCount.Should().Be(0);
+
+        EventArgs firstArgs = new();
+        canExecute = false;
+        command.Raise(c => c.CanExecuteChanged += null, command.Object, firstArgs);
+        raised.Should().Equal((button, firstArgs));
+        button.Enabled.Should().BeFalse();
+        enabledChangedCount.Should().Be(1);
+
+        // A notification without a state change is still forwarded but leaves Enabled unchanged.
+        EventArgs secondArgs = new();
+        command.Raise(c => c.CanExecuteChanged += null, command.Object, secondArgs);
+        raised.Should().Equal((button, firstArgs), (button, secondArgs));
+        button.Enabled.Should().BeFalse();
+        enabledChangedCount.Should().Be(1);
+
+        EventArgs thirdArgs = new();
+        canExecute = true;
+        command.Raise(c => c.CanExecuteChanged += null, command.Object, thirdArgs);
+        raised.Should().Equal((button, firstArgs), (button, secondArgs), (button, thirdArgs));
+        button.Enabled.Should().BeTrue();
+        enabledChangedCount.Should().Be(2);
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void ButtonBase_Command_Replace_UpdatesSubscriptionsAndRestoresEnabled(bool initialEnabled)
+    {
+        // Replacing the command unsubscribes from the old command and follows the new one;
+        // clearing it restores the Enabled value the button had before any command was bound.
+        bool secondCanExecute = false;
+        int firstExecuteCount = 0;
+        int secondExecuteCount = 0;
+        RelayCommand first = new(parameter => firstExecuteCount++);
+        RelayCommand second = new(parameter => secondExecuteCount++, parameter => secondCanExecute);
+        using SubButtonBase button = new() { Enabled = initialEnabled };
+
+        int commandChangedCount = 0;
+        int canExecuteChangedCount = 0;
+        button.CommandChanged += (sender, e) => commandChangedCount++;
+        button.CommandCanExecuteChanged += (sender, e) => canExecuteChangedCount++;
+
+        button.Command = first;
+        commandChangedCount.Should().Be(1);
+        button.Enabled.Should().BeTrue();
+
+        // Assigning the same command again is a no-op.
+        button.Command = first;
+        commandChangedCount.Should().Be(1);
+
+        button.Command = second;
+        commandChangedCount.Should().Be(2);
+        button.Command.Should().BeSameAs(second);
+        button.Enabled.Should().BeFalse();
+
+        // The replaced command no longer affects the button.
+        first.RaiseCanExecuteChanged();
+        canExecuteChangedCount.Should().Be(0);
+        button.Enabled.Should().BeFalse();
+
+        secondCanExecute = true;
+        second.RaiseCanExecuteChanged();
+        canExecuteChangedCount.Should().Be(1);
+        button.Enabled.Should().BeTrue();
+
+        button.OnClick(EventArgs.Empty);
+        firstExecuteCount.Should().Be(0);
+        secondExecuteCount.Should().Be(1);
+
+        // Make the bound state differ from the original value so clearing must actively restore it.
+        secondCanExecute = !initialEnabled;
+        second.RaiseCanExecuteChanged();
+        canExecuteChangedCount.Should().Be(2);
+        button.Enabled.Should().Be(!initialEnabled);
+
+        button.Command = null;
+        commandChangedCount.Should().Be(3);
+        button.Command.Should().BeNull();
+        button.Enabled.Should().Be(initialEnabled);
+
+        // The cleared command is no longer subscribed or executed.
+        second.RaiseCanExecuteChanged();
+        canExecuteChangedCount.Should().Be(2);
+        button.Enabled.Should().Be(initialEnabled);
+
+        button.OnClick(EventArgs.Empty);
+        firstExecuteCount.Should().Be(0);
+        secondExecuteCount.Should().Be(1);
+
+        // A later binding captures the Enabled value set while unbound and restores that value instead.
+        button.Enabled = !initialEnabled;
+        secondCanExecute = initialEnabled;
+        button.Command = second;
+        button.Enabled.Should().Be(initialEnabled);
+
+        button.Command = null;
+        button.Enabled.Should().Be(!initialEnabled);
+    }
+
+    [WinFormsFact]
+    public void ButtonBase_OnClick_RaisesClickBeforeExecutingCommand()
+    {
+        // A click notifies Click subscribers first and then executes the bound command once,
+        // so a parameter updated by a Click handler is the one passed to the command.
+        List<string> calls = [];
+        using SubButtonBase button = new() { CommandParameter = 7 };
+        button.Click += (sender, e) =>
+        {
+            calls.Add($"Click:{button.CommandParameter}");
+            button.CommandParameter = 8;
+        };
+        button.Command = new RelayCommand(parameter => calls.Add($"Execute:{parameter}"));
+
+        button.OnClick(EventArgs.Empty);
+
+        calls.Should().Equal("Click:7", "Execute:8");
+    }
+
+    [WinFormsFact]
+    public void ButtonBase_OnRequestCommandExecute_OverrideControlsCommandExecution()
+    {
+        // Command execution on click is routed through the overridable OnRequestCommandExecute hook,
+        // so a derived button can observe the request and decide whether the command runs.
+        int executeCount = 0;
+        int clickCount = 0;
+        using CommandRequestButton button = new() { Command = new RelayCommand(parameter => executeCount++) };
+        button.Click += (sender, e) => clickCount++;
+
+        button.InvokeClick(EventArgs.Empty);
+        button.RequestCount.Should().Be(1);
+        clickCount.Should().Be(1);
+        executeCount.Should().Be(1);
+
+        button.AllowExecute = false;
+        button.InvokeClick(EventArgs.Empty);
+        button.RequestCount.Should().Be(2);
+        clickCount.Should().Be(2);
+        executeCount.Should().Be(1);
+    }
+
+    [WinFormsTheory]
+    [InlineData(true, CheckState.Unchecked, false, CheckState.Checked)]
+    [InlineData(true, CheckState.Checked, false, CheckState.Unchecked)]
+    [InlineData(true, CheckState.Checked, true, CheckState.Indeterminate)]
+    [InlineData(true, CheckState.Indeterminate, true, CheckState.Unchecked)]
+    [InlineData(false, CheckState.Unchecked, false, CheckState.Unchecked)]
+    public void ButtonBase_CheckBoxCommand_OnClick_ExecutesAfterAutoCheck(bool autoCheck, CheckState initialState, bool threeState, CheckState expectedState)
+    {
+        // A check box bound to a command updates its AutoCheck state before the command runs,
+        // so the command observes the new state and receives the CommandParameter.
+        using CommandCheckBox checkBox = new()
+        {
+            AutoCheck = autoCheck,
+            ThreeState = threeState,
+            CheckState = initialState,
+            CommandParameter = "parameter"
+        };
+
+        List<(object Parameter, CheckState State)> executions = [];
+        checkBox.Command = new RelayCommand(parameter => executions.Add((parameter, checkBox.CheckState)));
+
+        checkBox.InvokeClick(EventArgs.Empty);
+
+        checkBox.CheckState.Should().Be(expectedState);
+        executions.Should().Equal(("parameter", expectedState));
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void ButtonBase_RadioButtonCommand_OnClick_ExecutesAfterAutoCheck(bool autoCheck)
+    {
+        // A radio button bound to a command applies AutoCheck before the command runs,
+        // so the command observes the resulting Checked value.
+        using CommandRadioButton radioButton = new() { AutoCheck = autoCheck, CommandParameter = 3 };
+
+        List<(object Parameter, bool Checked)> executions = [];
+        radioButton.Command = new RelayCommand(parameter => executions.Add((parameter, radioButton.Checked)));
+
+        radioButton.InvokeClick(EventArgs.Empty);
+
+        radioButton.Checked.Should().Be(autoCheck);
+        executions.Should().Equal((3, autoCheck));
+    }
+
     public static IEnumerable<TheoryDataRow<bool, Image, bool>> Enabled_Set_TestData()
     {
         foreach (bool visible in new bool[] { true, false })
@@ -9377,6 +9630,34 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         public new void SetStyle(ControlStyles flag, bool value) => base.SetStyle(flag, value);
 
         public new void WndProc(ref Message m) => base.WndProc(ref m);
+    }
+
+    private class CommandRequestButton : ButtonBase
+    {
+        public bool AllowExecute { get; set; } = true;
+
+        public int RequestCount { get; private set; }
+
+        public void InvokeClick(EventArgs e) => OnClick(e);
+
+        protected override void OnRequestCommandExecute(EventArgs e)
+        {
+            RequestCount++;
+            if (AllowExecute)
+            {
+                base.OnRequestCommandExecute(e);
+            }
+        }
+    }
+
+    private class CommandCheckBox : CheckBox
+    {
+        public void InvokeClick(EventArgs e) => OnClick(e);
+    }
+
+    private class CommandRadioButton : RadioButton
+    {
+        public void InvokeClick(EventArgs e) => OnClick(e);
     }
 
     protected override ButtonBase CreateButton() => new Button();

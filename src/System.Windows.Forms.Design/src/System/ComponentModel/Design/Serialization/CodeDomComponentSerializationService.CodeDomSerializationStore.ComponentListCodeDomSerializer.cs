@@ -16,7 +16,8 @@ public sealed partial class CodeDomComponentSerializationService
         private class ComponentListCodeDomSerializer : CodeDomSerializer
         {
             internal static readonly ComponentListCodeDomSerializer s_instance = new();
-            private readonly Dictionary<string, OrderedCodeStatementCollection?> _statementsTable = [];
+            private readonly Dictionary<string, OrderedCodeStatementCollection> _statementsTable = [];
+            private readonly HashSet<string> _resolvedNames = [];
             private readonly Dictionary<string, List<CodeExpression>> _expressions = [];
             private Dictionary<string, CodeDomComponentSerializationState>? _objectState; // only used during deserialization
             private bool _applyDefaults = true;
@@ -85,6 +86,7 @@ public sealed partial class CodeDomComponentSerializationService
                 methodMap.Add(completeStatements);
                 methodMap.Combine();
                 _statementsTable.Clear();
+                _resolvedNames.Clear();
 
                 // generate statement table keyed on component name
                 FillStatementTable(manager, _statementsTable, mappedStatements);
@@ -265,20 +267,9 @@ public sealed partial class CodeDomComponentSerializationService
                     }
                 }
 
-                // First we check to see if the statements table contains an OrderedCodeStatementCollection for this name.
-                // If it does this means we have not resolved this name yet, so we grab its
-                // OrderedCodeStatementCollection and deserialize that, along with any default properties
-                // and design-time properties.
-                // If it doesn't contain an OrderedCodeStatementsCollection this means one of two things:
-                // 1. We already resolved this name and shoved an instance in there.
-                //    In this case we just return the instance
-                // 2. There are no statements corresponding to this name,
-                //    but there might be expressions that have never been deserialized,
-                //    so we check for that and deserialize those.
-                _statementsTable.TryGetValue(name, out OrderedCodeStatementCollection? statements);
-                if (statements is not null)
+                // Remove the statements before deserializing so recursive name resolution can't replay them.
+                if (_statementsTable.Remove(name, out OrderedCodeStatementCollection? statements))
                 {
-                    _statementsTable[name] = null; // prevent recursion
                     // we look through the statements to find the variableRef or fieldRef that matches this name
                     string? typeName = null;
                     foreach (CodeStatement statement in statements)
@@ -312,11 +303,10 @@ public sealed partial class CodeDomComponentSerializationService
                             {
                                 try
                                 {
-                                    object? instance = serializer.Deserialize(manager, statements);
-                                    resolved = instance is not null;
+                                    resolved = serializer.Deserialize(manager, statements) is not null;
                                     if (resolved)
                                     {
-                                        _statementsTable[name] = (OrderedCodeStatementCollection?)instance;
+                                        _resolvedNames.Add(name);
                                     }
                                 }
                                 catch (Exception ex)
@@ -353,13 +343,19 @@ public sealed partial class CodeDomComponentSerializationService
 
                         resolved = true;
                     }
+
+                    // A custom serializer can return an instance without registering it under the requested name.
+                    if (_resolvedNames.Contains(name) && manager.GetInstance(name) is null)
+                    {
+                        manager.ReportError(new CodeDomSerializerException(
+                            string.Format(SR.CodeDomComponentSerializationServiceDeserializationError, name), manager));
+                    }
                 }
                 else
                 {
-                    resolved = ((IDictionary)_statementsTable)[name] is not null;
+                    resolved = _resolvedNames.Contains(name);
                     if (!resolved)
                     {
-                        // this is condition 2 of the comment at the start of this method.
                         if (_expressions.TryGetValue(name, out List<CodeExpression>? exps))
                         {
                             foreach (CodeExpression exp in exps)

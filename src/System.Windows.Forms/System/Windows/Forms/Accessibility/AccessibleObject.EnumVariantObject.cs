@@ -84,7 +84,7 @@ public partial class AccessibleObject
                 {
                     NextFromChildCollection(celt, rgVar, pCeltFetched, childCount);
                 }
-                else if (_owner._systemIEnumVariant is null)
+                else if (_owner.SystemIEnumVariant is null)
                 {
                     if (pCeltFetched is not null)
                     {
@@ -209,7 +209,7 @@ public partial class AccessibleObject
 
         private ComScope<IEnumVARIANT> TryGetSystemEnumVARIANT(out HRESULT result)
         {
-            if (_owner._systemIEnumVariant is { } systemEnum)
+            if (_owner.SystemIEnumVariant is { } systemEnum)
             {
                 return systemEnum.TryGetInterface(out result);
             }

@@ -69,4 +69,27 @@ public class DataGridViewColumnDesignTimeVisibleAttributeTests
         bool expected = visible;
         attribute.IsDefaultAttribute().Should().Be(expected);
     }
+
+    // Equality is limited to attributes of the same type; null and unrelated objects never match.
+    [WinFormsFact]
+    public void Equals_NullOrOtherType_ReturnsFalse()
+    {
+        DataGridViewColumnDesignTimeVisibleAttribute attribute = new(true);
+
+        attribute.Equals(new object()).Should().BeFalse();
+        attribute.Equals(true).Should().BeFalse();
+        attribute.Equals(null).Should().BeFalse();
+    }
+
+    // The column type editors read this hint from column classes, so it must stay class-only,
+    // single-use and inherited by derived column types.
+    [WinFormsFact]
+    public void AttributeUsage_IsClassOnlySingleUseAndInherited()
+    {
+        AttributeUsageAttribute usage = (AttributeUsageAttribute)Attribute.GetCustomAttribute(typeof(DataGridViewColumnDesignTimeVisibleAttribute), typeof(AttributeUsageAttribute))!;
+
+        usage.ValidOn.Should().Be(AttributeTargets.Class);
+        usage.AllowMultiple.Should().BeFalse();
+        usage.Inherited.Should().BeTrue();
+    }
 }

@@ -146,7 +146,7 @@ namespace SourceGenerated
             total |= value;
         }
 
-        sb.AppendLine($"{indent}if ((intValue & {total}) == intValue) return;");
+        sb.AppendLine(FormattableString.Invariant($"{indent}if ((intValue & {total}) == intValue) return;"));
     }
 
     private static void GenerateSequenceValidationMethodBody(SourceProductionContext context, StringBuilder sb, EnumValidationInfo info, string indent)
@@ -155,11 +155,11 @@ namespace SourceGenerated
         {
             if (min == max)
             {
-                sb.AppendLine($"{indent}if (intValue == {min}) return;");
+                sb.AppendLine(FormattableString.Invariant($"{indent}if (intValue == {min}) return;"));
             }
             else
             {
-                sb.AppendLine($"{indent}if (intValue >= {min} && intValue <= {max}) return;");
+                sb.AppendLine(FormattableString.Invariant($"{indent}if (intValue >= {min} && intValue <= {max}) return;"));
             }
         }
     }
@@ -188,7 +188,7 @@ namespace SourceGenerated
 
         if (max is null)
         {
-            context.ReportDiagnostic(Diagnostic.Create("EV1", nameof(EnumValidationGenerator), $"Can't validate an enum that has no elements", DiagnosticSeverity.Error, DiagnosticSeverity.Error, true, 4));
+            context.ReportDiagnostic(Diagnostic.Create("EV1", nameof(EnumValidationGenerator), $"Can't validate an enum that has no elements", DiagnosticSeverity.Error, DiagnosticSeverity.Error, true, 0));
             yield break;
         }
 

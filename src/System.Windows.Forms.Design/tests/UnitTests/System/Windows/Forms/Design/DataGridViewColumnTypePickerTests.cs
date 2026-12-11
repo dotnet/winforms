@@ -80,4 +80,67 @@ public class DataGridViewColumnTypePickerTests : IDisposable
 
         _picker.SelectedType.Should().Be(typeof(DataGridViewTextBoxColumn));
     }
+
+    // The column type drop-down lists discovered public, concrete, non-generic column types, hides columns
+    // marked DataGridViewColumnDesignTimeVisible(false), and treats columns without the attribute as visible.
+    [WinFormsFact]
+    public void Start_FiltersColumnTypesByDesignTimeVisibility()
+    {
+        Mock<IWindowsFormsEditorService> editorServiceMock = new();
+        Mock<ITypeDiscoveryService> discoveryServiceMock = new(MockBehavior.Strict);
+        List<Type> types =
+        [
+            typeof(DataGridViewColumn),
+            typeof(DataGridViewTextBoxColumn),
+            typeof(HiddenColumn),
+            typeof(ExplicitlyVisibleColumn),
+            typeof(UnattributedColumn),
+            typeof(HiddenBaseDerivedColumn),
+            typeof(AbstractColumn),
+            typeof(GenericColumn<>),
+            typeof(PrivateColumn)
+        ];
+        discoveryServiceMock.Setup(ds => ds.GetTypes(typeof(DataGridViewColumn), false)).Returns(types);
+
+        _picker.Start(editorServiceMock.Object, discoveryServiceMock.Object, typeof(DataGridViewTextBoxColumn));
+
+        ListBox listBox = _picker.TestAccessor.Dynamic._typesListBox;
+        listBox.Items.Cast<object>().Select(item => item.ToString()).Should().BeEquivalentTo(
+        [
+            nameof(DataGridViewTextBoxColumn),
+            nameof(ExplicitlyVisibleColumn),
+            nameof(UnattributedColumn)
+        ]);
+        listBox.SelectedItem!.ToString().Should().Be(nameof(DataGridViewTextBoxColumn));
+    }
+
+    [DataGridViewColumnDesignTimeVisible(false)]
+    public class HiddenColumn : DataGridViewColumn
+    {
+    }
+
+    [DataGridViewColumnDesignTimeVisible(true)]
+    public class ExplicitlyVisibleColumn : DataGridViewColumn
+    {
+    }
+
+    public class UnattributedColumn : DataGridViewColumn
+    {
+    }
+
+    public class HiddenBaseDerivedColumn : HiddenColumn
+    {
+    }
+
+    public abstract class AbstractColumn : DataGridViewColumn
+    {
+    }
+
+    public class GenericColumn<T> : DataGridViewColumn
+    {
+    }
+
+    private class PrivateColumn : DataGridViewColumn
+    {
+    }
 }
