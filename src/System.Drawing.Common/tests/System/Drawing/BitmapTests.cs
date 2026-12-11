@@ -550,20 +550,58 @@ public class BitmapTests : FileCleanupTestBase
     }
 
     [Theory]
+    [InlineData(PixelFormat.Format24bppRgb)]
+    [InlineData(PixelFormat.Format32bppRgb)]
+    [InlineData(PixelFormat.Format32bppArgb)]
+    [InlineData(PixelFormat.Format32bppPArgb)]
+    public void GetPixel_GraphicsInitialized_ReturnsExpected(PixelFormat format)
+    {
+        // Read asymmetric channels initialized independently of SetPixel at every coordinate.
+        using Bitmap bitmap = new(3, 2, format);
+        Color expected = Color.FromArgb(255, 19, 137, 241);
+        using (Graphics graphics = Graphics.FromImage(bitmap))
+        {
+            graphics.Clear(expected);
+            graphics.FillRectangle(Brushes.Red, 2, 0, 1, 1);
+            graphics.FillRectangle(Brushes.Lime, 0, 1, 1, 1);
+        }
+
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                Color expectedPixel = (x, y) switch
+                {
+                    (2, 0) => Color.FromArgb(255, 255, 0, 0),
+                    (0, 1) => Color.FromArgb(255, 0, 255, 0),
+                    _ => expected
+                };
+                Assert.Equal(expectedPixel, bitmap.GetPixel(x, y));
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(int.MinValue)]
     [InlineData(-1)]
-    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(int.MaxValue)]
     public void GetPixel_InvalidX_ThrowsArgumentOutOfRangeException(int x)
     {
-        using Bitmap bitmap = new(1, 1);
+        // Reject values outside the width, including integer extremes.
+        using Bitmap bitmap = new(3, 2);
         AssertExtensions.Throws<ArgumentOutOfRangeException>("x", () => bitmap.GetPixel(x, 0));
     }
 
     [Theory]
+    [InlineData(int.MinValue)]
     [InlineData(-1)]
-    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(int.MaxValue)]
     public void GetPixel_InvalidY_ThrowsArgumentOutOfRangeException(int y)
     {
-        using Bitmap bitmap = new(1, 1);
+        // Reject values outside the height independently of the larger width.
+        using Bitmap bitmap = new(3, 2);
         AssertExtensions.Throws<ArgumentOutOfRangeException>("y", () => bitmap.GetPixel(0, y));
     }
 
@@ -908,18 +946,58 @@ public class BitmapTests : FileCleanupTestBase
         Assert.Throws<InvalidOperationException>(() => bitmap.MakeTransparent(Color.Red));
     }
 
-    public static IEnumerable<TheoryDataRow<Bitmap, int, int, Color>> SetPixel_TestData()
+    public static IEnumerable<TheoryDataRow<PixelFormat, int, int, Color, Color>> SetPixel_TestData()
     {
-        yield return new(new Bitmap(100, 100, PixelFormat.Format32bppRgb), 0, 0, Color.FromArgb(255, 128, 128, 128));
-        yield return new(new Bitmap(100, 100, PixelFormat.Format32bppRgb), 99, 99, Color.FromArgb(255, 128, 128, 128));
+        PixelFormat[] formats =
+        [
+            PixelFormat.Format24bppRgb,
+            PixelFormat.Format32bppRgb,
+            PixelFormat.Format32bppArgb,
+            PixelFormat.Format32bppPArgb
+        ];
+        (int X, int Y)[] coordinates = [(0, 0), (2, 0), (0, 3), (2, 3), (1, 1)];
+        Color color = Color.FromArgb(128, 64, 32, 16);
+        foreach (PixelFormat format in formats)
+        {
+            Color expected = format switch
+            {
+                PixelFormat.Format32bppArgb => color,
+                PixelFormat.Format32bppPArgb => Color.FromArgb(128, 63, 31, 15),
+                _ => Color.FromArgb(255, 64, 32, 16)
+            };
+            foreach ((int x, int y) in coordinates)
+            {
+                yield return new(format, x, y, color, expected);
+            }
+        }
+
+        foreach (int alpha in new[] { 0, 1, 73, 254, 255 })
+        {
+            Color argb = Color.FromArgb(alpha, 19, 137, 241);
+            yield return new(PixelFormat.Format32bppArgb, 1, 1, argb, argb);
+        }
     }
 
     [Theory]
     [MemberData(nameof(SetPixel_TestData))]
-    public void SetPixel_ValidPixelFormat_Success(Bitmap bitmap, int x, int y, Color color)
+    public void SetPixel_ValidPixelFormat_Success(PixelFormat format, int x, int y, Color color, Color expected)
     {
+        // Writing a boundary or interior pixel must preserve every independently initialized neighbor.
+        using Bitmap bitmap = new(3, 4, format);
+        using (Graphics graphics = Graphics.FromImage(bitmap))
+        {
+            graphics.Clear(Color.Blue);
+        }
+
         bitmap.SetPixel(x, y, color);
-        Assert.Equal(color, bitmap.GetPixel(x, y));
+        for (int row = 0; row < bitmap.Height; row++)
+        {
+            for (int column = 0; column < bitmap.Width; column++)
+            {
+                Color expectedPixel = column == x && row == y ? expected : Color.FromArgb(255, 0, 0, 255);
+                Assert.Equal(expectedPixel, bitmap.GetPixel(column, row));
+            }
+        }
     }
 
     [Theory]
@@ -933,20 +1011,26 @@ public class BitmapTests : FileCleanupTestBase
     }
 
     [Theory]
+    [InlineData(int.MinValue)]
     [InlineData(-1)]
-    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(int.MaxValue)]
     public void SetPixel_InvalidX_ThrowsArgumentOutOfRangeException(int x)
     {
-        using Bitmap bitmap = new(1, 1);
+        // Reject values outside the width, including integer extremes.
+        using Bitmap bitmap = new(3, 2);
         AssertExtensions.Throws<ArgumentOutOfRangeException>("x", () => bitmap.SetPixel(x, 0, Color.Red));
     }
 
     [Theory]
+    [InlineData(int.MinValue)]
     [InlineData(-1)]
-    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(int.MaxValue)]
     public void SetPixel_InvalidY_ThrowsArgumentOutOfRangeException(int y)
     {
-        using Bitmap bitmap = new(1, 1);
+        // Reject values outside the height independently of the larger width.
+        using Bitmap bitmap = new(3, 2);
         AssertExtensions.Throws<ArgumentOutOfRangeException>("y", () => bitmap.SetPixel(0, y, Color.Red));
     }
 
