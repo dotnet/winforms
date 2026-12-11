@@ -34,25 +34,13 @@ public class BindingContextTests
     [Fact]
     public void BindingContext_Count_GetWithNullWeakReferenceTarget_ScrubsWeakRefs()
     {
-        BindingContext context = [];
-        DataSource dataSource1 = new() { Property = 1 };
-        DataSource dataSource2 = new() { Property = 2 };
-        PropertyManager manager1 = Assert.IsAssignableFrom<PropertyManager>(context[dataSource1, "Property"]);
-        PropertyManager manager2 = Assert.IsAssignableFrom<PropertyManager>(context[dataSource2, "Property"]);
-        var array = new DictionaryEntry[4];
-        ((ICollection)context).CopyTo(array, 0);
+        // Counting the cache drops stale managers without dropping the live ones.
+        var (context, staleSources, liveManagers) = CreateCacheWithStaleManagers();
 
-        WeakReference reference1 = Assert.IsType<WeakReference>(array.Single(p => ((WeakReference)p.Value).Target == manager1).Value);
-        WeakReference reference2 = Assert.IsType<WeakReference>(array.Single(p => ((WeakReference)p.Value).Target == manager2).Value);
-        Assert.Same(manager1, reference1.Target);
-        Assert.Same(manager2, reference2.Target);
-
-        // Simulate a GC by assigning the weak reference to null.
-        reference1.Target = null;
-        reference2.Target = null;
-
-        // Verify these weak references have been scrubbed.
-        Assert.Equal(2, ((ICollection)context).Count);
+        int count = ((ICollection)context).Count;
+        Assert.Equal(2, count);
+        Assert.All(staleSources, source => Assert.False(context.Contains(source)));
+        Assert.All(liveManagers, manager => Assert.True(context.Contains(manager.Current)));
     }
 
     [Fact]
@@ -180,85 +168,57 @@ public class BindingContextTests
     [Fact]
     public void BindingContext_CopyTo_WithNullWeakReferenceTarget_ScrubsWeakRefs()
     {
-        BindingContext context = [];
-        DataSource dataSource1 = new() { Property = 1 };
-        DataSource dataSource2 = new() { Property = 2 };
-        PropertyManager manager1 = Assert.IsAssignableFrom<PropertyManager>(context[dataSource1, "Property"]);
-        PropertyManager manager2 = Assert.IsAssignableFrom<PropertyManager>(context[dataSource2, "Property"]);
-        var array = new DictionaryEntry[4];
-        ((ICollection)context).CopyTo(array, 0);
+        // CopyTo writes only the live managers at the requested offset.
+        var (context, staleSources, liveManagers) = CreateCacheWithStaleManagers();
 
-        WeakReference reference1 = Assert.IsType<WeakReference>(array.Single(p => ((WeakReference)p.Value).Target == manager1).Value);
-        WeakReference reference2 = Assert.IsType<WeakReference>(array.Single(p => ((WeakReference)p.Value).Target == manager2).Value);
-        Assert.Same(manager1, reference1.Target);
-        Assert.Same(manager2, reference2.Target);
-
-        // Simulate a GC by assigning the weak reference to null.
-        reference1.Target = null;
-        reference2.Target = null;
-
-        // Verify these weak references have been scrubbed.
         object[] destArray = [1, 2, 3, 4];
-        ((ICollection)context).CopyTo(destArray, 1);
+        ((ICollection)context).CopyTo(destArray, index: 1);
         Assert.Equal(1, destArray[0]);
-        Assert.IsType<DictionaryEntry>(destArray[1]);
-        Assert.IsType<DictionaryEntry>(destArray[2]);
         Assert.Equal(4, destArray[3]);
+        AssertLiveManagers([Assert.IsType<DictionaryEntry>(destArray[1]), Assert.IsType<DictionaryEntry>(destArray[2])], liveManagers);
+        Assert.All(staleSources, source => Assert.False(context.Contains(source)));
     }
 
     [Fact]
     public void BindingContext_GetEnumerator_WithNullWeakReferenceTarget_ScrubsWeakRefs()
     {
-        BindingContext context = [];
-        DataSource dataSource1 = new() { Property = 1 };
-        DataSource dataSource2 = new() { Property = 2 };
-        PropertyManager manager1 = Assert.IsAssignableFrom<PropertyManager>(context[dataSource1, "Property"]);
-        PropertyManager manager2 = Assert.IsAssignableFrom<PropertyManager>(context[dataSource2, "Property"]);
-        var array = new DictionaryEntry[4];
-        ((ICollection)context).CopyTo(array, 0);
+        // Enumeration skips stale managers and returns the original live managers.
+        var (context, staleSources, liveManagers) = CreateCacheWithStaleManagers();
 
-        WeakReference reference1 = Assert.IsType<WeakReference>(array.Single(p => ((WeakReference)p.Value).Target == manager1).Value);
-        WeakReference reference2 = Assert.IsType<WeakReference>(array.Single(p => ((WeakReference)p.Value).Target == manager2).Value);
-        Assert.Same(manager1, reference1.Target);
-        Assert.Same(manager2, reference2.Target);
+        List<DictionaryEntry> entries = [];
+        foreach (DictionaryEntry entry in (IEnumerable)context)
+        {
+            entries.Add(entry);
+        }
 
-        // Simulate a GC by assigning the weak reference to null.
-        reference1.Target = null;
-        reference2.Target = null;
-
-        // Verify these weak references have been scrubbed.
-        IEnumerator enumerator = ((ICollection)context).GetEnumerator();
-        Assert.True(enumerator.MoveNext());
-        Assert.IsType<DictionaryEntry>(enumerator.Current);
-        Assert.True(enumerator.MoveNext());
-        Assert.IsType<DictionaryEntry>(enumerator.Current);
-        Assert.False(enumerator.MoveNext());
+        AssertLiveManagers(entries, liveManagers);
+        Assert.All(staleSources, source => Assert.False(context.Contains(source)));
     }
 
     [Fact]
     public void BindingContext_Remove_Invoke_Success()
     {
+        // Removing the root manager leaves its related manager and other sources cached.
         SubBindingContext context = new();
-        using BindingSource source1 = [];
-        DataSource dataSource1 = new();
-        using BindingSource source2 = [];
-        DataSource dataSource2 = new();
-        context.Add(dataSource1, source1.CurrencyManager);
-        context.Add(dataSource2, source2.CurrencyManager);
+        ParentDataSource source = new() { ParentProperty = new DataSource() };
+        DataSource otherSource = new();
+        const string Member = nameof(ParentDataSource.ParentProperty);
+        BindingManagerBase rootManager = context[source];
+        BindingManagerBase relatedManager = context[source, Member];
+        BindingManagerBase otherManager = context[otherSource];
 
-        context.Remove(dataSource1);
-        Assert.Single(context);
+        context.Remove(source);
+        context.Remove(source);
+        Assert.False(context.Contains(source));
+        Assert.Equal(2, ((ICollection)context).Count);
+        Assert.Same(relatedManager, context[source, Member]);
+        Assert.Same(otherManager, context[otherSource]);
 
-        // Remove again.
-        context.Remove(dataSource1);
-        Assert.Single(context);
-
-        context.Remove(dataSource2);
-        Assert.Empty(context);
-
-        // Remove again.
-        context.Remove(dataSource2);
-        Assert.Empty(context);
+        var replacement = Assert.IsType<PropertyManager>(context[source]);
+        Assert.NotSame(rootManager, replacement);
+        Assert.Same(source, replacement.Current);
+        Assert.Same(replacement, context[source]);
+        Assert.Same(relatedManager, context[source, Member]);
     }
 
     [Fact]
@@ -316,16 +276,24 @@ public class BindingContextTests
     [Fact]
     public void BindingContext_Clear_NotEmpty_Success()
     {
+        // Clearing evicts both root and related managers even while they are still alive.
         SubBindingContext context = new();
-        using BindingSource source = [];
-        context.Add(new DataSource(), source.CurrencyManager);
-
-        // Clear again.
-        context.Clear();
-        Assert.Empty(context);
+        ParentDataSource source = new() { ParentProperty = new DataSource() };
+        const string Member = nameof(ParentDataSource.ParentProperty);
+        BindingManagerBase rootManager = context[source];
+        BindingManagerBase relatedManager = context[source, Member];
 
         context.Clear();
+        Assert.False(context.Contains(source));
+        Assert.False(context.Contains(source, Member));
         Assert.Empty(context);
+
+        BindingManagerBase newRoot = context[source];
+        BindingManagerBase newRelated = context[source, Member];
+        Assert.NotSame(rootManager, newRoot);
+        Assert.NotSame(relatedManager, newRelated);
+        Assert.Same(source, newRoot.Current);
+        Assert.Same(source.ParentProperty, newRelated.Current);
     }
 
     [Fact]
@@ -411,6 +379,26 @@ public class BindingContextTests
         Assert.Equal(0, manager.Position);
         Assert.Single(context);
         Assert.Same(manager, context[dataSource]);
+    }
+
+    [Fact]
+    public void BindingContext_Item_EqualSources_UsesReferenceIdentity()
+    {
+        // Two separate sources with equal values must not share a manager.
+        BindingContext context = [];
+        ValueDataSource first = new(Property: 1);
+        ValueDataSource second = new(Property: 1);
+        Assert.Equal(first, second);
+
+        var firstManager = Assert.IsType<PropertyManager>(context[first]);
+        Assert.False(context.Contains(second));
+        var secondManager = Assert.IsType<PropertyManager>(context[second]);
+
+        Assert.NotSame(firstManager, secondManager);
+        Assert.Same(first, firstManager.Current);
+        Assert.Same(second, secondManager.Current);
+        Assert.Same(firstManager, context[first]);
+        Assert.Same(secondManager, context[second]);
     }
 
     [Fact]
@@ -556,16 +544,58 @@ public class BindingContextTests
     }
 
     [Theory]
-    [InlineData("NoSuchProperty")]
-    [InlineData(".")]
-    [InlineData("..")]
-    [InlineData("ParentProperty.")]
-    [InlineData("ParentProperty.NoSuchProperty")]
-    public void BindingContext_Item_GetNoSuchDataSourceNoSuchDataMember_ThrowsArgumentException(string dataMember)
+    [InlineData("NoSuchProperty", false)]
+    [InlineData(".", false)]
+    [InlineData("..", false)]
+    [InlineData("ParentProperty.", false)]
+    [InlineData("ParentProperty.NoSuchProperty", false)]
+    [InlineData("MissingParent.RootOnlyProperty", true)]
+    [InlineData("ParentProperty.RootOnlyProperty", true)]
+    [InlineData("ParentProperty.RootOnlyProperty", false)]
+    [InlineData("ParentProperty..Property", true)]
+    public void BindingContext_Item_GetNoSuchDataSourceNoSuchDataMember_ThrowsArgumentException(string dataMember, bool hasParentProperty)
     {
-        SubBindingContext context = new();
-        ParentDataSource dataSource = new();
+        // An invalid path must fail even when a valid property could be mistaken for its leaf.
+        BindingContext context = [];
+        ParentDataSource dataSource = new()
+        {
+            ParentProperty = hasParentProperty ? new DataSource { Property = 1 } : null,
+            RootOnlyProperty = 2
+        };
+        const string RootPath = nameof(ParentDataSource.RootOnlyProperty);
+        const string NestedPath = $"{nameof(ParentDataSource.ParentProperty)}.{nameof(DataSource.Property)}";
+
         Assert.Throws<ArgumentException>(() => context[dataSource, dataMember]);
+        Assert.False(context.Contains(dataSource, dataMember));
+
+        BindingManagerBase rootProperty = context[dataSource, RootPath];
+        BindingManagerBase nestedProperty = context[dataSource, NestedPath];
+        Assert.Equal(2, rootProperty.Current);
+        Assert.Equal(dataSource.ParentProperty?.Property, nestedProperty.Current);
+
+        Assert.Throws<ArgumentException>(() => context[dataSource, dataMember]);
+        Assert.False(context.Contains(dataSource, dataMember));
+        Assert.Same(rootProperty, context[dataSource, RootPath]);
+        Assert.Same(nestedProperty, context[dataSource, NestedPath]);
+    }
+
+    [Fact]
+    public void BindingContext_Item_NestedListsWithSameLeafName_UsesFullPath()
+    {
+        // Matching leaf names under different parent properties resolve to different lists.
+        BindingContext context = [];
+        List<int> leftItems = [1];
+        List<int> rightItems = [2];
+        var source = new { Left = new { Items = leftItems }, Right = new { Items = rightItems } };
+
+        var left = Assert.IsAssignableFrom<CurrencyManager>(context[source, "Left.Items"]);
+        var right = Assert.IsAssignableFrom<CurrencyManager>(context[source, "Right.Items"]);
+
+        Assert.NotSame(left, right);
+        Assert.Same(leftItems, left.List);
+        Assert.Same(rightItems, right.List);
+        Assert.Same(left, context[source, "left.items"]);
+        Assert.Same(right, context[source, "RIGHT.ITEMS"]);
     }
 
     [Fact]
@@ -1089,10 +1119,41 @@ public class BindingContextTests
         Assert.Throws<ArgumentNullException>("binding", () => BindingContext.UpdateBinding([], null));
     }
 
+    private static (BindingContext Context, DataSource[] StaleSources, BindingManagerBase[] LiveManagers) CreateCacheWithStaleManagers()
+    {
+        BindingContext context = [];
+        DataSource[] staleSources = [new(), new()];
+        BindingManagerBase[] staleManagers = [context[staleSources[0]], context[staleSources[1]]];
+        BindingManagerBase[] liveManagers = [context[new DataSource()], context[new DataSource()]];
+        WeakReference[] references = [.. context.Cast<DictionaryEntry>().Select(entry => Assert.IsType<WeakReference>(entry.Value))];
+
+        // Simulate collection after enumeration, which would otherwise scrub stale entries.
+        foreach (BindingManagerBase manager in staleManagers)
+        {
+            Assert.Single(references, reference => ReferenceEquals(reference.Target, manager)).Target = null;
+        }
+
+        return (context, staleSources, liveManagers);
+    }
+
+    private static void AssertLiveManagers(IReadOnlyList<DictionaryEntry> entries, BindingManagerBase[] managers)
+    {
+        Assert.Equal(managers.Length, entries.Count);
+        Assert.All(managers, manager =>
+            Assert.Contains(entries, entry => ReferenceEquals(Assert.IsType<WeakReference>(entry.Value).Target, manager)));
+    }
+
     private class ParentDataSource
     {
         public DataSource ParentProperty { get; set; }
+
+        public int RootOnlyProperty { get; set; }
     }
+
+    /// <summary>
+    ///  A data source with value equality.
+    /// </summary>
+    private sealed record ValueDataSource(int Property);
 
     private class DataSource
     {
