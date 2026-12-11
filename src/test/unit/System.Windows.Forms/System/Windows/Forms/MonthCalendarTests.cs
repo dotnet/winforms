@@ -164,6 +164,41 @@ public class MonthCalendarTests
         Assert.False(control.IsHandleCreated);
     }
 
+    [WinFormsTheory]
+    [InlineData(nameof(MonthCalendar.BoldedDates))]
+    [InlineData(nameof(MonthCalendar.MonthlyBoldedDates))]
+    [InlineData(nameof(MonthCalendar.AnnuallyBoldedDates))]
+    public void MonthCalendar_BoldDateProperties_MutationsDoNotChangeStoredDates(string propertyName)
+    {
+        // Each supported collection copies its input and output without affecting the other collections or creating a handle.
+        DateTime date = new(2024, 2, 29, 12, 30, 0);
+        DateTime boldedDate = date.AddDays(10);
+        DateTime monthlyDate = date.AddDays(11);
+        DateTime annualDate = date.AddDays(12);
+        using MonthCalendar calendar = new()
+        {
+            BoldedDates = [boldedDate],
+            MonthlyBoldedDates = [monthlyDate],
+            AnnuallyBoldedDates = [annualDate]
+        };
+        DateTime[] input = [date];
+        var property = typeof(MonthCalendar).GetProperty(propertyName);
+        property.SetValue(calendar, input);
+
+        input[0] = date.AddDays(1);
+        var snapshot = (DateTime[])property.GetValue(calendar);
+        Assert.Equal([date], snapshot);
+        snapshot[0] = date.AddDays(2);
+        Assert.Equal([date], (DateTime[])property.GetValue(calendar));
+
+        calendar.UpdateBoldedDates();
+        Assert.Equal([date], (DateTime[])property.GetValue(calendar));
+        Assert.Equal([propertyName == nameof(MonthCalendar.BoldedDates) ? date : boldedDate], calendar.BoldedDates);
+        Assert.Equal([propertyName == nameof(MonthCalendar.MonthlyBoldedDates) ? date : monthlyDate], calendar.MonthlyBoldedDates);
+        Assert.Equal([propertyName == nameof(MonthCalendar.AnnuallyBoldedDates) ? date : annualDate], calendar.AnnuallyBoldedDates);
+        Assert.False(calendar.IsHandleCreated);
+    }
+
     public static IEnumerable<TheoryDataRow<DateTime[], DateTime[]>> AnnuallyBoldedDates_Set_TestData()
     {
         yield return new(null, Array.Empty<DateTime>());
