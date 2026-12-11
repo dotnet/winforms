@@ -138,12 +138,384 @@ public class TreeNodeCollectionTests
     [WinFormsFact]
     public void TreeNodeCollection_Item_SetExistentTreeNodeDifferentIndex_ThrowsArgumentException()
     {
+        // Inside a TreeView, assigning a node that already lives at another index would place it twice,
+        // so the setter rejects it and leaves both slots untouched.
         using TreeView treeView = new();
         TreeNodeCollection collection = treeView.Nodes;
-        collection.Add("Node 0");
-        collection.Add("Node 1");
-        TreeNode node = collection[0];
-        Assert.Throws<ArgumentException>(() => collection[1] = node);
+        TreeNode node0 = collection.Add("Node 0");
+        TreeNode node1 = collection.Add("Node 1");
+        Assert.Throws<ArgumentException>("value", () => collection[1] = node0);
+        Assert.Equal([node0, node1], collection.Cast<TreeNode>());
+        Assert.Equal(0, node0.Index);
+        Assert.Equal(1, node1.Index);
+    }
+
+    [WinFormsTheory]
+    [InlineData("3,2,1")]
+    [InlineData("b,c,a,d")]
+    [InlineData("1,2,3")]
+    public void TreeNodeCollection_Item_SetSwapWithoutTreeView_ReordersNodes(string commaSeparatedTexts)
+    {
+        // A node that has never been attached to a TreeView can reorder its children by swapping
+        // them through the indexer, which is the common hand-written sort idiom.
+        string[] texts = commaSeparatedTexts.Split(',');
+        TreeNode parent = new("parent");
+        TreeNode[] children = [.. texts.Select(text => new TreeNode(text))];
+        parent.Nodes.AddRange(children);
+        TreeNodeCollection nodes = parent.Nodes;
+
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            for (int j = i + 1; j < nodes.Count; j++)
+            {
+                if (StringComparer.Ordinal.Compare(nodes[i].Text, nodes[j].Text) > 0)
+                {
+                    (nodes[i], nodes[j]) = (nodes[j], nodes[i]);
+                }
+            }
+        }
+
+        Assert.Equal(texts.Order(StringComparer.Ordinal), nodes.Cast<TreeNode>().Select(node => node.Text));
+        Assert.Equal(children.Length, nodes.Count);
+        Assert.Equal(children.Length, nodes.Cast<TreeNode>().Distinct().Count());
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            Assert.Same(parent, nodes[i].Parent);
+            Assert.Equal(i, nodes[i].Index);
+            Assert.Null(nodes[i].TreeView);
+        }
+    }
+
+    [WinFormsFact]
+    public void TreeNodeCollection_Item_SetNewNodeWithoutTreeView_ReplacesAndDetachesOldNode()
+    {
+        // Replacing a child of a detached node puts the new node in that slot and releases the old one.
+        TreeNode first = new("first");
+        TreeNode old = new("old");
+        TreeNode last = new("last");
+        TreeNode parent = new("parent", [first, old, last]);
+        TreeNode replacement = new("replacement");
+
+        parent.Nodes[1] = replacement;
+
+        Assert.Equal([first, replacement, last], parent.Nodes.Cast<TreeNode>());
+        Assert.Same(parent, replacement.Parent);
+        Assert.Equal(1, replacement.Index);
+        Assert.Null(old.Parent);
+        Assert.False(parent.Nodes.Contains(old));
+        Assert.Equal(0, first.Index);
+        Assert.Equal(2, last.Index);
+    }
+
+    [WinFormsFact]
+    public void TreeNodeCollection_Item_SetSameNodeWithoutTreeView_Noop()
+    {
+        // Assigning a detached node's child back to its own slot changes nothing.
+        TreeNode child0 = new("child0");
+        TreeNode child1 = new("child1");
+        TreeNode parent = new("parent", [child0, child1]);
+
+        parent.Nodes[1] = child1;
+
+        Assert.Equal([child0, child1], parent.Nodes.Cast<TreeNode>());
+        Assert.Same(parent, child1.Parent);
+        Assert.Equal(1, child1.Index);
+    }
+
+    [WinFormsTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void TreeNodeCollection_Item_SetSelfOrAncestorWithoutTreeView_ThrowsArgumentException(int ancestorLevel)
+    {
+        // A detached node can't take itself or one of its ancestors as a child, because that would
+        // create a cycle in the hierarchy. The collection is left untouched.
+        TreeNode child = new("child");
+        TreeNode parent = new("parent", [child]);
+        TreeNode root = new("root", [parent]);
+        TreeNode candidate = ancestorLevel == 0 ? parent : root;
+
+        Assert.Throws<ArgumentException>(() => parent.Nodes[0] = candidate);
+
+        Assert.Same(child, Assert.Single(parent.Nodes));
+        Assert.Same(parent, child.Parent);
+        Assert.Same(root, parent.Parent);
+        Assert.Null(root.Parent);
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void TreeNodeCollection_Item_SetNodeOfTreeViewWithoutTreeView_ThrowsArgumentException(bool createHandle)
+    {
+        // A node that belongs to a TreeView can't be dropped into a detached node's collection,
+        // whether or not the TreeView's native handle exists yet.
+        using TreeView treeView = new();
+        TreeNode boundNode = treeView.Nodes.Add("bound");
+        if (createHandle)
+        {
+            Assert.NotEqual(IntPtr.Zero, treeView.Handle);
+        }
+
+        TreeNode child = new("child");
+        TreeNode parent = new("parent", [child]);
+
+        Assert.Throws<ArgumentException>("value", () => parent.Nodes[0] = boundNode);
+
+        Assert.Same(child, Assert.Single(parent.Nodes));
+        Assert.Same(parent, child.Parent);
+        Assert.Same(treeView, boundNode.TreeView);
+        Assert.Same(boundNode, Assert.Single(treeView.Nodes));
+        Assert.Equal(createHandle, treeView.IsHandleCreated);
+    }
+
+    [WinFormsFact]
+    public void TreeNodeCollection_KeyedMembersWithoutTreeView_UseCaseInsensitiveFirstMatch()
+    {
+        // Keyed lookup and removal on a detached node match names case-insensitively, act on the first
+        // match only, ignore null or empty keys and renumber the remaining children.
+        TreeNode alpha = new("Alpha") { Name = "alpha" };
+        TreeNode betaFirst = new("Beta 1") { Name = "beta" };
+        TreeNode betaSecond = new("Beta 2") { Name = "BETA" };
+        TreeNode gamma = new("Gamma") { Name = "gamma" };
+        TreeNode parent = new("parent", [alpha, betaFirst, betaSecond, gamma]);
+        TreeNodeCollection nodes = parent.Nodes;
+
+        Assert.True(nodes.ContainsKey("BeTa"));
+        Assert.Equal(1, nodes.IndexOfKey("Beta"));
+        Assert.Same(betaFirst, nodes["BETA"]);
+        Assert.False(nodes.ContainsKey("delta"));
+        Assert.Equal(-1, nodes.IndexOfKey("delta"));
+        Assert.Null(nodes["delta"]);
+        Assert.False(nodes.ContainsKey(null));
+        Assert.False(nodes.ContainsKey(string.Empty));
+        Assert.Equal(-1, nodes.IndexOfKey(null));
+        Assert.Null(nodes[(string)null]);
+        Assert.Null(nodes[string.Empty]);
+
+        nodes.RemoveByKey("beta");
+
+        Assert.Equal([alpha, betaSecond, gamma], nodes.Cast<TreeNode>());
+        Assert.Null(betaFirst.Parent);
+        Assert.Equal(1, betaSecond.Index);
+        Assert.Equal(2, gamma.Index);
+        Assert.Same(betaSecond, nodes["beta"]);
+
+        nodes.RemoveByKey("delta");
+        nodes.RemoveByKey(null);
+        nodes.RemoveByKey(string.Empty);
+
+        Assert.Equal([alpha, betaSecond, gamma], nodes.Cast<TreeNode>());
+        Assert.Same(gamma, nodes["GAMMA"]);
+    }
+
+    [WinFormsFact]
+    public void TreeNodeCollection_Item_SetWithoutTreeViewAfterKeyedLookup_ReturnsNewFirstMatch()
+    {
+        // Replacing a detached slot after a keyed lookup must not reuse the cached match: a node with the
+        // same name placed earlier in the collection becomes the first match for lookup and removal.
+        TreeNode alpha = new("Alpha") { Name = "alpha" };
+        TreeNode beta = new("Beta") { Name = "beta" };
+        TreeNode parent = new("parent", [alpha, beta]);
+        TreeNodeCollection nodes = parent.Nodes;
+
+        Assert.Equal(1, nodes.IndexOfKey("beta"));
+
+        TreeNode replacement = new("Replacement") { Name = "beta" };
+        nodes[0] = replacement;
+
+        Assert.Equal(0, nodes.IndexOfKey("beta"));
+        Assert.Same(replacement, nodes["beta"]);
+
+        nodes.RemoveByKey("beta");
+
+        Assert.Equal([beta], nodes.Cast<TreeNode>());
+        Assert.Null(replacement.Parent);
+        Assert.Null(alpha.Parent);
+        Assert.Same(parent, beta.Parent);
+    }
+
+    [WinFormsTheory]
+    [InlineData(-5, 0)]
+    [InlineData(0, 0)]
+    [InlineData(1, 1)]
+    [InlineData(2, 2)]
+    [InlineData(10, 2)]
+    public void TreeNodeCollection_InsertKeyWithoutTreeView_ClampsIndexAndRenumbers(int index, int expectedIndex)
+    {
+        // Inserting a keyed node into a detached node clamps out-of-range indexes to the ends of the
+        // collection, links the node to its parent and renumbers its siblings.
+        TreeNode first = new("first");
+        TreeNode second = new("second");
+        TreeNode parent = new("parent", [first, second]);
+
+        TreeNode inserted = parent.Nodes.Insert(index, "key", "inserted");
+
+        Assert.Equal(3, parent.Nodes.Count);
+        Assert.Same(inserted, parent.Nodes[expectedIndex]);
+        Assert.Same(inserted, parent.Nodes["KEY"]);
+        Assert.Equal("key", inserted.Name);
+        Assert.Same(parent, inserted.Parent);
+        for (int i = 0; i < parent.Nodes.Count; i++)
+        {
+            Assert.Equal(i, parent.Nodes[i].Index);
+        }
+
+        Assert.Equal([first, second], parent.Nodes.Cast<TreeNode>().Where(node => node != inserted));
+    }
+
+    public enum AddOperation
+    {
+        Add,
+        Insert,
+        AddRangeSingle,
+        AddRangeFirst,
+        AddRangeLast
+    }
+
+    [WinFormsTheory]
+    [EnumData<AddOperation>]
+    public void TreeNodeCollection_AddSelfOrAncestor_ThrowsAndPreservesCollection(AddOperation operation)
+    {
+        // Adding a node's own ancestor as its child would create a cycle, so every add path rejects it.
+        // The rejected call must not leave a partly added range or a stale insert position behind.
+        TreeNode existing = new("existing");
+        TreeNode parent = new("parent", [existing]);
+        TreeNode root = new("root", [parent]);
+        TreeNode valid = new("valid");
+
+        Assert.Throws<ArgumentException>(() =>
+        {
+            switch (operation)
+            {
+                case AddOperation.Add:
+                    parent.Nodes.Add(root);
+                    break;
+                case AddOperation.Insert:
+                    parent.Nodes.Insert(0, parent);
+                    break;
+                case AddOperation.AddRangeSingle:
+                    parent.Nodes.AddRange(parent);
+                    break;
+                case AddOperation.AddRangeFirst:
+                    parent.Nodes.AddRange(root, valid);
+                    break;
+                case AddOperation.AddRangeLast:
+                    parent.Nodes.AddRange(valid, root);
+                    break;
+            }
+        });
+
+        Assert.Same(existing, Assert.Single(parent.Nodes));
+        Assert.Same(root, parent.Parent);
+        Assert.Null(root.Parent);
+        Assert.Null(valid.Parent);
+
+        // The collection must still behave normally afterwards.
+        parent.Nodes.Remove(existing);
+        TreeNode added = parent.Nodes.Add("added");
+        Assert.Same(added, Assert.Single(parent.Nodes));
+        Assert.Equal(0, added.Index);
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void TreeNodeCollection_AddRangeWithNodeShownInAnotherTreeView_ThrowsAndPreservesCollection(bool validFirst)
+    {
+        // A node that already has a native item in another TreeView cannot be added to a second tree.
+        // When it is part of a range, none of the range is added and later adds still work.
+        using TreeView other = new();
+        TreeNode shown = other.Nodes.Add("shown");
+        Assert.NotEqual(IntPtr.Zero, shown.Handle);
+
+        TreeNode existing = new("existing");
+        TreeNode parent = new("parent", [existing]);
+        TreeNode valid = new("valid");
+        TreeNode[] range = validFirst ? [valid, shown] : [shown, valid];
+
+        Assert.Throws<ArgumentException>("node", () => parent.Nodes.AddRange(range));
+
+        Assert.Same(existing, Assert.Single(parent.Nodes));
+        Assert.Null(valid.Parent);
+        Assert.Same(other, shown.TreeView);
+
+        parent.Nodes.Remove(existing);
+        TreeNode added = parent.Nodes.Add("added");
+        Assert.Same(added, Assert.Single(parent.Nodes));
+        Assert.Equal(0, added.Index);
+    }
+
+    public enum RealizedRangeOverlap
+    {
+        SameNodeTwice,
+        ChildBeforeParent,
+        ParentBeforeChild
+    }
+
+    [WinFormsTheory]
+    [EnumData<RealizedRangeOverlap>]
+    public void TreeNodeCollection_AddRangeRealizingSameNodeTwice_ThrowsAndPreservesCollection(RealizedRangeOverlap overlap)
+    {
+        // In a TreeView with a handle, adding a range gives each added node and its subtree native items.
+        // A range that lists a node twice, or lists a node together with its parent in either order, would
+        // realize the same node twice. It must be rejected before anything is added instead of failing halfway
+        // or leaving an orphaned native item behind.
+        using TreeView treeView = new();
+        TreeNode existing = treeView.Nodes.Add("existing");
+        Assert.NotEqual(IntPtr.Zero, treeView.Handle);
+
+        TreeNode child = new("child");
+        TreeNode parent = new("parent", [child]);
+        TreeNode[] range = overlap switch
+        {
+            RealizedRangeOverlap.SameNodeTwice => [parent, parent],
+            RealizedRangeOverlap.ChildBeforeParent => [child, parent],
+            _ => [parent, child]
+        };
+
+        Assert.Throws<ArgumentException>("node", () => treeView.Nodes.AddRange(range));
+
+        Assert.Same(existing, Assert.Single(treeView.Nodes));
+        Assert.Single(treeView._nodesByHandle);
+        Assert.Null(parent.Parent);
+        Assert.Null(parent.TreeView);
+        Assert.Same(parent, child.Parent);
+        Assert.Same(child, Assert.Single(parent.Nodes));
+        Assert.Equal(IntPtr.Zero, parent.Handle);
+        Assert.Equal(IntPtr.Zero, child.Handle);
+
+        TreeNode added = treeView.Nodes.Add("added");
+        Assert.Equal(2, treeView.Nodes.Count);
+        Assert.Same(added, treeView.Nodes[1]);
+        Assert.Equal(1, added.Index);
+        Assert.NotEqual(IntPtr.Zero, added.Handle);
+    }
+
+    [WinFormsFact]
+    public void TreeNodeCollection_AddRangeDistinctEqualNodesWithHandle_AddsAll()
+    {
+        // Native ownership is per node instance, so two different nodes that a subclass considers equal
+        // must both be added to a TreeView with a handle rather than being treated as the same node twice.
+        using TreeView treeView = new();
+        Assert.NotEqual(IntPtr.Zero, treeView.Handle);
+
+        TextEqualTreeNode first = new("same");
+        TextEqualTreeNode second = new("same");
+        Assert.Equal(first, second);
+
+        treeView.Nodes.AddRange(first, second);
+
+        Assert.Equal(2, treeView.Nodes.Count);
+        Assert.Same(first, treeView.Nodes[0]);
+        Assert.Same(second, treeView.Nodes[1]);
+        Assert.NotEqual(IntPtr.Zero, first.Handle);
+        Assert.NotEqual(IntPtr.Zero, second.Handle);
+        Assert.NotEqual(first.Handle, second.Handle);
+    }
+
+    private sealed class TextEqualTreeNode(string text) : TreeNode(text)
+    {
+        public override bool Equals(object obj) => obj is TextEqualTreeNode other && other.Text == Text;
+
+        public override int GetHashCode() => Text.GetHashCode();
     }
 
     [WinFormsFact]
