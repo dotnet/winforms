@@ -966,14 +966,20 @@ public partial class GraphicsTests
         Assert.Equal(textContrast, graphics.TextContrast);
     }
 
+    // Contrast values outside 0-12 are rejected, including extremes that stay out of range when passed to
+    // GDI+ as unsigned values, and a rejected value leaves the previously applied contrast in place.
     [Theory]
     [InlineData(-1)]
     [InlineData(13)]
+    [InlineData(int.MinValue)]
+    [InlineData(int.MaxValue)]
     public void TextContrast_SetInvalid_ThrowsArgumentException(int textContrast)
     {
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.TextContrast = 7;
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.TextContrast = textContrast);
+        Assert.Equal(7, graphics.TextContrast);
     }
 
     [Fact]
@@ -1019,14 +1025,20 @@ public partial class GraphicsTests
         Assert.Equal(textRenderingHint, graphics.TextRenderingHint);
     }
 
+    // Undefined hint values are rejected before reaching GDI+, and a rejected value leaves the
+    // previously applied hint in place.
     [Theory]
     [InlineData(TextRenderingHint.SystemDefault - 1)]
     [InlineData(TextRenderingHint.ClearTypeGridFit + 1)]
+    [InlineData((TextRenderingHint)int.MinValue)]
+    [InlineData((TextRenderingHint)int.MaxValue)]
     public void TextRenderingHint_SetInvalid_ThrowsInvalidEnumArgumentException(TextRenderingHint textRenderingHint)
     {
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
         AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => graphics.TextRenderingHint = textRenderingHint);
+        Assert.Equal(TextRenderingHint.AntiAliasGridFit, graphics.TextRenderingHint);
     }
 
     [Fact]
