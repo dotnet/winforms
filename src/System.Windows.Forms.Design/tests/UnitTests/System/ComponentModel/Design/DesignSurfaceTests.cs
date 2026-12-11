@@ -338,9 +338,17 @@ public class DesignSurfaceTests
     [InlineData(typeof(EmptySupportedTechnologiesRootDesignerComponent))]
     public void DesignSurface_View_GetWithInvalidSupportedTechnologies_ThrowsNotSupportedException(Type rootComponentType)
     {
+        // The root loads with its root designer, but View reports that no view technology is
+        // available instead of asking the designer for a view.
         using SubDesignSurface surface = new();
         surface.BeginLoad(rootComponentType);
-        Assert.Throws<NotSupportedException>(() => surface.View);
+        Assert.True(surface.IsLoaded);
+        Assert.Empty(surface.LoadErrors);
+        IComponent rootComponent = surface.Host.RootComponent;
+        Assert.IsType(rootComponentType, rootComponent);
+        Assert.IsAssignableFrom<IRootDesigner>(surface.Host.GetDesigner(rootComponent));
+        NotSupportedException exception = Assert.Throws<NotSupportedException>(() => surface.View);
+        Assert.Equal(SR.DesignSurfaceNoSupportedTechnology, exception.Message);
     }
 
     [WinFormsFact]
