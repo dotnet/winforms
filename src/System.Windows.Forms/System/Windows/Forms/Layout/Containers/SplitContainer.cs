@@ -357,11 +357,11 @@ public partial class SplitContainer : ContainerControl, ISupportInitialize
                     case FixedPanel.Panel2:
                         if (Orientation == Orientation.Vertical)
                         {
-                            _panelSize = Width - SplitterDistanceInternal - SplitterWidthInternal;
+                            _panelSize = Width - SplitterDistanceInternal - SplitterWidth;
                         }
                         else
                         {
-                            _panelSize = Height - SplitterDistanceInternal - SplitterWidthInternal;
+                            _panelSize = Height - SplitterDistanceInternal - SplitterWidth;
                         }
 
                         break;
@@ -698,11 +698,11 @@ public partial class SplitContainer : ContainerControl, ISupportInitialize
                         case FixedPanel.Panel2:
                             if (Orientation == Orientation.Vertical)
                             {
-                                _panelSize = Width - SplitterDistance - SplitterWidthInternal;
+                                _panelSize = Width - SplitterDistance - SplitterWidth;
                             }
                             else
                             {
-                                _panelSize = Height - SplitterDistance - SplitterWidthInternal;
+                                _panelSize = Height - SplitterDistance - SplitterWidth;
                             }
 
                             break;
@@ -1299,9 +1299,18 @@ public partial class SplitContainer : ContainerControl, ISupportInitialize
         }
 
         _panel2MinSize = value;
-        if (value > Panel2.Width)
+        bool isVertical = Orientation == Orientation.Vertical;
+        int panel2Size = isVertical ? Panel2.Width : Panel2.Height;
+        int containerSize = isVertical ? Width : Height;
+        if (CollapsedMode)
         {
-            SplitterDistanceInternal = Panel2.Width + SplitterWidthInternal;  // Set the Splitter Distance to the start of Panel2
+            panel2Size = Math.Max(containerSize - SplitterDistanceInternal - SplitterWidth, 0);
+        }
+
+        if (value > panel2Size)
+        {
+            // Give Panel2 exactly the required minimum by moving the splitter.
+            SplitterDistanceInternal = Math.Max(containerSize - value - SplitterWidth, 0);
         }
     }
 
@@ -1413,8 +1422,8 @@ public partial class SplitContainer : ContainerControl, ISupportInitialize
         => new SplitContainerAccessibleObject(this);
 
     /// <summary>
-    ///  Draws the splitter bar at the current location. Will automatically
-    ///  cleanup anyplace the splitter was drawn previously.
+    /// Draws the splitter bar at the current location. Will automatically
+    /// cleanup anyplace the splitter was drawn previously.
     /// </summary>
     private void DrawSplitBar(int mode)
     {
