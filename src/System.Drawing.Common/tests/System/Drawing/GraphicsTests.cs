@@ -52,20 +52,34 @@ public partial class GraphicsTests
         }
     }
 
-    [Fact]
-    public void GetHdc_NotReleased_ThrowsInvalidOperationException()
+    // While a device context is acquired, a second acquisition and GDI+ drawing are rejected, but the
+    // first device context stays usable. Releasing it once publishes its GDI output and restores
+    // normal GDI+ rendering and a single new acquisition.
+    [Theory]
+    [InlineData(PixelFormat.Format32bppArgb)]
+    [InlineData(PixelFormat.Format24bppRgb)]
+    public void GetHdc_NotReleased_ThrowsInvalidOperationException(PixelFormat format)
     {
-        using Bitmap bitmap = new(10, 10);
+        using Bitmap bitmap = new(10, 10, format);
         using Graphics graphics = Graphics.FromImage(bitmap);
-        graphics.GetHdc();
+        IntPtr hdc = graphics.GetHdc();
         try
         {
             Assert.Throws<InvalidOperationException>(() => graphics.GetHdc());
+            Assert.Throws<InvalidOperationException>(() => graphics.Clear(Color.Black));
+            FillWithGdi(hdc, Color.Red, new Rectangle(0, 0, 10, 10));
         }
         finally
         {
             graphics.ReleaseHdc();
         }
+
+        AssertRenderingRestored(bitmap, graphics, Color.Red, Color.Green);
+
+        hdc = graphics.GetHdc();
+        Assert.NotEqual(IntPtr.Zero, hdc);
+        graphics.ReleaseHdc(hdc);
+        AssertExtensions.Throws<ArgumentException>(null, graphics.ReleaseHdc);
     }
 
     [Fact]
@@ -130,57 +144,186 @@ public partial class GraphicsTests
         Assert.Throws<ExternalException>(() => Graphics.FromHwndInternal(10));
     }
 
-    [Fact]
-    public void ReleaseHdc_ValidHdc_ResetsHdc()
+    // Each release entry point balances exactly one acquisition: GDI output drawn through the device
+    // context reaches the bitmap, GDI+ drawing works again, and a further release is rejected.
+    // Distinct colors per cycle keep stale pixels from satisfying a later cycle.
+    [Theory]
+    [InlineData(PixelFormat.Format32bppArgb)]
+    [InlineData(PixelFormat.Format24bppRgb)]
+    public void ReleaseHdc_ValidHdc_ResetsHdc(PixelFormat format)
     {
-        using Bitmap bitmap = new(10, 10);
+        using Bitmap bitmap = new(10, 10, format);
         using Graphics graphics = Graphics.FromImage(bitmap);
+        Rectangle bounds = new(0, 0, 10, 10);
+
         IntPtr hdc = graphics.GetHdc();
+        FillWithGdi(hdc, Color.Red, bounds);
         graphics.ReleaseHdc();
+        AssertRenderingRestored(bitmap, graphics, Color.Red, Color.Green);
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.ReleaseHdc(hdc));
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.ReleaseHdcInternal(hdc));
 
         hdc = graphics.GetHdc();
+        FillWithGdi(hdc, Color.Blue, bounds);
         graphics.ReleaseHdc(hdc);
+        AssertRenderingRestored(bitmap, graphics, Color.Blue, Color.Yellow);
         AssertExtensions.Throws<ArgumentException>(null, graphics.ReleaseHdc);
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.ReleaseHdcInternal(hdc));
 
         hdc = graphics.GetHdc();
+        FillWithGdi(hdc, Color.Magenta, bounds);
         graphics.ReleaseHdcInternal(hdc);
+        AssertRenderingRestored(bitmap, graphics, Color.Magenta, Color.Cyan);
         AssertExtensions.Throws<ArgumentException>(null, graphics.ReleaseHdc);
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.ReleaseHdcInternal(hdc));
     }
 
-    [Fact]
-    public void ReleaseHdc_NoSuchHdc_ResetsHdc()
+    // GDI+ does not validate the handle passed to ReleaseHdc: an unrelated value still ends the
+    // outstanding acquisition, keeps the GDI output, and restores normal rendering.
+    [Theory]
+    [InlineData(PixelFormat.Format32bppArgb)]
+    [InlineData(PixelFormat.Format24bppRgb)]
+    public void ReleaseHdc_NoSuchHdc_ResetsHdc(PixelFormat format)
     {
-        using Bitmap bitmap = new(10, 10);
+        using Bitmap bitmap = new(10, 10, format);
         using Graphics graphics = Graphics.FromImage(bitmap);
+        Rectangle bounds = new(0, 0, 10, 10);
+
         IntPtr hdc = graphics.GetHdc();
+        FillWithGdi(hdc, Color.Red, bounds);
         graphics.ReleaseHdc(10);
+        AssertRenderingRestored(bitmap, graphics, Color.Red, Color.Green);
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.ReleaseHdcInternal(10));
 
         hdc = graphics.GetHdc();
+        FillWithGdi(hdc, Color.Blue, bounds);
         graphics.ReleaseHdcInternal(10);
+        AssertRenderingRestored(bitmap, graphics, Color.Blue, Color.Yellow);
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.ReleaseHdc(10));
     }
 
-    [Fact]
-    public void ReleaseHdc_OtherGraphicsHdc_Success()
+    // Passing another Graphics' device context to ReleaseHdc ends only the caller's own acquisition:
+    // the other Graphics stays acquired, and each bitmap keeps its own GDI output and renders again
+    // once its own Graphics has been released.
+    [Theory]
+    [InlineData(PixelFormat.Format32bppArgb)]
+    [InlineData(PixelFormat.Format24bppRgb)]
+    public void ReleaseHdc_OtherGraphicsHdc_Success(PixelFormat format)
     {
-        using Bitmap bitmap1 = new(10, 10);
-        using Bitmap bitmap2 = new(10, 10);
+        using Bitmap bitmap1 = new(10, 10, format);
+        using Bitmap bitmap2 = new(10, 10, format);
         using Graphics graphics1 = Graphics.FromImage(bitmap1);
         using Graphics graphics2 = Graphics.FromImage(bitmap2);
+        Rectangle bounds = new(0, 0, 10, 10);
         IntPtr hdc1 = graphics1.GetHdc();
         IntPtr hdc2 = graphics2.GetHdc();
         Assert.NotEqual(hdc1, hdc2);
+        FillWithGdi(hdc1, Color.Red, bounds);
+        FillWithGdi(hdc2, Color.Blue, bounds);
 
         graphics1.ReleaseHdc(hdc2);
         AssertExtensions.Throws<ArgumentException>(null, () => graphics1.ReleaseHdc(hdc1));
+        Assert.Throws<InvalidOperationException>(() => graphics2.GetHdc());
+        AssertRenderingRestored(bitmap1, graphics1, Color.Red, Color.Green);
 
         graphics2.ReleaseHdc(hdc1);
         AssertExtensions.Throws<ArgumentException>(null, () => graphics2.ReleaseHdc(hdc2));
+        AssertRenderingRestored(bitmap2, graphics2, Color.Blue, Color.Yellow);
+    }
+
+    // A memory device context created and owned by the caller stays valid after a Graphics created
+    // over it has lent it out through GetHdc/ReleaseHdc and been disposed: the caller's bitmap is
+    // still selected, it keeps the GDI+ output, and the caller can keep drawing into it with GDI.
+    [Theory]
+    [InlineData(nameof(Graphics.FromHdc))]
+    [InlineData("FromHdcWithContext")]
+    [InlineData(nameof(Graphics.FromHdcInternal))]
+    public unsafe void FromHdc_CallerOwnedMemoryDC_RemainsUsableAfterRelease(string factory)
+    {
+        const int BitmapSize = 8;
+        using CreateDcScope hdc = new(default);
+        Assert.False(hdc.IsNull);
+
+        BITMAPINFO bitmapInfo = new()
+        {
+            bmiHeader = new()
+            {
+                biSize = (uint)sizeof(BITMAPINFOHEADER),
+                biWidth = BitmapSize,
+                biHeight = -BitmapSize,
+                biPlanes = 1,
+                biBitCount = 32,
+                biCompression = (uint)BI_COMPRESSION.BI_RGB
+            }
+        };
+
+        void* bits;
+        HBITMAP hbitmap = PInvokeCore.CreateDIBSection(hdc, &bitmapInfo, DIB_USAGE.DIB_RGB_COLORS, &bits, HANDLE.Null, 0);
+        Assert.False(hbitmap.IsNull);
+        try
+        {
+            using SelectObjectScope bitmapScope = new(hdc, hbitmap);
+
+            using (Graphics graphics = factory switch
+            {
+                nameof(Graphics.FromHdc) => Graphics.FromHdc(hdc),
+                "FromHdcWithContext" => Graphics.FromHdc(hdc, IntPtr.Zero),
+                _ => Graphics.FromHdcInternal(hdc)
+            })
+            {
+                graphics.Clear(Color.Red);
+                IntPtr borrowed = graphics.GetHdc();
+                Assert.Equal((nint)hdc.HDC, borrowed);
+                graphics.ReleaseHdc(borrowed);
+                AssertExtensions.Throws<ArgumentException>(null, graphics.ReleaseHdc);
+
+                // Immediately after the release, the caller's bitmap is still selected and drawable.
+                FillWithGdi(hdc, Color.Blue, new Rectangle(0, 0, BitmapSize / 2, BitmapSize));
+                AssertDibPixels(hdc, bits, (0, Color.Blue), (BitmapSize - 1, Color.Red));
+            }
+
+            // Disposing the Graphics leaves the caller's DC, its selected bitmap and earlier output intact.
+            FillWithGdi(hdc, Color.Yellow, new Rectangle(0, 0, 2, BitmapSize));
+            AssertDibPixels(hdc, bits, (0, Color.Yellow), (3, Color.Blue), (BitmapSize - 1, Color.Red));
+        }
+        finally
+        {
+            PInvokeCore.DeleteObject(hbitmap);
+        }
+    }
+
+    private static void FillWithGdi(IntPtr hdc, Color color, Rectangle bounds)
+    {
+        HDC dc = (HDC)hdc;
+        using CreatePenScope pen = new(color);
+        using SelectObjectScope penScope = new(dc, pen);
+        using CreateBrushScope brush = new(color);
+        using SelectObjectScope brushScope = new(dc, brush);
+        Assert.True(PInvokeCore.Rectangle(dc, bounds.Left, bounds.Top, bounds.Right, bounds.Bottom));
+    }
+
+    private static void AssertRenderingRestored(Bitmap bitmap, Graphics graphics, Color gdiColor, Color gdiPlusColor)
+    {
+        // GDI does not define alpha, so only the color channels of GDI output are compared.
+        Assert.Equal(gdiColor.ToArgb() & 0x00FF_FFFF, bitmap.GetPixel(5, 5).ToArgb() & 0x00FF_FFFF);
+
+        using SolidBrush brush = new(gdiPlusColor);
+        graphics.FillRectangle(brush, 0, 0, 2, 2);
+        graphics.Flush(FlushIntention.Sync);
+        Assert.Equal(gdiPlusColor.ToArgb(), bitmap.GetPixel(0, 0).ToArgb());
+        Assert.Equal(gdiColor.ToArgb() & 0x00FF_FFFF, bitmap.GetPixel(5, 5).ToArgb() & 0x00FF_FFFF);
+    }
+
+    private static unsafe void AssertDibPixels(HDC hdc, void* bits, params (int Index, Color Color)[] expected)
+    {
+        // GetObjectType does not return a BOOL, so it also flushes any batched GDI drawing
+        // before the bitmap bits are read directly.
+        Assert.Equal(OBJ_TYPE.OBJ_MEMDC, (OBJ_TYPE)PInvokeCore.GetObjectType(hdc));
+        uint* pixels = (uint*)bits;
+        foreach ((int index, Color color) in expected)
+        {
+            Assert.Equal((uint)color.ToArgb() & 0x00FF_FFFF, pixels[index] & 0x00FF_FFFF);
+        }
     }
 
     [Fact]
