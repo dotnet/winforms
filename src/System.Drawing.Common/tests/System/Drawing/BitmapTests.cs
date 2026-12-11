@@ -80,14 +80,21 @@ public class BitmapTests : FileCleanupTestBase
         AssertExtensions.Throws<ArgumentException>(paramName, null, () => new Bitmap(filename, true));
     }
 
-    [Fact]
-    public void Ctor_Type_ResourceName()
+    [Theory]
+    [InlineData(typeof(BitmapTests))]
+    [InlineData(typeof(ImageTests))]
+    public void Ctor_Type_ResourceName(Type type)
     {
-        using Bitmap bitmap = new(typeof(BitmapTests), "bitmap_173x183_indexed_8bit.bmp");
+        // The resource name is resolved relative to the namespace of the given type, so any type in the namespace
+        // the image is embedded under finds it, and the decoded pixels match the same image loaded from its file.
+        using Bitmap bitmap = new(type, "bitmap_173x183_indexed_8bit.bmp");
         Assert.Equal(173, bitmap.Width);
         Assert.Equal(183, bitmap.Height);
         Assert.Equal(PixelFormat.Format8bppIndexed, bitmap.PixelFormat);
         Assert.Equal(ImageFormat.Bmp, bitmap.RawFormat);
+
+        using Bitmap fromFile = new(Helpers.GetTestBitmapPath("bitmap_173x183_indexed_8bit.bmp"));
+        AssertSamePixels(fromFile, bitmap);
     }
 
     [Fact]
@@ -101,8 +108,13 @@ public class BitmapTests : FileCleanupTestBase
     [InlineData(typeof(Bitmap), "bitmap_173x183_indexed_8bit.bmp")]
     [InlineData(typeof(BitmapTests), "bitmap_173x183_INDEXED_8bit.bmp")]
     [InlineData(typeof(BitmapTests), "empty.file")]
+    [InlineData(typeof(BitmapTests), "System.Drawing.Tests.bitmap_173x183_indexed_8bit.bmp")]
+    [InlineData(typeof(Imaging.Tests.ImageAttributesTests), "bitmap_173x183_indexed_8bit.bmp")]
     public void Ctor_InvalidResource_ThrowsArgumentException(Type type, string resource)
     {
+        // Missing resources are rejected: the name is case-sensitive and is always prefixed with the namespace of
+        // the type, so a fully qualified name or a type from another namespace of the same assembly does not find
+        // it. An existing resource with no image data is rejected as well.
         AssertExtensions.Throws<ArgumentException>(null, () => new Bitmap(type, resource));
     }
 
@@ -116,12 +128,17 @@ public class BitmapTests : FileCleanupTestBase
     [MemberData(nameof(Ctor_FilePath_TestData))]
     public void Ctor_Stream(string filename, int width, int height, PixelFormat pixelFormat, ImageFormat rawFormat)
     {
-        using Stream stream = File.OpenRead(Helpers.GetTestBitmapPath(filename));
+        // Loading from a stream must produce the same image, down to every pixel, as loading the file by path.
+        string path = Helpers.GetTestBitmapPath(filename);
+        using Stream stream = File.OpenRead(path);
         using Bitmap bitmap = new(stream);
         Assert.Equal(width, bitmap.Width);
         Assert.Equal(height, bitmap.Height);
         Assert.Equal(pixelFormat, bitmap.PixelFormat);
         Assert.Equal(rawFormat, bitmap.RawFormat);
+
+        using Bitmap fromFile = new(path);
+        AssertSamePixels(fromFile, bitmap);
     }
 
     [Theory]
@@ -153,6 +170,133 @@ public class BitmapTests : FileCleanupTestBase
         AssertExtensions.Throws<ArgumentException>(null, () => new Bitmap(stream));
         AssertExtensions.Throws<ArgumentException>(null, () => new Bitmap(stream, false));
         AssertExtensions.Throws<ArgumentException>(null, () => new Bitmap(stream, true));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Ctor_FilePath_LoadsExactPixels(bool? useIcm)
+    {
+        // Every file path overload must decode the exact pixels of an image that has no embedded color profile.
+        // Color management only applies a profile embedded in the image, so useIcm must not alter these pixels.
+        using TempFile file = TempFile.Create(CreateTestBmp());
+
+        using Bitmap bitmap = CreateBitmap(file.Path, useIcm);
+        AssertTestBmp(bitmap);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Ctor_Stream_LoadsExactPixels(bool? useIcm)
+    {
+        // Every stream overload must decode the exact pixels of an image that has no embedded color profile,
+        // whether or not color management is requested.
+        using MemoryStream stream = new(CreateTestBmp());
+
+        using Bitmap bitmap = CreateBitmap(stream, useIcm);
+        AssertTestBmp(bitmap);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Ctor_NonSeekableStream_ReadsFromCurrentPosition(bool? useIcm)
+    {
+        // A non-seekable stream is consumed from its current position, so data the caller has already read past
+        // (here a prefix in front of the image) is not part of the image that is decoded.
+        byte[] prefix = "Prefix"u8.ToArray();
+        using MemoryStream source = new([.. prefix, .. CreateTestBmp()]);
+        source.Position = prefix.Length;
+        using TestStream stream = new(source, canSeek: false);
+
+        using Bitmap bitmap = CreateBitmap(stream, useIcm);
+        AssertTestBmp(bitmap);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Ctor_UnreadableNonSeekableStream_ThrowsNotSupportedException(bool? useIcm)
+    {
+        // A non-seekable stream is copied into memory before it is decoded, so a stream that cannot be read is
+        // rejected by that copy.
+        using MemoryStream source = new(CreateTestBmp());
+        using TestStream stream = new(source, canRead: false, canSeek: false);
+
+        Assert.Throws<NotSupportedException>(() => { using Bitmap _ = CreateBitmap(stream, useIcm); });
+    }
+
+    [Theory]
+    [InlineData("Empty")]
+    [InlineData("NotAnImage")]
+    public void Ctor_UnrecognizedImageData_ThrowsArgumentException(string content)
+    {
+        // Data that is empty or is not in any image format must be rejected with ArgumentException by every file
+        // path and stream overload.
+        byte[] data = content == "Empty" ? [] : "This is plain text, not an image."u8.ToArray();
+        using TempFile file = TempFile.Create(data);
+
+        foreach (bool? useIcm in new bool?[] { null, false, true })
+        {
+            AssertExtensions.Throws<ArgumentException>(null, () => { using Bitmap _ = CreateBitmap(file.Path, useIcm); });
+
+            using MemoryStream stream = new(data);
+            AssertExtensions.Throws<ArgumentException>(null, () => { using Bitmap _ = CreateBitmap(stream, useIcm); });
+        }
+    }
+
+    [Fact]
+    public void Ctor_TruncatedImageHeader_Throws()
+    {
+        // A BMP that ends inside its header is recognized as a BMP but cannot be decoded, so every file path and
+        // stream overload must reject it. The exception is translated from the GDI+ failure status, which depends
+        // on the decoding stage that detects the truncation, so any of the GDI+ failure exceptions is accepted.
+        byte[] data = CreateTestBmp()[..30];
+        using TempFile file = TempFile.Create(data);
+
+        foreach (bool? useIcm in new bool?[] { null, false, true })
+        {
+            AssertGdiPlusFailure(Record.Exception(() => { using Bitmap _ = CreateBitmap(file.Path, useIcm); }));
+
+            using MemoryStream stream = new(data);
+            AssertGdiPlusFailure(Record.Exception(() => { using Bitmap _ = CreateBitmap(stream, useIcm); }));
+        }
+
+        static void AssertGdiPlusFailure(Exception? exception) =>
+            Assert.True(
+                exception is ArgumentException or ExternalException or OutOfMemoryException,
+                $"Expected a GDI+ failure exception, but got: {exception?.ToString() ?? "no exception"}");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Ctor_Stream_AnimatedGif_LoadsAllFrames(bool canSeek)
+    {
+        // A multi-frame GIF loaded from a seekable or non-seekable stream must expose the same frames, with the
+        // same pixels, as the GIF loaded from its file.
+        string path = Helpers.GetTestBitmapPath("animated-timer-1fps-repeat-2.gif");
+        using Bitmap fromFile = new(path);
+        int frameCount = fromFile.GetFrameCount(FrameDimension.Time);
+        Assert.True(frameCount > 1);
+
+        using MemoryStream source = new(File.ReadAllBytes(path));
+        using TestStream stream = new(source, canSeek: canSeek);
+        using Bitmap bitmap = new(stream);
+
+        Assert.Equal(ImageFormat.Gif, bitmap.RawFormat);
+        Assert.Equal(frameCount, bitmap.GetFrameCount(FrameDimension.Time));
+        for (int frame = 0; frame < frameCount; frame++)
+        {
+            fromFile.SelectActiveFrame(FrameDimension.Time, frame);
+            bitmap.SelectActiveFrame(FrameDimension.Time, frame);
+            AssertSamePixels(fromFile, bitmap);
+        }
     }
 
     [Theory]
@@ -1562,18 +1706,23 @@ public class BitmapTests : FileCleanupTestBase
     [Fact]
     public void FromNonSeekableStream()
     {
-        string path = GetTestFilePath();
-        using (Bitmap bitmap = new(100, 100))
+        // A non-seekable stream is read to its end and buffered while the bitmap is constructed, so the bitmap has
+        // the exact pixels and stays usable after the caller disposes the source stream.
+        MemoryStream source = new(CreateTestBmp());
+        Bitmap bitmap;
+        using (TestStream stream = new(source, canSeek: false))
         {
-            bitmap.Save(path, ImageFormat.Png);
+            bitmap = new(stream);
         }
 
-        using (FileStream stream = new(path, FileMode.Open))
+        using (bitmap)
         {
-            using Bitmap bitmap = new(new TestStream(stream, canSeek: false));
-            Assert.Equal(100, bitmap.Height);
-            Assert.Equal(100, bitmap.Width);
-            Assert.Equal(ImageFormat.Png, bitmap.RawFormat);
+            Assert.Equal(source.Length, source.Position);
+            source.Dispose();
+
+            AssertTestBmp(bitmap);
+            using Bitmap clone = (Bitmap)bitmap.Clone();
+            AssertTestBmp(clone);
         }
     }
 
@@ -1686,6 +1835,109 @@ public class BitmapTests : FileCleanupTestBase
         bitmap.PixelFormat.Should().Be(format);
     }
 #endif
+
+    // Expected pixels of the image produced by CreateTestBmp, listed from the top row down.
+    private static readonly Color[][] s_testBmpRows =
+    [
+        [Color.FromArgb(255, 0, 0), Color.FromArgb(0, 255, 0), Color.FromArgb(0, 0, 255)],
+        [Color.FromArgb(255, 255, 255), Color.FromArgb(0, 0, 0), Color.FromArgb(0x12, 0x34, 0x56)]
+    ];
+
+    // Builds a minimal uncompressed 24-bit BMP without a color profile by hand, so that the expected pixels do not
+    // depend on an image encoder.
+    private static byte[] CreateTestBmp()
+    {
+        int width = s_testBmpRows[0].Length;
+        int height = s_testBmpRows.Length;
+        int stride = (width * 3 + 3) & ~3;
+        const int PixelDataOffset = 14 + 40;
+
+        using MemoryStream stream = new();
+        using (BinaryWriter writer = new(stream, System.Text.Encoding.ASCII, leaveOpen: true))
+        {
+            // BITMAPFILEHEADER
+            writer.Write((byte)'B');
+            writer.Write((byte)'M');
+            writer.Write(PixelDataOffset + stride * height);
+            writer.Write(0);
+            writer.Write(PixelDataOffset);
+
+            // BITMAPINFOHEADER: a positive height means rows are stored bottom-up.
+            writer.Write(40);
+            writer.Write(width);
+            writer.Write(height);
+            writer.Write((short)1);
+            writer.Write((short)24);
+            writer.Write(0);
+            writer.Write(stride * height);
+            writer.Write(0);
+            writer.Write(0);
+            writer.Write(0);
+            writer.Write(0);
+
+            for (int y = height - 1; y >= 0; y--)
+            {
+                foreach (Color color in s_testBmpRows[y])
+                {
+                    writer.Write(color.B);
+                    writer.Write(color.G);
+                    writer.Write(color.R);
+                }
+
+                for (int padding = width * 3; padding < stride; padding++)
+                {
+                    writer.Write((byte)0);
+                }
+            }
+        }
+
+        return stream.ToArray();
+    }
+
+    private static void AssertTestBmp(Bitmap bitmap)
+    {
+        Assert.Equal(new Size(s_testBmpRows[0].Length, s_testBmpRows.Length), bitmap.Size);
+        Assert.Equal(PixelFormat.Format24bppRgb, bitmap.PixelFormat);
+        Assert.Equal(ImageFormat.Bmp, bitmap.RawFormat);
+        for (int y = 0; y < s_testBmpRows.Length; y++)
+        {
+            for (int x = 0; x < s_testBmpRows[y].Length; x++)
+            {
+                Assert.Equal(s_testBmpRows[y][x], bitmap.GetPixel(x, y));
+            }
+        }
+    }
+
+    private static Bitmap CreateBitmap(string path, bool? useIcm) =>
+        useIcm is { } icm ? new Bitmap(path, icm) : new Bitmap(path);
+
+    private static Bitmap CreateBitmap(Stream stream, bool? useIcm) =>
+        useIcm is { } icm ? new Bitmap(stream, icm) : new Bitmap(stream);
+
+    private static void AssertSamePixels(Bitmap expected, Bitmap actual)
+    {
+        Assert.Equal(expected.Size, actual.Size);
+        Assert.Equal(GetArgbPixels(expected), GetArgbPixels(actual));
+    }
+
+    private static int[] GetArgbPixels(Bitmap bitmap)
+    {
+        BitmapData data = bitmap.LockBits(new Rectangle(Point.Empty, bitmap.Size), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+        try
+        {
+            int[] pixels = new int[bitmap.Width * bitmap.Height];
+            for (int y = 0; y < bitmap.Height; y++)
+            {
+                Marshal.Copy(data.Scan0 + y * data.Stride, pixels, y * bitmap.Width, bitmap.Width);
+            }
+
+            return pixels;
+        }
+        finally
+        {
+            bitmap.UnlockBits(data);
+        }
+    }
 
     private class TestStream : Stream
     {
