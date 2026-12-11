@@ -5,6 +5,31 @@ namespace System.Windows.Forms;
 
 public unsafe partial class Control
 {
+    internal readonly ref struct LayoutArgsPreservationScope
+    {
+        private readonly Control? _control;
+        private readonly LayoutEventArgs? _cachedLayoutEventArgs;
+        private readonly bool _clearLayoutArgs;
+
+        public LayoutArgsPreservationScope(Control? control)
+        {
+            _control = control;
+            _cachedLayoutEventArgs = control?._cachedLayoutEventArgs;
+            _clearLayoutArgs = control?.GetExtendedState(ExtendedStates.ClearLayoutArgs) ?? false;
+        }
+
+        public readonly void Dispose()
+        {
+            if (_control is null)
+            {
+                return;
+            }
+
+            _control._cachedLayoutEventArgs = _cachedLayoutEventArgs;
+            _control.SetExtendedState(ExtendedStates.ClearLayoutArgs, _clearLayoutArgs);
+        }
+    }
+
     internal readonly ref struct SuspendLayoutScope
     {
         private readonly Control? _control;
