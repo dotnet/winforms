@@ -1,6 +1,7 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 
@@ -93,8 +94,9 @@ public unsafe class BitmapScan0Tests
     }
 
     // Drawing on a bitmap built over caller memory must write straight into that memory, row by row at the
-    // supplied stride, without touching row padding or anything outside the mapped rows. Logical row 0 gets its
-    // own color, so it must land at scan0 for both stride signs rather than at the lowest address.
+    // supplied stride, without touching row padding or anything outside the mapped rows. Clear must reach every
+    // logical row; then a mark on the last logical row must land at scan0 + (height - 1) * stride for both stride
+    // signs, which fails if rows are drawn in reverse order or with the wrong stride.
     [Theory]
     [InlineData(PixelFormat.Format32bppArgb, 3, 3, 4, false)]
     [InlineData(PixelFormat.Format32bppArgb, 3, 3, 4, true)]
@@ -102,7 +104,6 @@ public unsafe class BitmapScan0Tests
     [InlineData(PixelFormat.Format24bppRgb, 3, 2, 0, true)]
     public void Ctor_CallerScan0_DrawingWritesIntoCallerRows(PixelFormat format, int width, int height, int extraPadding, bool negativeStride)
     {
-        int bytesPerPixel = Image.GetPixelFormatSize(format) / 8;
         int stride = MinimumStride(width, format) + extraPadding;
         using CallerHeapBlock block = new(stride * ReservedRows(height) + 2 * GuardSize);
         Span<byte> all = block.Bytes;
@@ -110,26 +111,11 @@ public unsafe class BitmapScan0Tests
         byte* mapped = block.Pointer + GuardSize;
         int signedStride = negativeStride ? -stride : stride;
         byte* scan0 = mapped + (height - 1) * stride;
+        int lastRow = height - 1;
         Color fill = Color.FromArgb(0xFF, 0x12, 0x34, 0x56);
-        Color firstRow = Color.FromArgb(0xFF, 0xC8, 0x64, 0x0A);
-        byte[] expected = new byte[all.Length];
-        expected.AsSpan().Fill(Canary);
-        for (int y = 0; y < height; y++)
-        {
-            int rowOffset = (int)(scan0 + y * signedStride - block.Pointer);
-            Color rowColor = y == 0 ? firstRow : fill;
-            for (int x = 0; x < width; x++)
-            {
-                int offset = rowOffset + x * bytesPerPixel;
-                expected[offset] = rowColor.B;
-                expected[offset + 1] = rowColor.G;
-                expected[offset + 2] = rowColor.R;
-                if (bytesPerPixel == 4)
-                {
-                    expected[offset + 3] = rowColor.A;
-                }
-            }
-        }
+        Color mark = Color.FromArgb(0xFF, 0xC8, 0x64, 0x0A);
+        byte[] cleared = ExpectedDrawnBytes(block, scan0, signedStride, width, height, format, fill, markedRow: -1, mark);
+        byte[] marked = ExpectedDrawnBytes(block, scan0, signedStride, width, height, format, fill, lastRow, mark);
 
         using (Bitmap bitmap = new(width, height, signedStride, format, (nint)scan0))
         {
@@ -138,17 +124,22 @@ public unsafe class BitmapScan0Tests
             {
                 block.ShouldStillBeAllocated();
                 graphics.Clear(fill);
-                using SolidBrush brush = new(firstRow);
-                graphics.FillRectangle(brush, 0, 0, width, 1);
+                graphics.Flush(FlushIntention.Sync);
+
+                block.ShouldStillBeAllocated();
+                all.ToArray().Should().Equal(cleared);
+
+                using SolidBrush brush = new(mark);
+                graphics.FillRectangle(brush, 0, lastRow, width, 1);
             }
 
             // The drawing is already in the caller's rows while the bitmap is alive, not copied back on disposal.
             block.ShouldStillBeAllocated();
-            all.ToArray().Should().Equal(expected);
+            all.ToArray().Should().Equal(marked);
         }
 
         block.ShouldStillBeAllocated();
-        all.ToArray().Should().Equal(expected);
+        all.ToArray().Should().Equal(marked);
     }
 
     // The bitmap aliases the caller's allocation for its whole lifetime: caller writes are visible through
@@ -214,6 +205,7 @@ public unsafe class BitmapScan0Tests
         }
 
         block.ShouldStillBeAllocated();
+        block.Free().Should().BeTrue("the caller can release the allocation it still owns");
     }
 
     // A non-null scan0 requires a non-zero stride that is a multiple of four, and a pixel format GDI+ can map.
@@ -241,6 +233,41 @@ public unsafe class BitmapScan0Tests
         action.Should().Throw<ArgumentException>();
         block.ShouldStillBeAllocated();
         block.Bytes.ToArray().Should().AllBeEquivalentTo(Canary);
+    }
+
+    // Canary-filled block with every logical row of 24bpp or 32bpp pixels set to fill, except markedRow.
+    private static byte[] ExpectedDrawnBytes(
+        CallerHeapBlock block,
+        byte* scan0,
+        int signedStride,
+        int width,
+        int height,
+        PixelFormat format,
+        Color fill,
+        int markedRow,
+        Color mark)
+    {
+        int bytesPerPixel = Image.GetPixelFormatSize(format) / 8;
+        byte[] expected = new byte[block.Bytes.Length];
+        expected.AsSpan().Fill(Canary);
+        for (int y = 0; y < height; y++)
+        {
+            int rowOffset = (int)(scan0 + y * signedStride - block.Pointer);
+            Color rowColor = y == markedRow ? mark : fill;
+            for (int x = 0; x < width; x++)
+            {
+                int offset = rowOffset + x * bytesPerPixel;
+                expected[offset] = rowColor.B;
+                expected[offset + 1] = rowColor.G;
+                expected[offset + 2] = rowColor.R;
+                if (bytesPerPixel == 4)
+                {
+                    expected[offset + 3] = rowColor.A;
+                }
+            }
+        }
+
+        return expected;
     }
 
     private static int MinimumStride(int width, PixelFormat format)
@@ -363,11 +390,11 @@ public unsafe class BitmapScan0Tests
     ///  Caller-owned memory from the process heap, which also backs the C runtime and LocalFree/GlobalFree, so a
     ///  native release of the block through any of those paths is reported by the heap manager rather than by
     ///  reading freed memory. A release through some other heap is not observable here and may instead corrupt
-    ///  or terminate the process before a check runs. The requested size is unusual so that an unrelated allocation reusing a released
-    ///  address is very unlikely to be mistaken for this block; that cannot be ruled out entirely from inside the
-    ///  process, so the check is best effort. The block is freed only while the heap still reports it. All of it,
-    ///  including the unusual extra bytes, starts filled with <see cref="Canary"/> and is exposed by
-    ///  <see cref="Bytes"/>, so comparisons cover the whole allocation.
+    ///  or terminate the process before a check runs. The requested size is unusual so that an unrelated
+    ///  allocation reusing a released address is very unlikely to be mistaken for this block; that cannot be ruled
+    ///  out entirely from inside the process, so the check is best effort. The block is freed only while the heap
+    ///  still reports it. All of it, including the unusual extra bytes, starts filled with <see cref="Canary"/> and
+    ///  is exposed by <see cref="Bytes"/>, so comparisons cover the whole allocation.
     /// </summary>
     private sealed class CallerHeapBlock : IDisposable
     {
@@ -395,21 +422,21 @@ public unsafe class BitmapScan0Tests
         public void ShouldStillBeAllocated()
             => IsAllocated.Should().BeTrue("native code must not free caller memory");
 
-        public void Dispose()
+        // Returns whether this call released the block. If the allocation was already released elsewhere,
+        // freeing it again would be a double free, so it is only freed while the heap still reports it.
+        public bool Free()
         {
             if (Pointer == null)
             {
-                return;
+                return false;
             }
 
-            // If the allocation was already released elsewhere, freeing it again would be a double free.
-            if (IsAllocated)
-            {
-                HeapFree(_heap, 0, (nint)Pointer);
-            }
-
+            bool freed = IsAllocated && HeapFree(_heap, 0, (nint)Pointer) != 0;
             Pointer = null;
+            return freed;
         }
+
+        public void Dispose() => Free();
     }
 
     [DllImport("kernel32.dll", ExactSpelling = true)]
