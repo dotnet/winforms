@@ -61,7 +61,7 @@ public unsafe class BitmapScan0Tests
 
         byte* mapped = block.Pointer + GuardSize;
         int signedStride = negativeStride ? -stride : stride;
-        byte* scan0 = mapped + (height - 1) * stride;
+        byte* scan0 = mapped + ScanRow(height) * stride;
         WritePattern(scan0, signedStride, width, height, format);
         byte[] expectedBytes = all.ToArray();
 
@@ -110,7 +110,7 @@ public unsafe class BitmapScan0Tests
 
         byte* mapped = block.Pointer + GuardSize;
         int signedStride = negativeStride ? -stride : stride;
-        byte* scan0 = mapped + (height - 1) * stride;
+        byte* scan0 = mapped + ScanRow(height) * stride;
         int lastRow = height - 1;
         Color fill = Color.FromArgb(0xFF, 0x12, 0x34, 0x56);
         Color mark = Color.FromArgb(0xFF, 0xC8, 0x64, 0x0A);
@@ -163,7 +163,7 @@ public unsafe class BitmapScan0Tests
         int lastRow = height - 1;
 
         using CallerHeapBlock block = new(stride * ReservedRows(height));
-        byte* scan0 = block.Pointer + (height - 1) * stride;
+        byte* scan0 = block.Pointer + ScanRow(height) * stride;
         WritePattern(scan0, signedStride, Width, height, format);
         byte[] beforeDispose;
 
@@ -273,9 +273,13 @@ public unsafe class BitmapScan0Tests
     private static int MinimumStride(int width, PixelFormat format)
         => (width * Image.GetPixelFormatSize(format) + 31) / 32 * 4;
 
-    // scan0 is placed height - 1 rows into the storage, so the rows exist on both sides of it. A regression that
-    // flipped or ignored the stride sign would then read canary bytes and fail instead of leaving the allocation.
-    private static int ReservedRows(int height) => 2 * height - 1;
+    // scan0 is placed 2 * (height - 1) rows into storage that has the same number of rows after it. A regression
+    // that flipped the stride sign, or moved scan0 to the opposite end of the image and kept stepping by the
+    // stride, would then touch canary bytes and fail instead of leaving the allocation. One-row images start at
+    // the allocation base.
+    private static int ScanRow(int height) => 2 * (height - 1);
+
+    private static int ReservedRows(int height) => 2 * ScanRow(height) + 1;
 
     // Row y receives the expected colors of row y + rowShift, so the caller can change the image in place.
     private static void WritePattern(byte* scan0, int signedStride, int width, int height, PixelFormat format, int rowShift = 0)
