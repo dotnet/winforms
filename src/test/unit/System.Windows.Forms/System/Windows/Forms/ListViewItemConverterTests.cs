@@ -232,6 +232,24 @@ public class ListViewItemConverterTests
         Assert.Equal(arguments, descriptor.Arguments);
     }
 
+    [Fact]
+    public void ListViewItemConverter_ConvertTo_StyledSubitems_InvokesIncompleteDescriptor()
+    {
+        // A styled secondary subitem is carried by the subitem-array constructor.
+        var first = new ListViewItem.ListViewSubItem(null, "first");
+        var second = new ListViewItem.ListViewSubItem(null, "second") { ForeColor = Color.Red };
+        ListViewItem value = new([first, second], "key");
+        ListViewItemConverter converter = new();
+
+        InstanceDescriptor descriptor = Assert.IsType<InstanceDescriptor>(converter.ConvertTo(value, typeof(InstanceDescriptor)));
+        Assert.False(descriptor.IsComplete);
+        Assert.Equal(typeof(ListViewItem).GetConstructor([typeof(ListViewItem.ListViewSubItem[]), typeof(string)]), descriptor.MemberInfo);
+        ListViewItem restored = Assert.IsType<ListViewItem>(descriptor.Invoke());
+        Assert.Equal("key", restored.ImageKey);
+        Assert.Equal(["first", "second"], restored.SubItems.Cast<ListViewItem.ListViewSubItem>().Select(item => item.Text));
+        Assert.Equal(Color.Red, restored.SubItems[1].ForeColor);
+    }
+
     [Theory]
     [InlineData(null, "")]
     [InlineData(1, "1")]
