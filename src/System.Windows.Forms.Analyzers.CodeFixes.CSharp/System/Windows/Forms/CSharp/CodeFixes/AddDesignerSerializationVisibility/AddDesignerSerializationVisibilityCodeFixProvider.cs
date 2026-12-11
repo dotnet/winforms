@@ -92,12 +92,12 @@ internal sealed class AddDesignerSerializationVisibilityCodeFixProvider : CodeFi
         if (HasConditionalDirective(compilationUnit)
             || semanticModel.Compilation.SyntaxTrees.Any(t => t != root.SyntaxTree
                 && t.GetRoot(cancellationToken) is CompilationUnitSyntax otherUnit
-                && otherUnit.Usings.Any(u => !u.GlobalKeyword.IsKind(SyntaxKind.None))
-                && HasConditionalDirective(otherUnit)))
+                && HasConditionalDirective(otherUnit)
+                && HasGlobalUsing(otherUnit)))
         {
-            // Using directives and declarations, such as types that shadow the attribute or its enum, can differ
-            // between configurations. Neither adding a using directive nor shortening the names based on the
-            // active configuration is safe, so the names stay fully qualified.
+            // Using directives, including global ones in other files, and declarations, such as types that shadow
+            // the attribute or its enum, can differ between configurations. Neither adding a using directive nor
+            // shortening the names based on the active configuration is safe, so the names stay fully qualified.
             return document.WithSyntaxRoot(compilationUnit.ReplaceNodes(
                 propertyDeclarations,
                 (_, property) => AddAttribute(property, qualifier: $"global::{SystemComponentModelName}", simplify: false)));
@@ -160,8 +160,16 @@ internal sealed class AddDesignerSerializationVisibilityCodeFixProvider : CodeFi
 
     // Returns whether the file contains an #if directive, active or not.
     private static bool HasConditionalDirective(CompilationUnitSyntax compilationUnit)
-        => compilationUnit.DescendantTrivia().Any(t => t.IsKind(SyntaxKind.IfDirectiveTrivia));
+        => compilationUnit.ContainsDirectives
+            && compilationUnit.GetFirstDirective(d => d.IsKind(SyntaxKind.IfDirectiveTrivia)) is not null;
 
+    // Returns whether the file may contain a global using directive in some configuration: it has an active one,
+    // or its inactive text contains the 'global' keyword, which could also turn a following active using
+    // directive into a global one. Each inactive block is tokenized on its own, so comments do not matter.
+    private static bool HasGlobalUsing(CompilationUnitSyntax compilationUnit)
+        => compilationUnit.Usings.Any(u => !u.GlobalKeyword.IsKind(SyntaxKind.None))
+            || compilationUnit.DescendantTrivia().Any(t => t.IsKind(SyntaxKind.DisabledTextTrivia)
+                && SyntaxFactory.ParseTokens(t.ToString()).Any(token => token.Text == "global"));
     private static BasePropertyDeclarationSyntax AddAttribute(
         BasePropertyDeclarationSyntax propertyDeclarationSyntax,
         string qualifier,

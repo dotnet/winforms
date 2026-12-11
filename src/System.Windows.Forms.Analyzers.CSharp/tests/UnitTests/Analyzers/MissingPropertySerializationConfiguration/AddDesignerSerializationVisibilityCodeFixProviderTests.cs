@@ -548,6 +548,92 @@ public sealed class AddDesignerSerializationVisibilityCodeFixProviderTests
     }
 
     [Fact]
+    public async Task CodeFix_InactiveGlobalAliasInOtherFile_KeepsGloballyQualifiedNames()
+    {
+        // Scenario: another file declares a global alias named DesignerSerializationVisibility for an
+        // unrelated enum, but only in an inactive #if branch, with a comment and a nested #if between its keywords.
+        // In that configuration shortened names would bind to the alias, so the fix keeps the names fully qualified.
+        const string globalUsings = """
+            #if LEGACY
+            global /* legacy alias */
+            #if WIDE
+            using DesignerSerializationVisibility = System.DayOfWeek;
+            #else
+            using DesignerSerializationVisibility = System.DateTimeKind;
+            #endif
+            #endif
+            """;
+
+        const string source = """
+            using System.ComponentModel;
+
+            namespace Sample;
+
+            internal class MyControl : System.Windows.Forms.Control
+            {
+                public int [|Value|] { get; set; }
+            }
+            """;
+
+        const string fixedSource = """
+            using System.ComponentModel;
+
+            namespace Sample;
+
+            internal class MyControl : System.Windows.Forms.Control
+            {
+                [global::System.ComponentModel.DesignerSerializationVisibility(global::System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+                public int Value { get; set; }
+            }
+            """;
+
+        await VerifyCodeFixAsync(
+            [new AnalyzerTestSource("Test0.cs", source), new AnalyzerTestSource("GlobalUsings.cs", globalUsings)],
+            [new AnalyzerTestSource("Test0.cs", fixedSource), new AnalyzerTestSource("GlobalUsings.cs", globalUsings)]);
+    }
+
+    [Fact]
+    public async Task CodeFix_InactiveGlobalModifierInOtherFile_KeepsGloballyQualifiedNames()
+    {
+        // Scenario: another file has an active alias named DesignerSerializationVisibility for an unrelated
+        // enum, and only an inactive #if branch makes it global. In that configuration shortened names would
+        // bind to the alias, so the fix keeps the names fully qualified.
+        const string globalUsings = """
+            #if LEGACY
+            global
+            #endif
+            using DesignerSerializationVisibility = System.DayOfWeek;
+            """;
+
+        const string source = """
+            using System.ComponentModel;
+
+            namespace Sample;
+
+            internal class MyControl : System.Windows.Forms.Control
+            {
+                public int [|Value|] { get; set; }
+            }
+            """;
+
+        const string fixedSource = """
+            using System.ComponentModel;
+
+            namespace Sample;
+
+            internal class MyControl : System.Windows.Forms.Control
+            {
+                [global::System.ComponentModel.DesignerSerializationVisibility(global::System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+                public int Value { get; set; }
+            }
+            """;
+
+        await VerifyCodeFixAsync(
+            [new AnalyzerTestSource("Test0.cs", source), new AnalyzerTestSource("GlobalUsings.cs", globalUsings)],
+            [new AnalyzerTestSource("Test0.cs", fixedSource), new AnalyzerTestSource("GlobalUsings.cs", globalUsings)]);
+    }
+
+    [Fact]
     public async Task CodeFix_SystemComponentModelAlreadyImported_DoesNotDuplicateUsing()
     {
         // Scenario: 'using System.ComponentModel;' is already present. The fix must only add the
