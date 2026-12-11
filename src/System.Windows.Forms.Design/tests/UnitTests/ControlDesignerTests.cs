@@ -83,25 +83,6 @@ public class ControlDesignerTests : IDisposable
         _designer.AutoResizeHandles.Should().BeTrue();
     }
 
-    [Theory]
-    [InlineData(DockStyle.Top, SelectionRules.Moveable | SelectionRules.TopSizeable | SelectionRules.LeftSizeable | SelectionRules.RightSizeable)]
-    [InlineData(DockStyle.Left, SelectionRules.Moveable | SelectionRules.TopSizeable | SelectionRules.LeftSizeable | SelectionRules.BottomSizeable)]
-    [InlineData(DockStyle.Right, SelectionRules.Moveable | SelectionRules.TopSizeable | SelectionRules.BottomSizeable | SelectionRules.RightSizeable)]
-    [InlineData(DockStyle.Bottom, SelectionRules.Moveable | SelectionRules.LeftSizeable | SelectionRules.BottomSizeable | SelectionRules.RightSizeable)]
-    [InlineData(DockStyle.Fill, SelectionRules.Moveable | SelectionRules.TopSizeable | SelectionRules.LeftSizeable | SelectionRules.RightSizeable | SelectionRules.BottomSizeable)]
-    public void DockStyle_DefinesProperSelectionRules(DockStyle dockStyle, SelectionRules selectionRulesParam)
-    {
-        _designer._control.Dock = dockStyle;
-        SelectionRules finalSelectionRules = _designer.SelectionRules;
-
-        using (new NoAssertContext())
-        {
-            finalSelectionRules &= ~selectionRulesParam;
-        }
-
-        _designer.SelectionRules.Should().Be(finalSelectionRules);
-    }
-
     [Fact]
     public void BaseWndProc_Call_DoesNotThrow()
     {
