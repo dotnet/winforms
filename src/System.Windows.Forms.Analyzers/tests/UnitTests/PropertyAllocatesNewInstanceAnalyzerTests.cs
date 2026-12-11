@@ -1,6 +1,7 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Testing;
 using Xunit;
 
@@ -11,6 +12,248 @@ namespace System.Windows.Forms.Analyzers.Tests;
 /// </summary>
 public class PropertyAllocatesNewInstanceAnalyzerTests
 {
+    [Fact]
+    public async Task CSharp_MultipleReturns_ReportOncePerProperty()
+    {
+        // Different allocation kinds share one warning, without suppressing other property symbols.
+        AnalyzerTestCase testCase = new(
+            ReferenceAssemblies.Net.Net90,
+            new AnalyzerTestSource("Example.cs",
+                """
+                class Example
+                {
+                    public object {|#0:Value|}
+                    {
+                        get
+                        {
+                            if (System.DateTime.Now.Ticks > 0) return new object();
+                            if (System.DateTime.Now.Ticks < 0) return new object[1];
+                            return new { Item = 1 };
+                        }
+                    }
+                    public object {|#1:Other|} => new object();
+                }
+                class Another
+                {
+                    public object {|#2:Value|} => new object();
+                }
+                """));
+        testCase.ExpectedDiagnostics.AddRange(
+        [
+            new DiagnosticResult("WFO2000", DiagnosticSeverity.Warning).WithLocation(0).WithArguments("Value"),
+            new DiagnosticResult("WFO2000", DiagnosticSeverity.Warning).WithLocation(1).WithArguments("Other"),
+            new DiagnosticResult("WFO2000", DiagnosticSeverity.Warning).WithLocation(2).WithArguments("Value")
+        ]);
+
+        var test = AnalyzerTestFactory.CreateCSharpAnalyzerTest<PropertyAllocatesNewInstanceAnalyzer>(testCase);
+        test.CompilerDiagnostics = CompilerDiagnostics.All;
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task VisualBasic_MultipleReturns_ReportOncePerProperty()
+    {
+        // Deduplication is per property, including identically named properties on different types.
+        AnalyzerTestCase testCase = new(
+            ReferenceAssemblies.Net.Net90,
+            new AnalyzerTestSource("Example.vb",
+                """
+                Class Example
+                    Public ReadOnly Property {|#0:Value|} As Object
+                        Get
+                            If System.DateTime.Now.Ticks > 0 Then Return New Object()
+                            If System.DateTime.Now.Ticks < 0 Then Return New Object(0) {}
+                            Return New With {.Item = 1}
+                        End Get
+                    End Property
+                    Public ReadOnly Property {|#1:Other|} As Object
+                        Get
+                            Return New Object()
+                        End Get
+                    End Property
+                End Class
+                Class Another
+                    Public ReadOnly Property {|#2:Value|} As Object
+                        Get
+                            Return New Object()
+                        End Get
+                    End Property
+                End Class
+                """));
+        testCase.ExpectedDiagnostics.AddRange(
+        [
+            new DiagnosticResult("WFO2000", DiagnosticSeverity.Warning).WithLocation(0).WithArguments("Value"),
+            new DiagnosticResult("WFO2000", DiagnosticSeverity.Warning).WithLocation(1).WithArguments("Other"),
+            new DiagnosticResult("WFO2000", DiagnosticSeverity.Warning).WithLocation(2).WithArguments("Value")
+        ]);
+
+        var test = AnalyzerTestFactory.CreateVisualBasicAnalyzerTest<PropertyAllocatesNewInstanceAnalyzer>(testCase);
+        test.CompilerDiagnostics = CompilerDiagnostics.All;
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task CSharp_AssignmentsIndexersAndAnonymousReturns_NoDiagnostic()
+    {
+        // Only direct getter returns warn, not assignments, indexers, boxed values or delegate bodies.
+        AnalyzerTestCase testCase = new(
+            ReferenceAssemblies.Net.Net90,
+            new AnalyzerTestSource("Example.cs",
+                """
+                class Example
+                {
+                    private object _cached;
+                    public object Cached
+                    {
+                        get
+                        {
+                            if (_cached == null) _cached = new object();
+                            return _cached;
+                        }
+                        set { _cached = new object(); }
+                    }
+                    public object Local
+                    {
+                        get
+                        {
+                            object value = new object();
+                            return value;
+                        }
+                    }
+                    public object this[int index]
+                    {
+                        get { return new object(); }
+                        set { _cached = new object(); }
+                    }
+                    public object Boxed => new System.DateTime(2020, 1, 1);
+                    public System.Func<object> Factory => delegate { return new object(); };
+                    public object {|#0:Direct|} => new object();
+                    public object {|#1:Mixed|}
+                    {
+                        get
+                        {
+                            object value = new object();
+                            if (System.DateTime.Now.Ticks > 0) return new object();
+                            return value;
+                        }
+                    }
+                }
+                """));
+        testCase.ExpectedDiagnostics.Add(
+            new DiagnosticResult("WFO2000", DiagnosticSeverity.Warning).WithLocation(0).WithArguments("Direct"));
+        testCase.ExpectedDiagnostics.Add(
+            new DiagnosticResult("WFO2000", DiagnosticSeverity.Warning).WithLocation(1).WithArguments("Mixed"));
+
+        var test = AnalyzerTestFactory.CreateCSharpAnalyzerTest<PropertyAllocatesNewInstanceAnalyzer>(testCase);
+        test.CompilerDiagnostics = CompilerDiagnostics.All;
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task VisualBasic_AssignmentsIndexersAndAnonymousReturns_NoDiagnostic()
+    {
+        // Lazy caching and local assignments are excluded alongside default properties and multiline lambdas.
+        AnalyzerTestCase testCase = new(
+            ReferenceAssemblies.Net.Net90,
+            new AnalyzerTestSource("Example.vb",
+                """
+                Class Example
+                    Private _cached As Object
+                    Public Property Cached As Object
+                        Get
+                            If _cached Is Nothing Then _cached = New Object()
+                            Return _cached
+                        End Get
+                        Set(value As Object)
+                            _cached = New Object()
+                        End Set
+                    End Property
+                    Public ReadOnly Property Local As Object
+                        Get
+                            Dim value As Object = New Object()
+                            Return value
+                        End Get
+                    End Property
+                    Default Public Property Item(index As Integer) As Object
+                        Get
+                            Return New Object()
+                        End Get
+                        Set(value As Object)
+                            _cached = New Object()
+                        End Set
+                    End Property
+                    Public ReadOnly Property Boxed As Object
+                        Get
+                            Return New System.DateTime(2020, 1, 1)
+                        End Get
+                    End Property
+                    Public ReadOnly Property Factory As System.Func(Of Object)
+                        Get
+                            Return Function()
+                                       Return New Object()
+                                   End Function
+                        End Get
+                    End Property
+                    Public ReadOnly Property {|#0:Direct|} As Object
+                        Get
+                            Return New Object()
+                        End Get
+                    End Property
+                    Public ReadOnly Property {|#1:Mixed|} As Object
+                        Get
+                            Dim value As Object = New Object()
+                            If System.DateTime.Now.Ticks > 0 Then Return New Object()
+                            Return value
+                        End Get
+                    End Property
+                End Class
+                """));
+        testCase.ExpectedDiagnostics.Add(
+            new DiagnosticResult("WFO2000", DiagnosticSeverity.Warning).WithLocation(0).WithArguments("Direct"));
+        testCase.ExpectedDiagnostics.Add(
+            new DiagnosticResult("WFO2000", DiagnosticSeverity.Warning).WithLocation(1).WithArguments("Mixed"));
+
+        var test = AnalyzerTestFactory.CreateVisualBasicAnalyzerTest<PropertyAllocatesNewInstanceAnalyzer>(testCase);
+        test.CompilerDiagnostics = CompilerDiagnostics.All;
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Theory]
+    [InlineData("Example.Designer.vb", "")]
+    [InlineData("Example.vb", "' <auto-generated/>\r\n")]
+    public async Task VisualBasic_GeneratedSource_OnlyUserCodeReportsWarning(string path, string header)
+    {
+        // Both generated-file conventions suppress a direct allocation while ordinary VB still warns.
+        AnalyzerTestCase testCase = new(
+            ReferenceAssemblies.Net.Net90,
+            new AnalyzerTestSource(path,
+                header + """
+                Class Generated
+                    Public ReadOnly Property Value As Object
+                        Get
+                            Return New Object()
+                        End Get
+                    End Property
+                End Class
+                """),
+            new AnalyzerTestSource("UserCode.vb",
+                """
+                Class UserCode
+                    Public ReadOnly Property {|#0:Value|} As Object
+                        Get
+                            Return New Object()
+                        End Get
+                    End Property
+                End Class
+                """));
+        testCase.ExpectedDiagnostics.Add(
+            new DiagnosticResult("WFO2000", DiagnosticSeverity.Warning).WithLocation(0).WithArguments("Value"));
+
+        var test = AnalyzerTestFactory.CreateVisualBasicAnalyzerTest<PropertyAllocatesNewInstanceAnalyzer>(testCase);
+        test.CompilerDiagnostics = CompilerDiagnostics.All;
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
     [Theory]
     [InlineData("new object[1]")]
     [InlineData("new[] { new object() }")]
