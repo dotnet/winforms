@@ -27,6 +27,48 @@ public class WindowsFormsDesignerOptionServiceTests
         Assert.Same(options, service.CompatibilityOptions);
     }
 
+    // Scenario: repeated CompatibilityOptions access returns the same object, so changes made
+    // through one access (including a clamped grid size) are visible through later accesses.
+    [Fact]
+    public void WindowsFormsDesignerOptionService_CompatibilityOptions_GetMultipleTimes_PreservesInstanceAndChanges()
+    {
+        WindowsFormsDesignerOptionService service = new();
+        DesignerOptions options = service.CompatibilityOptions;
+
+        options.GridSize = new Size(1, 500);
+        options.UseSnapLines = true;
+        options.ShowGrid = false;
+
+        for (int i = 0; i < 3; i++)
+        {
+            DesignerOptions again = service.CompatibilityOptions;
+            Assert.Same(options, again);
+            Assert.Equal(new Size(2, 200), again.GridSize);
+            Assert.True(again.UseSnapLines);
+            Assert.False(again.ShowGrid);
+        }
+    }
+
+    // Scenario: each service owns its own compatibility options, so changes on one service do not
+    // leak into another service's defaults.
+    [Fact]
+    public void WindowsFormsDesignerOptionService_CompatibilityOptions_DifferentServices_ReturnsDistinctInstances()
+    {
+        WindowsFormsDesignerOptionService service1 = new();
+        WindowsFormsDesignerOptionService service2 = new();
+
+        DesignerOptions options1 = service1.CompatibilityOptions;
+        options1.GridSize = new Size(16, 16);
+        options1.SnapToGrid = false;
+
+        DesignerOptions options2 = service2.CompatibilityOptions;
+        Assert.NotSame(options1, options2);
+        Assert.Same(options2, service2.CompatibilityOptions);
+        Assert.Equal(new Size(8, 8), options2.GridSize);
+        Assert.True(options2.SnapToGrid);
+        Assert.Same(options1, service1.CompatibilityOptions);
+    }
+
     [Fact]
     public void WindowsFormsDesignerOptionService_Options_Get_ReturnsExpected()
     {

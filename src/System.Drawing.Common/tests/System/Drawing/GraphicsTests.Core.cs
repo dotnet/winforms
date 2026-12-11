@@ -50,6 +50,7 @@ public partial class GraphicsTests
     [Fact]
     public void TransformElements_RoundTrip()
     {
+        // Both setters expose the same six elements through either getter.
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
         graphics.TransformElements = s_testMatrix;
@@ -60,11 +61,86 @@ public partial class GraphicsTests
             Assert.Equal(s_testMatrix, matrix.MatrixElements);
         }
 
+        using (Matrix matrix = new(2.5f, -3.25f, 4.75f, 5.5f, -6.125f, 7.875f))
+        {
+            graphics.Transform = matrix;
+            Matrix3x2 expected = new(2.5f, -3.25f, 4.75f, 5.5f, -6.125f, 7.875f);
+            Assert.Equal(expected, graphics.TransformElements);
+            using Matrix actual = graphics.Transform;
+            Assert.Equal(expected, actual.MatrixElements);
+            Assert.Equal(new float[] { 2.5f, -3.25f, 4.75f, 5.5f, -6.125f, 7.875f }, actual.Elements);
+        }
+
         using (Matrix matrix = new())
         {
             graphics.Transform = matrix;
             Assert.True(graphics.TransformElements.IsIdentity);
         }
+    }
+
+    [Fact]
+    public void Transform_SetMatrix_CopiesInput()
+    {
+        // Changing or disposing the caller's Matrix must not change the stored world transform.
+        using Bitmap image = new(10, 10);
+        using Graphics graphics = Graphics.FromImage(image);
+        Matrix3x2 expected = new(2.5f, -3.25f, 4.75f, 5.5f, -6.125f, 7.875f);
+        using (Matrix input = new(expected))
+        {
+            graphics.Transform = input;
+            input.Reset();
+            Assert.Equal(expected, graphics.TransformElements);
+            using Matrix actual = graphics.Transform;
+            Assert.Equal(expected, actual.MatrixElements);
+        }
+
+        Assert.Equal(expected, graphics.TransformElements);
+        using Matrix afterDisposal = graphics.Transform;
+        Assert.Equal(expected, afterDisposal.MatrixElements);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Transform_Get_ReturnsIndependentSnapshots(bool useTransformElements)
+    {
+        // Getter results own independent matrices, not live views of Graphics or each other.
+        using Bitmap image = new(10, 10);
+        using Graphics graphics = Graphics.FromImage(image);
+        Matrix3x2 expected = new(2.5f, -3.25f, 4.75f, 5.5f, -6.125f, 7.875f);
+        if (useTransformElements)
+        {
+            graphics.TransformElements = expected;
+        }
+        else
+        {
+            using Matrix input = new(expected);
+            graphics.Transform = input;
+        }
+
+        using Matrix snapshot = graphics.Transform;
+        using (Matrix other = graphics.Transform)
+        {
+            Assert.NotSame(snapshot, other);
+            Assert.Equal(expected, other.MatrixElements);
+            other.Reset();
+            Assert.Equal(expected, snapshot.MatrixElements);
+            Assert.Equal(expected, graphics.TransformElements);
+        }
+
+        Assert.Equal(expected, snapshot.MatrixElements);
+        Assert.Equal(expected, graphics.TransformElements);
+        using (Matrix afterDisposal = graphics.Transform)
+        {
+            Assert.Equal(expected, afterDisposal.MatrixElements);
+        }
+
+        graphics.ResetTransform();
+        Assert.Equal(expected, snapshot.MatrixElements);
+        graphics.Dispose();
+        Assert.Equal(expected, snapshot.MatrixElements);
+        snapshot.Reset();
+        Assert.Equal(Matrix3x2.Identity, snapshot.MatrixElements);
     }
 
     [Fact]

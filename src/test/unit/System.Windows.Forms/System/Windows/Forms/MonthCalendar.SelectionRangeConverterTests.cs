@@ -81,19 +81,132 @@ public class MonthCalendar_SelectionRangeConverterTests
         act.Should().Throw<ArgumentException>();
     }
 
+    private static CultureInfo CreateSemicolonListSeparatorCulture()
+    {
+        CultureInfo culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        culture.TextInfo.ListSeparator = ";";
+        return culture;
+    }
+
+    public static IEnumerable<TheoryDataRow<DateTime, DateTime, string, string>> ConvertToString_RoundTrip_TestData()
+    {
+        yield return new(new DateTime(2022, 1, 1), new DateTime(2022, 12, 31), "2022-01-01, 2022-12-31", "01/01/2022; 12/31/2022");
+        yield return new(new DateTime(2022, 6, 15), new DateTime(2022, 6, 15), "2022-06-15, 2022-06-15", "06/15/2022; 06/15/2022");
+        yield return new(DateTime.MinValue, DateTime.MaxValue.Date, ", 9999-12-31", "; 12/31/9999");
+    }
+
+    [WinFormsTheory]
+    [MemberData(nameof(ConvertToString_RoundTrip_TestData))]
+    public void ConvertToString_RoundTripsWithCultureListSeparator(DateTime start, DateTime end, string invariantText, string semicolonText)
+    {
+        // The string form joins Start and End with the supplied culture's list separator and formats each
+        // date for that culture; parsing the text with the same culture rebuilds the same bounds. For an unset
+        // full-calendar range, the minimum start date is written as empty text and still parses back to the minimum.
+        foreach ((CultureInfo culture, string expectedText) in new[] { (CultureInfo.InvariantCulture, invariantText), (CreateSemicolonListSeparatorCulture(), semicolonText) })
+        {
+            string text = _converter.ConvertTo(null, culture, new SelectionRange(start, end), typeof(string)).Should().BeOfType<string>().Subject;
+            text.Should().Be(expectedText);
+
+            SelectionRange result = _converter.ConvertFrom(null, culture, text).Should().BeOfType<SelectionRange>().Subject;
+            result.Start.Should().Be(start);
+            result.End.Should().Be(end);
+        }
+    }
+
+    [WinFormsFact]
+    public void ConvertFromString_ReversedDates_ReturnsNormalizedRange()
+    {
+        // Text listing the later date first is accepted and ordered like the two-date constructor, not rejected.
+        SelectionRange range = (SelectionRange)_converter.ConvertFrom(null, CultureInfo.InvariantCulture, "2022-12-31, 2022-01-01");
+
+        range.Start.Should().Be(new DateTime(2022, 1, 1));
+        range.End.Should().Be(new DateTime(2022, 12, 31));
+    }
+
+    [WinFormsTheory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void ConvertFromString_EmptyText_ReturnsTodayRange(string value)
+    {
+        // Empty or whitespace text means a single-day range for today, rather than the unset
+        // full-calendar range or a parse error. The converter reads the clock for each bound, so the
+        // conversion is repeated in the rare case that midnight passes while it runs.
+        DateTime today;
+        SelectionRange range;
+        do
+        {
+            today = DateTime.Today;
+            range = (SelectionRange)_converter.ConvertFrom(null, CultureInfo.InvariantCulture, value);
+        }
+        while (today != DateTime.Today);
+
+        range.Start.Should().Be(today);
+        range.End.Should().Be(today);
+    }
+
+    [WinFormsTheory]
+    [InlineData("2022-01-01", false)]
+    [InlineData("2022-01-01, 2022-06-01, 2022-12-31", false)]
+    [InlineData("2022-01-01, 2022-12-31", true)]
+    public void ConvertFromString_WrongPartCount_ThrowsArgumentExceptionWithCultureFormat(string value, bool useSemicolonCulture)
+    {
+        // Text must split into exactly two dates using the supplied culture's list separator, so a single date,
+        // three dates, or comma-separated text under a semicolon culture is rejected; the error message shows the
+        // expected format using that culture's separator.
+        CultureInfo culture = useSemicolonCulture ? CreateSemicolonListSeparatorCulture() : CultureInfo.InvariantCulture;
+        string separator = culture.TextInfo.ListSeparator;
+
+        Action act = () => _converter.ConvertFrom(null, culture, value);
+
+        act.Should().Throw<ArgumentException>().Which.Message.Should().Contain($"Start{separator} End");
+    }
+
+    [WinFormsFact]
+    public void ConvertTo_InstanceDescriptor_DefaultRange_RecreatesFullCalendarRange()
+    {
+        // Designer code generated for an unset range passes both full-calendar bounds to the two-date
+        // constructor, and invoking it rebuilds the same bounds.
+        InstanceDescriptor descriptor = (InstanceDescriptor)_converter.ConvertTo(null, CultureInfo.InvariantCulture, new SelectionRange(), typeof(InstanceDescriptor));
+
+        descriptor.Arguments.Cast<object>().Should().Equal(DateTime.MinValue, DateTime.MaxValue.Date);
+        SelectionRange result = (SelectionRange)descriptor.Invoke();
+        result.Start.Should().Be(DateTime.MinValue);
+        result.End.Should().Be(DateTime.MaxValue.Date);
+    }
+
+    [WinFormsFact]
+    public void CreateInstance_ReversedDatesWithTime_ReturnsOrderedDateOnlyRange()
+    {
+        // Property edits rebuild the range through the two-date constructor, so reversed bounds are swapped
+        // and the time of day is dropped instead of being rejected.
+        IDictionary propertyValues = CreatePropertyValues(new DateTime(2022, 12, 31, 18, 0, 0), new DateTime(2022, 1, 1, 6, 0, 0));
+
+        SelectionRange range = (SelectionRange)_converter.CreateInstance(null, propertyValues);
+
+        range.Start.Should().Be(new DateTime(2022, 1, 1));
+        range.End.Should().Be(new DateTime(2022, 12, 31));
+    }
+
     public static readonly TheoryData<string, Type, object> s_convertToData = new()
     {
         { "2022-01-01, 2022-12-31", typeof(string), "2022-01-01, 2022-12-31" },
-        { "2022-01-01", typeof(DateTime), new DateTime(2022, 1, 1) }
+        { "2022-01-01", typeof(DateTime), new DateTime(2022, 1, 1) },
+
+        // Converting a multi-day range to DateTime yields its start, not its end.
+        { "2022-01-01, 2022-12-31", typeof(DateTime), new DateTime(2022, 1, 1) },
+
+        // Reversed bounds are ordered by the constructor before formatting.
+        { "2022-12-31, 2022-01-01", typeof(string), "2022-01-01, 2022-12-31" }
     };
 
     [WinFormsTheory]
     [MemberData(nameof(s_convertToData))]
     public void ConvertTo_ReturnsExpected(string dateValue, Type targetType, object expected)
     {
+        // Fixture dates are parsed with the invariant culture so they mean the same Gregorian dates on every machine.
         string[] dates = dateValue.Split(',');
-        DateTime start = DateTime.Parse(dates[0]);
-        DateTime end = dates.Length > 1 ? DateTime.Parse(dates[1]) : start;
+        DateTime start = DateTime.Parse(dates[0], CultureInfo.InvariantCulture);
+        DateTime end = dates.Length > 1 ? DateTime.Parse(dates[1], CultureInfo.InvariantCulture) : start;
         SelectionRange range = new(start, end);
 
         object result = _converter.ConvertTo(null, CultureInfo.InvariantCulture, range, targetType);

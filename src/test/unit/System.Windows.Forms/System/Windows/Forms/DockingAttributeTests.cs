@@ -3,6 +3,8 @@
 
 #nullable disable
 
+using System.ComponentModel;
+
 namespace System.Windows.Forms.Tests;
 
 // NB: doesn't require thread affinity
@@ -55,5 +57,38 @@ public class DockingAttributeTests
         {
             Assert.Equal(expected, attribute.GetHashCode().Equals(other.GetHashCode()));
         }
+    }
+
+    // The designer reads docking hints from control classes, so the attribute must stay class-only,
+    // single-use and inherited by derived controls.
+    [Fact]
+    public void DockingAttribute_AttributeUsage_IsClassOnlySingleUseAndInherited()
+    {
+        AttributeUsageAttribute usage = (AttributeUsageAttribute)Attribute.GetCustomAttribute(typeof(DockingAttribute), typeof(AttributeUsageAttribute));
+
+        Assert.Equal(AttributeTargets.Class, usage.ValidOn);
+        Assert.False(usage.AllowMultiple);
+        Assert.True(usage.Inherited);
+    }
+
+    // In-box controls declare the docking hint the designer applies; derived controls inherit or override
+    // the base hint, and controls without a declaration report the default (Never) through TypeDescriptor.
+    [Theory]
+    [InlineData(typeof(SplitContainer), DockingBehavior.AutoDock)]
+    [InlineData(typeof(Panel), DockingBehavior.Ask)]
+    [InlineData(typeof(TableLayoutPanel), DockingBehavior.Never)]
+    [InlineData(typeof(SplitterPanel), DockingBehavior.Never)]
+    [InlineData(typeof(DataGridView), DockingBehavior.Ask)]
+    [InlineData(typeof(DerivedSplitContainer), DockingBehavior.AutoDock)]
+    [InlineData(typeof(Button), DockingBehavior.Never)]
+    public void DockingAttribute_TypeDescriptor_ReturnsDeclaredDockingBehavior(Type controlType, DockingBehavior expected)
+    {
+        DockingAttribute attribute = (DockingAttribute)TypeDescriptor.GetAttributes(controlType)[typeof(DockingAttribute)];
+
+        Assert.Equal(expected, attribute.DockingBehavior);
+    }
+
+    public class DerivedSplitContainer : SplitContainer
+    {
     }
 }

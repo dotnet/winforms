@@ -2,6 +2,7 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 
 Imports System.ComponentModel
+Imports System.Threading.Tasks
 Imports System.Windows.Forms
 Imports FluentAssertions
 Imports Microsoft.DotNet.RemoteExecutor
@@ -140,20 +141,26 @@ Namespace Microsoft.VisualBasic.Forms.Tests
             End If
         End Sub
 
-        <Fact>
-        Public Sub ShowHideSplashScreenSuccess()
-            Dim testCode As Action
+        <WinFormsFact>
+        Public Async Function ShowHideSplashScreenSuccess() As Task
             Using form1 As New Form
+                Dim shown As New TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)
+                AddHandler form1.Shown, Sub(sender, e) shown.SetResult()
+
                 SplashScreen = form1
-                Dim handle As IntPtr = form1.Handle
-                testCode = Sub() ShowSplashScreen()
+                Dim testCode As Action = Sub() ShowSplashScreen()
                 testCode.Should.NotThrow()
+
+                ' Let the splash thread create the handle and start pumping messages before invoking disposal.
+                Await shown.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken)
 
                 testCode = Sub() HideSplashScreen()
                 testCode.Should.NotThrow()
+
+                form1.IsDisposed.Should.BeTrue()
+                SplashScreen.Should.BeNull()
             End Using
-            SplashScreen = Nothing
-        End Sub
+        End Function
 
         <WinFormsTheory>
         <ClassData(GetType(EnumTestValidData(Of AuthenticationMode)))>
