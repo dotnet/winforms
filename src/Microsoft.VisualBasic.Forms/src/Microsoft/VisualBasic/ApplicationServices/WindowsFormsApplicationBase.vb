@@ -62,6 +62,7 @@ Namespace Microsoft.VisualBasic.ApplicationServices
         Private ReadOnly _splashLock As New Object
 
         Private _appSynchronizationContext As SynchronizationContext
+        Private _startupNextInstanceSynchronizationContext As SynchronizationContext
 
         ' The ColorMode (Classic/Light, System, Dark) the user assigned to the ApplyApplicationsDefault event.
         ' Note: We aim to expose this to the App Designer in later runtime/VS versions.
@@ -172,6 +173,7 @@ Namespace Microsoft.VisualBasic.ApplicationServices
             ' When the startup form gets created, WinForms is going to push our context into the previous context
             ' and then restore it when Application.Run() exits.
             _appSynchronizationContext = AsyncOperationManager.SynchronizationContext
+            _startupNextInstanceSynchronizationContext = _appSynchronizationContext
         End Sub
 
         ''' <summary>
@@ -676,9 +678,8 @@ Namespace Microsoft.VisualBasic.ApplicationServices
                     MainForm.Invoke(handleNextInstance)
                 Else
                     ' Otherwise, we need to make sure that we are on the thread
-                    ' provided by the SynchronizationContext.
-                    AsyncOperationManager.
-                        SynchronizationContext.
+                    ' provided by the application's captured SynchronizationContext.
+                    Volatile.Read(_startupNextInstanceSynchronizationContext).
                         Send(Sub() handleNextInstance(), Nothing)
                 End If
             Catch ex As Exception When Not invoked
@@ -801,6 +802,7 @@ Namespace Microsoft.VisualBasic.ApplicationServices
             ' This creates the native window, and that means, we can no longer apply a different Default Font.
             ' So, this is the earliest point in time to set the AsyncOperationManager's SyncContext.
             AsyncOperationManager.SynchronizationContext = New WindowsFormsSynchronizationContext()
+            Volatile.Write(_startupNextInstanceSynchronizationContext, AsyncOperationManager.SynchronizationContext)
 
             _highDpiMode = applicationDefaultsEventArgs.HighDpiMode
             _colorMode = applicationDefaultsEventArgs.ColorMode
@@ -1095,6 +1097,7 @@ Namespace Microsoft.VisualBasic.ApplicationServices
                     ' This is the instance that subsequent instances will attach to.
                     Using pipeServer
                         Dim tokenSource As New CancellationTokenSource()
+                        Volatile.Write(_startupNextInstanceSynchronizationContext, AsyncOperationManager.SynchronizationContext)
 #Disable Warning BC42358 ' Call is not awaited.
                         WaitForClientConnectionsAsync(
                             pipeServer,
