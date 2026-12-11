@@ -33,6 +33,7 @@ public sealed partial class BehaviorService : IDisposable
     private readonly AdornerWindow _adornerWindow;                  // the transparent window all glyphs are drawn to
     private readonly List<Behavior> _behaviorStack;                 // the stack behavior objects can be pushed to and popped from
     private Behavior? _captureBehavior;                              // the behavior that currently has capture; may be null
+    private bool _disposed;
     private Glyph? _hitTestedGlyph;                                  // the last valid glyph that was hit tested
     private IToolboxService? _toolboxSvc;                            // allows us to have the toolbox choose a cursor
     private Control? _dropSource;                                    // actual control used to call .dodragdrop
@@ -163,20 +164,48 @@ public sealed partial class BehaviorService : IDisposable
     /// </summary>
     public void Dispose()
     {
-        // Remove adorner window from overlay service
-        IOverlayService? os = _serviceProvider.GetService<IOverlayService>();
-        os?.RemoveOverlay(_adornerWindow);
+        if (_disposed)
+        {
+            return;
+        }
 
+        _disposed = true;
+        try
+        {
+            ReleaseCapture();
+
+            // Remove adorner window from overlay service
+            IOverlayService? os = _serviceProvider.GetService<IOverlayService>();
+            os?.RemoveOverlay(_adornerWindow);
+        }
+        finally
+        {
+            try
+            {
+                RestoreMenuCommandService();
+            }
+            finally
+            {
+                try
+                {
+                    _adornerWindow.Dispose();
+                }
+                finally
+                {
+                    SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
+                }
+            }
+        }
+    }
+
+    private void RestoreMenuCommandService()
+    {
         if (_serviceProvider.GetService(typeof(IMenuCommandService)) is MenuCommandHandler menuCommandHandler &&
             _serviceProvider.GetService(typeof(IDesignerHost)) is IDesignerHost host)
         {
-            IMenuCommandService oldMenuCommandService = menuCommandHandler.MenuService;
             host.RemoveService<IMenuCommandService>();
-            host.AddService(oldMenuCommandService);
+            host.AddService(menuCommandHandler.MenuService);
         }
-
-        _adornerWindow.Dispose();
-        SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
     }
 
     [MemberNotNull(nameof(_dropSource))]
@@ -401,14 +430,7 @@ public sealed partial class BehaviorService : IDisposable
         _behaviorStack.RemoveAt(index);
         if (behavior == _captureBehavior)
         {
-            _adornerWindow.Capture = false;
-
-            // Defensive:  adornerWindow should get a WM_CAPTURECHANGED, but do this by hand if it didn't.
-            if (_captureBehavior is not null)
-            {
-                OnLoseCapture();
-                Debug.Assert(_captureBehavior is null, "OnLostCapture should have cleared captureBehavior");
-            }
+            ReleaseCapture();
         }
 
         return behavior;
@@ -445,7 +467,11 @@ public sealed partial class BehaviorService : IDisposable
     /// </summary>
     public void PushCaptureBehavior(Behavior behavior)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         PushBehavior(behavior);
+
+        // The previous capture owner's callback can dispose the service.
+        ObjectDisposedException.ThrowIf(_disposed, this);
         _captureBehavior = behavior;
         _adornerWindow.Capture = true;
 
@@ -463,6 +489,14 @@ public sealed partial class BehaviorService : IDisposable
     ///  Translates a screen coord into a coord relative to the BehaviorService's AdornerWindow.
     /// </summary>
     public Point ScreenToAdornerWindow(Point p) => _adornerWindow.PointToClient(p);
+
+    private void ReleaseCapture()
+    {
+        _adornerWindow.Capture = false;
+
+        // The window might not receive WM_CAPTURECHANGED.
+        OnLoseCapture();
+    }
 
     internal void OnLoseCapture()
     {
