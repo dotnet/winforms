@@ -3,6 +3,8 @@
 
 #nullable disable
 
+using System.ComponentModel;
+
 namespace System.Windows.Forms.Design.Tests;
 
 // NB: doesn't require thread affinity
@@ -23,6 +25,9 @@ public class ToolStripItemDesignerAvailabilityAttributeTests
     {
         ToolStripItemDesignerAvailabilityAttribute attribute = new(visibility);
         Assert.Equal(visibility, attribute.ItemAdditionVisibility);
+
+        // Only the None availability matches the shared default instance.
+        Assert.Equal(visibility == ToolStripItemDesignerAvailability.None, attribute.IsDefaultAttribute());
     }
 
     [Fact]
@@ -62,11 +67,48 @@ public class ToolStripItemDesignerAvailabilityAttributeTests
     [MemberData(nameof(Equals_TestData))]
     public void ToolStripItemDesignerAvailabilityAttribute_Equals_Invoke_ReturnsExpected(ToolStripItemDesignerAvailabilityAttribute attribute, object obj, bool expected)
     {
-        if (obj is ToolStripItemDesignerAvailability other)
+        // Equal attributes must also produce equal hash codes.
+        if (expected && obj is ToolStripItemDesignerAvailabilityAttribute other)
         {
-            Assert.Equal(expected, attribute.GetHashCode().Equals(other.GetHashCode()));
+            Assert.Equal(attribute.GetHashCode(), other.GetHashCode());
         }
 
         Assert.Equal(expected, attribute.Equals(obj));
+    }
+
+    // The ToolStrip designer reads availability from item classes, so the attribute must stay class-only,
+    // single-use and inherited by derived item types.
+    [Fact]
+    public void ToolStripItemDesignerAvailabilityAttribute_AttributeUsage_IsClassOnlySingleUseAndInherited()
+    {
+        AttributeUsageAttribute usage = (AttributeUsageAttribute)Attribute.GetCustomAttribute(typeof(ToolStripItemDesignerAvailabilityAttribute), typeof(AttributeUsageAttribute));
+
+        Assert.Equal(AttributeTargets.Class, usage.ValidOn);
+        Assert.False(usage.AllowMultiple);
+        Assert.True(usage.Inherited);
+    }
+
+    // In-box items declare which strip kinds may offer them; an item without its own declaration reports
+    // the default (None) through TypeDescriptor.
+    [Theory]
+    [InlineData(typeof(ToolStripButton), true, ToolStripItemDesignerAvailability.ToolStrip)]
+    [InlineData(typeof(ToolStripMenuItem), true, ToolStripItemDesignerAvailability.MenuStrip | ToolStripItemDesignerAvailability.ContextMenuStrip)]
+    [InlineData(typeof(ToolStripStatusLabel), true, ToolStripItemDesignerAvailability.StatusStrip)]
+    [InlineData(typeof(ToolStripSeparator), true, ToolStripItemDesignerAvailability.ToolStrip | ToolStripItemDesignerAvailability.ContextMenuStrip)]
+    [InlineData(typeof(ToolStripSplitButton), true, ToolStripItemDesignerAvailability.ToolStrip | ToolStripItemDesignerAvailability.StatusStrip)]
+    [InlineData(typeof(ToolStripOverflowButton), true, ToolStripItemDesignerAvailability.None)]
+    [InlineData(typeof(ToolStripControlHost), false, ToolStripItemDesignerAvailability.None)]
+    public void ToolStripItemDesignerAvailabilityAttribute_TypeDescriptor_ReturnsDeclaredAvailability(Type itemType, bool declared, ToolStripItemDesignerAvailability expected)
+    {
+        ToolStripItemDesignerAvailabilityAttribute attribute = (ToolStripItemDesignerAvailabilityAttribute)TypeDescriptor.GetAttributes(itemType)[typeof(ToolStripItemDesignerAvailabilityAttribute)];
+        Assert.Equal(expected, attribute.ItemAdditionVisibility);
+
+        // Distinguish an explicit declaration from the TypeDescriptor default fallback.
+        ToolStripItemDesignerAvailabilityAttribute declaredAttribute = (ToolStripItemDesignerAvailabilityAttribute)Attribute.GetCustomAttribute(itemType, typeof(ToolStripItemDesignerAvailabilityAttribute), inherit: false);
+        Assert.Equal(declared, declaredAttribute is not null);
+        if (declared)
+        {
+            Assert.Equal(expected, declaredAttribute.ItemAdditionVisibility);
+        }
     }
 }
