@@ -29,6 +29,7 @@ internal static partial class LocalAppContextSwitches
     internal const string DataGridViewDarkModeThemingSwitchName = "System.Windows.Forms.DataGridViewDarkModeTheming";
     internal const string ToolStripModernRenderingSwitchName = "System.Windows.Forms.ToolStripModernRendering";
     internal const string DataGridViewModernRenderingSwitchName = "System.Windows.Forms.DataGridViewModernRendering";
+    internal const string ShowAssertDialogSwitchName = "System.Windows.Forms.ShowAssertDialog";
 
     private static int s_scaleTopLevelFormMinMaxSizeForDpi;
     private static int s_anchorLayoutV2;
@@ -45,6 +46,7 @@ internal static partial class LocalAppContextSwitches
     private static int s_dataGridViewDarkModeTheming;
     private static int s_toolStripModernRendering;
     private static int s_dataGridViewModernRendering;
+    private static int s_showAssertDialog;
 
     private static FrameworkName? s_targetFrameworkName;
 
@@ -145,6 +147,16 @@ internal static partial class LocalAppContextSwitches
             // Behavior changes added in .NET 10
 
             if (switchName == DataGridViewDarkModeThemingSwitchName)
+            {
+                return true;
+            }
+        }
+
+        if (framework.Version.Major >= 12)
+        {
+            // Behavior changes added in .NET 12
+
+            if (switchName == ShowAssertDialogSwitchName)
             {
                 return true;
             }
@@ -277,5 +289,17 @@ internal static partial class LocalAppContextSwitches
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get => GetCachedSwitchValue(DataGridViewModernRenderingSwitchName, ref s_dataGridViewModernRendering);
+    }
+
+    /// <summary>
+    ///  Indicates whether a failed <see cref="Diagnostics.Debug.Assert(bool)"/> or
+    ///  <see cref="Diagnostics.Trace.Assert(bool)"/> in an interactive application shows a dialog that offers to
+    ///  debug or terminate the application, instead of terminating it silently when no debugger is attached.
+    ///  Defaults to <see langword="true"/> for .NET 12+ applications. Set to <see langword="false"/> to opt out.
+    /// </summary>
+    public static bool ShowAssertDialog
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => GetCachedSwitchValue(ShowAssertDialogSwitchName, ref s_showAssertDialog);
     }
 }

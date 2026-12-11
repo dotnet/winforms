@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.ComponentModel;
@@ -1109,6 +1109,8 @@ public sealed partial class Application
     [UnconditionalSuppressMessage("SingleFile", "IL3002", Justification = "Single-file case is handled")]
     public static void EnableVisualStyles()
     {
+        AssertDialogInstaller.EnsureInstalled();
+
         // Pull manifest from our resources
         Module module = typeof(Application).Module;
         var moduleHandle = PInvoke.GetModuleHandle(module.Name);
@@ -1489,21 +1491,30 @@ public sealed partial class Application
     ///  without a form.
     /// </summary>
     public static void Run()
-        => ThreadContext.FromCurrent().RunMessageLoop(msoloop.Main, new ApplicationContext());
+    {
+        AssertDialogInstaller.EnsureInstalled();
+        ThreadContext.FromCurrent().RunMessageLoop(msoloop.Main, new ApplicationContext());
+    }
 
     /// <summary>
     ///  Begins running a standard application message loop on the current
     ///  thread, and makes the specified form visible.
     /// </summary>
     public static void Run(Form mainForm)
-        => ThreadContext.FromCurrent().RunMessageLoop(msoloop.Main, new ApplicationContext(mainForm));
+    {
+        AssertDialogInstaller.EnsureInstalled();
+        ThreadContext.FromCurrent().RunMessageLoop(msoloop.Main, new ApplicationContext(mainForm));
+    }
 
     /// <summary>
     ///  Begins running a standard application message loop on the current thread,
     ///  without a form.
     /// </summary>
     public static void Run(ApplicationContext context)
-        => ThreadContext.FromCurrent().RunMessageLoop(msoloop.Main, context);
+    {
+        AssertDialogInstaller.EnsureInstalled();
+        ThreadContext.FromCurrent().RunMessageLoop(msoloop.Main, context);
+    }
 
     /// <summary>
     ///  Runs a modal dialog. This starts a special type of message loop that runs until
@@ -1511,7 +1522,10 @@ public sealed partial class Application
     ///  when an application calls System.Windows.Forms.Form.ShowDialog().
     /// </summary>
     internal static void RunDialog(Form form)
-        => ThreadContext.FromCurrent().RunMessageLoop(msoloop.ModalForm, new ModalApplicationContext(form));
+    {
+        AssertDialogInstaller.EnsureInstalled();
+        ThreadContext.FromCurrent().RunMessageLoop(msoloop.ModalForm, new ModalApplicationContext(form));
+    }
 
     /// <summary>
     ///  Sets the static UseCompatibleTextRenderingDefault field on Control to the value passed in.
@@ -1524,6 +1538,8 @@ public sealed partial class Application
     /// </exception>
     public static void SetCompatibleTextRenderingDefault(bool defaultValue)
     {
+        AssertDialogInstaller.EnsureInstalled();
+
         if (NativeWindow.AnyHandleCreated)
         {
             throw new InvalidOperationException(string.Format(SR.Win32WindowAlreadyCreated, nameof(SetCompatibleTextRenderingDefault)));
@@ -1612,6 +1628,8 @@ public sealed partial class Application
     /// <returns><see langword="true" /> if the high DPI mode was set; otherwise, <see langword="false" />.</returns>
     public static bool SetHighDpiMode(HighDpiMode highDpiMode)
     {
+        AssertDialogInstaller.EnsureInstalled();
+
         SourceGenerated.EnumValidator.Validate(highDpiMode, nameof(highDpiMode));
         return !s_parkingWindowCreated && ScaleHelper.SetProcessHighDpiMode(highDpiMode);
     }

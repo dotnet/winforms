@@ -22,4 +22,9 @@
     <ProjectReference Include="..\..\src\Microsoft.VisualBasic.Forms.vbproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Failed assertions must crash this test process rather than wait on the assertion dialog. -->
+    <RuntimeHostConfigurationOption Include="System.Windows.Forms.ShowAssertDialog" Value="false" />
+  </ItemGroup>
+
 </Project>
