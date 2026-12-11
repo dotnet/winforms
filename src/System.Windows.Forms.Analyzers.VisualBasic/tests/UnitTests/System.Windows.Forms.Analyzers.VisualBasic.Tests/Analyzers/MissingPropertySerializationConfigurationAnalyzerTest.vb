@@ -196,12 +196,13 @@ End Namespace
     <Theory>
     <MemberData(NameOf(GetReferenceAssemblies))>
     Public Async Function VB_AddDesignerSerializationVisibilityCodeFix(referenceAssemblies As ReferenceAssemblies) As Task
+        ' Fix All adds the attribute to every flagged property in a single pass.
         Dim testCase As New AnalyzerTestCase(
             referenceAssemblies,
             New AnalyzerTestSource("Test0.vb", ProblematicCode)) With
             {
                 .OutputKind = OutputKind.WindowsApplication,
-                .NumberOfFixAllIterations = 2
+                .NumberOfFixAllIterations = 1
             }
 
         testCase.FixedSources.Add(New AnalyzerTestSource("Test0.vb", FixedCode))

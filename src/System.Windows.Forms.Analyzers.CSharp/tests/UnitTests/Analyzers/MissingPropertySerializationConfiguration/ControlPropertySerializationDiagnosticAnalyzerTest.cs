@@ -209,7 +209,8 @@ public sealed class ControlPropertySerializationDiagnosticAnalyzerTest
             new AnalyzerTestSource("Test0.cs", ProblematicCode),
             new AnalyzerTestSource("GlobalUsings.cs", GlobalUsingCode))
         {
-            NumberOfFixAllIterations = 2,
+            // Fix All adds the attribute to every flagged property in a single pass.
+            NumberOfFixAllIterations = 1,
             OutputKind = OutputKind.WindowsApplication
         };
 
