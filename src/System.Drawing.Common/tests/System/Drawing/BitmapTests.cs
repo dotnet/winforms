@@ -23,8 +23,13 @@
 // OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 // WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+using System.Buffers.Binary;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+using Windows.Win32;
+using Windows.Win32.Graphics.Gdi;
+using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace System.Drawing.Tests;
 
@@ -621,23 +626,25 @@ public class BitmapTests : FileCleanupTestBase
         AssertExtensions.Throws<ArgumentException>(null, () => bitmap.GetPixel(0, 0));
     }
 
-    public static IEnumerable<TheoryDataRow<Bitmap, int, int>> GetHbitmap_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, PixelFormat>> GetHbitmap_TestData()
     {
-        yield return new(new Bitmap(1, 1, PixelFormat.Format32bppRgb), 1, 1);
-        yield return new(new Bitmap(32, 32, PixelFormat.Format32bppArgb), 32, 32);
-        yield return new(new Bitmap(512, 512, PixelFormat.Format16bppRgb555), 512, 512);
+        yield return new(1, 1, PixelFormat.Format32bppRgb);
+        yield return new(32, 32, PixelFormat.Format32bppArgb);
+        yield return new(512, 512, PixelFormat.Format16bppRgb555);
     }
 
     [Theory]
     [MemberData(nameof(GetHbitmap_TestData))]
-    public void GetHbitmap_FromHbitmap_ReturnsExpected(Bitmap bitmap, int width, int height)
+    public void GetHbitmap_FromHbitmap_ReturnsExpected(int width, int height, PixelFormat format)
     {
-        IntPtr handle = bitmap.GetHbitmap();
+        // Exported handles belong to the caller and survive disposal of the source and imported copies.
+        using Bitmap bitmap = new(width, height, format);
+        using OwnedBitmapHandle handle = new(bitmap.GetHbitmap());
         try
         {
-            Assert.NotEqual(IntPtr.Zero, handle);
+            Assert.False(handle.IsInvalid);
 
-            using Bitmap result = Image.FromHbitmap(handle);
+            using Bitmap result = Image.FromHbitmap(handle.DangerousGetHandle());
             Assert.Equal(width, result.Width);
             Assert.Equal(height, result.Height);
             Assert.Equal(PixelFormat.Format32bppRgb, result.PixelFormat);
@@ -649,7 +656,7 @@ public class BitmapTests : FileCleanupTestBase
         }
 
         // Hbitmap survives original bitmap disposal.
-        using (Bitmap result = Image.FromHbitmap(handle))
+        using (Bitmap result = Image.FromHbitmap(handle.DangerousGetHandle()))
         {
             Assert.Equal(width, result.Width);
             Assert.Equal(height, result.Height);
@@ -658,7 +665,7 @@ public class BitmapTests : FileCleanupTestBase
         }
 
         // Hbitmap can be used multiple times.
-        using (Bitmap result = Image.FromHbitmap(handle))
+        using (Bitmap result = Image.FromHbitmap(handle.DangerousGetHandle()))
         {
             Assert.Equal(width, result.Width);
             Assert.Equal(height, result.Height);
@@ -689,48 +696,53 @@ public class BitmapTests : FileCleanupTestBase
     [Fact]
     public void FromHbitmap_InvalidHandle_ThrowsExternalException()
     {
+        // A null native bitmap is rejected without manufacturing an invalid pointer.
         Assert.Throws<ExternalException>(() => Image.FromHbitmap(IntPtr.Zero));
-        Assert.Throws<ExternalException>(() => Image.FromHbitmap(10));
+        Assert.Throws<ExternalException>(() => Image.FromHbitmap(IntPtr.Zero, IntPtr.Zero));
     }
 
-    public static IEnumerable<TheoryDataRow<Icon, int, int>> FromHicon_Icon_TestData()
+    public static IEnumerable<TheoryDataRow<string, int, int>> FromHicon_Icon_TestData()
     {
-        yield return new(new Icon(Helpers.GetTestBitmapPath("16x16_one_entry_4bit.ico")), 16, 16);
-        yield return new(new Icon(Helpers.GetTestBitmapPath("32x32_one_entry_4bit.ico")), 32, 32);
-        yield return new(new Icon(Helpers.GetTestBitmapPath("64x64_one_entry_8bit.ico")), 64, 64);
-        yield return new(new Icon(Helpers.GetTestBitmapPath("96x96_one_entry_8bit.ico")), 96, 96);
+        yield return new("16x16_one_entry_4bit.ico", 16, 16);
+        yield return new("32x32_one_entry_4bit.ico", 32, 32);
+        yield return new("64x64_one_entry_8bit.ico", 64, 64);
+        yield return new("96x96_one_entry_8bit.ico", 96, 96);
     }
 
     [Theory]
     [MemberData(nameof(FromHicon_Icon_TestData))]
-    public void FromHicon_IconHandle_ReturnsExpected(Icon icon, int width, int height)
+    public void FromHicon_IconHandle_ReturnsExpected(string fileName, int width, int height)
     {
-        IntPtr handle;
-        try
-        {
-            GetHicon_FromHicon_ReturnsExpected(icon.Handle, width, height);
-            using var bitmap = Bitmap.FromHicon(icon.Handle);
-            handle = bitmap.GetHicon();
-        }
-        finally
-        {
-            icon.Dispose();
-        }
+        // Imports borrow the fixture handle; only this fixture and the separately exported icon own handles.
+        using OwnedIconHandle source = CreateOwnedIcon(fileName, width, height);
+        AssertHiconBitmap(source.DangerousGetHandle(), width, height);
+        using Bitmap bitmap = Bitmap.FromHicon(source.DangerousGetHandle());
+        using OwnedIconHandle handle = new(bitmap.GetHicon());
+        bitmap.Dispose();
+        source.Dispose();
 
         // Hicon survives bitmap and icon disposal.
-        GetHicon_FromHicon_ReturnsExpected(handle, width, height);
+        AssertHiconBitmap(handle.DangerousGetHandle(), width, height);
     }
 
-    public static IEnumerable<TheoryDataRow<IntPtr, int, int>> FromHicon_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, PixelFormat>> FromHicon_TestData()
     {
-        yield return new(new Bitmap(1, 1, PixelFormat.Format32bppRgb).GetHicon(), 1, 1);
-        yield return new(new Bitmap(32, 32, PixelFormat.Format32bppRgb).GetHicon(), 32, 32);
-        yield return new(new Bitmap(512, 512, PixelFormat.Format16bppRgb555).GetHicon(), 512, 512);
+        yield return new(1, 1, PixelFormat.Format32bppRgb);
+        yield return new(32, 32, PixelFormat.Format32bppRgb);
+        yield return new(512, 512, PixelFormat.Format16bppRgb555);
     }
 
     [Theory]
     [MemberData(nameof(FromHicon_TestData))]
-    public void GetHicon_FromHicon_ReturnsExpected(IntPtr handle, int width, int height)
+    public void GetHicon_FromHicon_ReturnsExpected(int width, int height, PixelFormat format)
+    {
+        // Create native handles during execution, not theory discovery, and always destroy owned exports.
+        using Bitmap bitmap = new(width, height, format);
+        using OwnedIconHandle handle = new(bitmap.GetHicon());
+        AssertHiconBitmap(handle.DangerousGetHandle(), width, height);
+    }
+
+    private static void AssertHiconBitmap(IntPtr handle, int width, int height)
     {
         Assert.NotEqual(IntPtr.Zero, handle);
 
@@ -741,6 +753,116 @@ public class BitmapTests : FileCleanupTestBase
         Assert.Equal(ImageFormat.MemoryBmp, result.RawFormat);
         Assert.Equal(335888, result.Flags);
         Assert.Empty(result.Palette.Entries);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public void GetHbitmap_FromHbitmap_PreservesPixelsAndBorrowedHandle(bool defaultBackground, bool explicitPalette)
+    {
+        // HBITMAP imports discard alpha; transparent pixels are flattened against the export background.
+        using Bitmap source = new(2, 1, PixelFormat.Format32bppArgb);
+        source.SetPixel(0, 0, Color.FromArgb(255, 17, 83, 149));
+        source.SetPixel(1, 0, Color.FromArgb(0, 0, 0, 0));
+        Color background = defaultBackground ? Color.LightGray : Color.FromArgb(255, 97, 31, 97);
+        using OwnedBitmapHandle handle = new(defaultBackground ? source.GetHbitmap() : source.GetHbitmap(background));
+        Assert.False(handle.IsInvalid);
+        source.Dispose();
+
+        for (int i = 0; i < 2; i++)
+        {
+            using Bitmap imported = explicitPalette
+                ? Image.FromHbitmap(handle.DangerousGetHandle(), IntPtr.Zero)
+                : Image.FromHbitmap(handle.DangerousGetHandle());
+            Assert.Equal(new Size(2, 1), imported.Size);
+            Assert.Equal(Color.FromArgb(255, 17, 83, 149), imported.GetPixel(0, 0));
+            Assert.Equal(background.ToArgb(), imported.GetPixel(1, 0).ToArgb());
+        }
+
+        Assert.True(PInvokeCore.DeleteObject((HGDIOBJ)handle.DangerousGetHandle()));
+        handle.SetHandleAsInvalid();
+    }
+
+    [Fact]
+    public void GetHicon_FromHicon_PreservesPixelsAndBorrowedHandle()
+    {
+        // Verify opaque color and the transparent mask without assuming partial alpha survives FromHicon.
+        using Bitmap source = new(2, 1, PixelFormat.Format32bppArgb);
+        source.SetPixel(0, 0, Color.FromArgb(255, 17, 83, 149));
+        source.SetPixel(1, 0, Color.FromArgb(0, 0, 0, 0));
+        using OwnedIconHandle handle = new(source.GetHicon());
+        Assert.False(handle.IsInvalid);
+        source.Dispose();
+
+        for (int i = 0; i < 2; i++)
+        {
+            using Bitmap imported = Bitmap.FromHicon(handle.DangerousGetHandle());
+            Assert.Equal(new Size(2, 1), imported.Size);
+            Assert.Equal(Color.FromArgb(255, 17, 83, 149), imported.GetPixel(0, 0));
+            Assert.Equal(0, imported.GetPixel(1, 0).A);
+        }
+
+        Assert.True(PInvokeCore.DestroyIcon((HICON)handle.DangerousGetHandle()));
+        handle.SetHandleAsInvalid();
+    }
+
+    /// <summary>
+    ///  Owns a bitmap exported by GDI+ and releases it with DeleteObject.
+    /// </summary>
+    private sealed class OwnedBitmapHandle : SafeHandleZeroOrMinusOneIsInvalid
+    {
+        public OwnedBitmapHandle(IntPtr handle) : base(ownsHandle: true) => SetHandle(handle);
+
+        protected override bool ReleaseHandle() => PInvokeCore.DeleteObject((HGDIOBJ)handle);
+    }
+
+    /// <summary>
+    ///  Owns an icon exported by GDI+ and releases it with DestroyIcon.
+    /// </summary>
+    private sealed class OwnedIconHandle : SafeHandleZeroOrMinusOneIsInvalid
+    {
+        public OwnedIconHandle(IntPtr handle) : base(ownsHandle: true) => SetHandle(handle);
+
+        protected override bool ReleaseHandle() => PInvokeCore.DestroyIcon((HICON)handle);
+    }
+
+    private static unsafe OwnedIconHandle CreateOwnedIcon(string fileName, int width, int height)
+    {
+        byte[] file = File.ReadAllBytes(Helpers.GetTestBitmapPath(fileName));
+        // These single-entry ICO fixtures contain an image resource after the 6-byte header and 16-byte entry.
+        int length = BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(14, 4));
+        int offset = BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(18, 4));
+        // Win32 requires DWORD alignment; the ICO payload begins at an unaligned file offset.
+        byte[] resource = file.AsSpan(offset, length).ToArray();
+        fixed (byte* bits = resource)
+        {
+            OwnedIconHandle handle = new((IntPtr)PInvoke.CreateIconFromResourceEx(
+                bits, (uint)resource.Length, fIcon: true, 0x00030000, width, height, 0));
+            Assert.False(handle.IsInvalid);
+            return handle;
+        }
+    }
+
+    [Fact]
+    public void FromHbitmap_IconHandle_ThrowsExternalException()
+    {
+        // A live icon is not a GDI bitmap; rejection must leave the caller-owned icon usable.
+        using OwnedIconHandle handle = CreateOwnedIcon("16x16_one_entry_4bit.ico", 16, 16);
+        Assert.Throws<ExternalException>(() => Image.FromHbitmap(handle.DangerousGetHandle()));
+        AssertHiconBitmap(handle.DangerousGetHandle(), 16, 16);
+    }
+
+    [Fact]
+    public void FromHicon_BitmapHandle_ThrowsArgumentException()
+    {
+        // A live GDI bitmap is not an icon; rejection must not consume the borrowed bitmap.
+        using Bitmap source = new(1, 1);
+        using OwnedBitmapHandle handle = new(source.GetHbitmap());
+        AssertExtensions.Throws<ArgumentException>(null, () => Bitmap.FromHicon(handle.DangerousGetHandle()));
+        using Bitmap imported = Image.FromHbitmap(handle.DangerousGetHandle());
+        Assert.Equal(new Size(1, 1), imported.Size);
     }
 
     [Fact]
@@ -794,29 +916,30 @@ public class BitmapTests : FileCleanupTestBase
     [Fact]
     public void FromHicon_InvalidHandle_ThrowsArgumentException()
     {
+        // Null is a safely rejected native icon input.
         AssertExtensions.Throws<ArgumentException>(null, () => Bitmap.FromHicon(IntPtr.Zero));
-        AssertExtensions.Throws<ArgumentException>(null, () => Bitmap.FromHicon(10));
     }
 
     [Fact]
     public void FromHicon_1bppIcon_ThrowsArgumentException()
     {
-        using Icon icon = new(Helpers.GetTestBitmapPath("48x48_one_entry_1bit.ico"));
-        AssertExtensions.Throws<ArgumentException>(null, () => Bitmap.FromHicon(icon.Handle));
+        // GDI+ cannot import this monochrome icon; the fixture avoids display-dependent Icon construction.
+        using OwnedIconHandle icon = CreateOwnedIcon("48x48_one_entry_1bit.ico", 48, 48);
+        AssertExtensions.Throws<ArgumentException>(null, () => Bitmap.FromHicon(icon.DangerousGetHandle()));
     }
 
     [Fact]
-    public void FromResource_InvalidHandle_ThrowsArgumentException()
+    public void FromResource_MissingBitmap_ThrowsArgumentException()
     {
+        // A null module and an unknown resource name are safely rejected by native lookup.
         AssertExtensions.Throws<ArgumentException>(null, () => Bitmap.FromResource(IntPtr.Zero, "Name"));
-        AssertExtensions.Throws<ArgumentException>(null, () => Bitmap.FromResource(10, "Name"));
     }
 
     [Fact]
     public void FromResource_InvalidBitmapName_ThrowsArgumentException()
     {
-        AssertExtensions.Throws<ArgumentException>(null, () => Bitmap.FromResource(IntPtr.Zero, "Name"));
-        AssertExtensions.Throws<ArgumentException>(null, () => Bitmap.FromResource(10, "Name"));
+        // A null name is rejected in managed code before native resource lookup.
+        Assert.Throws<ArgumentNullException>("bitmapName", () => Bitmap.FromResource(IntPtr.Zero, null!));
     }
 
     [Fact]
