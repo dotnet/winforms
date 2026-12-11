@@ -411,13 +411,43 @@ public class DataGridViewExtensibilityTests
         grid.Columns[1].ReadOnly = readOnly;
         grid.CurrentCell = grid[1, 1];
 
-        Assert.Equal(expected, grid.ProcessF2Key(Keys.F2));
+        // ProcessF2Key also reads the thread's native modifier state, so pin it to "no modifiers pressed".
+        Assert.Equal(expected, WithModifierKeysReleased(() => grid.ProcessF2Key(Keys.F2)));
         Assert.Equal(expected, grid.IsCurrentCellInEditMode);
 
         grid.CancelEdit();
         grid.EndEdit();
         grid.CurrentCell = null;
-        Assert.False(grid.ProcessF2Key(Keys.F2));
+        Assert.False(WithModifierKeysReleased(() => grid.ProcessF2Key(Keys.F2)));
+    }
+
+    // Runs the callback with Shift, Ctrl and Alt released in the calling thread's keyboard state (which is what
+    // Control.ModifierKeys reads), restoring the previous state afterwards. No input is injected.
+    private static unsafe bool WithModifierKeysReleased(Func<bool> callback)
+    {
+        byte[] original = new byte[256];
+        byte[] released = new byte[256];
+        fixed (byte* originalState = original)
+        fixed (byte* releasedState = released)
+        {
+            Assert.True(PInvoke.GetKeyboardState(originalState));
+            original.CopyTo(released, 0);
+            foreach (Keys key in (ReadOnlySpan<Keys>)[Keys.ShiftKey, Keys.LShiftKey, Keys.RShiftKey, Keys.ControlKey, Keys.LControlKey, Keys.RControlKey, Keys.Menu, Keys.LMenu, Keys.RMenu])
+            {
+                released[(int)key] = 0;
+            }
+
+            Assert.True(PInvoke.SetKeyboardState(releasedState));
+            try
+            {
+                Assert.Equal(Keys.None, Control.ModifierKeys);
+                return callback();
+            }
+            finally
+            {
+                PInvoke.SetKeyboardState(originalState);
+            }
+        }
     }
 
     // Scenario: Escape is unhandled when there is nothing to cancel; while editing it cancels the edit, leaves edit
