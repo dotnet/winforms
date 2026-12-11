@@ -35,11 +35,11 @@ public class BindingContextTests
     public void BindingContext_Count_GetWithNullWeakReferenceTarget_ScrubsWeakRefs()
     {
         // Counting the cache drops stale managers without dropping the live ones.
-        var (context, staleRoot, liveManagers) = CreateCacheWithStaleManagers();
+        var (context, staleKeys, liveEntries) = CreateCacheWithStaleManagers();
 
         int count = ((ICollection)context).Count;
-        Assert.Equal(liveManagers.Length, count);
-        AssertCacheAfterScrubbing(context, staleRoot, liveManagers);
+        Assert.Equal(liveEntries.Length, count);
+        AssertCacheAfterScrubbing(context, staleKeys, liveEntries);
     }
 
     [Fact]
@@ -168,30 +168,30 @@ public class BindingContextTests
     public void BindingContext_CopyTo_WithNullWeakReferenceTarget_ScrubsWeakRefs()
     {
         // CopyTo writes only the live managers at the requested offset.
-        var (context, staleRoot, liveManagers) = CreateCacheWithStaleManagers();
+        var (context, staleKeys, liveEntries) = CreateCacheWithStaleManagers();
 
-        object[] destArray = [1, 2, 3, 4];
+        object[] destArray = [1, 2, 3, 4, 5];
         ((ICollection)context).CopyTo(destArray, index: 1);
         Assert.Equal(1, destArray[0]);
-        Assert.Equal(4, destArray[3]);
-        AssertLiveManagers([Assert.IsType<DictionaryEntry>(destArray[1]), Assert.IsType<DictionaryEntry>(destArray[2])], liveManagers);
-        AssertCacheAfterScrubbing(context, staleRoot, liveManagers);
+        Assert.Equal(5, destArray[^1]);
+        AssertLiveManagers(destArray[1..^1], liveEntries);
+        AssertCacheAfterScrubbing(context, staleKeys, liveEntries);
     }
 
     [Fact]
     public void BindingContext_GetEnumerator_WithNullWeakReferenceTarget_ScrubsWeakRefs()
     {
         // Enumeration skips stale managers and returns the original live managers.
-        var (context, staleRoot, liveManagers) = CreateCacheWithStaleManagers();
+        var (context, staleKeys, liveEntries) = CreateCacheWithStaleManagers();
 
-        List<DictionaryEntry> entries = [];
-        foreach (DictionaryEntry entry in (IEnumerable)context)
+        List<object> entries = [];
+        foreach (object entry in (IEnumerable)context)
         {
             entries.Add(entry);
         }
 
-        AssertLiveManagers(entries, liveManagers);
-        AssertCacheAfterScrubbing(context, staleRoot, liveManagers);
+        AssertLiveManagers(entries, liveEntries);
+        AssertCacheAfterScrubbing(context, staleKeys, liveEntries);
     }
 
     [Fact]
@@ -1125,19 +1125,28 @@ public class BindingContextTests
         Assert.Throws<ArgumentNullException>("binding", () => BindingContext.UpdateBinding([], null));
     }
 
-    private static (BindingContext Context, DataSource StaleRoot, BindingManagerBase[] LiveManagers) CreateCacheWithStaleManagers()
+    private static (
+        BindingContext Context,
+        (object Source, string Member)[] StaleKeys,
+        (object Source, string Member, BindingManagerBase Manager)[] LiveEntries) CreateCacheWithStaleManagers()
     {
         BindingContext context = [];
         DataSource staleRoot = new();
-        DataSource first = new();
+        var first = new { Property = 1, OtherProperty = 2 };
         DataSource second = new();
-        BindingManagerBase[] liveManagers = [context[first], context[second]];
-        BindingManagerBase[] staleManagers =
+        (object Source, string Member, BindingManagerBase Manager)[] liveEntries =
         [
-            context[staleRoot],
-            context[first, nameof(DataSource.Property)],
-            context[second, nameof(DataSource.Property)]
+            (first, null, context[first]),
+            (second, null, context[second]),
+            (first, nameof(first.OtherProperty), context[first, nameof(first.OtherProperty)])
         ];
+        (object Source, string Member)[] staleKeys =
+        [
+            (staleRoot, null),
+            (first, nameof(first.Property)),
+            (second, nameof(DataSource.Property))
+        ];
+        BindingManagerBase[] staleManagers = [.. staleKeys.Select(key => context[key.Source, key.Member])];
         WeakReference[] references = [.. context.Cast<DictionaryEntry>().Select(entry => Assert.IsType<WeakReference>(entry.Value))];
 
         // Simulate collection after enumeration, which would otherwise scrub stale entries.
@@ -1146,21 +1155,28 @@ public class BindingContextTests
             Assert.Single(references, reference => ReferenceEquals(reference.Target, manager)).Target = null;
         }
 
-        return (context, staleRoot, liveManagers);
+        return (context, staleKeys, liveEntries);
     }
 
-    private static void AssertCacheAfterScrubbing(BindingContext context, DataSource staleRoot, BindingManagerBase[] liveManagers)
+    private static void AssertCacheAfterScrubbing(
+        BindingContext context,
+        (object Source, string Member)[] staleKeys,
+        (object Source, string Member, BindingManagerBase Manager)[] liveEntries)
     {
-        Assert.False(context.Contains(staleRoot));
-        Assert.All(liveManagers, manager => Assert.False(context.Contains(manager.Current, nameof(DataSource.Property))));
-        Assert.All(liveManagers, manager => Assert.Same(manager, context[manager.Current]));
+        Assert.All(staleKeys, key => Assert.False(context.Contains(key.Source, key.Member)));
+        Assert.All(liveEntries, entry => Assert.Same(entry.Manager, context[entry.Source, entry.Member]));
     }
 
-    private static void AssertLiveManagers(IReadOnlyList<DictionaryEntry> entries, BindingManagerBase[] managers)
+    private static void AssertLiveManagers(
+        IReadOnlyList<object> entries,
+        (object Source, string Member, BindingManagerBase Manager)[] liveEntries)
     {
-        Assert.Equal(managers.Length, entries.Count);
-        Assert.All(managers, manager =>
-            Assert.Contains(entries, entry => ReferenceEquals(Assert.IsType<WeakReference>(entry.Value).Target, manager)));
+        Assert.Equal(liveEntries.Length, entries.Count);
+        Assert.All(liveEntries, live => Assert.Contains(entries, item =>
+        {
+            var entry = Assert.IsType<DictionaryEntry>(item);
+            return ReferenceEquals(Assert.IsType<WeakReference>(entry.Value).Target, live.Manager);
+        }));
     }
 
     private class ParentDataSource
