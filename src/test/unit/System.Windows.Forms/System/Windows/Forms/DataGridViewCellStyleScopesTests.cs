@@ -239,8 +239,55 @@ public class DataGridViewCellStyleScopesTests
         recorder.ContentChanges.Should().ContainSingle();
         recorder.ContentChanges[0].CellStyleScope.Should().Be(DataGridViewCellStyleScopes.Cell | DataGridViewCellStyleScopes.Column);
         recorder.Events.Should().Equal(nameof(DataGridView.CellStyleContentChanged));
-        grid.Rows[0].Cells[0].InheritedStyle.Padding.Should().Be(new Padding(3));
-        grid.Rows[1].Cells[0].InheritedStyle.Padding.Should().Be(new Padding(3));
+        GetIndependentInheritedStyle(grid.Rows[0].Cells[0]).Padding.Should().Be(new Padding(3));
+        GetIndependentInheritedStyle(grid.Rows[1].Cells[0]).Padding.Should().Be(new Padding(3));
+    }
+
+    // Scenario: two owners of the same kind (two cells, two columns or two rows) share one style.
+    // The scope flag is set once rather than doubled, and a single edit raises one content
+    // notification with that scope and reaches the effective style of both owners.
+    [WinFormsTheory]
+    [InlineData(DataGridViewCellStyleScopes.Cell)]
+    [InlineData(DataGridViewCellStyleScopes.Column)]
+    [InlineData(DataGridViewCellStyleScopes.Row)]
+    public void DataGridViewCellStyleScopes_SameScopeSharedStyle_NotifiesOnceAndReachesEveryOwner(DataGridViewCellStyleScopes scope)
+    {
+        using DataGridView grid = CreateGrid();
+        grid.Columns.Add(new DataGridViewTextBoxColumn());
+        DataGridViewCellStyle shared = new();
+
+        DataGridViewCell[] affectedCells;
+        switch (scope)
+        {
+            case DataGridViewCellStyleScopes.Cell:
+                grid.Rows[0].Cells[0].Style = shared;
+                grid.Rows[1].Cells[1].Style = shared;
+                affectedCells = [grid.Rows[0].Cells[0], grid.Rows[1].Cells[1]];
+                break;
+            case DataGridViewCellStyleScopes.Column:
+                grid.Columns[0].DefaultCellStyle = shared;
+                grid.Columns[1].DefaultCellStyle = shared;
+                affectedCells = [grid.Rows[0].Cells[0], grid.Rows[0].Cells[1]];
+                break;
+            default:
+                grid.Rows[0].DefaultCellStyle = shared;
+                grid.Rows[1].DefaultCellStyle = shared;
+                affectedCells = [grid.Rows[0].Cells[0], grid.Rows[1].Cells[0]];
+                break;
+        }
+
+        shared.Scope.Should().Be(scope);
+
+        StyleEventRecorder recorder = new(grid);
+        shared.Padding = new Padding(4);
+
+        recorder.Events.Should().Equal(nameof(DataGridView.CellStyleContentChanged));
+        recorder.ContentChanges[0].CellStyle.Should().BeSameAs(shared);
+        recorder.ContentChanges[0].CellStyleScope.Should().Be(scope);
+        foreach (DataGridViewCell cell in affectedCells)
+        {
+            GetIndependentInheritedStyle(cell).Padding.Should().Be(new Padding(4));
+        }
     }
 
     // Scenario: replacing an owner's style transfers the scope. The replaced instance becomes
@@ -566,6 +613,12 @@ public class DataGridViewCellStyleScopesTests
         Alignment = DataGridViewContentAlignment.MiddleLeft,
         WrapMode = DataGridViewTriState.False
     };
+
+    // A data cell's InheritedStyle reuses one grid-wide placeholder object, so comparing two cells
+    // through it would hide a regression that stopped filling a property for one of them. Resolve
+    // each cell into its own style instead.
+    private static DataGridViewCellStyle GetIndependentInheritedStyle(DataGridViewCell cell) =>
+        cell.GetInheritedStyle(new DataGridViewCellStyle(), cell.RowIndex, includeColors: true);
 
     private static DataGridViewCellStyle GetGridOwnedStyle(DataGridView grid, DataGridViewCellStyleScopes scope) => scope switch
     {
