@@ -204,6 +204,114 @@ End Namespace
     End Function
 
     <Fact>
+    Public Async Function CodeFix_InactiveNestedEnumInOtherPartialFile_KeepsGloballyQualifiedNames() As Task
+        ' Scenario: another part of the partial control, in another file, declares a nested enum named
+        ' DesignerSerializationVisibility only in an inactive #If branch. In that configuration shortened names
+        ' would bind to the nested enum, which has no Hidden member, so the fix keeps the names fully qualified.
+        Const otherPart As String =
+"Namespace Sample
+
+    Partial Friend Class MyControl
+#If LEGACY Then
+        Public Enum DesignerSerializationVisibility
+            Shown
+        End Enum
+#End If
+    End Class
+
+End Namespace
+"
+
+        Const source As String =
+"Namespace Sample
+
+    Partial Friend Class MyControl
+        Inherits System.Windows.Forms.Control
+
+        Public Property [|Value|] As Integer
+    End Class
+
+End Namespace
+"
+
+        Const fixedSource As String =
+"Namespace Sample
+
+    Partial Friend Class MyControl
+        Inherits System.Windows.Forms.Control
+
+        <Global.System.ComponentModel.DesignerSerializationVisibility(Global.System.ComponentModel.DesignerSerializationVisibility.Hidden)>
+        Public Property Value As Integer
+    End Class
+
+End Namespace
+"
+
+        Await VerifyCodeFixAsync(
+            {New AnalyzerTestSource("Test0.vb", source), New AnalyzerTestSource("MyControl.Legacy.vb", otherPart)},
+            {New AnalyzerTestSource("Test0.vb", fixedSource), New AnalyzerTestSource("MyControl.Legacy.vb", otherPart)}).
+            ConfigureAwait(continueOnCapturedContext:=True)
+    End Function
+
+    <Fact>
+    Public Async Function CodeFix_UnrelatedAttributeClassWithSameName_StillAddsFrameworkAttribute() As Task
+        ' Scenario: the property already has an unrelated attribute class named DesignerSerializationVisibility
+        ' from the control's namespace, and the file uses conditional compilation, so the fix adds no Imports
+        ' statement. The existing attribute is not the framework attribute, so the fix must still add the
+        ' framework one and resolve the diagnostic.
+        Const source As String =
+"Imports System.Windows.Forms
+
+Namespace Sample
+
+    Friend NotInheritable Class DesignerSerializationVisibility
+        Inherits System.Attribute
+    End Class
+
+    Friend Class MyControl
+        Inherits Control
+
+        <DesignerSerializationVisibility>
+        Public Property [|Value|] As Integer
+
+#If DEBUG Then
+        Friend Sub Trace()
+        End Sub
+#End If
+    End Class
+
+End Namespace
+"
+
+        Const fixedSource As String =
+"Imports System.Windows.Forms
+
+Namespace Sample
+
+    Friend NotInheritable Class DesignerSerializationVisibility
+        Inherits System.Attribute
+    End Class
+
+    Friend Class MyControl
+        Inherits Control
+
+        <DesignerSerializationVisibility>
+        <Global.System.ComponentModel.DesignerSerializationVisibility(Global.System.ComponentModel.DesignerSerializationVisibility.Hidden)>
+        Public Property Value As Integer
+
+#If DEBUG Then
+        Friend Sub Trace()
+        End Sub
+#End If
+    End Class
+
+End Namespace
+"
+
+        Await VerifyCodeFixAsync(source, fixedSource).ConfigureAwait(continueOnCapturedContext:=True)
+    End Function
+
+    <Fact>
     Public Async Function CodeFix_NestedEnumShadowsFrameworkEnum_KeepsQualifiedEnumReference() As Task
         ' Scenario: the control declares its own nested enum named DesignerSerializationVisibility
         ' without a Hidden member. The generated argument must still refer to the framework enum, so

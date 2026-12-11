@@ -93,27 +93,32 @@ internal sealed class AddDesignerSerializationVisibilityCodeFixProvider : CodeFi
             || semanticModel.Compilation.SyntaxTrees.Any(t => t != root.SyntaxTree
                 && t.GetRoot(cancellationToken) is CompilationUnitSyntax otherUnit
                 && HasConditionalDirective(otherUnit)
-                && HasGlobalUsing(otherUnit)))
+                && HasGlobalUsing(otherUnit))
+            || propertyDeclarations
+                .SelectMany(p => GetRelatedTypeDeclarations(semanticModel.GetDeclaredSymbol(p, cancellationToken)?.ContainingType))
+                .Select(r => r.SyntaxTree)
+                .Where(tree => tree != root.SyntaxTree)
+                .Distinct()
+                .Any(tree => tree.GetRoot(cancellationToken) is CompilationUnitSyntax unit && HasConditionalDirective(unit)))
         {
             // Using directives, including global ones in other files, and declarations, such as types that shadow
-            // the attribute or its enum, can differ between configurations. Neither adding a using directive nor
+            // the attribute or its enum, can differ between configurations. That includes members of the
+            // containing, outer and base types declared in other files. Neither adding a using directive nor
             // shortening the names based on the active configuration is safe, so the names stay fully qualified.
             return document.WithSyntaxRoot(compilationUnit.ReplaceNodes(
                 propertyDeclarations,
                 (_, property) => AddAttribute(property, qualifier: $"global::{SystemComponentModelName}", simplify: false)));
         }
 
-        // System.ComponentModel needs no new using directive if the file imports it at the top level, or if
-        // a using directive in scope imports the attribute, including directives inside a namespace or
-        // global usings in other files. An alias does not count.
-        bool isNamespaceImported = compilationUnit.Usings.Any(u => u.Alias is null
-                && u.StaticKeyword.IsKind(SyntaxKind.None)
-                && u.Name is not null
-                && semanticModel.GetSymbolInfo(u.Name, cancellationToken).Symbol is INamespaceSymbol importedNamespace
-                && importedNamespace.ToDisplayString() == SystemComponentModelName)
-            || propertyDeclarations.All(p => semanticModel
-                .LookupNamespacesAndTypes(p.SpanStart, name: $"{DesignerSerializationVisibilityAttributeName}Attribute")
-                .Any(s => s.ToDisplayString() == DesignerSerializationVisibilityAttributeFullName));
+        // System.ComponentModel needs no new using directive if every property is declared inside it, or if
+        // a using directive in scope of every property imports it: at the top level, inside a namespace, or as
+        // a global using in another file. An alias does not count.
+        bool isNamespaceImported = propertyDeclarations.All(p =>
+            IsInsideSystemComponentModel(semanticModel.GetDeclaredSymbol(p, cancellationToken)?.ContainingNamespace)
+            || semanticModel
+                .GetImportScopes(p.SpanStart, cancellationToken)
+                .Any(scope => scope.Imports.Any(i => i.NamespaceOrType is INamespaceSymbol importedNamespace
+                    && importedNamespace.ToDisplayString() == SystemComponentModelName)));
 
         // Produce a new root, which has the updated properties with the attribute.
         compilationUnit = compilationUnit.ReplaceNodes(propertyDeclarations, (_, property) => AddAttribute(
@@ -156,6 +161,34 @@ internal sealed class AddDesignerSerializationVisibilityCodeFixProvider : CodeFi
 
         // Generate the new document:
         return document.WithSyntaxRoot(compilationUnit.AddUsings(usingDirective));
+    }
+
+    private static bool IsInsideSystemComponentModel(INamespaceSymbol? containingNamespace)
+    {
+        for (INamespaceSymbol? ns = containingNamespace; ns is not null; ns = ns.ContainingNamespace)
+        {
+            if (ns.ToDisplayString() == SystemComponentModelName)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Returns the declarations of the type, its outer types and its base types, whose members can shadow names.
+    private static IEnumerable<SyntaxReference> GetRelatedTypeDeclarations(INamedTypeSymbol? type)
+    {
+        for (INamedTypeSymbol? outerType = type; outerType is not null; outerType = outerType.ContainingType)
+        {
+            for (INamedTypeSymbol? baseType = outerType; baseType is not null; baseType = baseType.BaseType)
+            {
+                foreach (SyntaxReference reference in baseType.DeclaringSyntaxReferences)
+                {
+                    yield return reference;
+                }
+            }
+        }
     }
 
     // Returns whether the file contains an #if directive, active or not.

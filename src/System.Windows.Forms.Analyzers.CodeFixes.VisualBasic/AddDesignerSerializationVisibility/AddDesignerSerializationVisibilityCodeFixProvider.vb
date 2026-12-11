@@ -22,6 +22,7 @@ Namespace Global.System.Windows.Forms.VisualBasic.CodeFixes.AddDesignerSerializa
 
         Private Const SystemComponentModelName As String = "System.ComponentModel"
         Private Const DesignerSerializationVisibilityAttributeName As String = "DesignerSerializationVisibility"
+        Private Const DesignerSerializationVisibilityAttributeFullName As String = "System.ComponentModel.DesignerSerializationVisibilityAttribute"
 
         Public Overrides ReadOnly Property FixableDiagnosticIds As ImmutableArray(Of String)
             Get
@@ -86,28 +87,40 @@ Namespace Global.System.Windows.Forms.VisualBasic.CodeFixes.AddDesignerSerializa
             propertyDeclarations As ImmutableArray(Of PropertyStatementSyntax),
             cancellationToken As CancellationToken) As Task(Of Document)
 
-            ' Let's make sure, the attribute we want to add is not already there:
+            ' (Remember: We can't throw here, as we are in a code fixer. But this also cannot be null.)
+            Dim root As SyntaxNode = Await document.
+                GetSyntaxRootAsync(cancellationToken).
+                ConfigureAwait(False)
+
+            Dim semanticModel As SemanticModel = Await document.
+                GetSemanticModelAsync(cancellationToken).
+                ConfigureAwait(False)
+
+            ' Let's make sure, the attribute we want to add is not already applied to the property, whatever
+            ' spelling it uses:
             propertyDeclarations = propertyDeclarations.
-                Where(Function(p) Not p.AttributeLists.SelectMany(Function(al) al.Attributes).Any(
-                    Function(a) a.Name.ToString() = DesignerSerializationVisibilityAttributeName)).
+                Where(Function(p) Not If(semanticModel.GetDeclaredSymbol(p, cancellationToken)?.GetAttributes().Any(
+                    Function(a) a.AttributeClass?.ToDisplayString() = DesignerSerializationVisibilityAttributeFullName), False)).
                 ToImmutableArray()
 
             If propertyDeclarations.IsEmpty Then
                 Return document
             End If
 
-            ' Let's check, if we already have the imports statement or if we need to add it:
-            ' (Remember: We can't throw here, as we are in a code fixer. But this also cannot be null.)
-            Dim root As SyntaxNode = Await document.
-                GetSyntaxRootAsync(cancellationToken).
-                ConfigureAwait(False)
-
             ' Get the compilation unit:
             Dim compilationUnit As CompilationUnitSyntax = DirectCast(root, CompilationUnitSyntax)
 
-            If HasConditionalDirective(compilationUnit) Then
+            If HasConditionalDirective(compilationUnit) OrElse
+                propertyDeclarations.
+                    SelectMany(Function(p) GetRelatedTypeDeclarations(semanticModel.GetDeclaredSymbol(p, cancellationToken)?.ContainingType)).
+                    Select(Function(r) r.SyntaxTree).
+                    Where(Function(tree) tree IsNot root.SyntaxTree).
+                    Distinct().
+                    Any(Function(tree) HasConditionalDirective(DirectCast(tree.GetRoot(cancellationToken), CompilationUnitSyntax))) Then
+
                 ' Imports statements and declarations, such as types that shadow the attribute or its enum, can
-                ' differ between configurations. Neither adding an Imports statement nor shortening the names
+                ' differ between configurations. That includes members of the containing, outer and base types
+                ' declared in other files. Neither adding an Imports statement nor shortening the names
                 ' based on the active configuration is safe, so the names stay fully qualified.
                 Return document.WithSyntaxRoot(
                     compilationUnit.ReplaceNodes(
@@ -167,9 +180,27 @@ Namespace Global.System.Windows.Forms.VisualBasic.CodeFixes.AddDesignerSerializa
             Return document.WithSyntaxRoot(compilationUnit.AddImports(importsStatement))
         End Function
 
+        ' Returns the declarations of the type, its outer types and its base types, whose members can shadow names.
+        Private Shared Iterator Function GetRelatedTypeDeclarations(type As INamedTypeSymbol) As IEnumerable(Of SyntaxReference)
+            Dim outerType As INamedTypeSymbol = type
+            While outerType IsNot Nothing
+                Dim baseType As INamedTypeSymbol = outerType
+                While baseType IsNot Nothing
+                    For Each reference As SyntaxReference In baseType.DeclaringSyntaxReferences
+                        Yield reference
+                    Next
+
+                    baseType = baseType.BaseType
+                End While
+
+                outerType = outerType.ContainingType
+            End While
+        End Function
+
         ' Returns whether the file contains an #If directive, active or not.
         Private Shared Function HasConditionalDirective(compilationUnit As CompilationUnitSyntax) As Boolean
-            Return compilationUnit.DescendantTrivia().Any(Function(t) t.IsKind(SyntaxKind.IfDirectiveTrivia))
+            Return compilationUnit.ContainsDirectives AndAlso
+                compilationUnit.GetFirstDirective(Function(d) d.IsKind(SyntaxKind.IfDirectiveTrivia)) IsNot Nothing
         End Function
 
         Private Shared Function AddAttribute(

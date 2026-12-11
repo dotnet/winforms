@@ -932,6 +932,120 @@ public sealed class AddDesignerSerializationVisibilityCodeFixProviderTests
     }
 
     [Fact]
+    public async Task CodeFix_InactiveNestedEnumInOtherPartialFile_KeepsGloballyQualifiedNames()
+    {
+        // Scenario: another part of the partial control, in another file, declares a nested enum named
+        // DesignerSerializationVisibility only in an inactive #if branch. In that configuration shortened names
+        // would bind to the nested enum, which has no Hidden member, so the fix keeps the names fully qualified.
+        const string otherPart = """
+            namespace Sample;
+
+            internal partial class MyControl
+            {
+            #if LEGACY
+                public enum DesignerSerializationVisibility
+                {
+                    Shown
+                }
+            #endif
+            }
+            """;
+
+        const string source = """
+            namespace Sample;
+
+            internal partial class MyControl : System.Windows.Forms.Control
+            {
+                public int [|Value|] { get; set; }
+            }
+            """;
+
+        const string fixedSource = """
+            namespace Sample;
+
+            internal partial class MyControl : System.Windows.Forms.Control
+            {
+                [global::System.ComponentModel.DesignerSerializationVisibility(global::System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+                public int Value { get; set; }
+            }
+            """;
+
+        await VerifyCodeFixAsync(
+            [new AnalyzerTestSource("Test0.cs", source), new AnalyzerTestSource("MyControl.Legacy.cs", otherPart)],
+            [new AnalyzerTestSource("Test0.cs", fixedSource), new AnalyzerTestSource("MyControl.Legacy.cs", otherPart)]);
+    }
+
+    [Fact]
+    public async Task CodeFix_ControlInsideSystemComponentModelNamespace_DoesNotAddUsing()
+    {
+        // Scenario: the control is declared in a namespace inside System.ComponentModel, where the framework
+        // types are already visible. A using directive would be redundant and could make unrelated short names
+        // elsewhere in the file ambiguous, so the fix only adds the attribute.
+        const string source = """
+            namespace System.ComponentModel.Custom;
+
+            internal class MyControl : System.Windows.Forms.Control
+            {
+                public int [|Value|] { get; set; }
+            }
+            """;
+
+        const string fixedSource = """
+            namespace System.ComponentModel.Custom;
+
+            internal class MyControl : System.Windows.Forms.Control
+            {
+                [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+                public int Value { get; set; }
+            }
+            """;
+
+        await VerifyCodeFixAsync(source, fixedSource);
+    }
+
+    [Fact]
+    public async Task CodeFix_NamespaceUsingWithNestedAttributeClass_DoesNotAddTopLevelUsing()
+    {
+        // Scenario: System.ComponentModel is imported inside the namespace, and the control declares a nested
+        // DesignerSerializationVisibilityAttribute class. The namespace import already applies, so the fix must
+        // not add a top-level using directive, which would affect other namespaces in the file.
+        const string source = """
+            namespace Sample
+            {
+                using System.ComponentModel;
+
+                internal class MyControl : System.Windows.Forms.Control
+                {
+                    public sealed class DesignerSerializationVisibilityAttribute : System.Attribute
+                    {
+                    }
+
+                    public int [|Value|] { get; set; }
+                }
+            }
+            """;
+
+        const string fixedSource = """
+            namespace Sample
+            {
+                using System.ComponentModel;
+
+                internal class MyControl : System.Windows.Forms.Control
+                {
+                    public sealed class DesignerSerializationVisibilityAttribute : System.Attribute
+                    {
+                    }
+
+                    [System.ComponentModel.DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+                    public int Value { get; set; }
+                }
+            }
+            """;
+
+        await VerifyCodeFixAsync(source, fixedSource);
+    }
+
+    [Fact]
     public async Task CodeFix_InactiveNestedEnumShadowsFrameworkEnum_KeepsGloballyQualifiedNames()
     {
         // Scenario: the control declares a nested enum named DesignerSerializationVisibility only in an
