@@ -100,7 +100,7 @@ public partial class Form : ContainerControl
     private static readonly BitVector32.Section s_formStateExInCloseEventDispatch = BitVector32.CreateSection(1, s_formStateExWindowClosing);
     private static readonly BitVector32.Section s_formStateExProcessingShowWindow = BitVector32.CreateSection(1, s_formStateExInCloseEventDispatch);
 
-    private const int SizeGripSize = 16;
+    private const int LogicalSizeGripSize = 16;
 
     private static Icon? s_defaultIcon;
     private static readonly Lock s_internalSyncObject = new();
@@ -1939,6 +1939,9 @@ public partial class Form : ContainerControl
             }
         }
     }
+
+    private int ScaledSizeGripSize
+        => ScaleHelper.ScaleToDpi(LogicalSizeGripSize, DeviceDpiInternal);
 
     /// <summary>
     ///  Gets or sets the
@@ -4465,24 +4468,18 @@ public partial class Form : ContainerControl
         if (_formState[s_formStateRenderSizeGrip] != 0)
         {
             Size size = ClientSize;
+            int gripSize = ScaledSizeGripSize;
+            Rectangle bounds = new(size.Width - gripSize, size.Height - gripSize, gripSize, gripSize);
             if (Application.RenderWithVisualStyles)
             {
                 _sizeGripRenderer ??= new VisualStyleRenderer(VisualStyleElement.Status.Gripper.Normal);
 
                 using DeviceContextHdcScope hdc = new(e);
-                _sizeGripRenderer.DrawBackground(
-                    hdc,
-                    new Rectangle(size.Width - SizeGripSize, size.Height - SizeGripSize, SizeGripSize, SizeGripSize));
+                _sizeGripRenderer.DrawBackground(hdc, bounds, HWNDInternal);
             }
             else
             {
-                ControlPaint.DrawSizeGrip(
-                    e,
-                    BackColor,
-                    size.Width - SizeGripSize,
-                    size.Height - SizeGripSize,
-                    SizeGripSize,
-                    SizeGripSize);
+                ControlPaint.DrawSizeGrip(e, BackColor, bounds.X, bounds.Y, bounds.Width, bounds.Height);
             }
         }
 
@@ -4588,6 +4585,11 @@ public partial class Form : ContainerControl
         DeviceDpiInternal = e.DeviceDpiNew;
 
         OnDpiChanged(e);
+
+        if (e.DeviceDpiNew != e.DeviceDpiOld && _formState[s_formStateRenderSizeGrip] != 0)
+        {
+            Invalidate();
+        }
     }
 
     /// <summary>
@@ -7112,14 +7114,15 @@ public partial class Form : ContainerControl
             Point point = PointToClient(PARAM.ToPoint(m.LParamInternal));
 
             Size clientSize = ClientSize;
+            int gripSize = ScaledSizeGripSize;
 
             // If the grip is not fully visible the grip area could overlap with the system control box; we need to disable
             // the grip area in this case not to get in the way of the control box. We only need to check for the client's
             // height since the window width will be at least the size of the control box which is always bigger than the
             // grip width.
-            if (point.X >= (clientSize.Width - SizeGripSize) &&
-                point.Y >= (clientSize.Height - SizeGripSize) &&
-                clientSize.Height >= SizeGripSize)
+            if (point.X >= (clientSize.Width - gripSize) &&
+                point.Y >= (clientSize.Height - gripSize) &&
+                clientSize.Height >= gripSize)
             {
                 m.ResultInternal = (LRESULT)(nint)(IsMirrored ? PInvoke.HTBOTTOMLEFT : PInvoke.HTBOTTOMRIGHT);
                 return;
