@@ -138,6 +138,7 @@ public class ArrayEditorTests
         yield return new(null, Array.Empty<object>());
         yield return new(new(), Array.Empty<object>());
         yield return new(new int[] { 1, 2, 3 }, new object[] { 1, 2, 3, });
+        yield return new(new string[] { "first", "second" }, new object[] { "first", "second" });
         yield return new(new ArrayList { 1, 2, 3 }, Array.Empty<object>());
     }
 
@@ -145,6 +146,7 @@ public class ArrayEditorTests
     [MemberData(nameof(GetItems_TestData))]
     public void ArrayEditor_GetItems_Invoke_ReturnsExpected(object editValue, object[] expected)
     {
+        // Editing starts with an independent object array, even for a covariant reference array.
         SubArrayEditor editor = new(typeof(string[]));
         object[] items = editor.GetItems(editValue);
         Assert.Equal(expected, items);
@@ -161,23 +163,28 @@ public class ArrayEditorTests
     }
 
     // xUnit previously converted object[] expectations to int[] when binding these rows.
-    public static IEnumerable<TheoryDataRow<object, object[], int[]>> SetItems_Array_TestData()
+    public static IEnumerable<TheoryDataRow<int[], object[], int[]>> SetItems_Array_TestData()
     {
         yield return new(null, Array.Empty<object>(), Array.Empty<int>());
         yield return new(null, new object[] { 1, 2, 3 }, new int[] { 1, 2, 3 });
-        yield return new(new object[] { 4, 5 }, new object[] { 1, 2, 3 }, new int[] { 1, 2, 3 });
-        yield return new(new object[] { 4, 5, 6 }, new object[] { 1, 2, 3 }, new int[] { 1, 2, 3 });
-        yield return new(new object[] { 4, 5, 6, 7 }, new object[] { 1, 2, 3 }, new int[] { 1, 2, 3 });
+        yield return new(new int[] { 4, 5 }, new object[] { 1, 2, 3 }, new int[] { 1, 2, 3 });
+        yield return new(new int[] { 4, 5, 6 }, new object[] { 1, 2, 3 }, new int[] { 1, 2, 3 });
+        yield return new(new int[] { 4, 5, 6, 7 }, new object[] { 1, 2, 3 }, new int[] { 1, 2, 3 });
     }
 
     [Theory]
     [MemberData(nameof(SetItems_Array_TestData))]
-    public void ArrayEditor_SetItems_InvokeArray_ReturnsCopy(object editValue, object[] value, int[] expected)
+    public void ArrayEditor_SetItems_InvokeArray_ReturnsCopy(int[] editValue, object[] value, int[] expected)
     {
+        // Applying array items leaves the original array untouched, even when its length matches.
         SubArrayEditor editor = new(typeof(int[]));
+        int[] originalItems = editValue?.ToArray();
+
         int[] result = Assert.IsType<int[]>(editor.SetItems(editValue, value));
-        Assert.NotSame(value, expected);
+
+        Assert.NotSame(editValue, result);
         Assert.Equal(expected, result);
+        Assert.Equal(originalItems, editValue);
     }
 
     public static IEnumerable<TheoryDataRow<object, object[], object>> SetItems_NonArray_TestData()
