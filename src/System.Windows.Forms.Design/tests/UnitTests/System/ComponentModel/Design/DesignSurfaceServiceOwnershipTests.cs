@@ -234,6 +234,43 @@ public class DesignSurfaceServiceOwnershipTests
     }
 
     [WinFormsFact]
+    public void Dispose_LoaderThrows_ReportsLoaderExceptionAndStillDisposesOwnedServices()
+    {
+        // Scenario: if the designer loader throws while the surface is being disposed, that exception reaches the
+        // caller unchanged. The host's own registrations are still released, so every other service the surface
+        // owns is disposed exactly once while borrowed parent services are left alone.
+        using ServiceContainer parent = new();
+        TrackingService borrowed = new();
+        parent.AddService(typeof(IBorrowedService), borrowed);
+
+        OwnershipDesignSurface surface = new(parent);
+        ThrowingDisposeLoader loader = new();
+        surface.BeginLoad(loader);
+        Assert.Same(surface.Host, loader.LoaderHost);
+
+        TrackingService direct = new();
+        TrackingService throughHost = new();
+        surface.ServiceContainer.AddService(typeof(IOwnedService), direct);
+        ((IServiceContainer)surface.Host).AddService(typeof(IHostAddedService), throughHost);
+
+        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(surface.Dispose);
+
+        Assert.Same(loader.DisposeException, exception);
+        Assert.Equal(1, loader.DisposeCount);
+        Assert.Equal(1, direct.DisposeCount);
+        Assert.Equal(1, throughHost.DisposeCount);
+        Assert.Equal(0, borrowed.DisposeCount);
+        Assert.Same(borrowed, parent.GetService(typeof(IBorrowedService)));
+
+        // Disposing the surface again does nothing because the loader and services have already been released.
+        surface.Dispose();
+
+        Assert.Equal(1, loader.DisposeCount);
+        Assert.Equal(1, direct.DisposeCount);
+        Assert.Equal(1, throughHost.DisposeCount);
+    }
+
+    [WinFormsFact]
     public void DesignSurfaceManager_DisposingSurface_DoesNotDisposeManagerOrPerSurfaceProviderServices()
     {
         // Scenario: a surface created by a manager borrows services from the manager and from the per-surface
@@ -307,6 +344,23 @@ public class DesignSurfaceServiceOwnershipTests
     {
         public void AddService(Type serviceType, object serviceInstance)
             => ServiceContainer.AddService(serviceType, serviceInstance);
+    }
+
+    private sealed class ThrowingDisposeLoader : DesignerLoader
+    {
+        public InvalidOperationException DisposeException { get; } = new();
+
+        public IDesignerLoaderHost? LoaderHost { get; private set; }
+
+        public int DisposeCount { get; private set; }
+
+        public override void BeginLoad(IDesignerLoaderHost host) => LoaderHost = host;
+
+        public override void Dispose()
+        {
+            DisposeCount++;
+            throw DisposeException;
+        }
     }
 
     [Designer(typeof(OwnershipRootDesigner), typeof(IRootDesigner))]
