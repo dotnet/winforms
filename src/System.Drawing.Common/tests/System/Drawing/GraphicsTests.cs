@@ -3046,5 +3046,272 @@ public partial class GraphicsTests
         graphics.FillRoundedRectangle(Brushes.Green, new RectangleF(0, 0, 10, 10), new(2, 2));
         VerifyBitmapNotEmpty(bitmap);
     }
+
+    // The rounded fill fixtures below produce a device-space rounded rectangle at (10, 10, 20, 20) whose
+    // radius argument is (16, 16). The radius is the size of the corner ellipse, so each corner is a circle
+    // of radius 8 centered at (18, 18), (22, 18), (18, 22) or (22, 22). The sample pixels are at least one
+    // pixel away from every edge so they don't depend on antialiasing or pixel center conventions.
+    private const int RoundedFillBitmapSize = 40;
+
+    private static readonly Point[] s_roundedFillInteriorPoints =
+    [
+        new(20, 20), new(12, 20), new(28, 20), new(20, 12), new(20, 28),
+        new(14, 14), new(26, 14), new(14, 26), new(26, 26)
+    ];
+
+    private static readonly Point[] s_roundedFillCornerPoints = [new(11, 11), new(29, 11), new(11, 29), new(29, 29)];
+
+    private static readonly Point[] s_roundedFillOutsidePoints = [new(5, 20), new(35, 20), new(20, 5), new(20, 35)];
+
+    private static void FillRoundedRectangleWithOverload(Graphics graphics, Brush brush, Rectangle rect, Size radius, bool useFloat)
+    {
+        if (useFloat)
+        {
+            graphics.FillRoundedRectangle(brush, (RectangleF)rect, (SizeF)radius);
+        }
+        else
+        {
+            graphics.FillRoundedRectangle(brush, rect, radius);
+        }
+    }
+
+    private static void VerifyPixels(Bitmap bitmap, int expectedArgb, params Point[] points)
+    {
+        foreach (Point point in points)
+        {
+            bitmap.GetPixel(point.X, point.Y).ToArgb().Should().Be(expectedArgb, $"pixel ({point.X}, {point.Y}) should be {expectedArgb:X8}");
+        }
+    }
+
+    private static void VerifyRoundedFill(Bitmap bitmap, Color fillColor)
+    {
+        VerifyPixels(bitmap, fillColor.ToArgb(), s_roundedFillInteriorPoints);
+        VerifyPixels(bitmap, 0, s_roundedFillCornerPoints);
+        VerifyPixels(bitmap, 0, s_roundedFillOutsidePoints);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Graphics_FillRoundedRectangle_FillsInteriorAndExcludesCorners(bool useFloat)
+    {
+        // Filling a rounded rectangle paints its interior and straight edges, but leaves the pixels cut off
+        // by the rounded corners and everything outside the bounds untouched, for both overloads.
+        using Bitmap bitmap = new(RoundedFillBitmapSize, RoundedFillBitmapSize);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.SmoothingMode = SmoothingMode.None;
+        using SolidBrush brush = new(Color.Red);
+
+        FillRoundedRectangleWithOverload(graphics, brush, new Rectangle(10, 10, 20, 20), new Size(16, 16), useFloat);
+
+        VerifyRoundedFill(bitmap, Color.Red);
+    }
+
+    [Theory]
+    [InlineData(10, 10, 20, 20, 16, 16)]
+    [InlineData(10, 10, 20, 20, 20, 20)]
+    [InlineData(10, 10, 20, 20, 40, 40)]
+    [InlineData(10, 10, 20, 10, 20, 4)]
+    [InlineData(10, 10, 20, 20, 1, 1)]
+    [InlineData(-10, -10, 60, 60, 30, 30)]
+    public void Graphics_FillRoundedRectangle_IntegerAndFloatOverloadsRenderIdentically(
+        int x, int y, int width, int height, int radiusWidth, int radiusHeight)
+    {
+        // The integer overload must render exactly the same pixels as the float overload with equivalent
+        // values, including typical, elliptical, oversized, tiny and partially off-surface radii.
+        Rectangle rect = new(x, y, width, height);
+        Size radius = new(radiusWidth, radiusHeight);
+
+        using Bitmap integerBitmap = new(RoundedFillBitmapSize, RoundedFillBitmapSize);
+        using (Graphics graphics = Graphics.FromImage(integerBitmap))
+        {
+            graphics.FillRoundedRectangle(Brushes.Red, rect, radius);
+        }
+
+        using Bitmap floatBitmap = new(RoundedFillBitmapSize, RoundedFillBitmapSize);
+        using (Graphics graphics = Graphics.FromImage(floatBitmap))
+        {
+            graphics.FillRoundedRectangle(Brushes.Red, (RectangleF)rect, (SizeF)radius);
+        }
+
+        VerifyBitmapNotEmpty(integerBitmap);
+        for (int pixelY = 0; pixelY < RoundedFillBitmapSize; pixelY++)
+        {
+            for (int pixelX = 0; pixelX < RoundedFillBitmapSize; pixelX++)
+            {
+                floatBitmap.GetPixel(pixelX, pixelY).ToArgb().Should().Be(
+                    integerBitmap.GetPixel(pixelX, pixelY).ToArgb(),
+                    $"pixel ({pixelX}, {pixelY}) should match between overloads");
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Graphics_FillRoundedRectangle_RadiusEqualToSize_FillsEllipse(bool useFloat)
+    {
+        // When the corner size equals the rectangle size, the four corners meet and the fill becomes a
+        // circle: the center and edge midpoints are painted while the bounding box corners stay empty.
+        using Bitmap bitmap = new(RoundedFillBitmapSize, RoundedFillBitmapSize);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.SmoothingMode = SmoothingMode.None;
+        using SolidBrush brush = new(Color.Red);
+
+        FillRoundedRectangleWithOverload(graphics, brush, new Rectangle(10, 10, 20, 20), new Size(20, 20), useFloat);
+
+        VerifyPixels(bitmap, Color.Red.ToArgb(), new(20, 20), new(12, 20), new(28, 20), new(20, 12), new(20, 28));
+        VerifyPixels(bitmap, 0, new(12, 12), new(28, 12), new(12, 28), new(28, 28));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Graphics_FillRoundedRectangle_RadiusLargerThanSize_IsNotClamped(bool useFloat)
+    {
+        // A corner size larger than the rectangle isn't clamped to the rectangle size. The overlapping corner
+        // arcs form a self-intersecting outline, so with the alternate fill mode some pixels that a clamped
+        // circle would paint stay empty while pixels beside the center are still painted.
+        using Bitmap bitmap = new(RoundedFillBitmapSize, RoundedFillBitmapSize);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.SmoothingMode = SmoothingMode.None;
+        using SolidBrush brush = new(Color.Red);
+
+        FillRoundedRectangleWithOverload(graphics, brush, new Rectangle(10, 10, 20, 20), new Size(40, 40), useFloat);
+
+        VerifyPixels(bitmap, Color.Red.ToArgb(), new(20, 18), new(20, 22));
+        VerifyPixels(bitmap, 0, new(15, 14), new(25, 26));
+        VerifyPixels(bitmap, 0, s_roundedFillOutsidePoints);
+    }
+
+    [Fact]
+    public void Graphics_FillRoundedRectangle_FractionalFloatValues_AreNotRounded()
+    {
+        // The float overload keeps fractional bounds and corner sizes. A 40x scale turns the fractions into
+        // whole device pixels: bounds (10, 10, 70, 70) with circular corners of radius 30. Truncating or
+        // rounding either the bounds or the corner size would change several of the sampled pixels.
+        using Bitmap bitmap = new(100, 100);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.SmoothingMode = SmoothingMode.None;
+        graphics.ScaleTransform(40, 40);
+        using SolidBrush brush = new(Color.Red);
+
+        graphics.FillRoundedRectangle(brush, new RectangleF(0.25f, 0.25f, 1.75f, 1.75f), new SizeF(1.5f, 1.5f));
+
+        VerifyPixels(bitmap, Color.Red.ToArgb(), new(45, 45), new(12, 45), new(78, 45), new(45, 12), new(45, 78), new(20, 20));
+        VerifyPixels(bitmap, 0, new(17, 17), new(73, 73), new(5, 45), new(85, 45), new(45, 5), new(45, 85));
+    }
+
+    [Fact]
+    public void Graphics_FillRoundedRectangle_FractionalUnequalCornerSize_UsesBothDimensions()
+    {
+        // The corner width and height are applied independently. A 40x scale turns bounds (0.25, 0.25, 1.75, 1.75)
+        // and corner size (1.5, 0.75) into device bounds (10, 10, 70, 70) with elliptical corners 30 wide and 15
+        // tall. Using either corner dimension for both would paint or clear some of the sampled corner pixels.
+        using Bitmap bitmap = new(100, 100);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.SmoothingMode = SmoothingMode.None;
+        graphics.ScaleTransform(40, 40);
+        using SolidBrush brush = new(Color.Red);
+
+        graphics.FillRoundedRectangle(brush, new RectangleF(0.25f, 0.25f, 1.75f, 1.75f), new SizeF(1.5f, 0.75f));
+
+        VerifyPixels(bitmap, Color.Red.ToArgb(), new(45, 45), new(12, 45), new(78, 45), new(45, 12), new(45, 78), new(17, 17), new(73, 73));
+        VerifyPixels(bitmap, 0, new(20, 12), new(70, 78), new(5, 45), new(85, 45), new(45, 5), new(45, 85));
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(0, 8)]
+    [InlineData(8, 0)]
+    public void Graphics_FillRoundedRectangle_ZeroRadius_ThrowsArgumentException(int radiusWidth, int radiusHeight)
+    {
+        // A corner size with a zero dimension can't form the corner arcs, so both overloads reject it
+        // without painting anything.
+        using Bitmap bitmap = new(RoundedFillBitmapSize, RoundedFillBitmapSize);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using SolidBrush brush = new(Color.Red);
+
+        AssertExtensions.Throws<ArgumentException>(null, () =>
+            graphics.FillRoundedRectangle(brush, new Rectangle(10, 10, 20, 20), new Size(radiusWidth, radiusHeight)));
+        AssertExtensions.Throws<ArgumentException>(null, () =>
+            graphics.FillRoundedRectangle(brush, new RectangleF(10, 10, 20, 20), new SizeF(radiusWidth, radiusHeight)));
+
+        VerifyBitmapEmpty(bitmap);
+    }
+
+    [Fact]
+    public void Graphics_FillRoundedRectangle_NullBrush_ThrowsArgumentNullException()
+    {
+        // A null brush is reported against the brush parameter by both overloads.
+        using Bitmap bitmap = new(RoundedFillBitmapSize, RoundedFillBitmapSize);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+
+        AssertExtensions.Throws<ArgumentNullException>("brush", () =>
+            graphics.FillRoundedRectangle(null, new Rectangle(10, 10, 20, 20), new Size(16, 16)));
+        AssertExtensions.Throws<ArgumentNullException>("brush", () =>
+            graphics.FillRoundedRectangle(null, new RectangleF(10, 10, 20, 20), new SizeF(16, 16)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Graphics_FillRoundedRectangle_TranslateTransform_FillsTranslatedShape(bool useFloat)
+    {
+        // The fill honors the world transform: a shape at the origin translated by (10, 10) is painted at
+        // the translated location, so the untranslated top-left corner area stays empty.
+        using Bitmap bitmap = new(RoundedFillBitmapSize, RoundedFillBitmapSize);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.SmoothingMode = SmoothingMode.None;
+        graphics.TranslateTransform(10, 10);
+        using SolidBrush brush = new(Color.Red);
+
+        FillRoundedRectangleWithOverload(graphics, brush, new Rectangle(0, 0, 20, 20), new Size(16, 16), useFloat);
+
+        VerifyRoundedFill(bitmap, Color.Red);
+        VerifyPixels(bitmap, 0, new Point(5, 5), new Point(8, 8));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Graphics_FillRoundedRectangle_ScaleTransform_ScalesBoundsAndCorners(bool useFloat)
+    {
+        // A 2x scale transform doubles both the bounds and the corner size, producing the same device pixels
+        // as the unscaled shape drawn at twice the size.
+        using Bitmap bitmap = new(RoundedFillBitmapSize, RoundedFillBitmapSize);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.SmoothingMode = SmoothingMode.None;
+        graphics.ScaleTransform(2, 2);
+        using SolidBrush brush = new(Color.Red);
+
+        FillRoundedRectangleWithOverload(graphics, brush, new Rectangle(5, 5, 10, 10), new Size(8, 8), useFloat);
+
+        VerifyRoundedFill(bitmap, Color.Red);
+
+        // Without scaling the corner size, this pixel would fall inside a smaller rounded corner and be painted.
+        VerifyPixels(bitmap, 0, new Point(28, 28));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Graphics_FillRoundedRectangle_Clip_LimitsFillToClipRegion(bool useFloat)
+    {
+        // Only the part of the rounded rectangle inside the clip region is painted; interior pixels to the
+        // right of the clip and the rounded corners stay empty.
+        using Bitmap bitmap = new(RoundedFillBitmapSize, RoundedFillBitmapSize);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.SmoothingMode = SmoothingMode.None;
+        graphics.SetClip(new Rectangle(0, 0, 20, RoundedFillBitmapSize));
+        using SolidBrush brush = new(Color.Red);
+
+        FillRoundedRectangleWithOverload(graphics, brush, new Rectangle(10, 10, 20, 20), new Size(16, 16), useFloat);
+
+        VerifyPixels(bitmap, Color.Red.ToArgb(), new(12, 20), new(17, 20), new(14, 14), new(14, 26));
+        VerifyPixels(bitmap, 0, new(23, 20), new(28, 20), new(26, 14), new(26, 26));
+        VerifyPixels(bitmap, 0, s_roundedFillCornerPoints);
+        VerifyPixels(bitmap, 0, s_roundedFillOutsidePoints);
+    }
 #endif
 }
