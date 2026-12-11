@@ -2829,6 +2829,8 @@ public partial class GraphicsTests
         bool result3 = graphics.IsVisible(fx, fy);
         bool result4 = graphics.IsVisible(pointF);
 
+        // The point lies inside the unclipped 100x100 bitmap, so every overload must report it as visible.
+        result1.Should().BeTrue();
         result1.Should().Be(result2);
         result1.Should().Be(result3);
         result1.Should().Be(result4);
@@ -2839,6 +2841,8 @@ public partial class GraphicsTests
         bool result7 = graphics.IsVisible(fx, fy, fwidth, fheight);
         bool result8 = graphics.IsVisible(rectF);
 
+        // The rectangle overlaps the unclipped bitmap, so every overload must report it as visible.
+        result5.Should().BeTrue();
         result5.Should().Be(result6);
         result5.Should().Be(result7);
         result5.Should().Be(result8);
