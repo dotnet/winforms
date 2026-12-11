@@ -183,6 +183,11 @@ public sealed partial class BehaviorService : IDisposable
     private Control DropSource => _dropSource ??= new Control();
 
     internal DragDropEffects DoDragDrop(DropSourceBehavior dropSourceBehavior)
+        => DoDragDrop(dropSourceBehavior, DropSource.DoDragDrop);
+
+    internal DragDropEffects DoDragDrop(
+        DropSourceBehavior dropSourceBehavior,
+        Func<DataObject, DragDropEffects, DragDropEffects> startDrag)
     {
         // Hook events
         DropSource.QueryContinueDrag += dropSourceBehavior.QueryContinueDrag;
@@ -205,7 +210,7 @@ public sealed partial class BehaviorService : IDisposable
                 // This is normally cleared on OnMouseUp, but we might not get an OnMouseUp to clear it. VSWhidbey #474259
                 // So let's make sure it is really cleared when we start the drag.
                 _dragEnterReplies.Clear();
-                res = DropSource.DoDragDrop(dropSourceBehavior.DataObject, dropSourceBehavior.AllowedEffects);
+                res = startDrag(dropSourceBehavior.DataObject, dropSourceBehavior.AllowedEffects);
             }
             finally
             {
