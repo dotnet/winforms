@@ -5,6 +5,7 @@
 
 using System.ComponentModel;
 using System.Drawing;
+using System.Runtime.CompilerServices;
 using System.Windows.Forms.TestUtilities;
 using Windows.Win32.System.Variant;
 using Windows.Win32.UI.Accessibility;
@@ -15,6 +16,433 @@ namespace System.Windows.Forms.Tests;
 
 public class RadioButtonTests : AbstractButtonBaseTests
 {
+    [WinFormsTheory]
+    [InlineData(false, false, false, nameof(RadioButton.Checked))]
+    [InlineData(false, false, true, nameof(RadioButton.Checked))]
+    [InlineData(false, true, false, nameof(RadioButton.Checked))]
+    [InlineData(false, true, true, nameof(RadioButton.Checked))]
+    [InlineData(true, false, false, nameof(RadioButton.Checked))]
+    [InlineData(true, false, true, nameof(RadioButton.Checked))]
+    [InlineData(true, true, false, nameof(RadioButton.Checked))]
+    [InlineData(true, true, true, nameof(RadioButton.Checked))]
+    [InlineData(false, true, true, "checked")]
+    public void RadioButton_Checked_DataBindingOnPropertyChanged_UpdatesGroup(
+        bool useBindingSource,
+        bool notifyPropertyChanged,
+        bool formattingEnabled,
+        string propertyName)
+    {
+        RadioButtonBindingData data = notifyPropertyChanged
+            ? new NotifyingRadioButtonBindingData()
+            : new RadioButtonBindingData();
+        data.Third = true;
+        using BindingSource bindingSource = new() { DataSource = data };
+        object source = useBindingSource ? bindingSource : data;
+        using GroupBox group = new() { BindingContext = new BindingContext() };
+        using RadioButton first = new();
+        using RadioButton second = new();
+        using RadioButton third = new();
+        group.Controls.AddRange([first, second, third]);
+        Binding firstBinding = first.DataBindings.Add(
+            propertyName, source, nameof(data.First), formattingEnabled, DataSourceUpdateMode.OnPropertyChanged);
+        Binding secondBinding = second.DataBindings.Add(
+            propertyName, source, nameof(data.Second), formattingEnabled, DataSourceUpdateMode.OnPropertyChanged);
+        Binding thirdBinding = third.DataBindings.Add(
+            propertyName, source, nameof(data.Third), formattingEnabled, DataSourceUpdateMode.OnPropertyChanged);
+        first.CreateControl();
+        second.CreateControl();
+        third.CreateControl();
+
+        Assert.True(firstBinding.IsBinding);
+        Assert.True(secondBinding.IsBinding);
+        Assert.True(thirdBinding.IsBinding);
+        AssertSelection(firstChecked: false, secondChecked: false, thirdChecked: true);
+
+        List<(string Button, bool Checked)> changes = [];
+        first.CheckedChanged += (_, _) => changes.Add(("First", first.Checked));
+        second.CheckedChanged += (_, _) => changes.Add(("Second", second.Checked));
+        third.CheckedChanged += (_, _) => changes.Add(("Third", third.Checked));
+        bool secondCheckedWhenThirdUnchecked = false;
+        EventHandler handler = (_, _) => secondCheckedWhenThirdUnchecked = second.Checked;
+        third.CheckedChanged += handler;
+
+        second.Checked = true;
+
+        third.CheckedChanged -= handler;
+        AssertSelection(firstChecked: false, secondChecked: true, thirdChecked: false);
+        Assert.True(secondCheckedWhenThirdUnchecked);
+        Assert.Equal([("Third", false), ("Second", true)], changes);
+        changes.Clear();
+
+        first.Checked = true;
+
+        AssertSelection(firstChecked: true, secondChecked: false, thirdChecked: false);
+        Assert.Equal([("Second", false), ("First", true)], changes);
+        changes.Clear();
+
+        third.Checked = true;
+        third.Checked = true;
+
+        AssertSelection(firstChecked: false, secondChecked: false, thirdChecked: true);
+        Assert.Equal([("First", false), ("Third", true)], changes);
+
+        if (notifyPropertyChanged)
+        {
+            data.Second = true;
+
+            AssertSelection(firstChecked: false, secondChecked: true, thirdChecked: false);
+        }
+
+        void AssertSelection(bool firstChecked, bool secondChecked, bool thirdChecked)
+        {
+            Assert.Equal(firstChecked, first.Checked);
+            Assert.Equal(secondChecked, second.Checked);
+            Assert.Equal(thirdChecked, third.Checked);
+            Assert.Equal(firstChecked, data.First);
+            Assert.Equal(secondChecked, data.Second);
+            Assert.Equal(thirdChecked, data.Third);
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RadioButton_Checked_ReentrantSelection_PreservesMutualExclusion(bool selectThird)
+    {
+        using GroupBox group = new();
+        using RadioButton first = new() { Checked = true };
+        using RadioButton second = new();
+        using RadioButton third = new();
+        group.Controls.AddRange([third, first, second]);
+        int secondCheckedChangedCount = 0;
+        second.CheckedChanged += (_, _) => secondCheckedChangedCount++;
+        first.CheckedChanged += (_, _) =>
+        {
+            Assert.True(second.Checked);
+            (selectThird ? third : second).Checked = true;
+        };
+
+        second.Checked = true;
+
+        Assert.False(first.Checked);
+        Assert.Equal(!selectThird, second.Checked);
+        Assert.Equal(selectThird, third.Checked);
+        Assert.Equal(selectThird ? 2 : 1, secondCheckedChangedCount);
+    }
+
+    [WinFormsTheory]
+    [InlineData("Position")]
+    [InlineData("ReplaceItem")]
+    [InlineData("DataSource")]
+    [InlineData("RepeatedItem")]
+    public void RadioButton_Checked_DataBindingCurrencyChanges_PreservesNewRecord(string change)
+    {
+        EqualRadioButtonBindingData original = new() { First = true };
+        EqualRadioButtonBindingData next = change == "RepeatedItem" ? original : new();
+        BindingList<RadioButtonBindingData> records = [original, next];
+        using BindingSource source = new() { DataSource = records };
+        using GroupBox group = new() { BindingContext = new BindingContext() };
+        using RadioButton first = new();
+        using RadioButton second = new();
+        using RadioButton third = new();
+        group.Controls.AddRange([first, second, third]);
+        first.DataBindings.Add(
+            nameof(RadioButton.Checked), source, nameof(original.First), true, DataSourceUpdateMode.OnPropertyChanged);
+        second.DataBindings.Add(
+            nameof(RadioButton.Checked), source, nameof(original.Second), true, DataSourceUpdateMode.OnPropertyChanged);
+        third.DataBindings.Add(
+            nameof(RadioButton.Checked), source, nameof(original.Third), true, DataSourceUpdateMode.OnPropertyChanged);
+        first.CreateControl();
+        second.CreateControl();
+        third.CreateControl();
+        Assert.True(first.Checked);
+        first.CheckedChanged += (_, _) =>
+        {
+            switch (change)
+            {
+                case "Position":
+                case "RepeatedItem":
+                    source.Position = 1;
+                    break;
+                case "ReplaceItem":
+                    records[0] = next;
+                    break;
+                case "DataSource":
+                    source.DataSource = new BindingList<RadioButtonBindingData> { next };
+                    break;
+            }
+        };
+
+        second.Checked = true;
+
+        Assert.Same(next, source.Current);
+        Assert.False(next.Second);
+        Assert.False(first.Checked);
+        Assert.False(second.Checked);
+        Assert.False(third.Checked);
+        Assert.False(original.First);
+        Assert.False(original.Second);
+        Assert.False(next.First);
+        Assert.False(next.Third);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false, DataSourceUpdateMode.Never)]
+    [InlineData(true, DataSourceUpdateMode.Never)]
+    [InlineData(false, DataSourceUpdateMode.OnValidation)]
+    [InlineData(true, DataSourceUpdateMode.OnValidation)]
+    public void RadioButton_Checked_DataBindingWithoutImmediateWrites_PreservesSourceRefresh(
+        bool useBindingSource,
+        DataSourceUpdateMode updateMode)
+    {
+        RadioButtonBindingData data = new() { First = true };
+        using BindingSource bindingSource = new() { DataSource = data };
+        object source = useBindingSource ? bindingSource : data;
+        using GroupBox group = new() { BindingContext = new BindingContext() };
+        using RadioButton first = new();
+        using RadioButton second = new();
+        group.Controls.AddRange([first, second]);
+        first.DataBindings.Add(
+            nameof(RadioButton.Checked), source, nameof(data.First), true, DataSourceUpdateMode.OnPropertyChanged);
+        second.DataBindings.Add(nameof(RadioButton.Checked), source, nameof(data.Second), true, updateMode);
+        first.CreateControl();
+        second.CreateControl();
+        Assert.True(first.Checked);
+
+        second.Checked = true;
+
+        Assert.False(first.Checked);
+        Assert.False(second.Checked);
+        Assert.False(data.First);
+        Assert.False(data.Second);
+    }
+
+    [WinFormsFact]
+    public void RadioButton_Checked_DataBindingAfterSiblingThrows_StillReadsSource()
+    {
+        NotifyingRadioButtonBindingData data = new() { First = true };
+        using GroupBox group = new() { BindingContext = new BindingContext() };
+        using RadioButton first = new();
+        using RadioButton second = new();
+        group.Controls.AddRange([first, second]);
+        first.DataBindings.Add(
+            nameof(RadioButton.Checked), data, nameof(data.First), true, DataSourceUpdateMode.OnPropertyChanged);
+        second.DataBindings.Add(
+            nameof(RadioButton.Checked), data, nameof(data.Second), true, DataSourceUpdateMode.OnPropertyChanged);
+        first.CreateControl();
+        second.CreateControl();
+        EventHandler handler = (_, _) => throw new InvalidOperationException();
+        first.CheckedChanged += handler;
+
+        Assert.Throws<InvalidOperationException>(() => second.Checked = true);
+        first.CheckedChanged -= handler;
+
+        data.Second = true;
+        data.Second = false;
+
+        Assert.False(first.Checked);
+        Assert.False(second.Checked);
+        Assert.False(data.First);
+        Assert.False(data.Second);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void RadioButton_Checked_DataBindingSourceCallback_PreservesPushProtection(
+        bool useBindingSource,
+        bool throwOnRead)
+    {
+        RadioButtonBindingData data = new();
+        RadioButtonBindingParent parent = new(data);
+        using CallbackBindingSource source = new() { DataSource = data };
+        using GroupBox group = new() { BindingContext = new BindingContext() };
+        using RadioButton control = new();
+        group.Controls.Add(control);
+        Binding binding = control.DataBindings.Add(
+            nameof(RadioButton.Checked),
+            useBindingSource ? source : parent,
+            useBindingSource ? nameof(data.Second) : $"{nameof(parent.Child)}.{nameof(data.Second)}",
+            true,
+            DataSourceUpdateMode.OnPropertyChanged);
+        control.CreateControl();
+        Assert.True(binding.IsBinding);
+        Assert.False(control.Checked);
+        List<BindingCompleteEventArgs> completions = [];
+        binding.BindingComplete += (_, e) => completions.Add(e);
+        bool reading = false;
+        int reentrantReads = 0;
+        SetReadCallback(() =>
+        {
+            if (throwOnRead)
+            {
+                throw new InvalidOperationException("Source read failed.");
+            }
+
+            if (reading)
+            {
+                reentrantReads++;
+                return;
+            }
+
+            reading = true;
+            try
+            {
+                binding.ReadValue();
+            }
+            finally
+            {
+                reading = false;
+            }
+        });
+        data.Second = true;
+
+        Exception exception = Record.Exception(binding.ReadValue);
+        SetReadCallback(null);
+
+        Assert.Null(exception);
+        BindingCompleteEventArgs completion = Assert.Single(completions);
+        Assert.Equal(BindingCompleteContext.ControlUpdate, completion.BindingCompleteContext);
+        if (throwOnRead)
+        {
+            Assert.False(control.Checked);
+            Assert.Equal(BindingCompleteState.Exception, completion.BindingCompleteState);
+            Assert.IsType<InvalidOperationException>(completion.Exception.GetBaseException());
+            completions.Clear();
+
+            binding.ReadValue();
+
+            Assert.True(control.Checked);
+            Assert.Equal(BindingCompleteState.Success, Assert.Single(completions).BindingCompleteState);
+        }
+        else
+        {
+            Assert.True(control.Checked);
+            Assert.Equal(BindingCompleteState.Success, completion.BindingCompleteState);
+            Assert.Equal(0, reentrantReads);
+        }
+
+        void SetReadCallback(Action callback)
+        {
+            if (useBindingSource)
+            {
+                source.ReadCallback = callback;
+            }
+            else
+            {
+                parent.ReadCallback = callback;
+            }
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RadioButton_Checked_DataBindingNeverControlUpdates_DoesNotRetainRemovedRecord(bool forceRead)
+    {
+        using BindingSource source = new();
+        using GroupBox group = new() { BindingContext = new BindingContext() };
+        using RadioButton control = new();
+        group.Controls.Add(control);
+        WeakReference removedRecord = BindAndRemoveRecord(source, control, forceRead);
+
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true);
+        GC.WaitForPendingFinalizers();
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true);
+
+        Assert.False(removedRecord.IsAlive);
+        GC.KeepAlive(control);
+        GC.KeepAlive(source);
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static WeakReference BindAndRemoveRecord(BindingSource source, RadioButton control, bool forceRead)
+        {
+            RadioButtonBindingData original = new() { First = true };
+            source.DataSource = new BindingList<RadioButtonBindingData> { original, new() };
+            Binding binding = control.DataBindings.Add(
+                nameof(RadioButton.Checked), source, nameof(original.First), true, DataSourceUpdateMode.OnPropertyChanged);
+            control.CreateControl();
+            Assert.True(control.Checked);
+            WeakReference removedRecord = new(original);
+            binding.ControlUpdateMode = ControlUpdateMode.Never;
+            if (forceRead)
+            {
+                binding.ReadValue();
+            }
+
+            source.RemoveAt(0);
+
+            return removedRecord;
+        }
+    }
+
+    [WinFormsFact]
+    public void RadioButton_Checked_DataBindingOnValidation_DefersSourceUpdate()
+    {
+        RadioButtonBindingData data = new() { Third = true };
+        using GroupBox group = new() { BindingContext = new BindingContext() };
+        using RadioButton first = new();
+        using RadioButton second = new();
+        using RadioButton third = new();
+        group.Controls.AddRange([first, second, third]);
+        Binding firstBinding = first.DataBindings.Add(nameof(RadioButton.Checked), data, nameof(data.First));
+        Binding secondBinding = second.DataBindings.Add(nameof(RadioButton.Checked), data, nameof(data.Second));
+        Binding thirdBinding = third.DataBindings.Add(nameof(RadioButton.Checked), data, nameof(data.Third));
+        first.CreateControl();
+        second.CreateControl();
+        third.CreateControl();
+        Assert.True(firstBinding.IsBinding);
+        Assert.True(secondBinding.IsBinding);
+        Assert.True(thirdBinding.IsBinding);
+
+        second.Checked = true;
+
+        Assert.False(first.Checked);
+        Assert.True(second.Checked);
+        Assert.False(third.Checked);
+        Assert.False(data.First);
+        Assert.False(data.Second);
+        Assert.True(data.Third);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RadioButton_Checked_DataBindingDuringSiblingUpdate_AllowsOtherPropertiesAndExplicitReads(bool readChecked)
+    {
+        NotifyingRadioButtonBindingData data = new() { First = true };
+        using GroupBox group = new() { BindingContext = new BindingContext() };
+        using RadioButton first = new();
+        using RadioButton second = new();
+        group.Controls.AddRange([first, second]);
+        first.DataBindings.Add(
+            nameof(RadioButton.Checked), data, nameof(data.First), true, DataSourceUpdateMode.OnPropertyChanged);
+        Binding checkedBinding = second.DataBindings.Add(
+            nameof(RadioButton.Checked), data, nameof(data.Second), true, DataSourceUpdateMode.OnPropertyChanged);
+        second.DataBindings.Add(nameof(RadioButton.Text), data, nameof(data.First), true);
+        first.CreateControl();
+        second.CreateControl();
+        Assert.Equal(bool.TrueString, second.Text);
+        first.CheckedChanged += (_, _) =>
+        {
+            Assert.Equal(bool.FalseString, second.Text);
+            if (readChecked)
+            {
+                checkedBinding.ReadValue();
+            }
+        };
+
+        second.Checked = true;
+
+        Assert.False(first.Checked);
+        Assert.False(data.First);
+        Assert.Equal(!readChecked, second.Checked);
+        Assert.Equal(!readChecked, data.Second);
+        Assert.Equal(bool.FalseString, second.Text);
+    }
+
     [WinFormsTheory]
     [InlineData(8)]
     [InlineData(9)]
@@ -2135,6 +2563,112 @@ public class RadioButtonTests : AbstractButtonBaseTests
         public new void RescaleConstantsForDpi(int deviceDpiOld, int deviceDpiNew) => base.RescaleConstantsForDpi(deviceDpiOld, deviceDpiNew);
 
         public new void SetStyle(ControlStyles flag, bool value) => base.SetStyle(flag, value);
+    }
+
+    /// <summary>
+    ///  Provides independently bound selection properties without change notifications.
+    /// </summary>
+    private class RadioButtonBindingData
+    {
+        public virtual bool First { get; set; }
+
+        public virtual bool Second { get; set; }
+
+        public virtual bool Third { get; set; }
+    }
+
+    /// <summary>
+    ///  Gives distinct records equal values for object-equality comparisons.
+    /// </summary>
+    private class EqualRadioButtonBindingData : RadioButtonBindingData
+    {
+        public override bool Equals(object obj) => obj is EqualRadioButtonBindingData;
+
+        public override int GetHashCode() => 0;
+    }
+
+    /// <summary>
+    ///  Exercises callbacks from a nested binding path's current-item getter.
+    /// </summary>
+    private class RadioButtonBindingParent(RadioButtonBindingData child)
+    {
+        public Action ReadCallback { get; set; }
+
+        public RadioButtonBindingData Child
+        {
+            get
+            {
+                ReadCallback?.Invoke();
+
+                return child;
+            }
+        }
+    }
+
+    /// <summary>
+    ///  Exercises callbacks from the CurrencyManager's current-item indexer.
+    /// </summary>
+    private class CallbackBindingSource : BindingSource
+    {
+        public Action ReadCallback { get; set; }
+
+        public override object this[int index]
+        {
+            get
+            {
+                ReadCallback?.Invoke();
+
+                return base[index];
+            }
+            set => base[index] = value;
+        }
+    }
+
+    /// <summary>
+    ///  Refreshes bindings reentrantly when a selection property changes.
+    /// </summary>
+    private class NotifyingRadioButtonBindingData : RadioButtonBindingData, INotifyPropertyChanged
+    {
+        public event PropertyChangedEventHandler PropertyChanged;
+
+        public override bool First
+        {
+            get;
+            set
+            {
+                if (field != value)
+                {
+                    field = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(First)));
+                }
+            }
+        }
+
+        public override bool Second
+        {
+            get;
+            set
+            {
+                if (field != value)
+                {
+                    field = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Second)));
+                }
+            }
+        }
+
+        public override bool Third
+        {
+            get;
+            set
+            {
+                if (field != value)
+                {
+                    field = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Third)));
+                }
+            }
+        }
     }
 
     private class TestRadioButton : RadioButton
