@@ -272,8 +272,8 @@ public class InheritanceServiceTests
         service.Calls.Should().OnlyContain(call => ReferenceEquals(call.Component, root));
         service.Calls.Select(call => call.Member).Should().HaveCount(2).And.Contain(
             [
-                typeof(PropertyBackedRoot).GetProperty("Exposed", BindingFlags.Instance | BindingFlags.NonPublic)!.GetGetMethod(nonPublic: true),
-                typeof(PropertyBackedRoot).GetProperty(nameof(PropertyBackedRoot.Hidden))!.GetGetMethod(nonPublic: true)
+                typeof(PropertyBackedRoot).GetProperty("Exposed", BindingFlags.Instance | BindingFlags.NonPublic)!.GetGetMethod(nonPublic: true)!,
+                typeof(PropertyBackedRoot).GetProperty(nameof(PropertyBackedRoot.Hidden))!.GetGetMethod(nonPublic: true)!
             ]);
     }
 
@@ -447,7 +447,9 @@ public class InheritanceServiceTests
         protected internal ChildComponent ProtectedInternalField = new();
         private protected ChildComponent PrivateProtectedField = new();
         internal ChildComponent _internalField = new();
-        protected ChildComponent? NullField = null;
+#pragma warning disable CS0649 // Intentionally never assigned so the scan sees a null component field.
+        protected ChildComponent? NullField;
+#pragma warning restore CS0649
         public object ObjectTypedField = new ChildComponent();
         private readonly ChildComponent _privateField = new();
         protected string TextField = "text";
