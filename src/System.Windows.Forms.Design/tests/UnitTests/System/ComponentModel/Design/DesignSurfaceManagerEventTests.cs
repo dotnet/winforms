@@ -251,6 +251,76 @@ public class DesignSurfaceManagerEventTests
         Assert.Equal(changesBeforeProbe, changesAfterProbe);
     }
 
+    // While a surface is active, the manager listens to its designer host's component added, removed and
+    // changed notifications and its transaction and load-complete notifications, so it can relay or hold back
+    // selection notifications. Those subscriptions exist only while the surface is active, and disposing the
+    // active surface removes all of them before the host unloads.
+    [WinFormsFact]
+    public void DesignSurfaceManager_DisposeActiveSurface_DetachesHostSubscriptionsBeforeUnload()
+    {
+        using DesignSurfaceManager manager = new();
+        object eventService = manager.GetService(typeof(IDesignerEventService))!;
+        DesignSurface surface = manager.CreateDesignSurface();
+        surface.BeginLoad(typeof(RootComponent));
+        Assert.True(surface.IsLoaded);
+        IDesignerHost host = (IDesignerHost)surface.GetService(typeof(IDesignerHost))!;
+        Assert.Same(host, surface.GetService(typeof(IComponentChangeService)));
+        Assert.Equal(new HostHandlerCounts(0, 0, 0, 0, 0, 0), CountHostHandlersTargeting(host, eventService));
+
+        manager.ActiveDesignSurface = surface;
+        Assert.Equal(new HostHandlerCounts(1, 1, 1, 1, 1, 1), CountHostHandlersTargeting(host, eventService));
+
+        HostHandlerCounts? handlersDuringUnload = null;
+        surface.Unloading += (sender, e) => handlersDuringUnload = CountHostHandlersTargeting(host, eventService);
+
+        surface.Dispose();
+
+        Assert.Equal(new HostHandlerCounts(0, 0, 0, 0, 0, 0), handlersDuringUnload);
+    }
+
+    // An open transaction on the active surface makes the manager hold back the selection notification it raises
+    // when a selected component changes. Disposing that surface mid-transaction makes the manager stop waiting
+    // for the transaction: the held-back notification is released as the manager detaches, before the surface
+    // starts unloading, and closing the transaction afterwards does not raise it again.
+    [WinFormsFact]
+    public void DesignSurfaceManager_DisposeActiveSurfaceInTransaction_ReleasesDeferredSelectionChange()
+    {
+        using DesignSurfaceManager manager = new();
+        using DesignSurface surface = manager.CreateDesignSurface();
+        surface.BeginLoad(typeof(RootComponent));
+        Assert.True(surface.IsLoaded);
+        IDesignerHost host = (IDesignerHost)surface.GetService(typeof(IDesignerHost))!;
+        IComponentChangeService changeService = (IComponentChangeService)surface.GetService(typeof(IComponentChangeService))!;
+        ISelectionService selectionService = (ISelectionService)surface.GetService(typeof(ISelectionService))!;
+        IComponent root = host.RootComponent;
+        manager.ActiveDesignSurface = surface;
+        selectionService.SetSelectedComponents(new[] { root });
+        int selectionChanges = 0;
+        manager.SelectionChanged += (sender, e) => selectionChanges++;
+
+        using DesignerTransaction transaction = host.CreateTransaction("Deferred selection");
+        changeService.OnComponentChanged(root, member: null, oldValue: null, newValue: null);
+        Assert.Equal(0, selectionChanges);
+
+        int changesAtUnloading = -1;
+        bool transactionOpenAtUnloading = false;
+        surface.Unloading += (sender, e) =>
+        {
+            changesAtUnloading = selectionChanges;
+            transactionOpenAtUnloading = host.InTransaction && !transaction.Committed && !transaction.Canceled;
+
+            // Close the transaction while the host is still alive; the host expects none open when it unloads.
+            transaction.Commit();
+        };
+
+        surface.Dispose();
+
+        Assert.True(transactionOpenAtUnloading);
+        Assert.True(transaction.Committed);
+        Assert.Equal(1, changesAtUnloading);
+        Assert.Equal(1, selectionChanges);
+    }
+
     // Each manager event stays connected while any handler remains, stops delivering once its last handler
     // is removed, and delivers again after a handler is re-added.
     [WinFormsFact]
@@ -341,8 +411,40 @@ public class DesignSurfaceManagerEventTests
     private static int CountDisposedHandlersTargeting(DesignSurface surface, object target)
     {
         EventHandler? handlers = surface.TestAccessor.Dynamic.Disposed;
-        return handlers?.GetInvocationList().Count(handler => ReferenceEquals(handler.Target, target)) ?? 0;
+        return CountTargeting(handlers, target);
     }
+
+    // The designer host keeps its event handlers in a private list that it clears when it is disposed, so this
+    // must be read while the host is still alive.
+    private static HostHandlerCounts CountHostHandlersTargeting(IDesignerHost host, object target)
+    {
+        dynamic accessor = host.TestAccessor.Dynamic;
+        EventHandlerList events = accessor._events;
+        object addedKey = accessor.s_eventComponentAdded;
+        object removedKey = accessor.s_eventComponentRemoved;
+        object changedKey = accessor.s_eventComponentChanged;
+        object openedKey = accessor.s_eventTransactionOpened;
+        object closedKey = accessor.s_eventTransactionClosed;
+        object loadCompleteKey = accessor.s_eventLoadComplete;
+        return new HostHandlerCounts(
+            CountTargeting(events[addedKey], target),
+            CountTargeting(events[removedKey], target),
+            CountTargeting(events[changedKey], target),
+            CountTargeting(events[openedKey], target),
+            CountTargeting(events[closedKey], target),
+            CountTargeting(events[loadCompleteKey], target));
+    }
+
+    private static int CountTargeting(Delegate? handlers, object target) =>
+        handlers?.GetInvocationList().Count(handler => ReferenceEquals(handler.Target, target)) ?? 0;
+
+    private readonly record struct HostHandlerCounts(
+        int ComponentAdded,
+        int ComponentRemoved,
+        int ComponentChanged,
+        int TransactionOpened,
+        int TransactionClosed,
+        int LoadComplete);
 
     private sealed class FactoryDesignSurfaceManager : DesignSurfaceManager
     {
