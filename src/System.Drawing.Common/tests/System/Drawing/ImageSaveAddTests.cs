@@ -46,7 +46,8 @@ public class ImageSaveAddTests : FileCleanupTestBase
             first.SaveAdd(flush);
         }
 
-        using Bitmap decoded = saveToFile ? new(path) : new(new MemoryStream(stream.ToArray()));
+        using MemoryStream? decodedStream = saveToFile ? null : new(stream.ToArray());
+        using Bitmap decoded = decodedStream is null ? new(path) : new(decodedStream);
         AssertPages(
             decoded,
             (Color.Red, new Size(ImageSize, ImageSize)),
@@ -78,7 +79,8 @@ public class ImageSaveAddTests : FileCleanupTestBase
             image.SaveAdd(flush);
         }
 
-        using Bitmap decoded = new(new MemoryStream(stream.ToArray()));
+        using MemoryStream decodedStream = new(stream.ToArray());
+        using Bitmap decoded = new(decodedStream);
         AssertPages(
             decoded,
             (Color.Red, new Size(ImageSize, ImageSize)),
@@ -102,7 +104,8 @@ public class ImageSaveAddTests : FileCleanupTestBase
             image.SaveAdd(flush);
         }
 
-        using Bitmap decoded = new(new MemoryStream(stream.ToArray()));
+        using MemoryStream decodedStream = new(stream.ToArray());
+        using Bitmap decoded = new(decodedStream);
         AssertPages(decoded, (Color.Red, new Size(ImageSize, ImageSize)));
     }
 
@@ -132,7 +135,8 @@ public class ImageSaveAddTests : FileCleanupTestBase
             first.SaveAdd(flush);
         }
 
-        using Bitmap decoded = new(new MemoryStream(stream.ToArray()));
+        using MemoryStream decodedStream = new(stream.ToArray());
+        using Bitmap decoded = new(decodedStream);
         AssertPages(
             decoded,
             (Color.Red, new Size(ImageSize, ImageSize)),
@@ -270,7 +274,8 @@ public class ImageSaveAddTests : FileCleanupTestBase
 
         action.Should().Throw<ExternalException>();
         stream.ToArray().Should().Equal(before);
-        using Bitmap decoded = new(new MemoryStream(before));
+        using MemoryStream decodedStream = new(before);
+        using Bitmap decoded = new(decodedStream);
         decoded.RawFormat.Should().Be(format);
         decoded.Size.Should().Be(new Size(ImageSize, ImageSize));
     }
