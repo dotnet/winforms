@@ -33,6 +33,7 @@ internal partial class ResourceCodeDomSerializer
         private Dictionary<string, object?>? _mergedMetadata;
         private object? _rootComponent;
         private HashSet<object>? _propertyFillAdded;
+        private bool _invariantCultureReadFailed;
         private bool _invariantCultureResourcesDirty;
         private bool _metadataResourcesDirty;
 
@@ -209,26 +210,24 @@ internal partial class ResourceCodeDomSerializer
             Debug.Assert(name is not null, "name is null");
             // If there is no parent culture, treat that as being different from the parent's resource.
             // which results in the "normal" code path for the caller.
-            return ReadCulture.Equals(CultureInfo.InvariantCulture)
-                ? CompareValue.Different
-                : CompareWithParentValue(ReadCulture, name, value);
-        }
-
-        private CompareValue CompareWithParentValue(CultureInfo culture, string name, object? value)
-        {
-            Debug.Assert(culture.Parent != culture, "should have returned when culture = InvariantCulture");
-            CultureInfo parent = culture.Parent;
-            Dictionary<string, object?>? resourceSet = GetResourceSet(culture);
-            if (resourceSet is not null && resourceSet.TryGetValue(name, out object? parentValue))
+            if (ReadCulture.Equals(CultureInfo.InvariantCulture))
             {
-                return parentValue is null || !parentValue.Equals(value) ? CompareValue.Different : CompareValue.Same;
-            }
-            else if (culture.Equals(CultureInfo.InvariantCulture))
-            {
-                return CompareValue.New;
+                return CompareValue.Different;
             }
 
-            return CompareWithParentValue(parent, name, value);
+            for (CultureInfo culture = ReadCulture.Parent; ; culture = culture.Parent)
+            {
+                Dictionary<string, object?>? resourceSet = GetResourceSet(culture);
+                if (resourceSet is not null && resourceSet.TryGetValue(name, out object? parentValue))
+                {
+                    return parentValue is null || !parentValue.Equals(value) ? CompareValue.Different : CompareValue.Same;
+                }
+
+                if (culture.Equals(CultureInfo.InvariantCulture))
+                {
+                    return CompareValue.New;
+                }
+            }
         }
 
         /// <summary>
@@ -249,6 +248,18 @@ internal partial class ResourceCodeDomSerializer
                     object? value = resEnum.Value;
                     result[name] = value;
                 }
+
+                if (culture.Equals(CultureInfo.InvariantCulture) && reader is ResXResourceReader resxReader)
+                {
+                    Dictionary<string, object?> metadata = [];
+                    IDictionaryEnumerator metadataEnumerator = resxReader.GetMetadataEnumerator();
+                    while (metadataEnumerator.MoveNext())
+                    {
+                        metadata[(string)metadataEnumerator.Key] = metadataEnumerator.Value;
+                    }
+
+                    _metadata = metadata;
+                }
             }
             catch (Exception e)
             {
@@ -258,7 +269,8 @@ internal partial class ResourceCodeDomSerializer
                     message = e.GetType().Name;
                 }
 
-                Exception se = culture == CultureInfo.InvariantCulture
+                _invariantCultureReadFailed |= culture.Equals(CultureInfo.InvariantCulture);
+                Exception se = culture.Equals(CultureInfo.InvariantCulture)
                     ? new SerializationException(string.Format(SR.SerializerResourceExceptionInvariant, message), e)
                     : (Exception)new SerializationException(string.Format(SR.SerializerResourceException, culture.ToString(), message), e);
 
@@ -279,22 +291,20 @@ internal partial class ResourceCodeDomSerializer
                 return _mergedMetadata.GetEnumerator();
             }
 
-            Dictionary<string, object?>? metaData = GetMetadata();
-            if (metaData is not null)
+            Dictionary<string, object?>? resourceSet = GetResourceSet(CultureInfo.InvariantCulture);
+            if (_metadata is not null)
             {
                 // This is for backwards compatibility and also for the case when our reader/writer don't
                 // support metadata. We must merge the original enumeration data in here or else existing
                 // design time properties won't show up. That would be really bad for things like Localizable.
-                Dictionary<string, object?>? resourceSet = GetResourceSet(CultureInfo.InvariantCulture);
+                _mergedMetadata = new(_metadata);
                 if (resourceSet is not null)
                 {
                     foreach (KeyValuePair<string, object?> item in resourceSet)
                     {
-                        metaData.TryAdd(item.Key, item.Value);
+                        _mergedMetadata.TryAdd(item.Key, item.Value);
                     }
                 }
-
-                _mergedMetadata = metaData;
             }
 
             return _mergedMetadata?.GetEnumerator();
@@ -308,41 +318,6 @@ internal partial class ResourceCodeDomSerializer
         {
             Dictionary<string, object?>? ht = GetResourceSet(culture);
             return ht?.GetEnumerator();
-        }
-
-        /// <summary>
-        ///  Loads the metadata table
-        /// </summary>
-        private Dictionary<string, object?>? GetMetadata()
-        {
-            if (_metadata is not null)
-            {
-                return _metadata;
-            }
-
-            IResourceService? resSvc = _manager.GetService<IResourceService>();
-            IResourceReader? reader = resSvc?.GetResourceReader(CultureInfo.InvariantCulture);
-            if (reader is not null)
-            {
-                try
-                {
-                    if (reader is ResXResourceReader resxReader)
-                    {
-                        _metadata = [];
-                        IDictionaryEnumerator de = resxReader.GetMetadataEnumerator();
-                        while (de.MoveNext())
-                        {
-                            _metadata[(string)de.Key] = de.Value;
-                        }
-                    }
-                }
-                finally
-                {
-                    reader.Close();
-                }
-            }
-
-            return _metadata;
         }
 
         /// <summary>
@@ -425,15 +400,23 @@ internal partial class ResourceCodeDomSerializer
         {
             ArgumentNullException.ThrowIfNull(culture);
 
-            CultureInfo lastCulture;
-            do
+            while (true)
             {
-                lastCulture = culture;
+                Dictionary<string, object?>? resources = createIfNotExists
+                    ? GetResourceSet(culture)
+                    : ResourceTable.GetValueOrDefault(culture);
+                if (resources is not null)
+                {
+                    return new ResourceSet(new DictionaryResourceReader(resources));
+                }
+
+                if (!tryParents || culture.Equals(CultureInfo.InvariantCulture))
+                {
+                    return null;
+                }
+
                 culture = culture.Parent;
             }
-            while (tryParents && !lastCulture.Equals(culture));
-
-            return createIfNotExists ? new CodeDomResourceSet() : null;
         }
 
         /// <summary>
@@ -455,7 +438,7 @@ internal partial class ResourceCodeDomSerializer
             _writer?.Close();
             _writer = null;
 
-            if (_invariantCultureResourcesDirty || _metadataResourcesDirty)
+            if ((_invariantCultureResourcesDirty || _metadataResourcesDirty) && !_invariantCultureReadFailed)
             {
                 if (_manager.TryGetService(out IResourceService? service))
                 {
@@ -478,17 +461,12 @@ internal partial class ResourceCodeDomSerializer
                         _invariantCultureResourcesDirty = false;
 
                         // Followed by the metadata.
-                        Debug.Assert(_metadata is not null, "No metadata, but it's dirty?");
-                        if (invariantWriter is ResXResourceWriter resxWriter)
+                        if (invariantWriter is ResXResourceWriter resxWriter && _metadata is not null)
                         {
-                            foreach (KeyValuePair<string, object?> de in _metadata)
+                            foreach ((string name, object? value) in _metadata)
                             {
-                                resxWriter.AddMetadata(de.Key, de.Value);
+                                resxWriter.AddMetadata(name, value);
                             }
-                        }
-                        else
-                        {
-                            Debug.Fail("Metadata not supported, but it's dirty?");
                         }
 
                         _metadataResourcesDirty = false;
@@ -537,21 +515,21 @@ internal partial class ResourceCodeDomSerializer
             }
             else
             {
+                // GetResourceSet never returns null for CultureInfo.InvariantCulture.
+                Dictionary<string, object?> invariant = GetResourceSet(CultureInfo.InvariantCulture)!;
+                if (_invariantCultureReadFailed)
+                {
+                    return;
+                }
+
                 // Check if the invariant writer supports metadata. If not, we need to push metadata as regular data.
                 IResourceService? service = manager.GetService<IResourceService>();
                 IResourceWriter? invariantWriter = service?.GetResourceWriter(CultureInfo.InvariantCulture);
 
-                // GetResourceSet never returns null for CultureInfo.InvariantCulture
-                Dictionary<string, object?> invariant = GetResourceSet(CultureInfo.InvariantCulture)!;
                 Dictionary<string, object?>? metadata;
                 if (invariantWriter is null or ResXResourceWriter)
                 {
-                    metadata = GetMetadata();
-                    if (metadata is null)
-                    {
-                        _metadata = [];
-                        metadata = _metadata;
-                    }
+                    metadata = _metadata ??= [];
 
                     // Note that when we read metadata, for backwards compatibility,
                     // we also merge in regular data from the invariant resource.
@@ -636,7 +614,7 @@ internal partial class ResourceCodeDomSerializer
                 switch (comparison)
                 {
                     case CompareValue.Same:
-                        // don't add to any resource set
+                        RemoveLocalOverride(resourceName);
                         break;
                     case CompareValue.Different:
                         Writer.AddResource(resourceName, value);
@@ -690,6 +668,10 @@ internal partial class ResourceCodeDomSerializer
                                     _invariantCultureResourcesDirty = true;
                                 }
                             }
+                            else
+                            {
+                                RemoveLocalOverride(resourceName);
+                            }
                         }
 
                         break;
@@ -705,6 +687,15 @@ internal partial class ResourceCodeDomSerializer
             if (!applyingCachedResources)
             {
                 AddCacheEntry(manager, resourceName, value, false, forceInvariant, shouldSerializeInvariant, ensureInvariant);
+            }
+        }
+
+        private void RemoveLocalOverride(string resourceName)
+        {
+            // Open the writer even when this is the only change so the old child entry is removed.
+            if (GetResourceSet(ReadCulture)?.ContainsKey(resourceName) == true)
+            {
+                _ = Writer;
             }
         }
 
@@ -794,11 +785,18 @@ internal partial class ResourceCodeDomSerializer
             return resourceName;
         }
 
-        private class CodeDomResourceSet : ResourceSet
+        /// <summary>
+        ///  Provides the designer's cached resources to a standard resource set.
+        /// </summary>
+        private sealed class DictionaryResourceReader(Dictionary<string, object?> resources) : IResourceReader
         {
-            public CodeDomResourceSet()
-            {
-            }
+            public IDictionaryEnumerator GetEnumerator() => ((IDictionary)resources).GetEnumerator();
+
+            IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+            public void Close() { }
+
+            public void Dispose() { }
         }
 
         private enum CompareValue

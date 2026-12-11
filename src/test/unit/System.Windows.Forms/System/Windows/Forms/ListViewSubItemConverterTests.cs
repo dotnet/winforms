@@ -74,6 +74,31 @@ public class ListViewSubItemConverterTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ListViewSubItemConverter_ConvertTo_Descriptor_ReconstructsTextAndStyle(bool styled)
+    {
+        // Both constructors return complete descriptors, including explicit subitem style when present.
+        using Font font = new(FontFamily.GenericSansSerif, 9);
+        var value = styled
+            ? new ListViewItem.ListViewSubItem(null, "text", Color.Red, Color.Blue, font)
+            : new ListViewItem.ListViewSubItem(null, "text");
+        TypeConverter converter = TypeDescriptor.GetConverter(typeof(ListViewItem.ListViewSubItem));
+        InstanceDescriptor descriptor = Assert.IsType<InstanceDescriptor>(converter.ConvertTo(value, typeof(InstanceDescriptor)));
+        Assert.True(descriptor.IsComplete);
+        var restored = Assert.IsType<ListViewItem.ListViewSubItem>(descriptor.Invoke());
+        Assert.Equal("text", restored.Text);
+        if (styled)
+        {
+            Assert.True(restored.CustomStyle);
+            Assert.True(restored.CustomFont);
+            Assert.Equal(Color.Red, restored.ForeColor);
+            Assert.Equal(Color.Blue, restored.BackColor);
+            Assert.Equal(font, restored.Font);
+        }
+    }
+
+    [Theory]
     [InlineData(null, "")]
     [InlineData(1, "1")]
     public void ListViewSubItemConverter_ConvertTo_String_ReturnsExpected(object value, string expected)

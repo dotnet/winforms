@@ -4,6 +4,7 @@
 #nullable disable
 
 using System.Drawing;
+using Microsoft.DotNet.RemoteExecutor;
 
 namespace System.Windows.Forms.Tests;
 
@@ -130,8 +131,140 @@ public class ApplicationContextTests
     }
 
     [WinFormsFact]
+    public void MainForm_ReplacedThenOldFormHandleDestroyed_DoesNotExitThread()
+    {
+        // Replacing the main form must unhook the former form, so really destroying its native window
+        // leaves the context running, while destroying the replacement's window still ends the context.
+        using Form oldMainForm = new();
+        using Form newMainForm = new();
+        using MainFormClosedTrackingContext context = new(oldMainForm);
+        int exitCount = 0;
+        context.ThreadExit += (sender, e) => exitCount++;
+
+        Assert.NotEqual(IntPtr.Zero, oldMainForm.Handle);
+        Assert.NotEqual(IntPtr.Zero, newMainForm.Handle);
+
+        context.MainForm = newMainForm;
+
+        oldMainForm.Dispose();
+        Assert.False(oldMainForm.IsHandleCreated);
+        Assert.Equal(0, exitCount);
+        Assert.Empty(context.ClosedSenders);
+        Assert.Same(newMainForm, context.MainForm);
+        Assert.False(newMainForm.IsDisposed);
+
+        newMainForm.Dispose();
+        Assert.Equal(1, exitCount);
+        Assert.Same(newMainForm, Assert.Single(context.ClosedSenders));
+    }
+
+    [WinFormsFact]
+    public void MainForm_SetToNull_OldFormHandleDestroyedDoesNotExitThread()
+    {
+        // Clearing the main form must unhook the former form so its window destruction is ignored.
+        using Form oldMainForm = new();
+        using ApplicationContext context = new(oldMainForm);
+        int exitCount = 0;
+        context.ThreadExit += (sender, e) => exitCount++;
+
+        Assert.NotEqual(IntPtr.Zero, oldMainForm.Handle);
+
+        context.MainForm = null;
+        oldMainForm.Dispose();
+
+        Assert.Equal(0, exitCount);
+        Assert.Null(context.MainForm);
+    }
+
+    [WinFormsFact]
+    public void MainForm_SetSameFormRepeatedly_HandleDestroyedExitsThreadOnce()
+    {
+        // Re-assigning the current main form must not stack extra destroy subscriptions.
+        using Form mainForm = new();
+        using MainFormClosedTrackingContext context = new(mainForm);
+        context.MainForm = mainForm;
+        context.MainForm = mainForm;
+        int exitCount = 0;
+        context.ThreadExit += (sender, e) => exitCount++;
+
+        Assert.NotEqual(IntPtr.Zero, mainForm.Handle);
+        mainForm.Dispose();
+
+        Assert.Equal(1, exitCount);
+        Assert.Same(mainForm, Assert.Single(context.ClosedSenders));
+    }
+
+    [WinFormsFact]
+    public void MainForm_RestoreFormerMainForm_TracksOnlyRestoredForm()
+    {
+        // Swapping back to the original main form re-attaches it and detaches the interim form.
+        using Form firstForm = new();
+        using Form interimForm = new();
+        using MainFormClosedTrackingContext context = new(firstForm);
+        int exitCount = 0;
+        context.ThreadExit += (sender, e) => exitCount++;
+
+        Assert.NotEqual(IntPtr.Zero, firstForm.Handle);
+        Assert.NotEqual(IntPtr.Zero, interimForm.Handle);
+
+        context.MainForm = interimForm;
+        context.MainForm = firstForm;
+
+        interimForm.Dispose();
+        Assert.Equal(0, exitCount);
+        Assert.Same(firstForm, context.MainForm);
+
+        firstForm.Dispose();
+        Assert.Equal(1, exitCount);
+        Assert.Same(firstForm, Assert.Single(context.ClosedSenders));
+    }
+
+    [Fact]
+    public void MainForm_ReplacedDuringRun_ClosingOldFormKeepsMessageLoopRunning()
+    {
+        // While Application.Run is pumping a context, replacing its main form and closing the original
+        // must keep the loop alive; only closing the replacement form ends Application.Run.
+        // Disposing the handle enforces the remote timeout and verifies a successful exit code,
+        // so a message loop that never exits fails the test instead of hanging it.
+        RemoteExecutor.Invoke(() =>
+        {
+            using Form oldMainForm = new() { ShowInTaskbar = false };
+            using Form newMainForm = new() { ShowInTaskbar = false };
+            using ApplicationContext context = new(oldMainForm);
+            int exitCount = 0;
+            int exitCountAfterOldFormClosed = -1;
+            Form mainFormAfterOldFormClosed = null;
+            context.ThreadExit += (sender, e) => exitCount++;
+
+            oldMainForm.Shown += (sender, e) =>
+            {
+                newMainForm.Show();
+                context.MainForm = newMainForm;
+                oldMainForm.Close();
+
+                // Runs from the message loop only if it is still pumping after the old form closed.
+                newMainForm.BeginInvoke(() =>
+                {
+                    exitCountAfterOldFormClosed = exitCount;
+                    mainFormAfterOldFormClosed = context.MainForm;
+                    newMainForm.Close();
+                });
+            };
+
+            Application.Run(context);
+
+            Assert.True(oldMainForm.IsDisposed);
+            Assert.Equal(0, exitCountAfterOldFormClosed);
+            Assert.Same(newMainForm, mainFormAfterOldFormClosed);
+            Assert.Equal(1, exitCount);
+        }).Dispose();
+    }
+
+    [WinFormsFact]
     public void MainForm_RecreateHandleWithThreadExit_DoesNotCallHandler()
     {
+        // Recreating the main form's handle really destroys the old window, but the context must not treat that
+        // as the main form closing. It must keep listening, so the later final destruction still raises ThreadExit.
         using SubForm mainForm = new();
         using ApplicationContext context = new(mainForm);
         int callCount = 0;
@@ -142,16 +275,162 @@ public class ApplicationContextTests
             callCount++;
         };
         context.ThreadExit += handler;
+        int handleDestroyedCount = 0;
+        mainForm.HandleDestroyed += (sender, e) => handleDestroyedCount++;
 
-        Assert.NotEqual(IntPtr.Zero, mainForm.Handle);
+        IntPtr originalHandle = mainForm.Handle;
+        Assert.NotEqual(IntPtr.Zero, originalHandle);
         Assert.Equal(0, callCount);
 
         mainForm.RecreateHandle();
+        Assert.Equal(1, handleDestroyedCount);
+        Assert.True(mainForm.IsHandleCreated);
+        Assert.NotEqual(originalHandle, mainForm.Handle);
         Assert.Equal(0, callCount);
 
         // Call again.
         mainForm.RecreateHandle();
+        Assert.Equal(2, handleDestroyedCount);
+        Assert.True(mainForm.IsHandleCreated);
         Assert.Equal(0, callCount);
+
+        // Final destruction is not a recreation, so the context reports the main form as closed exactly once.
+        mainForm.DestroyHandle();
+        Assert.Equal(3, handleDestroyedCount);
+        Assert.False(mainForm.IsHandleCreated);
+        Assert.Equal(1, callCount);
+    }
+
+    [WinFormsTheory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void MainForm_HandleRecreated_CallsOnMainFormClosedOnlyOnFinalDestruction(bool recreateThroughProperty, bool finalDestroyByDispose)
+    {
+        // Handle recreation, whether requested directly or caused by changing a style property such as
+        // ShowInTaskbar, must never reach OnMainFormClosed. Only the final destruction of the main form, by
+        // destroying its handle or disposing it, calls OnMainFormClosed once with the form as the sender.
+        using SubForm mainForm = new();
+        using MainFormClosedTrackingContext context = new(mainForm);
+        int handleDestroyedCount = 0;
+        mainForm.HandleDestroyed += (sender, e) => handleDestroyedCount++;
+
+        IntPtr originalHandle = mainForm.Handle;
+        Assert.NotEqual(IntPtr.Zero, originalHandle);
+
+        if (recreateThroughProperty)
+        {
+            mainForm.ShowInTaskbar = !mainForm.ShowInTaskbar;
+        }
+        else
+        {
+            mainForm.RecreateHandle();
+        }
+
+        Assert.Equal(1, handleDestroyedCount);
+        Assert.True(mainForm.IsHandleCreated);
+        Assert.NotEqual(originalHandle, mainForm.Handle);
+        Assert.Empty(context.MainFormClosedSenders);
+        Assert.Equal(0, context.ExitThreadCoreCount);
+        Assert.Same(mainForm, context.MainForm);
+
+        if (finalDestroyByDispose)
+        {
+            mainForm.Dispose();
+        }
+        else
+        {
+            mainForm.DestroyHandle();
+        }
+
+        Assert.Equal(2, handleDestroyedCount);
+        Assert.False(mainForm.IsHandleCreated);
+        Assert.Equal([mainForm], context.MainFormClosedSenders);
+        Assert.Equal(1, context.ExitThreadCoreCount);
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void MainForm_RecreateHandleInMessageLoop_KeepsLoopRunningUntilFinalClose(bool runWithContext)
+    {
+        // While a message loop is running for a main form, recreating that form's handle must not end the loop:
+        // work posted afterwards is still dispatched and the form stays visible with its new window. Closing the
+        // form afterwards is a final destruction, so it ends the loop and Application.Run returns.
+        RemoteExecutor.Invoke((runWithContextString) =>
+        {
+            bool runWithContext = bool.Parse(runWithContextString);
+
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+            using Form mainForm = new();
+            using MainFormClosedTrackingContext context = runWithContext ? new(mainForm) : null;
+
+            // Work posted after the recreation goes through a different control, so it is queued behind any quit
+            // request that a wrongly reported main-form closure would post.
+            using Control continuationMarshaler = new();
+            _ = continuationMarshaler.Handle;
+            List<string> dispatched = [];
+            int handleDestroyedCount = 0;
+            mainForm.HandleDestroyed += (sender, e) => handleDestroyedCount++;
+            IntPtr originalHandle = IntPtr.Zero;
+            IntPtr recreatedHandle = IntPtr.Zero;
+            bool loopRunningAfterRecreate = false;
+            bool visibleAfterRecreate = false;
+            int closedCountAfterRecreate = -1;
+            int exitCountAfterRecreate = -1;
+
+            mainForm.Shown += (sender, e) =>
+            {
+                if (dispatched.Count != 0)
+                {
+                    return;
+                }
+
+                dispatched.Add("Shown");
+                originalHandle = mainForm.Handle;
+                mainForm.BeginInvoke(() =>
+                {
+                    dispatched.Add("Recreate");
+                    mainForm.ShowInTaskbar = !mainForm.ShowInTaskbar;
+                    recreatedHandle = mainForm.Handle;
+                    continuationMarshaler.BeginInvoke(() =>
+                    {
+                        dispatched.Add("AfterRecreate");
+                        loopRunningAfterRecreate = Application.MessageLoop;
+                        visibleAfterRecreate = mainForm.Visible;
+                        closedCountAfterRecreate = context?.MainFormClosedSenders.Count ?? 0;
+                        exitCountAfterRecreate = context?.ExitThreadCoreCount ?? 0;
+                        mainForm.Close();
+                    });
+                });
+            };
+
+            if (runWithContext)
+            {
+                Application.Run(context);
+            }
+            else
+            {
+                Application.Run(mainForm);
+            }
+
+            Assert.Equal(["Shown", "Recreate", "AfterRecreate"], dispatched);
+            Assert.NotEqual(IntPtr.Zero, originalHandle);
+            Assert.NotEqual(IntPtr.Zero, recreatedHandle);
+            Assert.NotEqual(originalHandle, recreatedHandle);
+            Assert.True(loopRunningAfterRecreate);
+            Assert.True(visibleAfterRecreate);
+            Assert.Equal(0, closedCountAfterRecreate);
+            Assert.Equal(0, exitCountAfterRecreate);
+            Assert.Equal(2, handleDestroyedCount);
+            Assert.True(mainForm.IsDisposed);
+            Assert.False(Application.MessageLoop);
+            if (runWithContext)
+            {
+                Assert.Equal([mainForm], context.MainFormClosedSenders);
+                Assert.Equal(1, context.ExitThreadCoreCount);
+            }
+        }, runWithContext.ToString()).Dispose();
     }
 
     [WinFormsTheory]
@@ -722,5 +1001,32 @@ public class ApplicationContextTests
         public new void OnHandleDestroyed(EventArgs e) => base.OnHandleDestroyed(e);
 
         public new void RecreateHandle() => base.RecreateHandle();
+
+        public new void DestroyHandle() => base.DestroyHandle();
+    }
+
+    private class MainFormClosedTrackingContext : ApplicationContext
+    {
+        public MainFormClosedTrackingContext(Form mainForm) : base(mainForm)
+        {
+        }
+
+        public List<object> MainFormClosedSenders { get; } = [];
+
+        public List<object> ClosedSenders => MainFormClosedSenders;
+
+        public int ExitThreadCoreCount { get; private set; }
+
+        protected override void OnMainFormClosed(object sender, EventArgs e)
+        {
+            MainFormClosedSenders.Add(sender);
+            base.OnMainFormClosed(sender, e);
+        }
+
+        protected override void ExitThreadCore()
+        {
+            ExitThreadCoreCount++;
+            base.ExitThreadCore();
+        }
     }
 }

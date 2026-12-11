@@ -3246,6 +3246,305 @@ public class ButtonTests : AbstractButtonBaseTests
         Assert.False(form.IsHandleCreated);
     }
 
+    // A selectable button on a shown form raises Click once and copies its DialogResult to the owning form,
+    // overwriting whatever result the form already had (including resetting it to None).
+    [WinFormsTheory]
+    [EnumData<DialogResult>]
+    public void Button_PerformClick_OnShownForm_RaisesClickAndAssignsFormDialogResult(DialogResult dialogResult)
+    {
+        using Form form = new();
+        using Panel parent = new() { Parent = form };
+        using Button button = new() { Parent = parent, DialogResult = dialogResult };
+        form.Show();
+        form.DialogResult = dialogResult == DialogResult.Abort ? DialogResult.Retry : DialogResult.Abort;
+
+        int clickCount = 0;
+        button.Click += (sender, e) =>
+        {
+            Assert.Same(button, sender);
+            Assert.Same(EventArgs.Empty, e);
+            Assert.Equal(dialogResult, form.DialogResult);
+            clickCount++;
+        };
+
+        button.PerformClick();
+
+        Assert.Equal(1, clickCount);
+        Assert.Equal(dialogResult, form.DialogResult);
+        Assert.True(form.Visible);
+    }
+
+    public static TheoryData<string> PerformClick_CannotSelect_TheoryData() =>
+    [
+        "ButtonDisabled",
+        "ParentDisabled",
+        "ButtonHidden",
+        "ParentHidden",
+        "NotSelectable"
+    ];
+
+    // When the button cannot be selected (disabled or hidden itself or through its parent, or without the
+    // Selectable style), PerformClick neither raises Click nor changes the owning form's DialogResult.
+    [WinFormsTheory]
+    [MemberData(nameof(PerformClick_CannotSelect_TheoryData))]
+    public void Button_PerformClick_CannotSelect_DoesNotRaiseClickOrChangeDialogResult(string state)
+    {
+        using Form form = new();
+        using Panel parent = new() { Parent = form };
+        using SubButton button = new() { Parent = parent, DialogResult = DialogResult.OK };
+        form.Show();
+
+        switch (state)
+        {
+            case "ButtonDisabled":
+                button.Enabled = false;
+                break;
+            case "ParentDisabled":
+                parent.Enabled = false;
+                break;
+            case "ButtonHidden":
+                button.Visible = false;
+                break;
+            case "ParentHidden":
+                parent.Visible = false;
+                break;
+            case "NotSelectable":
+                button.SetStyle(ControlStyles.Selectable, false);
+                break;
+        }
+
+        Assert.False(button.CanSelect);
+        int clickCount = 0;
+        button.Click += (sender, e) => clickCount++;
+
+        button.PerformClick();
+
+        Assert.Equal(0, clickCount);
+        Assert.Equal(DialogResult.None, form.DialogResult);
+    }
+
+    // The control being left is validated before the click; Validated follows only a successful validation,
+    // whether a cancelled validation blocks the click depends on the form's AutoValidate mode, and Disable
+    // skips validation entirely.
+    [WinFormsTheory]
+    [InlineData(AutoValidate.EnablePreventFocusChange, false, "Validating,Validated,Click")]
+    [InlineData(AutoValidate.EnablePreventFocusChange, true, "Validating")]
+    [InlineData(AutoValidate.EnableAllowFocusChange, false, "Validating,Validated,Click")]
+    [InlineData(AutoValidate.EnableAllowFocusChange, true, "Validating,Click")]
+    [InlineData(AutoValidate.Disable, false, "Click")]
+    [InlineData(AutoValidate.Disable, true, "Click")]
+    public void Button_PerformClick_ActiveControlValidation_ControlsClick(
+        AutoValidate autoValidate,
+        bool cancelValidation,
+        string expectedEvents)
+    {
+        using Form form = new() { AutoValidate = autoValidate };
+        using TextBox textBox = new() { Parent = form };
+        using Button button = new() { Parent = form, DialogResult = DialogResult.OK };
+        form.Show();
+        form.ActiveControl = textBox;
+
+        List<string> events = [];
+        textBox.Validating += (sender, e) =>
+        {
+            events.Add("Validating");
+            e.Cancel = cancelValidation;
+        };
+        textBox.Validated += (sender, e) => events.Add("Validated");
+        button.Click += (sender, e) => events.Add("Click");
+
+        button.PerformClick();
+
+        Assert.Equal(expectedEvents, string.Join(",", events));
+        Assert.Equal(events.Contains("Click") ? DialogResult.OK : DialogResult.None, form.DialogResult);
+    }
+
+    // After a cancelled validation blocks the click, a later PerformClick succeeds once the active control
+    // validates successfully.
+    [WinFormsFact]
+    public void Button_PerformClick_AfterValidationCancelled_RaisesClickWhenValidationSucceeds()
+    {
+        using Form form = new();
+        using TextBox textBox = new() { Parent = form };
+        using Button button = new() { Parent = form, DialogResult = DialogResult.Yes };
+        form.Show();
+        form.ActiveControl = textBox;
+
+        bool cancelValidation = true;
+        int validatingCount = 0;
+        textBox.Validating += (sender, e) =>
+        {
+            validatingCount++;
+            e.Cancel = cancelValidation;
+        };
+        int clickCount = 0;
+        button.Click += (sender, e) => clickCount++;
+
+        button.PerformClick();
+        Assert.Equal(1, validatingCount);
+        Assert.Equal(0, clickCount);
+        Assert.Equal(DialogResult.None, form.DialogResult);
+
+        cancelValidation = false;
+        button.PerformClick();
+        Assert.Equal(2, validatingCount);
+        Assert.Equal(1, clickCount);
+        Assert.Equal(DialogResult.Yes, form.DialogResult);
+    }
+
+    // A button marked by a cancelled validation (for example, focus moving to it while the previous control
+    // failed validation) ignores the pending activation even when no fresh validation runs.
+    [WinFormsFact]
+    public void Button_PerformClick_ButtonMarkedValidationCancelled_DoesNotRaiseClick()
+    {
+        using Form form = new();
+        using TextBox textBox = new() { Parent = form };
+        using Button button = new() { Parent = form, DialogResult = DialogResult.OK };
+        form.Show();
+        form.ActiveControl = textBox;
+        textBox.Validating += (sender, e) => e.Cancel = true;
+        form.ActiveControl = button;
+        Assert.True(button.ValidationCancelled);
+
+        // Skip fresh validation so only the existing cancellation mark can block the click.
+        button.CausesValidation = false;
+        form.DialogResult = DialogResult.Retry;
+
+        int clickCount = 0;
+        button.Click += (sender, e) => clickCount++;
+
+        button.PerformClick();
+
+        Assert.Equal(0, clickCount);
+        Assert.Equal(DialogResult.Retry, form.DialogResult);
+    }
+
+    // A button with CausesValidation disabled clicks without validating the active control, so a
+    // control that would cancel validation cannot block it.
+    [WinFormsFact]
+    public void Button_PerformClick_CausesValidationFalse_SkipsValidationAndRaisesClick()
+    {
+        using Form form = new();
+        using TextBox textBox = new() { Parent = form };
+        using Button button = new() { Parent = form, CausesValidation = false, DialogResult = DialogResult.Cancel };
+        form.Show();
+        form.ActiveControl = textBox;
+
+        int validatingCount = 0;
+        textBox.Validating += (sender, e) =>
+        {
+            validatingCount++;
+            e.Cancel = true;
+        };
+        int clickCount = 0;
+        button.Click += (sender, e) => clickCount++;
+
+        button.PerformClick();
+
+        Assert.Equal(0, validatingCount);
+        Assert.Equal(1, clickCount);
+        Assert.Equal(DialogResult.Cancel, form.DialogResult);
+    }
+
+    // Enter on a form with an AcceptButton activates that button when no other button has focus; Shift is
+    // ignored, while Alt or Control combinations are not treated as default-button activation.
+    [WinFormsTheory]
+    [InlineData(Keys.Enter, true, 1)]
+    [InlineData(Keys.Shift | Keys.Enter, true, 1)]
+    [InlineData(Keys.Control | Keys.Enter, false, 0)]
+    [InlineData(Keys.Alt | Keys.Enter, false, 0)]
+    public void Button_FormProcessDialogKey_EnterWithAcceptButton_ActivatesDefaultButton(Keys keyData, bool expectedHandled, int expectedClickCount)
+    {
+        using DialogKeyForm form = new();
+        using TextBox textBox = new() { Parent = form };
+        using Button acceptButton = new() { Parent = form, DialogResult = DialogResult.OK };
+        form.AcceptButton = acceptButton;
+        form.Show();
+        form.ActiveControl = textBox;
+
+        int clickCount = 0;
+        acceptButton.Click += (sender, e) =>
+        {
+            Assert.Same(acceptButton, sender);
+            clickCount++;
+        };
+
+        Assert.Equal(expectedHandled, form.ProcessDialogKey(keyData));
+        Assert.Equal(expectedClickCount, clickCount);
+        Assert.Equal(expectedClickCount == 1 ? DialogResult.OK : DialogResult.None, form.DialogResult);
+    }
+
+    // Enter is consumed by the form for a disabled AcceptButton or when validation of the active control is
+    // cancelled, but the button is not activated and the form's DialogResult is left unchanged.
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void Button_FormProcessDialogKey_EnterWithBlockedAcceptButton_HandledWithoutClick(bool buttonEnabled, bool cancelValidation)
+    {
+        using DialogKeyForm form = new();
+        using TextBox textBox = new() { Parent = form };
+        using Button acceptButton = new() { Parent = form, DialogResult = DialogResult.OK, Enabled = buttonEnabled };
+        form.AcceptButton = acceptButton;
+        form.Show();
+        form.ActiveControl = textBox;
+
+        int validatingCount = 0;
+        textBox.Validating += (sender, e) =>
+        {
+            validatingCount++;
+            e.Cancel = cancelValidation;
+        };
+        int clickCount = 0;
+        acceptButton.Click += (sender, e) => clickCount++;
+
+        Assert.True(form.ProcessDialogKey(Keys.Enter));
+        Assert.Equal(0, clickCount);
+        Assert.Equal(buttonEnabled ? 1 : 0, validatingCount);
+        Assert.Equal(DialogResult.None, form.DialogResult);
+    }
+
+    // When another button is the active control it becomes the form's default button, so Enter activates
+    // that button instead of the AcceptButton.
+    [WinFormsFact]
+    public void Button_FormProcessDialogKey_EnterWithFocusedButton_ActivatesFocusedButtonInsteadOfAcceptButton()
+    {
+        using DialogKeyForm form = new();
+        using Button acceptButton = new() { Parent = form, DialogResult = DialogResult.OK };
+        using Button focusedButton = new() { Parent = form, DialogResult = DialogResult.No };
+        form.AcceptButton = acceptButton;
+        form.Show();
+        form.ActiveControl = focusedButton;
+
+        int acceptClickCount = 0;
+        acceptButton.Click += (sender, e) => acceptClickCount++;
+        int focusedClickCount = 0;
+        focusedButton.Click += (sender, e) => focusedClickCount++;
+
+        Assert.True(form.ProcessDialogKey(Keys.Enter));
+        Assert.Equal(0, acceptClickCount);
+        Assert.Equal(1, focusedClickCount);
+        Assert.Equal(DialogResult.No, form.DialogResult);
+    }
+
+    // Without an AcceptButton or focused button there is no default button, so Enter is not handled by the
+    // form and no button is clicked.
+    [WinFormsFact]
+    public void Button_FormProcessDialogKey_EnterWithoutDefaultButton_NotHandled()
+    {
+        using DialogKeyForm form = new();
+        using TextBox textBox = new() { Parent = form };
+        using Button button = new() { Parent = form, DialogResult = DialogResult.OK };
+        form.Show();
+        form.ActiveControl = textBox;
+
+        int clickCount = 0;
+        button.Click += (sender, e) => clickCount++;
+
+        Assert.False(form.ProcessDialogKey(Keys.Enter));
+        Assert.Equal(0, clickCount);
+        Assert.Equal(DialogResult.None, form.DialogResult);
+    }
+
     [WinFormsTheory]
     [InlineData(true, "", 'a', 0)]
     [InlineData(true, "", char.MinValue, 0)]
@@ -3842,6 +4141,11 @@ public class ButtonTests : AbstractButtonBaseTests
         public new void SetStyle(ControlStyles flag, bool value) => base.SetStyle(flag, value);
 
         public new void WndProc(ref Message m) => base.WndProc(ref m);
+    }
+
+    private class DialogKeyForm : Form
+    {
+        public new bool ProcessDialogKey(Keys keyData) => base.ProcessDialogKey(keyData);
     }
 
     private class TestButton : Button

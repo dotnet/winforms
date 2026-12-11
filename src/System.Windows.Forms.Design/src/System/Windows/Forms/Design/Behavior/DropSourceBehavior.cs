@@ -588,9 +588,13 @@ internal sealed partial class DropSourceBehavior : Behavior, IComparer
     ///  *After, of course, we let the DragAssistanceManager adjust the position due to any SnapLine activity.
     /// </summary>
     internal void GiveFeedback(object sender, GiveFeedbackEventArgs e)
+        => GiveFeedback(e, mouseLocation: null, altKeyPressed: null);
+
+    internal void GiveFeedback(GiveFeedbackEventArgs e, Point? mouseLocation, bool? altKeyPressed)
     {
-        // cache off this last effect so in QueryContinueDrag we can identify (if dropped) a valid drop operation
+        // QueryContinueDrag uses this effect to distinguish a valid drop from cancellation.
         _lastEffect = e.Effect;
+
         // if our target is null, we can't drop anywhere, so don't even draw images
         if (_data.Target is null || e.Effect == DragDropEffects.None)
         {
@@ -609,9 +613,9 @@ internal sealed partial class DropSourceBehavior : Behavior, IComparer
         }
 
         bool createNewDragAssistance = false;
-        Point mouseLoc = Control.MousePosition;
-        bool altKeyPressed = Control.ModifierKeys == Keys.Alt;
-        if (altKeyPressed && _dragAssistanceManager is not null)
+        Point mouseLoc = mouseLocation ?? Control.MousePosition;
+        bool altDown = altKeyPressed ?? (Control.ModifierKeys == Keys.Alt);
+        if (altDown && _dragAssistanceManager is not null)
         {
             // erase any snaplines (if we had any)
             _dragAssistanceManager.EraseSnapLines();
@@ -630,7 +634,7 @@ internal sealed partial class DropSourceBehavior : Behavior, IComparer
 
         // only do this drawing when the mouse pointer has actually moved so we don't continuously redraw and flicker like mad.
         Control target = _data.Target as Control;
-        if ((mouseLoc != _lastFeedbackLocation) || (altKeyPressed && _dragAssistanceManager is not null))
+        if ((mouseLoc != _lastFeedbackLocation) || (altDown && _dragAssistanceManager is not null))
         {
             if (!_data.Target.Equals(_lastDropTarget))
             {
@@ -741,7 +745,7 @@ internal sealed partial class DropSourceBehavior : Behavior, IComparer
             // if we have a valid snapline engine - ask it to offset our drag
             if (_dragAssistanceManager is not null)
             {
-                if (_targetAllowsSnapLines && !altKeyPressed)
+                if (_targetAllowsSnapLines && !altDown)
                 {
                     // Remembering the last snapOffset allows us to correctly erase snaplines,
                     // if the user subsequently holds down the Alt-Key. Remember that we don't physically move the mouse,
@@ -826,7 +830,7 @@ internal sealed partial class DropSourceBehavior : Behavior, IComparer
             }
 
             // allow any snaplines to be drawn above our drag images as long as the alt key is not pressed and the mouse is over the root comp
-            if (_dragAssistanceManager is not null && !altKeyPressed && _targetAllowsSnapLines)
+            if (_dragAssistanceManager is not null && !altDown && _targetAllowsSnapLines)
             {
                 _dragAssistanceManager.RenderSnapLinesInternal();
             }
