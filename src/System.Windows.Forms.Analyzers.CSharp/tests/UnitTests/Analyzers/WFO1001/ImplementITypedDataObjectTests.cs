@@ -130,6 +130,104 @@ public sealed class ImplementITypedDataObjectTests
         await NoWarning(input);
     }
 
+    [Fact]
+    public async Task InheritedFromTypedBase()
+    {
+        // Classes that inherit ITypedDataObject from a typed base class
+        // are already typed, whether they rely on inheritance alone or re-list IDataObject themselves.
+        string input = await TestFileLoader.GetCSAnalyzerTestCodeAsync();
+        await NoWarning(input);
+    }
+
+    [Fact]
+    public async Task UntypedBaseDerivations()
+    {
+        // The untyped base and a derived class that re-lists IDataObject both warn, while a derived
+        // class that adds ITypedDataObject on top of the untyped base is typed and does not warn.
+        string input = await TestFileLoader.GetCSAnalyzerTestCodeAsync();
+        await RaiseTheWarning(
+            input,
+            [
+                DiagnosticResult.CompilerWarning(DiagnosticId)
+                    .WithSpan(7, 16, 7, 16 + "RelistsIDataObject".Length)
+                    .WithArguments("RelistsIDataObject"),
+                DiagnosticResult.CompilerWarning(DiagnosticId)
+                    .WithSpan(23, 16, 23, 16 + "UntypedBase".Length)
+                    .WithArguments("UntypedBase"),
+            ]);
+    }
+
+    [Fact]
+    public async Task InterfaceInheritance()
+    {
+        // Interfaces are not reported. A class implementing an interface that extends IDataObject warns,
+        // while a class implementing an interface that extends ITypedDataObject does not.
+        string input = await TestFileLoader.GetCSAnalyzerTestCodeAsync();
+        await RaiseTheWarning(
+            input,
+            [
+                DiagnosticResult.CompilerWarning(DiagnosticId)
+                    .WithSpan(15, 16, 15, 16 + "ExtendedImplementation".Length)
+                    .WithArguments("ExtendedImplementation"),
+            ]);
+    }
+
+    [Fact]
+    public async Task QualifiedAndAliasedNames()
+    {
+        // Outside the System.Windows.Forms namespace, global:: qualification and a namespace alias resolve
+        // to the WinForms interfaces: the untyped classes warn and the typed class does not.
+        string input = await TestFileLoader.GetCSAnalyzerTestCodeAsync();
+        await RaiseTheWarning(
+            input,
+            [
+                DiagnosticResult.CompilerWarning(DiagnosticId)
+                    .WithSpan(8, 16, 8, 16 + "GlobalQualified".Length)
+                    .WithArguments("GlobalQualified"),
+                DiagnosticResult.CompilerWarning(DiagnosticId)
+                    .WithSpan(24, 16, 24, 16 + "NamespaceAliasQualified".Length)
+                    .WithArguments("NamespaceAliasQualified"),
+            ]);
+    }
+
+    [Fact]
+    public async Task LookalikeInterfaces()
+    {
+        // Interfaces named IDataObject and ITypedDataObject in a namespace that merely ends with
+        // System.Windows.Forms are not the WinForms interfaces: implementing the lookalike IDataObject does
+        // not warn, and a lookalike ITypedDataObject does not silence the warning for the real IDataObject.
+        string input = await TestFileLoader.GetCSAnalyzerTestCodeAsync();
+        await RaiseTheWarning(
+            input,
+            [
+                DiagnosticResult.CompilerWarning(DiagnosticId)
+                    .WithSpan(25, 20, 25, 20 + "RealWithLookalikeTyped".Length)
+                    .WithArguments("RealWithLookalikeTyped"),
+            ]);
+    }
+
+    [Fact]
+    public async Task PartialNestedAndGenericDeclarations()
+    {
+        // Only the partial declaration that lists IDataObject is reported, not the partial declaration
+        // without a base list. Nested and generic classes are reported on their identifier only, and the
+        // containing class is not reported.
+        string input = await TestFileLoader.GetCSAnalyzerTestCodeAsync();
+        await RaiseTheWarning(
+            input,
+            [
+                DiagnosticResult.CompilerWarning(DiagnosticId)
+                    .WithSpan(15, 24, 15, 24 + "PartialUntyped".Length)
+                    .WithArguments("PartialUntyped"),
+                DiagnosticResult.CompilerWarning(DiagnosticId)
+                    .WithSpan(27, 20, 27, 20 + "NestedUntyped".Length)
+                    .WithArguments("NestedUntyped"),
+                DiagnosticResult.CompilerWarning(DiagnosticId)
+                    .WithSpan(44, 16, 44, 16 + "GenericUntyped".Length)
+                    .WithArguments("GenericUntyped"),
+            ]);
+    }
+
     private static async Task RaiseTheWarning(string input, List<DiagnosticResult> diagnostics)
     {
         var context = CreateContext(input);
