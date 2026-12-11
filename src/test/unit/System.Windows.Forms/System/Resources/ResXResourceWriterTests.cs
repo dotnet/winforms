@@ -4,6 +4,7 @@
 #nullable disable
 
 using System.Collections;
+using System.Drawing;
 
 namespace System.Resources.Tests;
 
@@ -41,6 +42,22 @@ public class ResXResourceWriterTests
         KeyValuePair<object, object> pair = Assert.Single(dictionary);
         Assert.Equal(key, pair.Key);
         Assert.Equal(value, pair.Value);
+    }
+
+    [Fact]
+    public void ResXResourceWriter_AddResource_AssemblyNameWithoutSpace_RoundTrips()
+    {
+        Point point = new(2, 3);
+        using StringWriter text = new();
+        using (ResXResourceWriter writer = new(text, type => $"{type.FullName},{type.Assembly.FullName}"))
+        {
+            writer.AddResource("point", point);
+        }
+
+        using ResXResourceReader reader = ResXResourceReader.FromFileContents(text.ToString());
+        IDictionaryEnumerator enumerator = reader.GetEnumerator();
+        Assert.True(enumerator.MoveNext());
+        Assert.Equal(point, Assert.IsType<Point>(enumerator.Value));
     }
 
     [Fact]
