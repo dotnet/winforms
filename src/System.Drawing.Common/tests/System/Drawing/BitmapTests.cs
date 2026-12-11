@@ -781,10 +781,14 @@ public class BitmapTests : FileCleanupTestBase
         AssertExtensions.Throws<ArgumentException>(null, () => Bitmap.FromResource(10, "Name"));
     }
 
-    [Fact]
-    public void MakeTransparent_NoColorWithMatches_SetsMatchingPixelsToTransparent()
+    [Theory]
+    [InlineData(PixelFormat.Format24bppRgb)]
+    [InlineData(PixelFormat.Format32bppRgb)]
+    [InlineData(PixelFormat.Format32bppArgb)]
+    public void MakeTransparent_NoColorWithMatches_SetsMatchingPixelsToTransparent(PixelFormat format)
     {
-        using Bitmap bitmap = new(10, 10);
+        // The bottom-left opaque color is removed while other colors survive conversion to ARGB.
+        using Bitmap bitmap = new(10, 10, format);
         for (int x = 0; x < bitmap.Width; x++)
         {
             for (int y = 0; y < bitmap.Height; y++)
@@ -801,6 +805,8 @@ public class BitmapTests : FileCleanupTestBase
         }
 
         bitmap.MakeTransparent();
+        Assert.Equal(PixelFormat.Format32bppArgb, bitmap.PixelFormat);
+        Assert.Equal(new Size(10, 10), bitmap.Size);
         for (int x = 0; x < bitmap.Width; x++)
         {
             for (int y = 0; y < bitmap.Height; y++)
@@ -817,10 +823,14 @@ public class BitmapTests : FileCleanupTestBase
         }
     }
 
-    [Fact]
-    public void MakeTransparent_CustomColorExists_SetsMatchingPixelsToTransparent()
+    [Theory]
+    [InlineData(PixelFormat.Format24bppRgb)]
+    [InlineData(PixelFormat.Format32bppRgb)]
+    [InlineData(PixelFormat.Format32bppArgb)]
+    public void MakeTransparent_CustomColorExists_SetsMatchingPixelsToTransparent(PixelFormat format)
     {
-        using Bitmap bitmap = new(10, 10);
+        // An explicit key removes only matching pixels, including when RGB storage must be converted.
+        using Bitmap bitmap = new(10, 10, format);
         for (int x = 0; x < bitmap.Width; x++)
         {
             for (int y = 0; y < bitmap.Height; y++)
@@ -837,6 +847,7 @@ public class BitmapTests : FileCleanupTestBase
         }
 
         bitmap.MakeTransparent(Color.Blue);
+        Assert.Equal(PixelFormat.Format32bppArgb, bitmap.PixelFormat);
         for (int x = 0; x < bitmap.Width; x++)
         {
             for (int y = 0; y < bitmap.Height; y++)
@@ -853,10 +864,14 @@ public class BitmapTests : FileCleanupTestBase
         }
     }
 
-    [Fact]
-    public void MakeTransparent_CustomColorDoesNotExist_DoesNothing()
+    [Theory]
+    [InlineData(PixelFormat.Format24bppRgb)]
+    [InlineData(PixelFormat.Format32bppRgb)]
+    [InlineData(PixelFormat.Format32bppArgb)]
+    public void MakeTransparent_CustomColorDoesNotExist_PreservesPixels(PixelFormat format)
     {
-        using Bitmap bitmap = new(10, 10);
+        // Even a missing key converts the format, without changing any pixel colors.
+        using Bitmap bitmap = new(10, 10, format);
         for (int x = 0; x < bitmap.Width; x++)
         {
             for (int y = 0; y < bitmap.Height; y++)
@@ -866,6 +881,7 @@ public class BitmapTests : FileCleanupTestBase
         }
 
         bitmap.MakeTransparent(Color.Red);
+        Assert.Equal(PixelFormat.Format32bppArgb, bitmap.PixelFormat);
         for (int x = 0; x < bitmap.Width; x++)
         {
             for (int y = 0; y < bitmap.Height; y++)
@@ -873,6 +889,124 @@ public class BitmapTests : FileCleanupTestBase
                 Assert.Equal(Color.FromArgb(255, 0, 0, 255), bitmap.GetPixel(x, y));
             }
         }
+    }
+
+    [Theory]
+    [InlineData(PixelFormat.Format1bppIndexed, true, true)]
+    [InlineData(PixelFormat.Format4bppIndexed, true, true)]
+    [InlineData(PixelFormat.Format8bppIndexed, true, true)]
+    [InlineData(PixelFormat.Format1bppIndexed, false, true)]
+    [InlineData(PixelFormat.Format4bppIndexed, false, true)]
+    [InlineData(PixelFormat.Format8bppIndexed, false, true)]
+    [InlineData(PixelFormat.Format1bppIndexed, false, false)]
+    [InlineData(PixelFormat.Format4bppIndexed, false, false)]
+    [InlineData(PixelFormat.Format8bppIndexed, false, false)]
+    public void MakeTransparent_Indexed_ConvertsToArgb(PixelFormat format, bool useDefaultKey, bool keyExists)
+    {
+        // Both overloads expand palette indices to ARGB, preserving non-key pixels even for an absent key.
+        using Bitmap bitmap = new(2, 2, format);
+        ColorPalette palette = bitmap.Palette;
+        palette.Entries[0] = Color.Red;
+        palette.Entries[1] = Color.Blue;
+        bitmap.Palette = palette;
+        BitmapData data = bitmap.LockBits(new Rectangle(0, 0, 2, 2), ImageLockMode.WriteOnly, format);
+        try
+        {
+            for (int y = 0; y < 2; y++)
+            {
+                byte indices = format switch
+                {
+                    PixelFormat.Format1bppIndexed => y == 0 ? (byte)0x80 : (byte)0x40,
+                    PixelFormat.Format4bppIndexed => y == 0 ? (byte)0x10 : (byte)0x01,
+                    _ => (byte)(1 - y)
+                };
+                Marshal.WriteByte(data.Scan0, y * data.Stride, indices);
+                if (format == PixelFormat.Format8bppIndexed)
+                {
+                    Marshal.WriteByte(data.Scan0, (y * data.Stride) + 1, (byte)y);
+                }
+            }
+        }
+        finally
+        {
+            bitmap.UnlockBits(data);
+        }
+
+        Assert.Equal(Color.Blue.ToArgb(), bitmap.GetPixel(0, 0).ToArgb());
+        Assert.Equal(Color.Red.ToArgb(), bitmap.GetPixel(1, 0).ToArgb());
+        Assert.Equal(Color.Red.ToArgb(), bitmap.GetPixel(0, 1).ToArgb());
+        Assert.Equal(Color.Blue.ToArgb(), bitmap.GetPixel(1, 1).ToArgb());
+
+        if (useDefaultKey)
+        {
+            bitmap.MakeTransparent();
+        }
+        else
+        {
+            bitmap.MakeTransparent(keyExists ? Color.Red : Color.Lime);
+        }
+
+        Assert.Equal(PixelFormat.Format32bppArgb, bitmap.PixelFormat);
+        Assert.Equal(ImageFormat.MemoryBmp, bitmap.RawFormat);
+        Assert.Equal(new Size(2, 2), bitmap.Size);
+        Assert.Equal(Color.Blue.ToArgb(), bitmap.GetPixel(0, 0).ToArgb());
+        Assert.Equal(keyExists ? 0 : Color.Red.ToArgb(), bitmap.GetPixel(1, 0).ToArgb());
+        Assert.Equal(keyExists ? 0 : Color.Red.ToArgb(), bitmap.GetPixel(0, 1).ToArgb());
+        Assert.Equal(Color.Blue.ToArgb(), bitmap.GetPixel(1, 1).ToArgb());
+    }
+
+    [Theory]
+    [InlineData(PixelFormat.Format32bppArgb)]
+    [InlineData(PixelFormat.Format32bppPArgb)]
+    public void MakeTransparent_ExistingAlpha_PreservesNonMatchingPixels(PixelFormat format)
+    {
+        // Explicit keying removes red without discarding existing transparency or opaque dark pixels.
+        using Bitmap bitmap = new(5, 1, format);
+        bitmap.SetPixel(0, 0, Color.Red);
+        bitmap.SetPixel(1, 0, Color.FromArgb(128, 0, 0, 0));
+        bitmap.SetPixel(2, 0, Color.Black);
+        bitmap.SetPixel(3, 0, Color.FromArgb(0, 0, 0, 0));
+        bitmap.SetPixel(4, 0, Color.FromArgb(128, 0, 0, 255));
+        Color translucentBlue = bitmap.GetPixel(4, 0);
+
+        bitmap.MakeTransparent(Color.Red);
+
+        Assert.Equal(PixelFormat.Format32bppArgb, bitmap.PixelFormat);
+        Assert.Equal(0, bitmap.GetPixel(0, 0).ToArgb());
+        Assert.Equal(Color.FromArgb(128, 0, 0, 0), bitmap.GetPixel(1, 0));
+        Assert.Equal(Color.Black.ToArgb(), bitmap.GetPixel(2, 0).ToArgb());
+        Assert.Equal(0, bitmap.GetPixel(3, 0).ToArgb());
+        Color actualBlue = bitmap.GetPixel(4, 0);
+        Assert.Equal(translucentBlue.A, actualBlue.A);
+        Assert.Equal(translucentBlue.R, actualBlue.R);
+        Assert.Equal(translucentBlue.G, actualBlue.G);
+        Assert.InRange((int)actualBlue.B, translucentBlue.B - 1, translucentBlue.B + 1);
+    }
+
+    [Theory]
+    [InlineData(PixelFormat.Format32bppArgb, 0)]
+    [InlineData(PixelFormat.Format32bppArgb, 128)]
+    [InlineData(PixelFormat.Format32bppArgb, 254)]
+    [InlineData(PixelFormat.Format32bppPArgb, 0)]
+    [InlineData(PixelFormat.Format32bppPArgb, 128)]
+    [InlineData(PixelFormat.Format32bppPArgb, 254)]
+    public void MakeTransparent_TransparentDefaultKey_PreservesAllPixels(PixelFormat format, int alpha)
+    {
+        // A non-opaque bottom-left key is a no-op, not a request to remove opaque black.
+        using Bitmap bitmap = new(2, 2, format);
+        bitmap.SetPixel(0, 0, Color.Black);
+        bitmap.SetPixel(1, 0, Color.FromArgb(255, 1, 1, 1));
+        bitmap.SetPixel(0, 1, Color.FromArgb(alpha, 0, 0, 0));
+        bitmap.SetPixel(1, 1, Color.Red);
+
+        bitmap.MakeTransparent();
+
+        Assert.Equal(format, bitmap.PixelFormat);
+        Assert.Equal(new Size(2, 2), bitmap.Size);
+        Assert.Equal(Color.Black.ToArgb(), bitmap.GetPixel(0, 0).ToArgb());
+        Assert.Equal(Color.FromArgb(255, 1, 1, 1), bitmap.GetPixel(1, 0));
+        Assert.Equal(Color.FromArgb(alpha, 0, 0, 0), bitmap.GetPixel(0, 1));
+        Assert.Equal(Color.Red.ToArgb(), bitmap.GetPixel(1, 1).ToArgb());
     }
 
     [Fact]
