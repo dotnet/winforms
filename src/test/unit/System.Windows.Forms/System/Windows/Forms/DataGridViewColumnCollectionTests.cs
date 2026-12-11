@@ -611,7 +611,16 @@ public class DataGridViewColumnCollectionTests
             _ => 1
         };
 
-        Assert.Throws<InvalidOperationException>(() => control.Columns.Insert(columnIndex, column));
+        if (invalidKind is "NegativeIndex" or "IndexPastEnd")
+        {
+            // Suppress the Debug-only index assertion so the test observes the same exception as Release builds.
+            using NoAssertContext noAssertContext = new();
+            Assert.Throws<ArgumentOutOfRangeException>(() => control.Columns.Insert(columnIndex, column));
+        }
+        else
+        {
+            Assert.Throws<InvalidOperationException>(() => control.Columns.Insert(columnIndex, column));
+        }
 
         Assert.Equal(columnsBefore, control.Columns.Cast<DataGridViewColumn>().ToArray());
         Assert.Equal(before, GetRowsSnapshot(control));
