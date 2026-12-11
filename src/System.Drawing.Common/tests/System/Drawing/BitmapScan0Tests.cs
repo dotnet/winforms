@@ -93,7 +93,8 @@ public unsafe class BitmapScan0Tests
     }
 
     // Drawing on a bitmap built over caller memory must write straight into that memory, row by row at the
-    // supplied stride, without touching row padding or anything outside the mapped rows.
+    // supplied stride, without touching row padding or anything outside the mapped rows. Logical row 0 gets its
+    // own color, so it must land at scan0 for both stride signs rather than at the lowest address.
     [Theory]
     [InlineData(PixelFormat.Format32bppArgb, 3, 3, 4, false)]
     [InlineData(PixelFormat.Format32bppArgb, 3, 3, 4, true)]
@@ -110,20 +111,22 @@ public unsafe class BitmapScan0Tests
         int signedStride = negativeStride ? -stride : stride;
         byte* scan0 = mapped + (height - 1) * stride;
         Color fill = Color.FromArgb(0xFF, 0x12, 0x34, 0x56);
+        Color firstRow = Color.FromArgb(0xFF, 0xC8, 0x64, 0x0A);
         byte[] expected = new byte[all.Length];
         expected.AsSpan().Fill(Canary);
         for (int y = 0; y < height; y++)
         {
             int rowOffset = (int)(scan0 + y * signedStride - block.Pointer);
+            Color rowColor = y == 0 ? firstRow : fill;
             for (int x = 0; x < width; x++)
             {
                 int offset = rowOffset + x * bytesPerPixel;
-                expected[offset] = fill.B;
-                expected[offset + 1] = fill.G;
-                expected[offset + 2] = fill.R;
+                expected[offset] = rowColor.B;
+                expected[offset + 1] = rowColor.G;
+                expected[offset + 2] = rowColor.R;
                 if (bytesPerPixel == 4)
                 {
-                    expected[offset + 3] = fill.A;
+                    expected[offset + 3] = rowColor.A;
                 }
             }
         }
@@ -135,6 +138,8 @@ public unsafe class BitmapScan0Tests
             {
                 block.ShouldStillBeAllocated();
                 graphics.Clear(fill);
+                using SolidBrush brush = new(firstRow);
+                graphics.FillRectangle(brush, 0, 0, width, 1);
             }
 
             // The drawing is already in the caller's rows while the bitmap is alive, not copied back on disposal.
