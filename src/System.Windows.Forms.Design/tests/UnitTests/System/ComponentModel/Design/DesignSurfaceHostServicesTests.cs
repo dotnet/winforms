@@ -448,42 +448,60 @@ public class DesignSurfaceHostServicesTests
         Assert.Throws<ArgumentNullException>("components", () => selectionService.SetSelectedComponents(new IComponent?[] { null }, SelectionTypes.Primary | SelectionTypes.Replace));
     }
 
-    // Registering an extender provider with the surface makes its extended property visible on the components
-    // it can extend, and unregistering it removes the property again.
+    // Registering extender providers with the surface makes their extended properties visible on the components
+    // they can extend. Unregistering one provider removes only its property, and registering it again restores it,
+    // without the caller refreshing any type descriptors.
     [WinFormsFact]
     public void ExtenderProviderService_AddAndRemoveProvider_UpdatesAvailableProperties()
     {
         using DesignSurface surface = CreateSurface(out IDesignerHost host, out _);
         IExtenderProviderService providerService = GetService<IExtenderProviderService>(surface);
+        IExtenderListService listService = GetService<IExtenderListService>(surface);
         IComponent extendable = host.CreateComponent(typeof(ExtendableComponent), "extendable");
         IComponent other = host.CreateComponent(typeof(Component), "other");
         using NoteExtenderProvider provider = new();
+        FlagExtenderProvider flagProvider = new();
         Assert.Null(TypeDescriptor.GetProperties(extendable)["Note"]);
+        Assert.Null(TypeDescriptor.GetProperties(extendable)["Flag"]);
 
+        providerService.AddExtenderProvider(flagProvider);
         providerService.AddExtenderProvider(provider);
 
         PropertyDescriptor note = Assert.IsAssignableFrom<PropertyDescriptor>(TypeDescriptor.GetProperties(extendable)["Note"]);
+        Assert.NotNull(TypeDescriptor.GetProperties(extendable)["Flag"]);
         Assert.Null(TypeDescriptor.GetProperties(other)["Note"]);
+        Assert.Null(TypeDescriptor.GetProperties(other)["Flag"]);
         note.SetValue(extendable, "hello");
         Assert.Equal("hello", provider.GetNote(extendable));
         Assert.Equal("hello", note.GetValue(extendable));
 
         providerService.RemoveExtenderProvider(provider);
 
-        // TypeDescriptor caches a sited component's filtered descriptors until they are refreshed.
-        TypeDescriptor.Refresh(extendable);
+        Assert.Equal([flagProvider], listService.GetExtenderProviders());
         Assert.Null(TypeDescriptor.GetProperties(extendable)["Note"]);
+        Assert.NotNull(TypeDescriptor.GetProperties(extendable)["Flag"]);
+
+        providerService.AddExtenderProvider(provider);
+
+        note = Assert.IsAssignableFrom<PropertyDescriptor>(TypeDescriptor.GetProperties(extendable)["Note"]);
+        Assert.Equal("hello", note.GetValue(extendable));
+        Assert.NotNull(TypeDescriptor.GetProperties(extendable)["Flag"]);
     }
 
     // An extender provider that is itself a component in the designer is registered when it is added to the
-    // host and unregistered when it is destroyed, so the properties it extends appear and disappear accordingly.
+    // host and unregistered when it is destroyed, so the property it extends appears and disappears accordingly
+    // while properties from other registered providers remain available.
     [WinFormsFact]
     public void ExtenderProviderService_ProviderComponentAddedAndDestroyed_UpdatesAvailableProperties()
     {
         using DesignSurface surface = CreateSurface(out IDesignerHost host, out _);
+        IExtenderProviderService providerService = GetService<IExtenderProviderService>(surface);
         IExtenderListService listService = GetService<IExtenderListService>(surface);
         IComponent extendable = host.CreateComponent(typeof(ExtendableComponent), "extendable");
+        FlagExtenderProvider flagProvider = new();
+        providerService.AddExtenderProvider(flagProvider);
         Assert.Null(TypeDescriptor.GetProperties(extendable)["Note"]);
+        Assert.NotNull(TypeDescriptor.GetProperties(extendable)["Flag"]);
 
         NoteExtenderProvider provider = (NoteExtenderProvider)host.CreateComponent(typeof(NoteExtenderProvider), "notes");
 
@@ -493,9 +511,9 @@ public class DesignSurfaceHostServicesTests
 
         host.DestroyComponent(provider);
 
-        Assert.DoesNotContain(provider, listService.GetExtenderProviders());
-        TypeDescriptor.Refresh(extendable);
+        Assert.Equal([flagProvider], listService.GetExtenderProviders());
         Assert.Null(TypeDescriptor.GetProperties(extendable)["Note"]);
+        Assert.NotNull(TypeDescriptor.GetProperties(extendable)["Flag"]);
     }
 
     private static DesignSurface CreateSurface(out IDesignerHost host, out RecordingHelpService helpService)
@@ -634,6 +652,28 @@ public class DesignSurfaceHostServicesTests
         public string? GetNote(IComponent component) => _notes.TryGetValue(component, out string? note) ? note : null;
 
         public void SetNote(IComponent component, string? value) => _notes[component] = value;
+    }
+
+    [ProvideProperty("Flag", typeof(IComponent))]
+    private sealed class FlagExtenderProvider : IExtenderProvider
+    {
+        private readonly HashSet<IComponent> _flagged = [];
+
+        public bool CanExtend(object extendee) => extendee is ExtendableComponent;
+
+        public bool GetFlag(IComponent component) => _flagged.Contains(component);
+
+        public void SetFlag(IComponent component, bool value)
+        {
+            if (value)
+            {
+                _flagged.Add(component);
+            }
+            else
+            {
+                _flagged.Remove(component);
+            }
+        }
     }
 
     private sealed class RecordingHelpService : IHelpService
