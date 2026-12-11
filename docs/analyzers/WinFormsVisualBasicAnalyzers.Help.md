@@ -25,7 +25,7 @@ set to `DesignerSerializationVisibility.Content` or `DesignerSerializationVisibi
 
 ## `AvoidPassingFuncReturningTaskWithoutCancellationToken`
 
-`AvoidPassingFuncReturningTaskWithoutCancellationToken` checks parameters passed to `Control.InvokeAsync`. It suggests to use a cancellation token when passing a task to these methods.
+`AvoidPassingFuncReturningTaskWithoutCancellationToken` checks callbacks passed to `Control.InvokeAsync`, including inherited calls with explicit generic type arguments. Passing a cancellation token as the second argument does not make a parameterless task-returning callback cancellation-aware.
 
 ### [WFO2001](https://aka.ms/winforms-warnings/wfo2001): Task is being passed to InvokeAsync without a cancellation token.
 
