@@ -445,6 +445,41 @@ public class BindingSourceSortFilterSearchTests
         Assert.Equal(["Beta", "Delta"], GetNames(source));
     }
 
+    // When the data source was bound before initialization began and is not reassigned during it, EndInit does not
+    // rebind the list. Sort and Filter values set during initialization are remembered by the properties but are not
+    // pushed to the list until they are set again. This pins the existing behavior.
+    [WinFormsFact]
+    public void SortAndFilter_SetDuringInitializationWithExistingDataSource_AreNotAppliedUntilSetAgain()
+    {
+        using DataTable table = CreateItemTable();
+        using BindingSource source = new(table, dataMember: string.Empty);
+
+        ((ISupportInitialize)source).BeginInit();
+        source.Sort = "Name";
+        source.Filter = "Category = 'B'";
+        ((ISupportInitialize)source).EndInit();
+
+        Assert.True(((ISupportInitializeNotification)source).IsInitialized);
+        Assert.Same(table.DefaultView, source.List);
+        Assert.Equal("Name", source.Sort);
+        Assert.Equal("Category = 'B'", source.Filter);
+        Assert.Equal(string.Empty, table.DefaultView.Sort);
+        Assert.Equal(string.Empty, table.DefaultView.RowFilter);
+        Assert.False(source.IsSorted);
+        Assert.Equal(["Charlie", "Alpha", "Beta", "Delta"], GetNames(source));
+
+        source.Sort = "Name";
+
+        Assert.True(source.IsSorted);
+        Assert.Equal("Name", source.SortProperty?.Name);
+        Assert.Equal(ListSortDirection.Ascending, source.SortDirection);
+
+        source.Filter = "Category = 'B'";
+
+        Assert.Equal("Category = 'B'", table.DefaultView.RowFilter);
+        Assert.Equal(["Beta", "Delta"], GetNames(source));
+    }
+
     // Replacing the data source reapplies the remembered Sort and Filter to the new list.
     [WinFormsFact]
     public void SortAndFilter_DataSourceReplaced_AreReappliedToNewList()
