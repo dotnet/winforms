@@ -137,10 +137,20 @@ public class TableLayoutStyleTests
     [MemberData(nameof(ConvertTo_TestData))]
     public void TableLayoutStyle_ConverterConvertTo_InstanceDescriptorRowAbsolutePercent_ReturnsExpected(object value, ConstructorInfo expectedConstructor, object[] expectedArguments)
     {
+        // AutoSize uses the default constructor; sized styles reconstruct their size and mode.
         TypeConverter converter = TypeDescriptor.GetConverter(typeof(TableLayoutStyle));
         InstanceDescriptor descriptor = Assert.IsType<InstanceDescriptor>(converter.ConvertTo(value, typeof(InstanceDescriptor)));
         Assert.Equal(expectedConstructor, descriptor.MemberInfo);
         Assert.Equal(expectedArguments, descriptor.Arguments);
+        Assert.True(descriptor.IsComplete);
+        TableLayoutStyle original = Assert.IsAssignableFrom<TableLayoutStyle>(value);
+        TableLayoutStyle restored = Assert.IsAssignableFrom<TableLayoutStyle>(descriptor.Invoke());
+        Assert.Equal(original.GetType(), restored.GetType());
+        Assert.Equal(original.SizeType, restored.SizeType);
+        if (original.SizeType != SizeType.AutoSize)
+        {
+            Assert.Equal(original.Size, restored.Size);
+        }
     }
 
     [WinFormsTheory]
