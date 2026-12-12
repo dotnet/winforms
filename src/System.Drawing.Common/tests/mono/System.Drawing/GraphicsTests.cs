@@ -1134,20 +1134,22 @@ public class GraphicsTest : IDisposable
         Assert.Throws<NullReferenceException>(() => g.Restore(null));
     }
 
+    // Scenario: an integer batch rejects a null brush and names the brush parameter.
     [Fact]
     public void FillRectangles_BrushNull_Rectangle()
     {
         using Bitmap bitmap = new(20, 20);
         using Graphics g = Graphics.FromImage(bitmap);
-        Assert.Throws<ArgumentNullException>(() => g.FillRectangles(null, new Rectangle[1]));
+        AssertExtensions.Throws<ArgumentNullException>("brush", () => g.FillRectangles(null, new Rectangle[1]));
     }
 
+    // Scenario: a null integer batch is rejected and names the rectangles parameter.
     [Fact]
     public void FillRectangles_Rectangle_Null()
     {
         using Bitmap bitmap = new(20, 20);
         using Graphics g = Graphics.FromImage(bitmap);
-        Assert.Throws<ArgumentNullException>(() => g.FillRectangles(Brushes.Red, (Rectangle[])null));
+        AssertExtensions.Throws<ArgumentNullException>("rects", () => g.FillRectangles(Brushes.Red, (Rectangle[])null));
     }
 
     [Fact]
@@ -1158,20 +1160,22 @@ public class GraphicsTest : IDisposable
         Assert.Throws<ArgumentException>(() => g.FillRectangles(Brushes.Red, Array.Empty<Rectangle>()));
     }
 
+    // Scenario: a float batch rejects a null brush and names the brush parameter.
     [Fact]
     public void FillRectangles_BrushNull_RectangleF()
     {
         using Bitmap bitmap = new(20, 20);
         using Graphics g = Graphics.FromImage(bitmap);
-        Assert.Throws<ArgumentNullException>(() => g.FillRectangles(null, new RectangleF[1]));
+        AssertExtensions.Throws<ArgumentNullException>("brush", () => g.FillRectangles(null, new RectangleF[1]));
     }
 
+    // Scenario: a null float batch is rejected and names the rectangles parameter.
     [Fact]
     public void FillRectangles_RectangleF_Null()
     {
         using Bitmap bitmap = new(20, 20);
         using Graphics g = Graphics.FromImage(bitmap);
-        Assert.Throws<ArgumentNullException>(() => g.FillRectangles(Brushes.Red, (RectangleF[])null));
+        AssertExtensions.Throws<ArgumentNullException>("rects", () => g.FillRectangles(Brushes.Red, (RectangleF[])null));
     }
 
     [Fact]
