@@ -30,8 +30,12 @@ public partial class AnnotationScopeInteropTests
     public unsafe void SetPropServer_Scope_ControlsWhetherChildIsAnnotated(AnnoScope scope, bool annotatesChild)
     {
         // The list itself is annotated in either scope; its native MSAA child is annotated only in container scope.
+        // Other tests may already have registered the WinForms list-box class in this process.
+        using ListBox control = new();
+        _ = control.Handle;
+
         NativeWindow listBox = new();
-        listBox.CreateHandle(new CreateParams { ClassName = "LISTBOX" });
+        listBox.CreateHandle(new CreateParams { ClassName = PInvoke.WC_LISTBOX });
         try
         {
             VerifyAnnotationScope(listBox, scope, annotatesChild);
