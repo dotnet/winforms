@@ -19,6 +19,151 @@ public class EffectsTests
         bitmap.GetPixel(0, 0).Should().Be(Color.FromArgb(255, 255, 255, 239));
     }
 
+    // Applying an effect without an area, or with Rectangle.Empty, must change every pixel of the bitmap.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ApplyEffect_EmptyArea_AppliesToWholeBitmap(bool passEmptyExplicitly)
+    {
+        using Bitmap bitmap = new(8, 9);
+        FillOpaque(bitmap, Color.Red);
+        using InvertEffect effect = new();
+
+        if (passEmptyExplicitly)
+        {
+            bitmap.ApplyEffect(effect, Rectangle.Empty);
+        }
+        else
+        {
+            bitmap.ApplyEffect(effect);
+        }
+
+        VerifyRegion(bitmap, new Rectangle(0, 0, 8, 9), inside: Color.Cyan, outside: Color.Red);
+    }
+
+    // A non-empty area must change only the pixels inside that rectangle. Asymmetric regions, single pixels and
+    // regions touching each edge prove that X, Y, width and height are each mapped to the right bitmap pixels.
+    [Theory]
+    [InlineData(1, 2, 3, 4)]
+    [InlineData(0, 0, 1, 1)]
+    [InlineData(7, 8, 1, 1)]
+    [InlineData(5, 6, 3, 3)]
+    [InlineData(0, 8, 8, 1)]
+    [InlineData(7, 0, 1, 9)]
+    [InlineData(0, 0, 8, 9)]
+    public void ApplyEffect_Area_AppliesOnlyInsideArea(int x, int y, int width, int height)
+    {
+        using Bitmap bitmap = new(8, 9);
+        FillOpaque(bitmap, Color.Red);
+        using InvertEffect effect = new();
+
+        Rectangle area = new(x, y, width, height);
+        bitmap.ApplyEffect(effect, area);
+
+        VerifyRegion(bitmap, area, inside: Color.Cyan, outside: Color.Red);
+    }
+
+    // The same effect instance can be applied repeatedly: inverting a region twice restores it, and the effect can
+    // then be applied to a different bitmap.
+    [Fact]
+    public void ApplyEffect_ReusedEffect_AppliesEachTime()
+    {
+        using Bitmap first = new(8, 9);
+        using Bitmap second = new(8, 9);
+        FillOpaque(first, Color.Red);
+        FillOpaque(second, Color.Red);
+        using InvertEffect effect = new();
+        Rectangle area = new(2, 1, 4, 5);
+
+        first.ApplyEffect(effect, area);
+        VerifyRegion(first, area, inside: Color.Cyan, outside: Color.Red);
+
+        first.ApplyEffect(effect, area);
+        VerifyRegion(first, area, inside: Color.Red, outside: Color.Red);
+
+        second.ApplyEffect(effect);
+        VerifyRegion(second, new Rectangle(0, 0, 8, 9), inside: Color.Cyan, outside: Color.Red);
+    }
+
+    // A null or disposed effect has no native handle. GDI+ would dereference it and crash, so it must be rejected
+    // with a catchable exception before reaching GDI+, leaving the bitmap untouched.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ApplyEffect_NullOrDisposedEffect_ThrowsAndLeavesBitmapUnchanged(bool useDisposedEffect, bool useArea)
+    {
+        using Bitmap bitmap = new(8, 9);
+        FillOpaque(bitmap, Color.Red);
+        InvertEffect? effect = null;
+        if (useDisposedEffect)
+        {
+            effect = new();
+            effect.Dispose();
+        }
+
+        Rectangle area = useArea ? new(1, 2, 3, 4) : Rectangle.Empty;
+        Action action = () => bitmap.ApplyEffect(effect!, area);
+
+        if (useDisposedEffect)
+        {
+            action.Should().Throw<ObjectDisposedException>();
+        }
+        else
+        {
+            action.Should().Throw<ArgumentNullException>().WithParameterName("effect");
+        }
+
+        VerifyRegion(bitmap, new Rectangle(0, 0, 8, 9), inside: Color.Red, outside: Color.Red);
+    }
+
+    // Applying an effect to a disposed bitmap must be rejected without invalidating the effect, which must still
+    // work on a live bitmap afterwards.
+    [Fact]
+    public void ApplyEffect_DisposedBitmap_ThrowsAndEffectRemainsUsable()
+    {
+        Bitmap disposed = new(8, 9);
+        disposed.Dispose();
+        using InvertEffect effect = new();
+
+        Action wholeBitmap = () => disposed.ApplyEffect(effect);
+        Action region = () => disposed.ApplyEffect(effect, new Rectangle(1, 2, 3, 4));
+
+        wholeBitmap.Should().Throw<ArgumentException>();
+        region.Should().Throw<ArgumentException>();
+
+        using Bitmap bitmap = new(8, 9);
+        FillOpaque(bitmap, Color.Red);
+        bitmap.ApplyEffect(effect, new Rectangle(1, 2, 3, 4));
+        VerifyRegion(bitmap, new Rectangle(1, 2, 3, 4), inside: Color.Cyan, outside: Color.Red);
+    }
+
+    private static void FillOpaque(Bitmap bitmap, Color color)
+    {
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                bitmap.SetPixel(x, y, color);
+            }
+        }
+    }
+
+    private static void VerifyRegion(Bitmap bitmap, Rectangle area, Color inside, Color outside)
+    {
+        bitmap.Size.Should().Be(new Size(8, 9));
+
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                Color expected = area.Contains(x, y) ? inside : outside;
+                bitmap.GetPixel(x, y).ToArgb().Should().Be(expected.ToArgb(), $"pixel ({x}, {y}) for area {area}");
+            }
+        }
+    }
+
     [Theory]
     [InlineData(CurveChannel.All, 0)]
     [InlineData(CurveChannel.Red, 0)]
