@@ -930,6 +930,366 @@ public class MetafileTests
             metafile.PlayRecord(EmfPlusRecordType.BeginContainer, 0, 1, new byte[1]));
     }
 
+    public static IEnumerable<TheoryDataRow<string, bool>> EnumerateMetafile_Mapping_TestData()
+    {
+        string[] mappings =
+        [
+            "Point", "PointF", "Rectangle", "RectangleF", "Points", "PointsF",
+            "SourcePoint", "SourcePointF", "SourceRectangle", "SourceRectangleF", "SourcePoints", "SourcePointsF"
+        ];
+
+        foreach (string mapping in mappings)
+        {
+            yield return new(mapping, false);
+            yield return new(mapping, true);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(EnumerateMetafile_Mapping_TestData))]
+    public void EnumerateMetafile_PlayRecord_MappingsAndCancellation(string mapping, bool cancel)
+    {
+        // Enumeration alone must not draw; copied records must play at the requested mapping.
+        // Stopping at the first drawing record must report an aborted enumeration, suppress later
+        // callbacks, and permit a fresh playback.
+        using Bitmap reference = new(16, 16);
+        using Graphics referenceGraphics = Graphics.FromImage(reference);
+        using MemoryStream stream = new();
+        nint hdc = referenceGraphics.GetHdc();
+        try
+        {
+            using Metafile recording = new(
+                stream, hdc, new Rectangle(0, 0, 16, 16), MetafileFrameUnit.Pixel, EmfType.EmfPlusOnly);
+            using Graphics recorder = Graphics.FromImage(recording);
+            recorder.FillRectangle(Brushes.Red, new RectangleF(0.125f, 0.125f, 7.75f, 15.75f));
+            recorder.FillRectangle(Brushes.Blue, new RectangleF(8.125f, 0.125f, 7.75f, 15.75f));
+        }
+        finally
+        {
+            referenceGraphics.ReleaseHdc(hdc);
+        }
+
+        stream.Position = 0;
+        using Metafile metafile = new(stream);
+        using Bitmap target = new(48, 32);
+        using Bitmap expected = new(48, 32);
+        List<(EmfPlusRecordType Type, int Flags, byte[] Data)> records = [];
+        Exception? callbackFailure = null;
+        using (Graphics graphics = Graphics.FromImage(target))
+        using (Graphics expectedGraphics = Graphics.FromImage(expected))
+        {
+            // Callbacks capture failures and stop enumeration so nothing unwinds through GDI+.
+            Graphics.EnumerateMetafileProc collect = (type, flags, size, data, _) =>
+            {
+                try
+                {
+                    records.Add((type, flags, CopyRecordData(type, size, data)));
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    callbackFailure = ex;
+                    return false;
+                }
+            };
+            Exception? collectStatus = Record.Exception(
+                () => EnumerateMapped(graphics, metafile, mapping, collect, expectedGraphics));
+            GC.KeepAlive(collect);
+            Assert.Null(callbackFailure);
+            Assert.Null(collectStatus);
+        }
+
+        AssertTransparent(target);
+
+        // The EMF+ header holds a signed version, flags, then logical DPI values that are not asserted.
+        var header = Assert.Single(records, record => record.Type == EmfPlusRecordType.Header);
+        Assert.Equal(0, header.Flags);
+        Assert.Equal(16, header.Data.Length);
+        Assert.Equal(0xDBC01u, BitConverter.ToUInt32(header.Data, 0) >> 12);
+        var end = Assert.Single(records, record => record.Type == EmfPlusRecordType.EndOfFile);
+        Assert.Equal(0, end.Flags);
+        Assert.Empty(end.Data);
+        var fills = records.Where(record => record.Type == EmfPlusRecordType.FillRects).ToArray();
+        Assert.Equal(2, fills.Length);
+        for (int i = 0; i < fills.Length; i++)
+        {
+            // Solid-color floating-point rectangles have inline ARGB, count, then four Singles.
+            Assert.Equal(0x8000, fills[i].Flags);
+            Assert.Equal(24, fills[i].Data.Length);
+            Assert.Equal((i == 0 ? Color.Red : Color.Blue).ToArgb(), BitConverter.ToInt32(fills[i].Data, 0));
+            Assert.Equal(1, BitConverter.ToInt32(fills[i].Data, 4));
+            Assert.Equal(i * 8f + 0.125f, BitConverter.ToSingle(fills[i].Data, 8));
+            Assert.Equal(0.125f, BitConverter.ToSingle(fills[i].Data, 12));
+            Assert.Equal(7.75f, BitConverter.ToSingle(fills[i].Data, 16));
+            Assert.Equal(15.75f, BitConverter.ToSingle(fills[i].Data, 20));
+        }
+
+        List<(EmfPlusRecordType Type, int Flags, byte[] Data)> played = [];
+        bool stopAtFill = cancel;
+        using (Graphics graphics = Graphics.FromImage(target))
+        {
+            Graphics.EnumerateMetafileProc play = (type, flags, size, data, _) =>
+            {
+                try
+                {
+                    byte[] copy = CopyRecordData(type, size, data);
+                    played.Add((type, flags, copy));
+                    if (stopAtFill && type == EmfPlusRecordType.FillRects)
+                    {
+                        return false;
+                    }
+
+                    metafile.PlayRecord(type, flags, size, copy);
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    callbackFailure = ex;
+                    return false;
+                }
+            };
+
+            Exception? Play()
+            {
+                Exception? status = Record.Exception(() => EnumerateMapped(graphics, metafile, mapping, play));
+                Assert.Null(callbackFailure);
+                return status;
+            }
+
+            if (cancel)
+            {
+                // GDI+ reports a callback-requested stop as an aborted status.
+                ExternalException aborted = Assert.IsType<ExternalException>(Play());
+                Assert.Equal(unchecked((int)0x80004004), aborted.ErrorCode);
+                AssertRecords(
+                    records.Take(records.FindIndex(record => record.Type == EmfPlusRecordType.FillRects) + 1).ToList(),
+                    played);
+                graphics.Flush();
+                AssertTransparent(target);
+
+                // Replay on the same Graphics so stale cancellation state cannot be hidden by recreating it.
+                stopAtFill = false;
+                played.Clear();
+            }
+
+            Assert.Null(Play());
+            GC.KeepAlive(play);
+        }
+
+        AssertRecords(records, played);
+        bool cropped = mapping.StartsWith("Source", StringComparison.Ordinal);
+        bool blueOnly = cropped && !mapping.EndsWith('F');
+        bool point = mapping is "Point" or "PointF" or "SourcePoint" or "SourcePointF";
+        bool parallelogram = mapping.EndsWith("Points", StringComparison.Ordinal)
+            || mapping.EndsWith("PointsF", StringComparison.Ordinal);
+        if (point)
+        {
+            // Point overloads use native image size; verify colors and translation, not device-dependent dimensions.
+            HashSet<int> colors = [];
+            for (int y = 0; y < target.Height; y++)
+            {
+                for (int x = 0; x < target.Width; x++)
+                {
+                    Color color = target.GetPixel(x, y);
+                    if (color.A > 0)
+                    {
+                        Assert.True(x >= 4 && y >= 4);
+                        colors.Add(color.ToArgb());
+                    }
+                }
+            }
+
+            Assert.Contains(Color.Blue.ToArgb(), colors);
+            if (blueOnly)
+            {
+                Assert.DoesNotContain(Color.Red.ToArgb(), colors);
+            }
+            else
+            {
+                Assert.Contains(Color.Red.ToArgb(), colors);
+            }
+        }
+        else
+        {
+            // Whole-image overloads scale the header bounds, which can extend past the recorded
+            // 16-pixel frame on some devices, so locate the stripes from those bounds.
+            RectangleF bounds = metafile.GetMetafileHeader().Bounds;
+            float originX = mapping.EndsWith('F') ? 4.75f : 4f;
+            float rowX = originX + (parallelogram ? 8f * (12 - originX) / 16f : 0f);
+            int Column(float contentX) => (int)MathF.Round(rowX + 32f * (contentX - bounds.X) / bounds.Width);
+            int redColumn = cropped ? (parallelogram ? 16 : 12) : Column(4);
+            int blueColumn = cropped ? (parallelogram ? 32 : 28) : Column(12);
+            Assert.Equal((blueOnly ? Color.Blue : Color.Red).ToArgb(), target.GetPixel(redColumn, 12).ToArgb());
+            Assert.Equal(Color.Blue.ToArgb(), target.GetPixel(blueColumn, 12).ToArgb());
+            if (parallelogram)
+            {
+                Assert.Equal(0, target.GetPixel(6, 12).A);
+                if (cropped)
+                {
+                    Assert.Equal(
+                        (blueOnly ? Color.Blue : Color.Red).ToArgb(),
+                        target.GetPixel(blueOnly ? 22 : 21, 12).ToArgb());
+                }
+            }
+
+            if (cropped)
+            {
+                Assert.Equal(0, target.GetPixel(2, 12).A);
+            }
+
+            Assert.Equal(0, target.GetPixel(42, 12).A);
+            Assert.Equal(0, target.GetPixel(12, 24).A);
+        }
+
+        // The independent DrawImage entry points supply the full raster oracle, including fractional
+        // source and destination edges, without assuming native point dimensions or pixel-center rules.
+        // When a whole-image rectangle is scaled by device-dependent header bounds, record playback and
+        // DrawImage may round a vertical stripe edge to adjacent columns.
+        bool scaledRectangle = mapping is "Rectangle" or "RectangleF";
+        int Expected(int x, int y) =>
+            x < 0 || y < 0 || x >= expected.Width || y >= expected.Height ? 0 : expected.GetPixel(x, y).ToArgb();
+        for (int y = 0; y < target.Height; y++)
+        {
+            int gaps = 0;
+            for (int x = 0; x < target.Width; x++)
+            {
+                int actual = target.GetPixel(x, y).ToArgb();
+                if (actual == Expected(x, y))
+                {
+                    continue;
+                }
+
+                // Only columns where the oracle changes color horizontally may differ, and only to a
+                // neighboring color or to a single-column gap between the two painted stripes.
+                int left = Expected(x - 1, y);
+                int right = Expected(x + 1, y);
+                bool stripeGap = actual == 0 && left != 0 && right != 0 && ++gaps == 1;
+                Assert.True(
+                    scaledRectangle && left != right && (actual == left || actual == right || stripeGap),
+                    $"Pixel ({x}, {y}) is {actual:X8}; DrawImage has {Expected(x, y):X8}.");
+            }
+        }
+
+        Assert.Equal(0, target.GetPixel(0, 0).A);
+    }
+
+    private static byte[] CopyRecordData(EmfPlusRecordType type, int size, nint data)
+    {
+        // Native record data is borrowed only for the duration of the callback; check known payload
+        // lengths before reading so a wrong size cannot read past the record.
+        int? knownSize = type switch
+        {
+            EmfPlusRecordType.Header => 16,
+            EmfPlusRecordType.FillRects => 24,
+            EmfPlusRecordType.EndOfFile => 0,
+            _ => null
+        };
+        if (knownSize is int expectedSize)
+        {
+            Assert.Equal(expectedSize, size);
+        }
+
+        byte[] copy = new byte[size];
+        if (size > 0)
+        {
+            Marshal.Copy(data, copy, 0, size);
+        }
+
+        return copy;
+    }
+
+    private static void AssertRecords(
+        List<(EmfPlusRecordType Type, int Flags, byte[] Data)> expected,
+        List<(EmfPlusRecordType Type, int Flags, byte[] Data)> actual)
+    {
+        Assert.Equal(expected.Count, actual.Count);
+        for (int i = 0; i < expected.Count; i++)
+        {
+            Assert.Equal(expected[i].Type, actual[i].Type);
+            Assert.Equal(expected[i].Flags, actual[i].Flags);
+            Assert.Equal(expected[i].Data, actual[i].Data);
+        }
+    }
+
+    private static void AssertTransparent(Bitmap bitmap)
+    {
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                Assert.Equal(0, bitmap.GetPixel(x, y).A);
+            }
+        }
+    }
+
+    private static void EnumerateMapped(
+        Graphics graphics,
+        Metafile metafile,
+        string mapping,
+        Graphics.EnumerateMetafileProc callback,
+        Graphics? expected = null)
+    {
+        Rectangle source = new(8, 0, 8, 16);
+        RectangleF sourceF = new(4.75f, 0.5f, 7.5f, 15.5f);
+        Rectangle destination = new(4, 4, 32, 16);
+        RectangleF destinationF = new(4.75f, 4.75f, 32, 16);
+        Point[] points = [new(4, 4), new(36, 4), new(12, 20)];
+        PointF[] pointsF = [new(4.75f, 4.75f), new(36.75f, 4.75f), new(12.75f, 20.75f)];
+        switch (mapping)
+        {
+            case "Point":
+                graphics.EnumerateMetafile(metafile, new Point(4, 4), callback);
+                expected?.DrawImage(metafile, new Point(4, 4));
+                break;
+            case "PointF":
+                graphics.EnumerateMetafile(metafile, new PointF(4.75f, 4.75f), callback);
+                expected?.DrawImage(metafile, new PointF(4.75f, 4.75f));
+                break;
+            case "Rectangle":
+                graphics.EnumerateMetafile(metafile, destination, callback);
+                expected?.DrawImage(metafile, destination);
+                break;
+            case "RectangleF":
+                graphics.EnumerateMetafile(metafile, destinationF, callback);
+                expected?.DrawImage(metafile, destinationF);
+                break;
+            case "Points":
+                graphics.EnumerateMetafile(metafile, points, callback);
+                expected?.DrawImage(metafile, points);
+                break;
+            case "PointsF":
+                graphics.EnumerateMetafile(metafile, pointsF, callback);
+                expected?.DrawImage(metafile, pointsF);
+                break;
+            case "SourcePoint":
+                graphics.EnumerateMetafile(metafile, new Point(4, 4), source, GraphicsUnit.Pixel, callback);
+                expected?.DrawImage(metafile, 4, 4, source, GraphicsUnit.Pixel);
+                break;
+            case "SourcePointF":
+                graphics.EnumerateMetafile(metafile, new PointF(4.75f, 4.75f), sourceF, GraphicsUnit.Pixel, callback);
+                expected?.DrawImage(metafile, 4.75f, 4.75f, sourceF, GraphicsUnit.Pixel);
+                break;
+            case "SourceRectangle":
+                graphics.EnumerateMetafile(metafile, destination, source, GraphicsUnit.Pixel, callback);
+                expected?.DrawImage(metafile, destination, source, GraphicsUnit.Pixel);
+                break;
+            case "SourceRectangleF":
+                graphics.EnumerateMetafile(metafile, destinationF, sourceF, GraphicsUnit.Pixel, callback);
+                expected?.DrawImage(metafile, destinationF, sourceF, GraphicsUnit.Pixel);
+                break;
+            case "SourcePoints":
+                graphics.EnumerateMetafile(metafile, points, source, GraphicsUnit.Pixel, callback);
+                expected?.DrawImage(metafile, points, source, GraphicsUnit.Pixel);
+                break;
+            case "SourcePointsF":
+                graphics.EnumerateMetafile(metafile, pointsF, sourceF, GraphicsUnit.Pixel, callback);
+                expected?.DrawImage(metafile, pointsF, sourceF, GraphicsUnit.Pixel);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(mapping));
+        }
+    }
+
     private static void DeleteFile(string path)
     {
         if (File.Exists(path))
