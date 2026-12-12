@@ -596,30 +596,70 @@ public partial class GraphicsTests
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.CompositingQuality = CompositingQuality.AssumeLinear);
     }
 
+    // Disposing an image Graphics, including with saved states and containers still open, leaves the
+    // bitmap it borrowed intact with what was drawn, and later calls on the disposed Graphics fail with
+    // ArgumentException instead of touching freed native state. Disposing again is a no-op.
     [Fact]
     public void Dispose_MultipleTimesWithoutHdc_Success()
     {
-        using Bitmap bitmap = new(10, 10);
-        var graphics = Graphics.FromImage(bitmap);
-        graphics.Dispose();
-        graphics.Dispose();
+        using Bitmap bitmap = new(10, 10, PixelFormat.Format32bppArgb);
+        Graphics graphics = Graphics.FromImage(bitmap);
+        try
+        {
+            graphics.Clear(Color.Red);
+            GraphicsState state = graphics.Save();
+            GraphicsContainer container = graphics.BeginContainer();
 
-        // The backing image is not disposed.
-        Assert.Equal(10, bitmap.Height);
+            graphics.Dispose();
+
+            // The backing image is not disposed and keeps the output drawn before disposal.
+            Assert.Equal(10, bitmap.Height);
+            Assert.Equal(Color.Red.ToArgb(), bitmap.GetPixel(5, 5).ToArgb());
+            AssertDisposedGraphicsThrows(graphics);
+            AssertExtensions.Throws<ArgumentException>(null, () => graphics.Restore(state));
+            AssertExtensions.Throws<ArgumentException>(null, () => graphics.EndContainer(container));
+
+            graphics.Dispose();
+            AssertDisposedGraphicsThrows(graphics);
+            Assert.Equal(Color.Red.ToArgb(), bitmap.GetPixel(5, 5).ToArgb());
+            AssertImageGraphicsUsable(bitmap, Color.Green);
+        }
+        finally
+        {
+            graphics.Dispose();
+        }
     }
 
+    // Disposing an image Graphics while its device context is still acquired releases that device
+    // context implicitly: the GDI output reaches the bitmap, the bitmap can be drawn on again, and the
+    // disposed Graphics has no device context left to release. Disposing again is a no-op.
     [Fact]
     public void Dispose_MultipleTimesWithHdc_Success()
     {
-        using Bitmap bitmap = new(10, 10);
-        var graphics = Graphics.FromImage(bitmap);
-        graphics.GetHdc();
+        using Bitmap bitmap = new(10, 10, PixelFormat.Format32bppArgb);
+        Graphics graphics = Graphics.FromImage(bitmap);
+        try
+        {
+            IntPtr hdc = graphics.GetHdc();
+            FillWithGdi(hdc, Color.Red, new Rectangle(0, 0, 10, 10));
 
-        graphics.Dispose();
-        graphics.Dispose();
+            graphics.Dispose();
 
-        // The backing image is not disposed.
-        Assert.Equal(10, bitmap.Height);
+            // The backing image is not disposed and received the GDI output.
+            Assert.Equal(10, bitmap.Height);
+            AssertRgb(Color.Red, bitmap.GetPixel(5, 5));
+            AssertDisposedGraphicsThrows(graphics);
+            AssertExtensions.Throws<ArgumentException>(null, () => graphics.ReleaseHdc(hdc));
+
+            graphics.Dispose();
+            AssertDisposedGraphicsThrows(graphics);
+            AssertRgb(Color.Red, bitmap.GetPixel(5, 5));
+            AssertImageGraphicsUsable(bitmap, Color.Green);
+        }
+        finally
+        {
+            graphics.Dispose();
+        }
     }
 
     [Fact]
