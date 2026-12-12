@@ -1982,6 +1982,177 @@ public partial class GraphicsTests
         Assert.Equal(expected, points);
     }
 
+    // The world transform maps (x, y) to page (2x + 3, 4y - 5) and a pixel page unit with a page scale of 2
+    // doubles page coordinates on the device. All values are exact in single precision so every direction
+    // can be checked exactly and mapped back to the original coordinates.
+    private static readonly PointF[] s_scaledWorldPointFs = [new(1, 1), new(-2, 0.5f)];
+    private static readonly PointF[] s_scaledPagePointFs = [new(5, -1), new(-1, -3)];
+    private static readonly PointF[] s_scaledDevicePointFs = [new(10, -2), new(-2, -6)];
+    private static readonly Point[] s_scaledWorldPoints = [new(1, 1), new(-2, 2)];
+    private static readonly Point[] s_scaledPagePoints = [new(5, -1), new(-1, 3)];
+    private static readonly Point[] s_scaledDevicePoints = [new(10, -2), new(-2, 6)];
+
+    private static Graphics CreateScaledPixelPageGraphics(Bitmap image)
+    {
+        Graphics graphics = Graphics.FromImage(image);
+        using Matrix transform = new(2, 0, 0, 4, 3, -5);
+        graphics.Transform = transform;
+        graphics.PageUnit = GraphicsUnit.Pixel;
+        graphics.PageScale = 2;
+        return graphics;
+    }
+
+    public static IEnumerable<TheoryDataRow<CoordinateSpace, CoordinateSpace, PointF[], PointF[]>> TransformPoints_ScaledPixelPagePointFs_TestData()
+    {
+        yield return new(CoordinateSpace.Page, CoordinateSpace.World, s_scaledWorldPointFs, s_scaledPagePointFs);
+        yield return new(CoordinateSpace.Device, CoordinateSpace.World, s_scaledWorldPointFs, s_scaledDevicePointFs);
+        yield return new(CoordinateSpace.Device, CoordinateSpace.Page, s_scaledPagePointFs, s_scaledDevicePointFs);
+        yield return new(CoordinateSpace.Page, CoordinateSpace.Device, s_scaledDevicePointFs, s_scaledPagePointFs);
+        yield return new(CoordinateSpace.World, CoordinateSpace.Device, s_scaledDevicePointFs, s_scaledWorldPointFs);
+        yield return new(CoordinateSpace.World, CoordinateSpace.Page, s_scaledPagePointFs, s_scaledWorldPointFs);
+    }
+
+    // Floating-point points are mapped between each pair of spaces using both the world transform and the page
+    // scale, and transforming the result back to the source space restores the original points.
+    [Theory]
+    [MemberData(nameof(TransformPoints_ScaledPixelPagePointFs_TestData))]
+    public void TransformPoints_PointFsWithPixelPageScale_MapsAndRoundTrips(CoordinateSpace destSpace, CoordinateSpace srcSpace, PointF[] source, PointF[] expected)
+    {
+        using Bitmap image = new(10, 10);
+        using Graphics graphics = CreateScaledPixelPageGraphics(image);
+        PointF[] points = (PointF[])source.Clone();
+
+        graphics.TransformPoints(destSpace, srcSpace, points);
+        Assert.Equal(expected, points);
+
+        graphics.TransformPoints(srcSpace, destSpace, points);
+        Assert.Equal(source, points);
+    }
+
+    public static IEnumerable<TheoryDataRow<CoordinateSpace, CoordinateSpace, Point[], Point[]>> TransformPoints_ScaledPixelPagePoints_TestData()
+    {
+        yield return new(CoordinateSpace.Page, CoordinateSpace.World, s_scaledWorldPoints, s_scaledPagePoints);
+        yield return new(CoordinateSpace.Device, CoordinateSpace.World, s_scaledWorldPoints, s_scaledDevicePoints);
+        yield return new(CoordinateSpace.Device, CoordinateSpace.Page, s_scaledPagePoints, s_scaledDevicePoints);
+        yield return new(CoordinateSpace.Page, CoordinateSpace.Device, s_scaledDevicePoints, s_scaledPagePoints);
+        yield return new(CoordinateSpace.World, CoordinateSpace.Device, s_scaledDevicePoints, s_scaledWorldPoints);
+        yield return new(CoordinateSpace.World, CoordinateSpace.Page, s_scaledPagePoints, s_scaledWorldPoints);
+    }
+
+    // Integer points whose mapped coordinates are whole numbers are mapped between each pair of spaces using both
+    // the world transform and the page scale, and transforming the result back restores the original points.
+    [Theory]
+    [MemberData(nameof(TransformPoints_ScaledPixelPagePoints_TestData))]
+    public void TransformPoints_PointsWithPixelPageScale_MapsAndRoundTrips(CoordinateSpace destSpace, CoordinateSpace srcSpace, Point[] source, Point[] expected)
+    {
+        using Bitmap image = new(10, 10);
+        using Graphics graphics = CreateScaledPixelPageGraphics(image);
+        Point[] points = (Point[])source.Clone();
+
+        graphics.TransformPoints(destSpace, srcSpace, points);
+        Assert.Equal(expected, points);
+
+        graphics.TransformPoints(srcSpace, destSpace, points);
+        Assert.Equal(source, points);
+    }
+
+    // A quarter scale produces coordinates at and around half-way values. Integer points are rounded to the
+    // nearest whole number with exact halves rounded toward positive infinity, while floating-point points
+    // keep the unrounded results.
+    [Fact]
+    public void TransformPoints_FractionalResults_RoundsIntegerPointsOnly()
+    {
+        using Bitmap image = new(10, 10);
+        using Graphics graphics = Graphics.FromImage(image);
+        using Matrix transform = new(0.25f, 0, 0, 0.25f, 0, 0);
+        graphics.Transform = transform;
+        graphics.PageUnit = GraphicsUnit.Pixel;
+
+        Point[] points = [new(1, -1), new(2, -2), new(3, -3), new(6, -6), new(10, -10)];
+        graphics.TransformPoints(CoordinateSpace.Device, CoordinateSpace.World, points);
+        Assert.Equal([new(0, 0), new(1, 0), new(1, -1), new(2, -1), new(3, -2)], points);
+
+        PointF[] pointFs = [new(1, -1), new(2, -2), new(3, -3), new(6, -6), new(10, -10)];
+        graphics.TransformPoints(CoordinateSpace.Device, CoordinateSpace.World, pointFs);
+        Assert.Equal([new(0.25f, -0.25f), new(0.5f, -0.5f), new(0.75f, -0.75f), new(1.5f, -1.5f), new(2.5f, -2.5f)], pointFs);
+    }
+
+    // Coordinates far outside the bitmap bounds and beyond the 24-bit single-precision mantissa, but still exactly
+    // representable and well inside the integer range, are translated without clamping or loss and map back to
+    // the original values.
+    [Fact]
+    public void TransformPoints_LargeMagnitudeCoordinates_MapsExactly()
+    {
+        using Bitmap image = new(10, 10);
+        using Graphics graphics = Graphics.FromImage(image);
+        using Matrix transform = new(1, 0, 0, 1, -128, 128);
+        graphics.Transform = transform;
+        graphics.PageUnit = GraphicsUnit.Pixel;
+
+        Point[] source = [new(1 << 24, -(1 << 24)), new(1 << 29, -(1 << 29))];
+        Point[] points = (Point[])source.Clone();
+        graphics.TransformPoints(CoordinateSpace.Device, CoordinateSpace.World, points);
+        Assert.Equal([new((1 << 24) - 128, -(1 << 24) + 128), new((1 << 29) - 128, -(1 << 29) + 128)], points);
+        graphics.TransformPoints(CoordinateSpace.World, CoordinateSpace.Device, points);
+        Assert.Equal(source, points);
+
+        PointF[] sourceFs = [new(1 << 24, -(1 << 24)), new(1 << 29, -(1 << 29))];
+        PointF[] pointFs = (PointF[])sourceFs.Clone();
+        graphics.TransformPoints(CoordinateSpace.Device, CoordinateSpace.World, pointFs);
+        Assert.Equal([new((1 << 24) - 128, -(1 << 24) + 128), new((1 << 29) - 128, -(1 << 29) + 128)], pointFs);
+        graphics.TransformPoints(CoordinateSpace.World, CoordinateSpace.Device, pointFs);
+        Assert.Equal(sourceFs, pointFs);
+    }
+
+#if NET9_0_OR_GREATER
+    // The span overloads transform the points in place within the span only. Elements of the backing array
+    // before and after the span are left untouched, and transforming back restores the original points.
+    [Fact]
+    public void TransformPoints_SpanOfLargerBuffer_TransformsOnlySpanElements()
+    {
+        using Bitmap image = new(10, 10);
+        using Graphics graphics = CreateScaledPixelPageGraphics(image);
+
+        Point guardBefore = new(-7, 7);
+        Point guardAfter = new(9, -9);
+        Point[] buffer = [guardBefore, .. s_scaledWorldPoints, guardAfter];
+        ReadOnlySpan<Point> span = buffer.AsSpan(1, s_scaledWorldPoints.Length);
+        graphics.TransformPoints(CoordinateSpace.Device, CoordinateSpace.World, span);
+        Assert.Equal([guardBefore, .. s_scaledDevicePoints, guardAfter], buffer);
+        graphics.TransformPoints(CoordinateSpace.World, CoordinateSpace.Device, span);
+        Assert.Equal([guardBefore, .. s_scaledWorldPoints, guardAfter], buffer);
+
+        PointF guardBeforeF = new(-7.5f, 7.5f);
+        PointF guardAfterF = new(9.5f, -9.5f);
+        PointF[] bufferFs = [guardBeforeF, .. s_scaledWorldPointFs, guardAfterF];
+        ReadOnlySpan<PointF> spanFs = bufferFs.AsSpan(1, s_scaledWorldPointFs.Length);
+        graphics.TransformPoints(CoordinateSpace.Device, CoordinateSpace.World, spanFs);
+        Assert.Equal([guardBeforeF, .. s_scaledDevicePointFs, guardAfterF], bufferFs);
+        graphics.TransformPoints(CoordinateSpace.World, CoordinateSpace.Device, spanFs);
+        Assert.Equal([guardBeforeF, .. s_scaledWorldPointFs, guardAfterF], bufferFs);
+    }
+
+    // Empty spans are rejected by the span overloads, both with no backing storage and as an empty slice of a
+    // non-empty buffer, and the buffer is left unchanged.
+    [Fact]
+    public void TransformPoints_EmptySpan_ThrowsArgumentException()
+    {
+        using Bitmap image = new(10, 10);
+        using Graphics graphics = CreateScaledPixelPageGraphics(image);
+
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.TransformPoints(CoordinateSpace.Device, CoordinateSpace.World, ReadOnlySpan<Point>.Empty));
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.TransformPoints(CoordinateSpace.Device, CoordinateSpace.World, ReadOnlySpan<PointF>.Empty));
+
+        Point[] buffer = [new(1, 1), new(2, 2), new(3, 3)];
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.TransformPoints(CoordinateSpace.Device, CoordinateSpace.World, (ReadOnlySpan<Point>)buffer.AsSpan(1, 0)));
+        Assert.Equal([new(1, 1), new(2, 2), new(3, 3)], buffer);
+
+        PointF[] bufferFs = [new(1, 1), new(2, 2), new(3, 3)];
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.TransformPoints(CoordinateSpace.Device, CoordinateSpace.World, (ReadOnlySpan<PointF>)bufferFs.AsSpan(1, 0)));
+        Assert.Equal([new(1, 1), new(2, 2), new(3, 3)], bufferFs);
+    }
+#endif
+
     [Theory]
     [InlineData(CoordinateSpace.Device)]
     [InlineData(CoordinateSpace.World)]
