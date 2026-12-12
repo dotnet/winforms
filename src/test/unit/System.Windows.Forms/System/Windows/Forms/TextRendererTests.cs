@@ -666,6 +666,134 @@ public class TextRendererTests
         public void ReleaseHdc() { }
     }
 
+    // A caller-implemented IDeviceContext (not a Graphics) hands out an offscreen metafile HDC. TextRenderer must
+    // draw through that exact HDC (the metafile records the text), take measurement state from it, acquire it and
+    // then release it exactly once per call, never dispose the context itself, and leave disposal to the caller
+    // through the inherited IDisposable.
+    [WinFormsFact]
+    public void TextRenderer_CustomDeviceContext_DrawAndMeasure_UsesCallerHdcWithBalancedLifetime()
+    {
+        using EmfScope emf = new();
+        DeviceContextState state = new(emf);
+        string[] acquireThenRelease = [nameof(IDeviceContext.GetHdc), nameof(IDeviceContext.ReleaseHdc)];
+
+        RecordingDeviceContext recording = new(emf);
+        using (IDeviceContext context = recording)
+        {
+            TextRenderer.DrawText(context, "Acrylic", SystemFonts.DefaultFont, Point.Empty, Color.Blue);
+            Assert.Equal(acquireThenRelease, recording.TakeCalls());
+
+            // With no font supplied, measuring reads the font currently selected into the caller's HDC. A font four
+            // times larger than the default proves that font came from the HDC handed out by the custom context.
+            using Font largeFont = new(SystemFonts.DefaultFont.FontFamily, SystemFonts.DefaultFont.Size * 4);
+            using ObjectScope largeHfont = new((HGDIOBJ)largeFont.ToHfont());
+            using (SelectObjectScope selection = new(emf, largeHfont))
+            {
+                Size callerFontSize = TextRenderer.MeasureText(context, "Acrylic", (Font)null);
+                Assert.Equal(acquireThenRelease, recording.TakeCalls());
+
+                Size defaultFontSize = TextRenderer.MeasureText(context, "Acrylic", SystemFonts.DefaultFont);
+                Assert.Equal(acquireThenRelease, recording.TakeCalls());
+
+                Assert.True(defaultFontSize.Width > 0);
+                Assert.True(defaultFontSize.Height > 0);
+                Assert.True(callerFontSize.Width > defaultFontSize.Width * 2);
+                Assert.True(callerFontSize.Height > defaultFontSize.Height * 2);
+            }
+
+            TextRenderer.DrawText(context, "Cider", SystemFonts.DefaultFont, new Point(0, 20), Color.Red);
+            Assert.Equal(acquireThenRelease, recording.TakeCalls());
+
+            // Consumers borrow the context; only the caller disposes it.
+            Assert.Equal(0, recording.DisposeCount);
+        }
+
+        Assert.Equal(1, recording.DisposeCount);
+        Assert.Empty(recording.TakeCalls());
+
+        emf.Validate(
+            state,
+            Validate.TextOut(
+                "Acrylic",
+                bounds: null,
+                State.FontFace(SystemFonts.DefaultFont.Name),
+                State.TextColor(Color.Blue)),
+            Validate.TextOut(
+                "Cider",
+                bounds: null,
+                State.FontFace(SystemFonts.DefaultFont.Name),
+                State.TextColor(Color.Red)));
+    }
+
+    // Calls that have nothing to draw or measure return before touching the device context, so a custom
+    // implementation is never asked for (or left holding) an HDC and records nothing.
+    [WinFormsTheory]
+    [MemberData(nameof(TextRenderer_CustomDeviceContext_NoOp_DoesNotAcquireHdc_TestData))]
+    public void TextRenderer_CustomDeviceContext_NoOp_DoesNotAcquireHdc(Action<IDeviceContext> action)
+    {
+        using EmfScope emf = new();
+        RecordingDeviceContext recording = new(emf);
+
+        action(recording);
+
+        Assert.Empty(recording.TakeCalls());
+        Assert.Equal(0, recording.DisposeCount);
+    }
+
+    public static TheoryData<Action<IDeviceContext>> TextRenderer_CustomDeviceContext_NoOp_DoesNotAcquireHdc_TestData
+        =>
+        [
+            new((IDeviceContext context) =>
+                TextRenderer.DrawText(context, (string)null, SystemFonts.DefaultFont, Point.Empty, Color.Red)),
+            new((IDeviceContext context) =>
+                TextRenderer.DrawText(context, string.Empty, SystemFonts.DefaultFont, new Rectangle(0, 0, 100, 20), Color.Red)),
+            new((IDeviceContext context) =>
+                TextRenderer.DrawText(context, string.Empty.AsSpan(), SystemFonts.DefaultFont, Point.Empty, Color.Red)),
+            new((IDeviceContext context) =>
+                TextRenderer.DrawText(context, "text", SystemFonts.DefaultFont, Point.Empty, Color.Transparent)),
+            new((IDeviceContext context) =>
+                TextRenderer.DrawText(context, "text", SystemFonts.DefaultFont, new Rectangle(0, 0, 100, 20), Color.Transparent, Color.Blue)),
+            new((IDeviceContext context) =>
+                Assert.Equal(Size.Empty, TextRenderer.MeasureText(context, (string)null, SystemFonts.DefaultFont))),
+            new((IDeviceContext context) =>
+                Assert.Equal(Size.Empty, TextRenderer.MeasureText(context, string.Empty.AsSpan(), SystemFonts.DefaultFont, new Size(100, 20)))),
+        ];
+
+    /// <summary>
+    ///  Caller-owned <see cref="IDeviceContext"/> over an existing <see cref="HDC"/> that records, in order, how
+    ///  consumers acquire and release it, and how often it is disposed. Disposing does not free the
+    ///  <see cref="HDC"/>, which the caller owns.
+    /// </summary>
+    private sealed class RecordingDeviceContext : IDeviceContext
+    {
+        private readonly HDC _hdc;
+        private readonly List<string> _calls = [];
+
+        public RecordingDeviceContext(HDC hdc) => _hdc = hdc;
+
+        public int DisposeCount { get; private set; }
+
+        /// <summary>
+        ///  Returns the acquire/release calls recorded since the last call and clears the record.
+        /// </summary>
+        public string[] TakeCalls()
+        {
+            string[] calls = [.. _calls];
+            _calls.Clear();
+            return calls;
+        }
+
+        public IntPtr GetHdc()
+        {
+            _calls.Add(nameof(GetHdc));
+            return (IntPtr)_hdc;
+        }
+
+        public void ReleaseHdc() => _calls.Add(nameof(ReleaseHdc));
+
+        public void Dispose() => DisposeCount++;
+    }
+
     [WinFormsTheory]
     [MemberData(nameof(TextRenderer_DrawText_Padding_TestData))]
     public unsafe void TextRenderer_DrawText_Padding_Point(TextFormatFlags flags, Rectangle expectedBounds)
