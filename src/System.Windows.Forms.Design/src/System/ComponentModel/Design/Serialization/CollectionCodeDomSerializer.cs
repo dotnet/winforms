@@ -225,15 +225,23 @@ public class CollectionCodeDomSerializer : CodeDomSerializer
     /// <summary>
     ///  Given a set of methods and objects, determines the method with the correct of parameter type for all objects.
     /// </summary>
-    private static MethodInfo? ChooseMethodByType(TypeDescriptionProvider provider, List<MethodInfo> methods, ICollection values)
+    private static MethodInfo? ChooseMethodByType(TypeDescriptionProvider provider, List<MethodInfo> methods, ICollection values, bool matchArrayElements)
     {
         // Note that this method uses reflection types which may not be compatible with runtime types. objType must be
         // obtained from the same provider as the methods were to ensure that the reflection types all belong to the
         // same type universe.
         MethodInfo? final = null;
         Type? finalType = null;
-        foreach (object obj in values)
+        bool containsValue = false;
+        foreach (object? obj in values)
         {
+            if (obj is null)
+            {
+                // A null entry has no type to match. When nulls are present, the caller only passes methods that accept them.
+                continue;
+            }
+
+            containsValue = true;
             Type objType = provider.GetReflectionType(obj);
             MethodInfo? candidate = null;
             Type? candidateType = null;
@@ -245,7 +253,9 @@ public class CollectionCodeDomSerializer : CodeDomSerializer
                     if (parameter is not null)
                     {
                         Type type = parameter.ParameterType;
-                        if (type.IsArray)
+                        // AddRange takes the entries as an array, while Add takes each entry as its argument unless the
+                        // argument is a params array, which callers expand from the individual entries.
+                        if (type.IsArray && (matchArrayElements || IsParams(parameter)))
                         {
                             type = type.GetElementType()!;
                         }
@@ -286,8 +296,73 @@ public class CollectionCodeDomSerializer : CodeDomSerializer
             }
         }
 
-        return final;
+        // When every entry is null, any of the remaining methods can take them.
+        return containsValue ? final : methods.Count > 0 ? methods[0] : null;
     }
+
+    /// <summary>
+    ///  Removes the insertion methods that cannot receive the null entries of a collection.
+    /// </summary>
+    private static void RemoveMethodsRejectingNull(MethodInfo[] allMethods, List<MethodInfo> addRangeMethods, List<MethodInfo> addMethods)
+    {
+        // Only concrete reference element types of a vector parameter are accepted. A null initializer in a nullable
+        // value type array cannot be replayed by the CodeDOM deserializer, Nullable<T> cannot be reliably recognized
+        // across reflection type universes, an open generic element type cannot be written, and the emitted array
+        // cannot be passed to a multidimensional or by-reference parameter.
+        addRangeMethods.RemoveAll(method => method.ContainsGenericParameters
+            || method.GetParameters()[0].ParameterType is not { IsSZArray: true } parameterType
+            || parameterType.GetElementType()!.IsValueType);
+
+        // A bare null argument binds to whichever Add overload the compiler or the reflection binder prefers, and the
+        // binder also matches it to value type parameters. Add can therefore only take null entries when exactly one
+        // public Add overload, including hidden ones, can be called with one argument, and that overload has a single
+        // concrete reference type parameter passed by value that is not a params collection, which would receive null
+        // as the whole collection.
+        MethodInfo? onlyAddMethod = null;
+        int addMethodCount = 0;
+        foreach (MethodInfo method in allMethods)
+        {
+            if (method.Name == "Add" && CanBeCalledWithOneArgument(method.GetParameters()))
+            {
+                onlyAddMethod = method;
+                addMethodCount++;
+            }
+        }
+
+        if (addMethodCount != 1
+            || onlyAddMethod!.ContainsGenericParameters
+            || onlyAddMethod.GetParameters() is not [{ ParameterType: { IsValueType: false, IsByRef: false } } parameter]
+            || IsParams(parameter))
+        {
+            addMethods.Clear();
+        }
+
+        static bool CanBeCalledWithOneArgument(ParameterInfo[] parameters)
+        {
+            if (parameters.Length == 0)
+            {
+                return false;
+            }
+
+            for (int i = 1; i < parameters.Length; i++)
+            {
+                if (!parameters[i].IsOptional && !(i == parameters.Length - 1 && IsParams(parameters[i])))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+    }
+
+    /// <summary>
+    ///  Determines whether the parameter is a params array or params collection. Attributes are compared by name so
+    ///  that parameters from other reflection type universes, such as a target framework, are recognized.
+    /// </summary>
+    private static bool IsParams(ParameterInfo parameter) =>
+        parameter.GetCustomAttributesData().Any(attribute => attribute.AttributeType.FullName
+            is "System.ParamArrayAttribute" or "System.Runtime.CompilerServices.ParamCollectionAttribute");
 
     /// <summary>
     ///  Serializes the given collection. targetExpression will refer to the expression used
@@ -351,7 +426,16 @@ public class CollectionCodeDomSerializer : CodeDomSerializer
                 }
             }
 
-            MethodInfo? addRangeMethodToUse = ChooseMethodByType(provider, addRangeMethods, valuesToSerialize);
+            foreach (object? item in valuesToSerialize)
+            {
+                if (item is null)
+                {
+                    RemoveMethodsRejectingNull(methods, addRangeMethods, addMethods);
+                    break;
+                }
+            }
+
+            MethodInfo? addRangeMethodToUse = ChooseMethodByType(provider, addRangeMethods, valuesToSerialize, matchArrayElements: true);
             if (addRangeMethodToUse is not null)
             {
                 Type elementType = provider.GetRuntimeType(addRangeMethodToUse.GetParameters()[0].ParameterType.GetElementType()!);
@@ -360,7 +444,7 @@ public class CollectionCodeDomSerializer : CodeDomSerializer
             }
             else
             {
-                MethodInfo? addMethodToUse = ChooseMethodByType(provider, addMethods, valuesToSerialize);
+                MethodInfo? addMethodToUse = ChooseMethodByType(provider, addMethods, valuesToSerialize, matchArrayElements: false);
                 if (addMethodToUse is not null)
                 {
                     Type elementType = provider.GetRuntimeType(addMethodToUse.GetParameters()[0].ParameterType);
