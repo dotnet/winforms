@@ -2723,14 +2723,32 @@ public partial class GraphicsTests
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawCurve(pen, new PointF[length], 0, length));
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawCurve(pen, new Point[length], 0, length, 1));
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawCurve(pen, new PointF[length], 0, length, 1));
+#if NET9_0_OR_GREATER
+        // An open curve needs at least two points, whether they are passed as an array or a span.
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawCurve(pen, (ReadOnlySpan<Point>)new Point[length]));
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawCurve(pen, (ReadOnlySpan<PointF>)new PointF[length]));
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawCurve(pen, (ReadOnlySpan<Point>)new Point[length], 1));
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawCurve(pen, (ReadOnlySpan<PointF>)new PointF[length], 1));
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawCurve(pen, (ReadOnlySpan<PointF>)new PointF[length], 0, length));
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawCurve(pen, (ReadOnlySpan<Point>)new Point[length], 0, length, 1));
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawCurve(pen, (ReadOnlySpan<PointF>)new PointF[length], 0, length, 1));
+#endif
     }
 
+    // A range is valid only when offset >= 0, numberOfSegments >= 1 and offset + numberOfSegments < length.
+    // The rows include each limit exceeded by exactly one.
     [Theory]
     [InlineData(4, -1, 4)]
     [InlineData(4, 0, -1)]
     [InlineData(4, 4, 0)]
     [InlineData(4, 0, 5)]
     [InlineData(4, 3, 2)]
+    [InlineData(4, 0, 4)]
+    [InlineData(4, 1, 3)]
+    [InlineData(4, 3, 1)]
+    [InlineData(4, 1, 0)]
+    [InlineData(4, -1, 1)]
+    [InlineData(2, 1, 1)]
     public void DrawCurve_InvalidOffsetCount_ThrowsArgumentException(int length, int offset, int numberOfSegments)
     {
         using Bitmap image = new(10, 10);
@@ -2739,6 +2757,11 @@ public partial class GraphicsTests
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawCurve(pen, new PointF[length], offset, numberOfSegments));
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawCurve(pen, new Point[length], offset, numberOfSegments, 1));
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawCurve(pen, new PointF[length], offset, numberOfSegments, 1));
+#if NET9_0_OR_GREATER
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawCurve(pen, (ReadOnlySpan<PointF>)new PointF[length], offset, numberOfSegments));
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawCurve(pen, (ReadOnlySpan<Point>)new Point[length], offset, numberOfSegments, 1));
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawCurve(pen, (ReadOnlySpan<PointF>)new PointF[length], offset, numberOfSegments, 1));
+#endif
     }
 
     [Fact]
@@ -2831,6 +2854,13 @@ public partial class GraphicsTests
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawClosedCurve(pen, new Point[length], 1, FillMode.Winding));
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawClosedCurve(pen, new PointF[length]));
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawClosedCurve(pen, new PointF[length], 1, FillMode.Winding));
+#if NET9_0_OR_GREATER
+        // A closed curve needs at least three points, whether they are passed as an array or a span.
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawClosedCurve(pen, (ReadOnlySpan<Point>)new Point[length]));
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawClosedCurve(pen, (ReadOnlySpan<Point>)new Point[length], 1, FillMode.Winding));
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawClosedCurve(pen, (ReadOnlySpan<PointF>)new PointF[length]));
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.DrawClosedCurve(pen, (ReadOnlySpan<PointF>)new PointF[length], 1, FillMode.Winding));
+#endif
     }
 
     [Fact]
