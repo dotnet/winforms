@@ -5,6 +5,9 @@ using System.ComponentModel;
 
 namespace System.Windows.Forms.Tests;
 
+/// <summary>
+///  Tests property binding attachment and directional value transfers.
+/// </summary>
 public class BindingPropertyTransferTests
 {
     [WinFormsFact]
@@ -94,6 +97,7 @@ public class BindingPropertyTransferTests
     {
         // When the source does not expose the requested member, adding the binding to an
         // active control fails, the binding is not added and nothing is transferred.
+        // Source-member validation currently leaves the owner and manager assigned.
         using BindableControl control = CreateBoundControl();
         Person source = new() { Age = 4 };
         Binding binding = new(nameof(BindableControl.Value), source, "NoSuchMember");
@@ -102,6 +106,8 @@ public class BindingPropertyTransferTests
 
         Assert.Empty(control.DataBindings);
         Assert.False(binding.IsBinding);
+        Assert.Same(control, binding.BindableComponent);
+        Assert.Same(control.BindingContext![source], binding.BindingManagerBase);
         Assert.Equal(0, control.Value);
     }
 
@@ -233,7 +239,8 @@ public class BindingPropertyTransferTests
         int expectedAfterValidation)
     {
         // The data source update policy decides whether a control change is written
-        // immediately, only when the control validates, or never.
+        // immediately, only when the control validates, or never, without disabling
+        // subsequent source-to-control transfers.
         using BindableControl control = CreateBoundControl();
         Person source = new() { Age = 1 };
         control.DataBindings.Add(nameof(BindableControl.Value), source, nameof(Person.Age), formattingEnabled: false, updateMode);
@@ -246,6 +253,9 @@ public class BindingPropertyTransferTests
         Assert.Equal(expectedAfterValidation, source.Age);
         Assert.False(validatingArgs.Cancel);
         Assert.Equal(99, control.Value);
+
+        source.Age = 17;
+        Assert.Equal(17, control.Value);
     }
 
     [WinFormsFact]
@@ -284,7 +294,8 @@ public class BindingPropertyTransferTests
     public void Binding_ControlUpdateModeNever_PullsInitialValueAndIgnoresSourceChanges()
     {
         // When the control is never updated, the initial transfer writes the control value to
-        // the source and later source changes are not pushed into the control.
+        // the source and later source changes are not pushed into the control, while control
+        // changes can still update the source on validation.
         using BindableControl control = CreateBoundControl();
         control.Value = 50;
         Person source = new() { Age = 1 };
@@ -301,6 +312,14 @@ public class BindingPropertyTransferTests
 
         source.Age = 60;
         Assert.Equal(50, control.Value);
+
+        control.Value = 70;
+        Assert.Equal(60, source.Age);
+        CancelEventArgs validatingArgs = new();
+        control.RaiseValidating(validatingArgs);
+        Assert.Equal(70, source.Age);
+        Assert.False(validatingArgs.Cancel);
+        Assert.Equal(70, control.Value);
     }
 
     [WinFormsFact]
@@ -361,6 +380,9 @@ public class BindingPropertyTransferTests
         return control;
     }
 
+    /// <summary>
+    ///  Exposes writable and read-only binding targets and validation without moving focus.
+    /// </summary>
     private class BindableControl : Control
     {
         public const int ReadOnlyValueConstant = 123;
@@ -387,6 +409,9 @@ public class BindingPropertyTransferTests
         public void RaiseValidating(CancelEventArgs e) => OnValidating(e);
     }
 
+    /// <summary>
+    ///  Notifies bindings when a source property changes.
+    /// </summary>
     private class Person : INotifyPropertyChanged
     {
         private int _age;
