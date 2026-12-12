@@ -3184,22 +3184,316 @@ public partial class GraphicsTests
     }
 
 #if NET9_0_OR_GREATER
+    // Draws a rounded outline with the integer overload and checks that the straight edges are stroked
+    // along the bounds while the rounded-off corners, the interior and the area outside stay blank.
     [Fact]
     public void Graphics_DrawRoundedRectangle_Integer()
     {
-        using Bitmap bitmap = new(10, 10);
+        using Bitmap bitmap = new(64, 48, PixelFormat.Format32bppArgb);
         using Graphics graphics = Graphics.FromImage(bitmap);
-        graphics.DrawRoundedRectangle(Pens.Red, new(0, 0, 10, 10), new(2, 2));
-        VerifyBitmapNotEmpty(bitmap);
+        graphics.SmoothingMode = SmoothingMode.None;
+        using Pen pen = new(Color.Red, 1);
+
+        graphics.DrawRoundedRectangle(pen, new Rectangle(10, 10, 40, 30), new Size(12, 12));
+
+        VerifyRoundedRectangleOutline(bitmap);
     }
 
+    // Draws the same rounded outline with the float overload and checks the same stroke and corner witnesses.
     [Fact]
     public void Graphics_DrawRoundedRectangle_Float()
     {
-        using Bitmap bitmap = new(10, 10);
+        using Bitmap bitmap = new(64, 48, PixelFormat.Format32bppArgb);
         using Graphics graphics = Graphics.FromImage(bitmap);
-        graphics.DrawRoundedRectangle(Pens.Red, new RectangleF(0, 0, 10, 10), new(2, 2));
-        VerifyBitmapNotEmpty(bitmap);
+        graphics.SmoothingMode = SmoothingMode.None;
+        using Pen pen = new(Color.Red, 1);
+
+        graphics.DrawRoundedRectangle(pen, new RectangleF(10, 10, 40, 30), new SizeF(12, 12));
+
+        VerifyRoundedRectangleOutline(bitmap);
+    }
+
+    // The integer overload converts its bounds and radius to floats, so equal integer and float inputs
+    // must produce exactly the same non-blank pixels, including asymmetric and non-square corners.
+    [Theory]
+    [InlineData(10, 10, 40, 30, 12, 12)]
+    [InlineData(10, 10, 40, 30, 20, 8)]
+    [InlineData(5, 8, 50, 20, 6, 18)]
+    [InlineData(10, 10, 30, 30, 30, 30)]
+    public void Graphics_DrawRoundedRectangle_IntegerAndFloat_DrawIdenticalOutlines(
+        int x, int y, int width, int height, int radiusWidth, int radiusHeight)
+    {
+        using Bitmap integerBitmap = DrawRoundedRectangleOnBitmap(
+            64, 48, (graphics, pen) => graphics.DrawRoundedRectangle(
+                pen, new Rectangle(x, y, width, height), new Size(radiusWidth, radiusHeight)));
+        using Bitmap floatBitmap = DrawRoundedRectangleOnBitmap(
+            64, 48, (graphics, pen) => graphics.DrawRoundedRectangle(
+                pen, new RectangleF(x, y, width, height), new SizeF(radiusWidth, radiusHeight)));
+
+        VerifyBitmapNotEmpty(integerBitmap);
+        GetInkedPixels(floatBitmap).Should().Equal(GetInkedPixels(integerBitmap));
+
+        // The stroke stays within the requested bounds (allowing one pixel for rasterization).
+        Rectangle.FromLTRB(x - 1, y - 1, x + width + 2, y + height + 2)
+            .Contains(GetInkBounds(integerBitmap)).Should().BeTrue();
+    }
+
+    // A radius of zero in either dimension produces a zero-sized corner arc, which GDI+ rejects. The outline
+    // is not replaced by a square-cornered rectangle; the call throws and nothing is drawn.
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(0, 8)]
+    [InlineData(8, 0)]
+    public void Graphics_DrawRoundedRectangle_ZeroRadius_ThrowsArgumentException(int radiusWidth, int radiusHeight)
+    {
+        using Bitmap bitmap = new(64, 48, PixelFormat.Format32bppArgb);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using Pen pen = new(Color.Red, 1);
+
+        AssertExtensions.Throws<ArgumentException>(null, () =>
+            graphics.DrawRoundedRectangle(pen, new Rectangle(10, 10, 40, 30), new Size(radiusWidth, radiusHeight)));
+        AssertExtensions.Throws<ArgumentException>(null, () =>
+            graphics.DrawRoundedRectangle(pen, new RectangleF(10, 10, 40, 30), new SizeF(radiusWidth, radiusHeight)));
+
+        VerifyBitmapEmpty(bitmap);
+    }
+
+    // A negative radius in either dimension is passed through unchanged as a negative corner arc size; the
+    // managed code neither validates nor normalizes it. Whatever GDI+ does with it, the integer and float
+    // overloads must agree: either both throw the same exception type or both draw the same pixels.
+    [Theory]
+    [InlineData(-8, -8)]
+    [InlineData(-8, 8)]
+    [InlineData(8, -8)]
+    public void Graphics_DrawRoundedRectangle_NegativeRadius_IntegerAndFloatAgree(int radiusWidth, int radiusHeight)
+    {
+        using Bitmap integerBitmap = new(64, 48, PixelFormat.Format32bppArgb);
+        using Bitmap floatBitmap = new(64, 48, PixelFormat.Format32bppArgb);
+        using Pen pen = new(Color.Red, 1);
+
+        Exception integerException;
+        using (Graphics graphics = Graphics.FromImage(integerBitmap))
+        {
+            graphics.SmoothingMode = SmoothingMode.None;
+            integerException = Record.Exception(() => graphics.DrawRoundedRectangle(
+                pen, new Rectangle(10, 10, 40, 30), new Size(radiusWidth, radiusHeight)));
+        }
+
+        Exception floatException;
+        using (Graphics graphics = Graphics.FromImage(floatBitmap))
+        {
+            graphics.SmoothingMode = SmoothingMode.None;
+            floatException = Record.Exception(() => graphics.DrawRoundedRectangle(
+                pen, new RectangleF(10, 10, 40, 30), new SizeF(radiusWidth, radiusHeight)));
+        }
+
+        (floatException?.GetType()).Should().Be(integerException?.GetType());
+        GetInkedPixels(floatBitmap).Should().Equal(GetInkedPixels(integerBitmap));
+    }
+
+    // Fractional float bounds and radii are honored rather than truncated to whole pixels.
+    [Fact]
+    public void Graphics_DrawRoundedRectangle_FractionalFloatValues_AreNotTruncated()
+    {
+        // An origin offset by three quarters of a pixel moves every straight edge one row or column further
+        // than the truncated origin would.
+        using Bitmap offset = DrawRoundedRectangleOnBitmap(
+            64, 48, (graphics, pen) => graphics.DrawRoundedRectangle(
+                pen, new RectangleF(10.75f, 10.75f, 40f, 30f), new SizeF(12f, 12f)));
+
+        HasInk(offset, 25, 11, 35, 11).Should().BeTrue();
+        HasInk(offset, 25, 10, 35, 10).Should().BeFalse();
+        HasInk(offset, 11, 22, 11, 28).Should().BeTrue();
+        HasInk(offset, 10, 22, 10, 28).Should().BeFalse();
+        HasInk(offset, 25, 41, 35, 41).Should().BeTrue();
+        HasInk(offset, 25, 40, 35, 40).Should().BeFalse();
+        HasInk(offset, 51, 22, 51, 28).Should().BeTrue();
+        HasInk(offset, 50, 22, 50, 28).Should().BeFalse();
+
+        // A size with three quarters of a pixel extra moves the right and bottom edges one column and row
+        // further than the truncated size would, while the left and top edges stay at the origin.
+        using Bitmap sized = DrawRoundedRectangleOnBitmap(
+            64, 48, (graphics, pen) => graphics.DrawRoundedRectangle(
+                pen, new RectangleF(10f, 10f, 40.75f, 30.75f), new SizeF(12f, 12f)));
+
+        HasInk(sized, 25, 10, 35, 10).Should().BeTrue();
+        HasInk(sized, 10, 22, 10, 28).Should().BeTrue();
+        HasInk(sized, 25, 41, 35, 41).Should().BeTrue();
+        HasInk(sized, 25, 40, 35, 40).Should().BeFalse();
+        HasInk(sized, 51, 22, 51, 28).Should().BeTrue();
+        HasInk(sized, 50, 22, 50, 28).Should().BeFalse();
+
+        // A half-pixel radius would truncate to zero, which is rejected; kept fractional it is a valid corner
+        // and the outline is drawn.
+        using Bitmap tinyRadius = DrawRoundedRectangleOnBitmap(
+            64, 48, (graphics, pen) => graphics.DrawRoundedRectangle(
+                pen, new RectangleF(10f, 10f, 40f, 30f), new SizeF(0.5f, 0.5f)));
+
+        HasInk(tinyRadius, 25, 10, 35, 10).Should().BeTrue();
+        HasInk(tinyRadius, 25, 40, 35, 40).Should().BeTrue();
+        HasInk(tinyRadius, 10, 22, 10, 28).Should().BeTrue();
+        HasInk(tinyRadius, 50, 22, 50, 28).Should().BeTrue();
+    }
+
+    // A radius larger than the bounds is not clamped. Each corner arc is anchored to its own corner, so the
+    // outline still runs straight along every side of the bounds, never leaves the bounds, and differs from
+    // the ellipse drawn when the radius exactly equals the bounds.
+    [Fact]
+    public void Graphics_DrawRoundedRectangle_RadiusLargerThanBounds_IsNotClamped()
+    {
+        Rectangle bounds = new(10, 10, 20, 20);
+        using Bitmap oversized = DrawRoundedRectangleOnBitmap(
+            40, 40, (graphics, pen) => graphics.DrawRoundedRectangle(pen, bounds, new Size(40, 40)));
+        using Bitmap fullSize = DrawRoundedRectangleOnBitmap(
+            40, 40, (graphics, pen) => graphics.DrawRoundedRectangle(pen, bounds, new Size(20, 20)));
+
+        Rectangle allowed = Rectangle.FromLTRB(9, 9, 32, 32);
+        allowed.Contains(GetInkBounds(oversized)).Should().BeTrue();
+        allowed.Contains(GetInkBounds(fullSize)).Should().BeTrue();
+
+        // Near the top of the left and right sides, the oversized radius strokes the straight sides of the
+        // bounds while the ellipse has already curved inward.
+        HasInk(oversized, 9, 12, 11, 12).Should().BeTrue();
+        HasInk(oversized, 29, 12, 31, 12).Should().BeTrue();
+        HasInk(fullSize, 9, 12, 11, 12).Should().BeFalse();
+        HasInk(fullSize, 29, 12, 31, 12).Should().BeFalse();
+
+        // The oversized top-right corner arc bows into the bounds, where a plain square outline or a straight
+        // chord between the arc's endpoints has no ink.
+        HasInk(oversized, 22, 14, 23, 15).Should().BeTrue();
+        VerifyBitmapNotEmpty(fullSize);
+    }
+
+    // Empty bounds with a positive radius are valid geometry: the four corner arcs are drawn around the
+    // rectangle location rather than throwing, and the integer and float overloads agree.
+    [Fact]
+    public void Graphics_DrawRoundedRectangle_EmptyBounds_DrawsCornerArcsAroundLocation()
+    {
+        using Bitmap integerBitmap = DrawRoundedRectangleOnBitmap(
+            40, 40, (graphics, pen) => graphics.DrawRoundedRectangle(pen, new Rectangle(20, 20, 0, 0), new Size(8, 8)));
+        using Bitmap floatBitmap = DrawRoundedRectangleOnBitmap(
+            40, 40, (graphics, pen) => graphics.DrawRoundedRectangle(pen, new RectangleF(20, 20, 0, 0), new SizeF(8, 8)));
+
+        HasInk(integerBitmap, 20, 20, 20, 20).Should().BeTrue();
+
+        // Away from the straight connectors through the location and from the chord between its endpoints,
+        // a corner arc is still drawn.
+        HasInk(integerBitmap, 18, 21, 19, 21).Should().BeTrue();
+        Rectangle.FromLTRB(15, 15, 26, 26).Contains(GetInkBounds(integerBitmap)).Should().BeTrue();
+        GetInkedPixels(floatBitmap).Should().Equal(GetInkedPixels(integerBitmap));
+    }
+
+    // A null pen is rejected with the pen parameter name by both overloads.
+    [Fact]
+    public void Graphics_DrawRoundedRectangle_NullPen_ThrowsArgumentNullException()
+    {
+        using Bitmap bitmap = new(64, 48, PixelFormat.Format32bppArgb);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+
+        AssertExtensions.Throws<ArgumentNullException>("pen", () =>
+            graphics.DrawRoundedRectangle(null, new Rectangle(10, 10, 40, 30), new Size(12, 12)));
+        AssertExtensions.Throws<ArgumentNullException>("pen", () =>
+            graphics.DrawRoundedRectangle(null, new RectangleF(10, 10, 40, 30), new SizeF(12, 12)));
+
+        VerifyBitmapEmpty(bitmap);
+    }
+
+    // A disposed pen has no native pen, which GDI+ rejects as an invalid parameter. Nothing is drawn.
+    [Fact]
+    public void Graphics_DrawRoundedRectangle_DisposedPen_ThrowsArgumentException()
+    {
+        using Bitmap bitmap = new(64, 48, PixelFormat.Format32bppArgb);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        Pen pen = new(Color.Red, 1);
+        pen.Dispose();
+
+        AssertExtensions.Throws<ArgumentException>(null, () =>
+            graphics.DrawRoundedRectangle(pen, new Rectangle(10, 10, 40, 30), new Size(12, 12)));
+        AssertExtensions.Throws<ArgumentException>(null, () =>
+            graphics.DrawRoundedRectangle(pen, new RectangleF(10, 10, 40, 30), new SizeF(12, 12)));
+
+        VerifyBitmapEmpty(bitmap);
+    }
+
+    private static Bitmap DrawRoundedRectangleOnBitmap(int width, int height, Action<Graphics, Pen> draw)
+    {
+        Bitmap bitmap = new(width, height, PixelFormat.Format32bppArgb);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.SmoothingMode = SmoothingMode.None;
+        using Pen pen = new(Color.Red, 1);
+        draw(graphics, pen);
+        return bitmap;
+    }
+
+    // Witnesses for the outline of bounds (10, 10, 40, 30) with a 12 x 12 corner on a 64 x 48 bitmap.
+    private static void VerifyRoundedRectangleOutline(Bitmap bitmap)
+    {
+        // Straight edges are stroked at the middle of each side.
+        HasInk(bitmap, 30, 9, 30, 11).Should().BeTrue();
+        HasInk(bitmap, 30, 39, 30, 41).Should().BeTrue();
+        HasInk(bitmap, 9, 25, 11, 25).Should().BeTrue();
+        HasInk(bitmap, 49, 25, 51, 25).Should().BeTrue();
+
+        // The square corners of the bounds are cut off by the rounded corners.
+        HasInk(bitmap, 10, 10, 10, 10).Should().BeFalse();
+        HasInk(bitmap, 50, 10, 50, 10).Should().BeFalse();
+        HasInk(bitmap, 10, 40, 10, 40).Should().BeFalse();
+        HasInk(bitmap, 50, 40, 50, 40).Should().BeFalse();
+
+        // Each corner is a curve rather than a straight bevel: the stroke passes through the middle of each
+        // corner arc, which a diagonal bevel between the side endpoints would miss.
+        HasInk(bitmap, 11, 11, 12, 12).Should().BeTrue();
+        HasInk(bitmap, 48, 11, 49, 12).Should().BeTrue();
+        HasInk(bitmap, 11, 38, 12, 39).Should().BeTrue();
+        HasInk(bitmap, 48, 38, 49, 39).Should().BeTrue();
+
+        // Only the outline is drawn: the interior is not filled and nothing is drawn outside the bounds.
+        HasInk(bitmap, 15, 15, 45, 35).Should().BeFalse();
+        Rectangle.FromLTRB(9, 9, 52, 42).Contains(GetInkBounds(bitmap)).Should().BeTrue();
+    }
+
+    private static bool HasInk(Bitmap bitmap, int left, int top, int right, int bottom)
+    {
+        for (int y = top; y <= bottom; y++)
+        {
+            for (int x = left; x <= right; x++)
+            {
+                if (bitmap.GetPixel(x, y).A != 0)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static List<Point> GetInkedPixels(Bitmap bitmap)
+    {
+        List<Point> inked = [];
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                if (bitmap.GetPixel(x, y).A != 0)
+                {
+                    inked.Add(new Point(x, y));
+                }
+            }
+        }
+
+        return inked;
+    }
+
+    private static Rectangle GetInkBounds(Bitmap bitmap)
+    {
+        List<Point> inked = GetInkedPixels(bitmap);
+        inked.Should().NotBeEmpty();
+        return Rectangle.FromLTRB(
+            inked.Min(p => p.X),
+            inked.Min(p => p.Y),
+            inked.Max(p => p.X) + 1,
+            inked.Max(p => p.Y) + 1);
     }
 
     [Fact]
