@@ -512,6 +512,125 @@ public partial class GraphicsTests
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.CompositingMode = CompositingMode.SourceCopy);
     }
 
+    public static IEnumerable<TheoryDataRow<CompositingMode, Color, Color, Color>> CompositingMode_FillPixel_TestData()
+    {
+        Color red = Color.FromArgb(Color.Red.ToArgb());
+        Color blue = Color.FromArgb(Color.Blue.ToArgb());
+        Color translucentRed = Color.FromArgb(128, 255, 0, 0);
+        Color translucentBlue = Color.FromArgb(128, 0, 0, 255);
+
+        // An opaque source replaces the destination in both modes.
+        yield return new(CompositingMode.SourceOver, red, blue, blue);
+        yield return new(CompositingMode.SourceCopy, red, blue, blue);
+        yield return new(CompositingMode.SourceOver, translucentRed, blue, blue);
+
+        // A translucent source is copied unchanged, or drawn over a transparent destination without changes.
+        yield return new(CompositingMode.SourceCopy, red, translucentBlue, translucentBlue);
+        yield return new(CompositingMode.SourceOver, Helpers.EmptyColor, translucentBlue, translucentBlue);
+
+        // A fully transparent source erases the destination when copied and has no effect when drawn over it.
+        yield return new(CompositingMode.SourceCopy, red, Helpers.EmptyColor, Helpers.EmptyColor);
+        yield return new(CompositingMode.SourceOver, red, Helpers.EmptyColor, red);
+    }
+
+    [Theory]
+    [MemberData(nameof(CompositingMode_FillPixel_TestData))]
+    public void CompositingMode_FillPixel_ProducesExpectedColor(CompositingMode mode, Color destination, Color source, Color expected)
+    {
+        // Filling the center pixel of a uniform surface shows how each compositing mode combines opaque,
+        // translucent and transparent sources with the destination, while the surrounding pixels stay unchanged.
+        using Bitmap image = CreateSolidColorBitmap(3, 3, destination);
+        using Graphics graphics = Graphics.FromImage(image);
+        using SolidBrush brush = new(source);
+        graphics.CompositingMode = mode;
+
+        graphics.FillRectangle(brush, new Rectangle(1, 1, 1, 1));
+
+        Helpers.VerifyBitmap(image,
+        [
+                [destination, destination, destination],
+                [destination, expected,    destination],
+                [destination, destination, destination]
+        ]);
+    }
+
+    [Fact]
+    public void CompositingMode_SourceOverTranslucentOnOpaque_BlendsColors()
+    {
+        // Drawing a half-transparent blue over opaque red keeps the pixel opaque and mixes both colors,
+        // whereas copying the same source keeps its own alpha and color.
+        using Bitmap overImage = CreateSolidColorBitmap(1, 1, Color.Red);
+        using Bitmap copyImage = CreateSolidColorBitmap(1, 1, Color.Red);
+        using SolidBrush brush = new(Color.FromArgb(128, 0, 0, 255));
+
+        using (Graphics graphics = Graphics.FromImage(overImage))
+        {
+            graphics.CompositingMode = CompositingMode.SourceOver;
+            graphics.FillRectangle(brush, new Rectangle(0, 0, 1, 1));
+        }
+
+        using (Graphics graphics = Graphics.FromImage(copyImage))
+        {
+            graphics.CompositingMode = CompositingMode.SourceCopy;
+            graphics.FillRectangle(brush, new Rectangle(0, 0, 1, 1));
+        }
+
+        // Linear source-over blending gives (255, 127, 0, 128); allow for rounding in the blend.
+        Color blended = overImage.GetPixel(0, 0);
+        Assert.Equal(255, blended.A);
+        Assert.InRange(blended.R, 125, 129);
+        Assert.Equal(0, blended.G);
+        Assert.InRange(blended.B, 126, 130);
+
+        Assert.Equal(Color.FromArgb(128, 0, 0, 255), copyImage.GetPixel(0, 0));
+    }
+
+    public static IEnumerable<TheoryDataRow<CompositingMode, Color>> CompositingMode_FillWithClip_TestData()
+    {
+        yield return new(CompositingMode.SourceOver, Color.FromArgb(Color.Blue.ToArgb()));
+        yield return new(CompositingMode.SourceCopy, Color.FromArgb(Color.Blue.ToArgb()));
+        yield return new(CompositingMode.SourceCopy, Helpers.EmptyColor);
+    }
+
+    [Theory]
+    [MemberData(nameof(CompositingMode_FillWithClip_TestData))]
+    public void CompositingMode_FillWithClip_ChangesOnlyPixelsInsideClip(CompositingMode mode, Color source)
+    {
+        // A fill covering the whole surface only affects pixels inside the clip rectangle, whether an opaque
+        // source is drawn or copied, or a transparent source is copied to erase them.
+        Color red = Color.FromArgb(Color.Red.ToArgb());
+
+        using Bitmap image = CreateSolidColorBitmap(4, 4, red);
+        using Graphics graphics = Graphics.FromImage(image);
+        using SolidBrush brush = new(source);
+        graphics.CompositingMode = mode;
+        graphics.SetClip(new Rectangle(1, 1, 2, 2));
+
+        graphics.FillRectangle(brush, new Rectangle(0, 0, 4, 4));
+
+        Helpers.VerifyBitmap(image,
+        [
+                [red, red,    red,    red],
+                [red, source, source, red],
+                [red, source, source, red],
+                [red, red,    red,    red]
+        ]);
+    }
+
+    private static Bitmap CreateSolidColorBitmap(int width, int height, Color color)
+    {
+        Bitmap bitmap = new(width, height);
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                bitmap.SetPixel(x, y, color);
+            }
+        }
+
+        return bitmap;
+    }
+
     public static IEnumerable<TheoryDataRow<CompositingQuality, Color[][]>> CompositingQuality_TestData()
     {
         Color transparentBlack = Color.FromArgb(160, 0, 0, 0);
@@ -594,6 +713,64 @@ public partial class GraphicsTests
 
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.CompositingQuality);
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.CompositingQuality = CompositingQuality.AssumeLinear);
+    }
+
+    [Theory]
+    [InlineData(CompositingQuality.Default)]
+    [InlineData(CompositingQuality.HighSpeed)]
+    [InlineData(CompositingQuality.HighQuality)]
+    [InlineData(CompositingQuality.GammaCorrected)]
+    [InlineData(CompositingQuality.AssumeLinear)]
+    public void CompositingQuality_SourceOverOnOpaque_OpaqueSourceReplacesAndTranslucentSourceBlends(CompositingQuality quality)
+    {
+        // Whatever the quality, an opaque source fully replaces an opaque pixel, and a half-transparent
+        // source produces an opaque mix that lies strictly between the source and destination colors.
+        using Bitmap image = CreateSolidColorBitmap(2, 1, Color.Red);
+        using Graphics graphics = Graphics.FromImage(image);
+        using SolidBrush opaqueBrush = new(Color.Blue);
+        using SolidBrush translucentBrush = new(Color.FromArgb(128, 0, 0, 255));
+        graphics.CompositingQuality = quality;
+
+        graphics.FillRectangle(opaqueBrush, new Rectangle(0, 0, 1, 1));
+        graphics.FillRectangle(translucentBrush, new Rectangle(1, 0, 1, 1));
+
+        Assert.Equal(Color.FromArgb(Color.Blue.ToArgb()), image.GetPixel(0, 0));
+
+        Color blended = image.GetPixel(1, 0);
+        Assert.Equal(255, blended.A);
+        Assert.InRange(blended.R, 1, 254);
+        Assert.Equal(0, blended.G);
+        Assert.InRange(blended.B, 1, 254);
+    }
+
+    [Fact]
+    public void CompositingQuality_SourceOverTranslucentOnOpaque_GammaCorrectionChangesBlend()
+    {
+        // Blending the same half-transparent blue over opaque red gives the same result for every
+        // non-gamma-corrected quality, the same result for both gamma-corrected qualities, and a brighter
+        // mix when gamma correction is applied.
+        static Color Blend(CompositingQuality quality)
+        {
+            using Bitmap image = CreateSolidColorBitmap(1, 1, Color.Red);
+            using Graphics graphics = Graphics.FromImage(image);
+            using SolidBrush brush = new(Color.FromArgb(128, 0, 0, 255));
+            graphics.CompositingQuality = quality;
+            graphics.FillRectangle(brush, new Rectangle(0, 0, 1, 1));
+            return image.GetPixel(0, 0);
+        }
+
+        Color linear = Blend(CompositingQuality.Default);
+        Assert.Equal(linear, Blend(CompositingQuality.HighSpeed));
+        Assert.Equal(linear, Blend(CompositingQuality.AssumeLinear));
+
+        Color gammaCorrected = Blend(CompositingQuality.GammaCorrected);
+        Assert.Equal(gammaCorrected, Blend(CompositingQuality.HighQuality));
+
+        // Blending in gamma-corrected space brightens the mid-tone mix of both channels.
+        Assert.Equal(255, gammaCorrected.A);
+        Assert.Equal(0, gammaCorrected.G);
+        Assert.True(gammaCorrected.R > linear.R, $"Expected gamma-corrected red {gammaCorrected.R} > linear red {linear.R}.");
+        Assert.True(gammaCorrected.B > linear.B, $"Expected gamma-corrected blue {gammaCorrected.B} > linear blue {linear.B}.");
     }
 
     [Fact]
@@ -2947,19 +3124,68 @@ public partial class GraphicsTests
     [Fact]
     public void Clear_Color_Success()
     {
-        Color color = Color.FromArgb(Color.Plum.ToArgb());
+        // Clearing a surface filled with one opaque color must replace every pixel with a different color,
+        // so a clear that does nothing cannot pass.
+        Color fillColor = Color.FromArgb(Color.Plum.ToArgb());
+        Color clearColor = Color.FromArgb(Color.Teal.ToArgb());
 
         using Bitmap image = new(2, 2);
         using Graphics graphics = Graphics.FromImage(image);
-        using SolidBrush brush = new(color);
+        using SolidBrush brush = new(fillColor);
         graphics.FillRectangle(brush, new Rectangle(0, 0, 2, 2));
+        Assert.Equal(fillColor, image.GetPixel(0, 0));
 
-        graphics.Clear(color);
+        graphics.Clear(clearColor);
         Helpers.VerifyBitmap(image,
         [
-                [color, color],
-                [color, color]
+                [clearColor, clearColor],
+                [clearColor, clearColor]
         ]);
+    }
+
+    public static IEnumerable<TheoryDataRow<CompositingMode, Color>> Clear_NonOpaqueColor_TestData()
+    {
+        yield return new(CompositingMode.SourceOver, Color.FromArgb(128, 0, 0, 255));
+        yield return new(CompositingMode.SourceCopy, Color.FromArgb(128, 0, 0, 255));
+        yield return new(CompositingMode.SourceOver, Helpers.EmptyColor);
+        yield return new(CompositingMode.SourceCopy, Helpers.EmptyColor);
+    }
+
+    [Theory]
+    [MemberData(nameof(Clear_NonOpaqueColor_TestData))]
+    public void Clear_NonOpaqueColor_ReplacesOpaquePixelsInAnyCompositingMode(CompositingMode mode, Color clearColor)
+    {
+        // Clearing an opaque surface with a translucent or fully transparent color writes that color as-is,
+        // rather than blending it over the existing pixels, whichever compositing mode is selected.
+        using Bitmap image = CreateSolidColorBitmap(2, 2, Color.Red);
+        using Graphics graphics = Graphics.FromImage(image);
+        graphics.CompositingMode = mode;
+
+        graphics.Clear(clearColor);
+
+        Helpers.VerifyBitmap(image,
+        [
+                [clearColor, clearColor],
+                [clearColor, clearColor]
+        ]);
+    }
+
+    [Fact]
+    public void Clear_TransparentColor_ClearsAlphaOfOpaquePixels()
+    {
+        // Clearing with the named transparent color leaves no visible pixels behind on an opaque surface.
+        using Bitmap image = CreateSolidColorBitmap(2, 2, Color.Red);
+        using Graphics graphics = Graphics.FromImage(image);
+
+        graphics.Clear(Color.Transparent);
+
+        for (int y = 0; y < image.Height; y++)
+        {
+            for (int x = 0; x < image.Width; x++)
+            {
+                Assert.Equal(0, image.GetPixel(x, y).A);
+            }
+        }
     }
 
     [Fact]
