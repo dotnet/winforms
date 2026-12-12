@@ -1408,26 +1408,34 @@ public partial class GraphicsTests
     [Fact]
     public void MultiplyTransform_DisposedMatrix_Nop()
     {
-        LinearGradientBrush brush = new(new Rectangle(1, 2, 3, 4), Color.Plum, Color.Red, 45, true);
-        Matrix transform = brush.Transform;
+        // Scenario: multiplying the Graphics world transform by an already disposed Matrix
+        // leaves the existing world transform unchanged for both overloads.
+        using Bitmap image = new(10, 10);
+        using Graphics graphics = Graphics.FromImage(image);
+        graphics.TranslateTransform(3, 4);
 
         Matrix matrix = new();
         matrix.Dispose();
 
-        brush.MultiplyTransform(matrix);
-        brush.MultiplyTransform(matrix, MatrixOrder.Append);
-
-        Assert.Equal(transform, brush.Transform);
+        graphics.MultiplyTransform(matrix);
+        AssertWorldTransformElements(graphics, [1, 0, 0, 1, 3, 4]);
+        graphics.MultiplyTransform(matrix, MatrixOrder.Append);
+        AssertWorldTransformElements(graphics, [1, 0, 0, 1, 3, 4]);
     }
 
     [Fact]
     public void MultiplyTransform_NonInvertibleMatrix_ThrowsArgumentException()
     {
+        // Scenario: a singular matrix is rejected by both overloads and the previous
+        // world transform stays in effect.
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.TranslateTransform(3, 4);
         using Matrix matrix = new(123, 24, 82, 16, 47, 30);
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.MultiplyTransform(matrix));
+        AssertWorldTransformElements(graphics, [1, 0, 0, 1, 3, 4]);
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.MultiplyTransform(matrix, MatrixOrder.Append));
+        AssertWorldTransformElements(graphics, [1, 0, 0, 1, 3, 4]);
     }
 
     [Theory]
@@ -1583,10 +1591,40 @@ public partial class GraphicsTests
     [Fact]
     public void ScaleTransform_ZeroZero_ThrowsArgumentException()
     {
+        // Scenario: scaling both axes by zero would make the world transform singular, so
+        // it is rejected and the previous world transform stays in effect.
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.TranslateTransform(3, 4);
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.ScaleTransform(0, 0));
+        AssertWorldTransformElements(graphics, [1, 0, 0, 1, 3, 4]);
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.ScaleTransform(0, 0, MatrixOrder.Append));
+        AssertWorldTransformElements(graphics, [1, 0, 0, 1, 3, 4]);
+    }
+
+    [Theory]
+    [InlineData(0, 1, null)]
+    [InlineData(1, 0, null)]
+    [InlineData(0, 1, MatrixOrder.Prepend)]
+    [InlineData(1, 0, MatrixOrder.Append)]
+    public void ScaleTransform_SingleZeroFactor_ThrowsAndKeepsTransform(float sx, float sy, MatrixOrder? order)
+    {
+        // Scenario: collapsing only one axis also makes the world transform singular; the
+        // call is rejected and the previous world transform stays in effect.
+        using Bitmap image = new(10, 10);
+        using Graphics graphics = Graphics.FromImage(image);
+        graphics.TranslateTransform(3, 4);
+
+        if (order is { } matrixOrder)
+        {
+            AssertExtensions.Throws<ArgumentException>(null, () => graphics.ScaleTransform(sx, sy, matrixOrder));
+        }
+        else
+        {
+            AssertExtensions.Throws<ArgumentException>(null, () => graphics.ScaleTransform(sx, sy));
+        }
+
+        AssertWorldTransformElements(graphics, [1, 0, 0, 1, 3, 4]);
     }
 
     [Theory]
@@ -1701,6 +1739,216 @@ public partial class GraphicsTests
 
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.RotateTransform(0));
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.RotateTransform(0, MatrixOrder.Append));
+    }
+
+    [Theory]
+    [InlineData(null, 12, 23)]
+    [InlineData(MatrixOrder.Prepend, 12, 23)]
+    [InlineData(MatrixOrder.Append, 22, 63)]
+    public void TranslateTransform_ThenScaleTransform_MapsKnownPoint(MatrixOrder? order, float expectedX, float expectedY)
+    {
+        // Scenario: after translating by (10, 20), a prepended (default) scale of (2, 3) is
+        // applied to points first, so (1, 1) maps to (12, 23); an appended scale is applied
+        // after the translation, so (1, 1) maps to ((1 + 10) * 2, (1 + 20) * 3) = (22, 63).
+        using Bitmap image = new(10, 10);
+        using Graphics graphics = Graphics.FromImage(image);
+        graphics.TranslateTransform(10, 20);
+
+        if (order is { } matrixOrder)
+        {
+            graphics.ScaleTransform(2, 3, matrixOrder);
+        }
+        else
+        {
+            graphics.ScaleTransform(2, 3);
+        }
+
+        AssertWorldTransformMapsPoint(graphics, new PointF(1, 1), new PointF(expectedX, expectedY));
+    }
+
+    [Theory]
+    [InlineData(null, -2, 11)]
+    [InlineData(MatrixOrder.Prepend, -2, 11)]
+    [InlineData(MatrixOrder.Append, 8, 1)]
+    public void RotateTransform_ThenTranslateTransform_MapsKnownPoint(MatrixOrder? order, float expectedX, float expectedY)
+    {
+        // Scenario: a 90 degree rotation maps (x, y) to (-y, x). With a prepended (default)
+        // translation of (10, 0), (1, 2) is translated to (11, 2) and then rotated to (-2, 11);
+        // with an appended translation it is rotated to (-2, 1) and then translated to (8, 1).
+        using Bitmap image = new(10, 10);
+        using Graphics graphics = Graphics.FromImage(image);
+        graphics.RotateTransform(90);
+
+        if (order is { } matrixOrder)
+        {
+            graphics.TranslateTransform(10, 0, matrixOrder);
+        }
+        else
+        {
+            graphics.TranslateTransform(10, 0);
+        }
+
+        AssertWorldTransformMapsPoint(graphics, new PointF(1, 2), new PointF(expectedX, expectedY));
+    }
+
+    [Fact]
+    public void RotateTransform_TranslateTransform_CallSequenceIsNotCommutative()
+    {
+        // Scenario: with the default prepend order, rotating then translating maps (1, 2) to
+        // (-2, 11), while translating then rotating maps it to (8, 1).
+        using Bitmap image = new(10, 10);
+        using Graphics rotateFirst = Graphics.FromImage(image);
+        rotateFirst.RotateTransform(90);
+        rotateFirst.TranslateTransform(10, 0);
+
+        using Graphics translateFirst = Graphics.FromImage(image);
+        translateFirst.TranslateTransform(10, 0);
+        translateFirst.RotateTransform(90);
+
+        AssertWorldTransformMapsPoint(rotateFirst, new PointF(1, 2), new PointF(-2, 11));
+        AssertWorldTransformMapsPoint(translateFirst, new PointF(1, 2), new PointF(8, 1));
+    }
+
+    [Theory]
+    [InlineData(null, 8, 1)]
+    [InlineData(MatrixOrder.Prepend, 8, 1)]
+    [InlineData(MatrixOrder.Append, -2, 11)]
+    public void TranslateTransform_ThenRotateTransform_MapsKnownPoint(MatrixOrder? order, float expectedX, float expectedY)
+    {
+        // Scenario: after translating by (10, 0), a prepended (default) 90 degree rotation is
+        // applied to points first, so (1, 2) maps to (-2, 1) + (10, 0) = (8, 1); an appended
+        // rotation is applied after the translation, so (11, 2) rotates to (-2, 11).
+        using Bitmap image = new(10, 10);
+        using Graphics graphics = Graphics.FromImage(image);
+        graphics.TranslateTransform(10, 0);
+
+        if (order is { } matrixOrder)
+        {
+            graphics.RotateTransform(90, matrixOrder);
+        }
+        else
+        {
+            graphics.RotateTransform(90);
+        }
+
+        AssertWorldTransformMapsPoint(graphics, new PointF(1, 2), new PointF(expectedX, expectedY));
+    }
+
+    [Theory]
+    [InlineData(null, 12, 23)]
+    [InlineData(MatrixOrder.Prepend, 12, 23)]
+    [InlineData(MatrixOrder.Append, 22, 63)]
+    public void MultiplyTransform_ScaleMatrix_MapsKnownPointAndLeavesArgumentUnchanged(MatrixOrder? order, float expectedX, float expectedY)
+    {
+        // Scenario: multiplying a (10, 20) translation by a (2, 3) scale matrix composes in the
+        // requested order (prepend by default) and does not modify the matrix argument.
+        using Bitmap image = new(10, 10);
+        using Graphics graphics = Graphics.FromImage(image);
+        graphics.TranslateTransform(10, 20);
+        using Matrix matrix = new(2, 0, 0, 3, 0, 0);
+
+        if (order is { } matrixOrder)
+        {
+            graphics.MultiplyTransform(matrix, matrixOrder);
+        }
+        else
+        {
+            graphics.MultiplyTransform(matrix);
+        }
+
+        AssertWorldTransformMapsPoint(graphics, new PointF(1, 1), new PointF(expectedX, expectedY));
+        Assert.Equal(new float[] { 2, 0, 0, 3, 0, 0 }, matrix.Elements);
+    }
+
+    [Fact]
+    public void MultiplyTransform_MatrixArgumentChangedOrDisposedAfterCall_KeepsWorldTransform()
+    {
+        // Scenario: the world transform captures the matrix values at call time, so the same
+        // matrix can be applied twice and later mutation or disposal of it has no effect.
+        using Bitmap image = new(10, 10);
+        using Graphics graphics = Graphics.FromImage(image);
+        Matrix matrix = new(2, 0, 0, 3, 0, 0);
+
+        graphics.MultiplyTransform(matrix);
+        graphics.MultiplyTransform(matrix);
+        AssertWorldTransformMapsPoint(graphics, new PointF(1, 1), new PointF(4, 9));
+
+        matrix.Translate(100, 100);
+        AssertWorldTransformMapsPoint(graphics, new PointF(1, 1), new PointF(4, 9));
+
+        matrix.Dispose();
+        AssertWorldTransformMapsPoint(graphics, new PointF(1, 1), new PointF(4, 9));
+    }
+
+    [Theory]
+    [InlineData("Scale", -1, 1, -3, 4)]
+    [InlineData("Scale", -2, -3, -6, -12)]
+    [InlineData("Translate", -5, -7, -2, -3)]
+    [InlineData("Rotate", -90, 0, 4, -3)]
+    [InlineData("Rotate", 270, 0, 4, -3)]
+    [InlineData("Rotate", -450, 0, 4, -3)]
+    public void WorldTransform_NegativeArguments_MapKnownPoint(string operation, float a, float b, float expectedX, float expectedY)
+    {
+        // Scenario: negative scales mirror, negative offsets move toward the origin and
+        // negative angles rotate counter to positive ones; (3, 4) maps to an independently
+        // computed point (a -90 degree rotation maps (x, y) to (y, -x)).
+        using Bitmap image = new(10, 10);
+        using Graphics graphics = Graphics.FromImage(image);
+
+        switch (operation)
+        {
+            case "Scale":
+                graphics.ScaleTransform(a, b);
+                break;
+            case "Translate":
+                graphics.TranslateTransform(a, b);
+                break;
+            case "Rotate":
+                graphics.RotateTransform(a);
+                break;
+        }
+
+        AssertWorldTransformMapsPoint(graphics, new PointF(3, 4), new PointF(expectedX, expectedY));
+    }
+
+    [Theory]
+    [InlineData(MatrixOrder.Prepend, 11, 10, 16, 14)]
+    [InlineData(MatrixOrder.Append, 16, 14, 11, 10)]
+    public void FillRectangle_ComposedWorldTransform_DrawsAtExpectedPixels(
+        MatrixOrder order,
+        int filledX,
+        int filledY,
+        int emptyX,
+        int emptyY)
+    {
+        // Scenario: rendering honors the composed world transform. With a (5, 4) translation
+        // and a (2, 2) scale, the world rectangle (2, 2, 2, 2) fills device (9, 8)-(13, 12)
+        // when the scale is prepended and (14, 12)-(18, 16) when it is appended.
+        using Bitmap image = new(20, 20);
+        using Graphics graphics = Graphics.FromImage(image);
+        graphics.TranslateTransform(5, 4);
+        graphics.ScaleTransform(2, 2, order);
+
+        graphics.FillRectangle(Brushes.Red, 2, 2, 2, 2);
+
+        Assert.Equal(Color.Red.ToArgb(), image.GetPixel(filledX, filledY).ToArgb());
+        Assert.Equal(0, image.GetPixel(emptyX, emptyY).ToArgb());
+    }
+
+    private static void AssertWorldTransformMapsPoint(Graphics graphics, PointF source, PointF expected)
+    {
+        using Matrix world = graphics.Transform;
+        PointF[] points = [source];
+        world.TransformPoints(points);
+
+        Assert.Equal(expected.X, points[0].X, 0.0001f);
+        Assert.Equal(expected.Y, points[0].Y, 0.0001f);
+    }
+
+    private static void AssertWorldTransformElements(Graphics graphics, float[] expected)
+    {
+        using Matrix world = graphics.Transform;
+        Assert.Equal(expected, world.Elements);
     }
 
     public static IEnumerable<TheoryDataRow<int, int, int, int, Size>> CopyFromScreen_TestData()
