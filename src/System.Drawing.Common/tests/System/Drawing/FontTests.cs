@@ -12,6 +12,9 @@ public class FontTests
     {
         yield return new(FontFamily.GenericMonospace, 1);
         yield return new(FontFamily.GenericSerif, float.MaxValue);
+
+        // The smallest positive size is accepted.
+        yield return new(FontFamily.GenericSansSerif, float.Epsilon);
     }
 
     public static IEnumerable<TheoryDataRow<FontFamily, object>> FontFamily_Equals_SameFamily_TestData()
@@ -76,6 +79,7 @@ public class FontTests
         }
     }
 
+    // Creating a font from an installed family name resolves that family and records the requested name.
     [Theory]
     [MemberData(nameof(Ctor_Family_Size_TestData))]
     public void Ctor_FamilyName_Size(FontFamily fontFamily,
@@ -87,6 +91,7 @@ public class FontTests
         {
             using Font font = new(fontFamily.Name, emSize);
             VerifyFont(font, fontFamily.Name, emSize, FontStyle.Regular, GraphicsUnit.Point, 1, false);
+            Assert.Equal(fontFamily.Name, font.OriginalFontName);
         }
         finally
         {
@@ -104,6 +109,11 @@ public class FontTests
         yield return new(FontFamily.GenericSerif, 16, (FontStyle)(-1));
         yield return new(FontFamily.GenericSerif, 16, (FontStyle)int.MinValue);
         yield return new(FontFamily.GenericSerif, 16, (FontStyle)int.MaxValue);
+
+        // Combined styles are kept as given and reported by each style property.
+        yield return new(FontFamily.GenericSansSerif, 10, FontStyle.Bold | FontStyle.Italic);
+        yield return new(FontFamily.GenericMonospace, 10, FontStyle.Underline | FontStyle.Strikeout);
+        yield return new(FontFamily.GenericSansSerif, 10, FontStyle.Bold | FontStyle.Italic | FontStyle.Underline | FontStyle.Strikeout);
     }
 
     [Theory]
@@ -125,6 +135,7 @@ public class FontTests
         }
     }
 
+    // Creating a font from an installed family name resolves that family and records the requested name.
     [Theory]
     [MemberData(nameof(Ctor_Family_Size_Style_TestData))]
     public void Ctor_FamilyName_Size_Style(FontFamily fontFamily,
@@ -137,6 +148,7 @@ public class FontTests
         {
             using Font font = new(fontFamily.Name, emSize, style);
             VerifyFont(font, fontFamily.Name, emSize, style, GraphicsUnit.Point, 1, false);
+            Assert.Equal(fontFamily.Name, font.OriginalFontName);
         }
         finally
         {
@@ -173,6 +185,7 @@ public class FontTests
         }
     }
 
+    // Creating a font from an installed family name resolves that family and records the requested name.
     [Theory]
     [MemberData(nameof(Ctor_Family_Size_Unit_TestData))]
     public void Ctor_FamilyName_Size_Unit(FontFamily fontFamily,
@@ -185,6 +198,7 @@ public class FontTests
         {
             using Font font = new(fontFamily.Name, emSize, unit);
             VerifyFont(font, fontFamily.Name, emSize, FontStyle.Regular, unit, 1, false);
+            Assert.Equal(fontFamily.Name, font.OriginalFontName);
         }
         finally
         {
@@ -223,6 +237,7 @@ public class FontTests
         }
     }
 
+    // Creating a font from an installed family name resolves that family and records the requested name.
     [Theory]
     [MemberData(nameof(Ctor_Family_Size_Style_Unit_TestData))]
     public void Ctor_FamilyName_Size_Style_Unit(FontFamily fontFamily,
@@ -235,6 +250,7 @@ public class FontTests
         {
             using Font font = new(fontFamily.Name, emSize, style, unit);
             VerifyFont(font, fontFamily.Name, emSize, style, unit, 1, false);
+            Assert.Equal(fontFamily.Name, font.OriginalFontName);
         }
         finally
         {
@@ -276,6 +292,7 @@ public class FontTests
         }
     }
 
+    // Creating a font from an installed family name resolves that family and records the requested name.
     [Theory]
     [MemberData(nameof(Ctor_Family_Size_Style_Unit_GdiCharSet_TestData))]
     public void Ctor_FamilyName_Size_Style_Unit_GdiCharSet(FontFamily fontFamily,
@@ -291,6 +308,7 @@ public class FontTests
         {
             using Font font = new(fontFamily.Name, emSize, style, unit, gdiCharSet);
             VerifyFont(font, fontFamily.Name, emSize, style, unit, gdiCharSet, false);
+            Assert.Equal(fontFamily.Name, font.OriginalFontName);
         }
         finally
         {
@@ -333,6 +351,7 @@ public class FontTests
         }
     }
 
+    // Creating a font from an installed family name resolves that family and records the requested name.
     [Theory]
     [MemberData(nameof(Ctor_Family_Size_Style_Unit_GdiCharSet_GdiVerticalFont_TestData))]
     public void Ctor_FamilyName_Size_Style_Unit_GdiCharSet_GdiVerticalFont(FontFamily fontFamily,
@@ -349,6 +368,7 @@ public class FontTests
         {
             using Font font = new(fontFamily.Name, emSize, style, unit, gdiCharSet, gdiVerticalFont);
             VerifyFont(font, fontFamily.Name, emSize, style, unit, gdiCharSet, gdiVerticalFont);
+            Assert.Equal(fontFamily.Name, font.OriginalFontName);
         }
         finally
         {
@@ -356,12 +376,85 @@ public class FontTests
         }
     }
 
-    [Fact]
-    public void Ctor_FamilyNamePrefixedWithAtSign_StripsSign()
+    // A family name prefixed with '@' requests a GDI vertical font: every name overload without an explicit
+    // vertical flag strips the prefix from the resolved name, keeps it in OriginalFontName and sets GdiVerticalFont.
+    [Theory]
+    [InlineData("Size")]
+    [InlineData("Size_Style")]
+    [InlineData("Size_Unit")]
+    [InlineData("Size_Style_Unit")]
+    [InlineData("Size_Style_Unit_GdiCharSet")]
+    public void Ctor_FamilyNamePrefixedWithAtSign_StripsSign(string overload)
     {
         using FontFamily family = FontFamily.GenericMonospace;
-        using Font font = new($"@{family.Name}", 10);
+        using Font font = CreateFontFromName(overload, $"@{family.Name}");
         Assert.Equal(family.Name, font.Name);
+        Assert.Equal($"@{family.Name}", font.OriginalFontName);
+        Assert.True(font.GdiVerticalFont);
+    }
+
+    // When the vertical flag is passed explicitly, the '@' prefix is still stripped from the family name, but the
+    // flag alone decides GdiVerticalFont.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Ctor_FamilyNamePrefixedWithAtSign_ExplicitGdiVerticalFont_UsesFlag(bool gdiVerticalFont)
+    {
+        using FontFamily family = FontFamily.GenericMonospace;
+        using Font font = new($"@{family.Name}", 10, FontStyle.Bold, GraphicsUnit.Pixel, 2, gdiVerticalFont);
+        VerifyFont(font, family.Name, 10, FontStyle.Bold, GraphicsUnit.Pixel, 2, gdiVerticalFont);
+        Assert.Equal($"@{family.Name}", font.OriginalFontName);
+    }
+
+    // A family name that doesn't resolve to an installed family falls back to the generic sans-serif family,
+    // while the requested name, including any vertical prefix, is preserved as OriginalFontName and an explicit
+    // vertical flag is kept as passed.
+    [Theory]
+    [InlineData("NoSuchFontFamilyForFontTests", false)]
+    [InlineData("@NoSuchFontFamilyForFontTests", true)]
+    [InlineData("", false)]
+    [InlineData("@", true)]
+    [InlineData(null, false)]
+    public void Ctor_UnresolvedFamilyName_FallsBackToGenericSansSerif(string? familyName, bool expectedGdiVerticalFont)
+    {
+        using FontFamily sansSerif = FontFamily.GenericSansSerif;
+
+        using Font font = new(familyName!, 10);
+        VerifyFont(font, sansSerif.Name, 10, FontStyle.Regular, GraphicsUnit.Point, 1, expectedGdiVerticalFont);
+        Assert.Equal(familyName, font.OriginalFontName);
+
+        using Font explicitFont = new(familyName!, 12, FontStyle.Italic, GraphicsUnit.Pixel, 2, gdiVerticalFont: false);
+        VerifyFont(explicitFont, sansSerif.Name, 12, FontStyle.Italic, GraphicsUnit.Pixel, 2, false);
+        Assert.Equal(familyName, explicitFont.OriginalFontName);
+
+        using Font explicitVerticalFont = new(familyName!, 12, FontStyle.Italic, GraphicsUnit.Pixel, 2, gdiVerticalFont: true);
+        VerifyFont(explicitVerticalFont, sansSerif.Name, 12, FontStyle.Italic, GraphicsUnit.Pixel, 2, true);
+        Assert.Equal(familyName, explicitVerticalFont.OriginalFontName);
+    }
+
+    // Creating a font from a FontFamily records no original font name.
+    [Fact]
+    public void Ctor_Family_OriginalFontNameIsNull()
+    {
+        using FontFamily family = FontFamily.GenericSerif;
+        using Font font = new(family, 10, FontStyle.Bold, GraphicsUnit.Pixel, 2, gdiVerticalFont: true);
+        Assert.Null(font.OriginalFontName);
+    }
+
+    // The prototype constructor keeps the prototype's family, size, unit and original name, applies the new style,
+    // and resets the GDI character set and vertical flag to their defaults.
+    [Theory]
+    [InlineData(FontStyle.Regular)]
+    [InlineData(FontStyle.Bold | FontStyle.Italic)]
+    [InlineData(FontStyle.Underline | FontStyle.Strikeout)]
+    [InlineData(FontStyle.Bold | FontStyle.Italic | FontStyle.Underline | FontStyle.Strikeout)]
+    public void Ctor_Prototype_Style_CopiesPrototypeAttributes(FontStyle newStyle)
+    {
+        using FontFamily family = FontFamily.GenericSerif;
+        using Font prototype = new($"@{family.Name}", 12.5f, FontStyle.Bold, GraphicsUnit.Millimeter, 10, gdiVerticalFont: true);
+
+        using Font font = new(prototype, newStyle);
+        VerifyFont(font, family.Name, 12.5f, newStyle, GraphicsUnit.Millimeter, 1, false);
         Assert.Equal($"@{family.Name}", font.OriginalFontName);
     }
 
@@ -371,6 +464,7 @@ public class FontTests
         Assert.Throws<NullReferenceException>(() => new Font(null, FontStyle.Regular));
     }
 
+    // A disposed prototype still supplies its managed family, size and unit to the new font.
     [Fact]
     public void Ctor_DisposedFont_Success()
     {
@@ -379,8 +473,8 @@ public class FontTests
         font.Dispose();
 
         using Font copy = new(font, FontStyle.Italic);
-        Assert.Equal(FontStyle.Italic, copy.Style);
-        Assert.Equal(family.Name, copy.Name);
+        VerifyFont(copy, family.Name, 10, FontStyle.Italic, GraphicsUnit.Point, 1, false);
+        Assert.Null(copy.OriginalFontName);
     }
 
     [Fact]
@@ -411,9 +505,14 @@ public class FontTests
         AssertExtensions.Throws<ArgumentException>(null, () => new Font(family, 10, FontStyle.Italic, GraphicsUnit.Display, 10, gdiVerticalFont: true));
     }
 
+    // Sizes that are zero (including negative zero), negative, NaN or infinite are rejected by every family and
+    // family-name constructor.
     [Theory]
     [InlineData(-1)]
     [InlineData(0)]
+    [InlineData(-0.0f)]
+    [InlineData(-float.Epsilon)]
+    [InlineData(float.MinValue)]
     [InlineData(float.NaN)]
     [InlineData(float.NegativeInfinity)]
     [InlineData(float.PositiveInfinity)]
@@ -915,6 +1014,16 @@ public class FontTests
         using Font font = new(family, 10, FontStyle.Bold, GraphicsUnit.Inch, 10, gdiVerticalFont: true);
         Assert.Equal($"[Font: Name={family.Name}, Size=10, Units=4, GdiCharSet=10, GdiVerticalFont=True]", font.ToString());
     }
+
+    private static Font CreateFontFromName(string overload, string familyName) => overload switch
+    {
+        "Size" => new(familyName, 10),
+        "Size_Style" => new(familyName, 10, FontStyle.Bold),
+        "Size_Unit" => new(familyName, 10, GraphicsUnit.Pixel),
+        "Size_Style_Unit" => new(familyName, 10, FontStyle.Bold, GraphicsUnit.Pixel),
+        "Size_Style_Unit_GdiCharSet" => new(familyName, 10, FontStyle.Bold, GraphicsUnit.Pixel, 2),
+        _ => throw new ArgumentOutOfRangeException(nameof(overload))
+    };
 
     private static void VerifyFont(Font font, string expectedName, float expectedEmSize, FontStyle expectedStyle, GraphicsUnit expectedUnit, byte expectedGdiCharset, bool expectedGdiVerticalFont)
     {
