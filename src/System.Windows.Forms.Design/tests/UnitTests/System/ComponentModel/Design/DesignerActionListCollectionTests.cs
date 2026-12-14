@@ -14,10 +14,10 @@ public class DesignerActionListCollectionTests
         Assert.Empty(collection);
     }
 
-    public static IEnumerable<object[]> Ctor_DesignerActionListArray_TestData()
+    public static IEnumerable<TheoryDataRow<DesignerActionList[]>> Ctor_DesignerActionListArray_TestData()
     {
-        yield return new object[] { Array.Empty<DesignerActionList>() };
-        yield return new object[] { new DesignerActionList[] { new(null), null } };
+        yield return new(Array.Empty<DesignerActionList>());
+        yield return new(new DesignerActionList[] { new(null), null });
     }
 
     [Theory]

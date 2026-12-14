@@ -25,11 +25,11 @@ public class MessageBoxTests
                 false));
     }
 
-    public static IEnumerable<object[]> MessageBoxButtons_Set_TestData()
+    public static IEnumerable<TheoryDataRow<MessageBoxButtons>> MessageBoxButtons_Set_TestData()
     {
         foreach (MessageBoxButtons value in Enum.GetValues(typeof(MessageBoxButtons)))
         {
-            yield return new object[] { value };
+            yield return new(value);
         }
     }
 
@@ -68,11 +68,11 @@ public class MessageBoxTests
                 false));
     }
 
-    public static IEnumerable<object[]> MessageBoxIcon_Set_TestData()
+    public static IEnumerable<TheoryDataRow<MessageBoxIcon>> MessageBoxIcon_Set_TestData()
     {
         foreach (MessageBoxIcon value in Enum.GetValues(typeof(MessageBoxIcon)))
         {
-            yield return new object[] { value };
+            yield return new(value);
         }
     }
 
@@ -110,11 +110,11 @@ public class MessageBoxTests
                 false));
     }
 
-    public static IEnumerable<object[]> MessageBoxDefaultButton_Set_TestData()
+    public static IEnumerable<TheoryDataRow<MessageBoxDefaultButton>> MessageBoxDefaultButton_Set_TestData()
     {
         foreach (MessageBoxDefaultButton value in Enum.GetValues(typeof(MessageBoxDefaultButton)))
         {
-            yield return new object[] { value };
+            yield return new(value);
         }
     }
 

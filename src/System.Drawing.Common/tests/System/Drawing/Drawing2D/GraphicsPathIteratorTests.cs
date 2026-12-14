@@ -249,10 +249,10 @@ public class GraphicsPathIteratorTests
         Assert.Equal(gp.PathTypes, actualTypes);
     }
 
-    public static IEnumerable<object[]> PointsTypesLengthMismatch_TestData()
+    public static IEnumerable<TheoryDataRow<PointF[], byte[]>> PointsTypesLengthMismatch_TestData()
     {
-        yield return new object[] { new PointF[1], new byte[2] };
-        yield return new object[] { new PointF[2], new byte[1] };
+        yield return new(new PointF[1], new byte[2]);
+        yield return new(new PointF[2], new byte[1]);
     }
 
     [Theory]
@@ -277,16 +277,16 @@ public class GraphicsPathIteratorTests
         AssertExtensions.Throws<ArgumentException>(null, () => gpi.Enumerate(ref points, ref types));
     }
 
-    public static IEnumerable<object[]> NullPointsTypes_TestData()
+    public static IEnumerable<TheoryDataRow<PointF[]?, byte[]?>> NullPointsTypes_TestData()
     {
-        yield return new object[] { null, new byte[1] };
-        yield return new object[] { new PointF[1], null };
-        yield return new object[] { null, null };
+        yield return new(null, new byte[1]);
+        yield return new(new PointF[1], null);
+        yield return new(null, null);
     }
 
     [Theory]
     [MemberData(nameof(NullPointsTypes_TestData))]
-    public void Enumerate_NullPointsTypes_ThrowsArgumentNullException(PointF[] points, byte[] types)
+    public void Enumerate_NullPointsTypes_ThrowsArgumentNullException(PointF[]? points, byte[]? types)
     {
         using GraphicsPath gp = new();
         using GraphicsPathIterator gpi = new(gp);
@@ -304,7 +304,7 @@ public class GraphicsPathIteratorTests
 
     [Theory]
     [MemberData(nameof(NullPointsTypes_TestData))]
-    public void CopyData_NullPointsTypes_ThrowsArgumentNullException(PointF[] points, byte[] types)
+    public void CopyData_NullPointsTypes_ThrowsArgumentNullException(PointF[]? points, byte[]? types)
     {
         using GraphicsPath gp = new();
         using GraphicsPathIterator gpi = new(gp);
@@ -324,11 +324,11 @@ public class GraphicsPathIteratorTests
         AssertExtensions.Throws<ArgumentException>(null, () => gpi.CopyData(ref resultPoints, ref resultTypes, startIndex, endIndex));
     }
 
-    public static IEnumerable<object[]> CopyData_StartEndIndexesOutOfRange_TestData()
+    public static IEnumerable<TheoryDataRow<PointF[], byte[], int, int>> CopyData_StartEndIndexesOutOfRange_TestData()
     {
-        yield return new object[] { new PointF[3], new byte[3], int.MinValue, 2 };
-        yield return new object[] { new PointF[3], new byte[3], 0, int.MaxValue };
-        yield return new object[] { new PointF[3], new byte[3], 2, 0 };
+        yield return new(new PointF[3], new byte[3], int.MinValue, 2);
+        yield return new(new PointF[3], new byte[3], 0, int.MaxValue);
+        yield return new(new PointF[3], new byte[3], 2, 0);
     }
 
     [Theory]

@@ -28,11 +28,11 @@ public class TabControlControlCollectionTests
         Assert.Throws<ArgumentNullException>("owner", () => new TabControl.ControlCollection(null));
     }
 
-    public static IEnumerable<object[]> Add_TestData()
+    public static IEnumerable<TheoryDataRow<TabAppearance>> Add_TestData()
     {
-        yield return new object[] { TabAppearance.Buttons };
-        yield return new object[] { TabAppearance.FlatButtons };
-        yield return new object[] { TabAppearance.Normal };
+        yield return new(TabAppearance.Buttons);
+        yield return new(TabAppearance.FlatButtons);
+        yield return new(TabAppearance.Normal);
     }
 
     [WinFormsTheory]
@@ -146,15 +146,15 @@ public class TabControlControlCollectionTests
         }
     }
 
-    public static IEnumerable<object[]> Add_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<TabAppearance, Size, int>> Add_WithHandle_TestData()
     {
-        yield return new object[] { TabAppearance.Buttons, Size.Empty, 0 };
-        yield return new object[] { TabAppearance.FlatButtons, Size.Empty, 1 };
-        yield return new object[] { TabAppearance.Normal, Size.Empty, 0 };
+        yield return new(TabAppearance.Buttons, Size.Empty, 0);
+        yield return new(TabAppearance.FlatButtons, Size.Empty, 1);
+        yield return new(TabAppearance.Normal, Size.Empty, 0);
 
-        yield return new object[] { TabAppearance.Buttons, new Size(100, 120), 0 };
-        yield return new object[] { TabAppearance.FlatButtons, new Size(100, 120), 1 };
-        yield return new object[] { TabAppearance.Normal, new Size(100, 120), 0 };
+        yield return new(TabAppearance.Buttons, new Size(100, 120), 0);
+        yield return new(TabAppearance.FlatButtons, new Size(100, 120), 1);
+        yield return new(TabAppearance.Normal, new Size(100, 120), 0);
     }
 
     [WinFormsTheory]

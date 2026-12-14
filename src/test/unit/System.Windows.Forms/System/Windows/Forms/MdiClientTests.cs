@@ -479,13 +479,13 @@ public class MdiClientTests
         Assert.True(property.ShouldSerializeValue(control));
     }
 
-    public static IEnumerable<object[]> Size_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Size, int, int, int>> Size_Set_TestData()
     {
-        yield return new object[] { new Size(-3, -4), -7, -8, 1 };
-        yield return new object[] { new Size(0, 0), 0, 0, 0 };
-        yield return new object[] { new Size(1, 0), -3, -4, 1 };
-        yield return new object[] { new Size(0, 2), -4, -2, 1 };
-        yield return new object[] { new Size(30, 40), 26, 36, 1 };
+        yield return new(new Size(-3, -4), -7, -8, 1);
+        yield return new(new Size(0, 0), 0, 0, 0);
+        yield return new(new Size(1, 0), -3, -4, 1);
+        yield return new(new Size(0, 2), -4, -2, 1);
+        yield return new(new Size(30, 40), 26, 36, 1);
     }
 
     [WinFormsTheory]
@@ -573,14 +573,14 @@ public class MdiClientTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Size_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Size, int, int, int, int, int, int>> Size_SetWithHandle_TestData()
     {
-        yield return new object[] { new Size(0, 0), 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { new Size(-3, -4), 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { new Size(1, 0), 1, 0, 1, 0, 1, 0 };
-        yield return new object[] { new Size(0, 2), 0, 2, 0, 2, 1, 0 };
-        yield return new object[] { new Size(1, 2), 1, 2, 1, 2, 1, 0 };
-        yield return new object[] { new Size(30, 40), 30, 40, 26, 36, 1, 0 };
+        yield return new(new Size(0, 0), 0, 0, 0, 0, 0, 0);
+        yield return new(new Size(-3, -4), 0, 0, 0, 0, 0, 0);
+        yield return new(new Size(1, 0), 1, 0, 1, 0, 1, 0);
+        yield return new(new Size(0, 2), 0, 2, 0, 2, 1, 0);
+        yield return new(new Size(1, 2), 1, 2, 1, 2, 1, 0);
+        yield return new(new Size(30, 40), 30, 40, 26, 36, 1, 0);
     }
 
     [WinFormsTheory]
@@ -681,14 +681,14 @@ public class MdiClientTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Size_SetWithParentHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Size, int, int, int>> Size_SetWithParentHandle_TestData()
     {
-        yield return new object[] { new Size(0, 0), 0, 0, 0 };
-        yield return new object[] { new Size(-3, -4), 0, 0, 1 };
-        yield return new object[] { new Size(1, 0), 2, 0, 2 };
-        yield return new object[] { new Size(0, 2), 2, 0, 2 };
-        yield return new object[] { new Size(1, 2), 2, 0, 2 };
-        yield return new object[] { new Size(30, 40), 2, 0, 2 };
+        yield return new(new Size(0, 0), 0, 0, 0);
+        yield return new(new Size(-3, -4), 0, 0, 1);
+        yield return new(new Size(1, 0), 2, 0, 2);
+        yield return new(new Size(0, 2), 2, 0, 2);
+        yield return new(new Size(1, 2), 2, 0, 2);
+        yield return new(new Size(30, 40), 2, 0, 2);
     }
 
     [WinFormsTheory]
@@ -982,14 +982,14 @@ public class MdiClientTests
         }
     }
 
-    public static IEnumerable<object[]> Size_SetWithDesignModeParentHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Size, int, int, int, int, int, int, int, int, int>> Size_SetWithDesignModeParentHandle_TestData()
     {
-        yield return new object[] { new Size(0, 0), 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { new Size(-3, -4), 0, 0, 0, 0, 0, 0, 0, 1, 2 };
-        yield return new object[] { new Size(1, 0), 0, 0, 0, 0, 2, 4, 0, 2, 4 };
-        yield return new object[] { new Size(0, 2), 0, 0, 0, 0, 2, 4, 0, 2, 4 };
-        yield return new object[] { new Size(1, 2), 0, 0, 0, 0, 2, 4, 0, 2, 4 };
-        yield return new object[] { new Size(30, 40), 0, 0, 0, 0, 2, 4, 0, 2, 4 };
+        yield return new(new Size(0, 0), 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        yield return new(new Size(-3, -4), 0, 0, 0, 0, 0, 0, 0, 1, 2);
+        yield return new(new Size(1, 0), 0, 0, 0, 0, 2, 4, 0, 2, 4);
+        yield return new(new Size(0, 2), 0, 0, 0, 0, 2, 4, 0, 2, 4);
+        yield return new(new Size(1, 2), 0, 0, 0, 0, 2, 4, 0, 2, 4);
+        yield return new(new Size(30, 40), 0, 0, 0, 0, 2, 4, 0, 2, 4);
     }
 
     [WinFormsTheory]

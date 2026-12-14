@@ -121,14 +121,14 @@ public class MonthCalendar_CalendarAccessibleObjectTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> CalendarAccessibleObject_DateRange_IsExpected_ForSpecificCalendar_InMonthView_TestData()
+    public static IEnumerable<TheoryDataRow<int, SelectionRange>> CalendarAccessibleObject_DateRange_IsExpected_ForSpecificCalendar_InMonthView_TestData()
     {
-        yield return new object[] { 0, new SelectionRange(new DateTime(2020, 12, 27), new DateTime(2021, 1, 31)) };
-        yield return new object[] { 1, new SelectionRange(new DateTime(2021, 2, 1), new DateTime(2021, 2, 28)) };
-        yield return new object[] { 2, new SelectionRange(new DateTime(2021, 3, 1), new DateTime(2021, 3, 31)) };
-        yield return new object[] { 3, new SelectionRange(new DateTime(2021, 4, 1), new DateTime(2021, 4, 30)) };
-        yield return new object[] { 4, new SelectionRange(new DateTime(2021, 5, 1), new DateTime(2021, 5, 31)) };
-        yield return new object[] { 5, new SelectionRange(new DateTime(2021, 6, 1), new DateTime(2021, 7, 10)) };
+        yield return new(0, new SelectionRange(new DateTime(2020, 12, 27), new DateTime(2021, 1, 31)));
+        yield return new(1, new SelectionRange(new DateTime(2021, 2, 1), new DateTime(2021, 2, 28)));
+        yield return new(2, new SelectionRange(new DateTime(2021, 3, 1), new DateTime(2021, 3, 31)));
+        yield return new(3, new SelectionRange(new DateTime(2021, 4, 1), new DateTime(2021, 4, 30)));
+        yield return new(4, new SelectionRange(new DateTime(2021, 5, 1), new DateTime(2021, 5, 31)));
+        yield return new(5, new SelectionRange(new DateTime(2021, 6, 1), new DateTime(2021, 7, 10)));
     }
 
     [WinFormsTheory]

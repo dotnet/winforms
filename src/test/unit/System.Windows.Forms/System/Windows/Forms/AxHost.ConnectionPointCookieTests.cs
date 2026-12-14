@@ -26,10 +26,10 @@ public partial class AxHostConnectionPointCookieTests
         cookie.Disconnect();
     }
 
-    public static IEnumerable<object[]> Ctor_InvalidSource_TestData()
+    public static IEnumerable<TheoryDataRow<object>> Ctor_InvalidSource_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new(new object());
     }
 
     [WinFormsTheory]
@@ -60,10 +60,10 @@ public partial class AxHostConnectionPointCookieTests
         Assert.Throws<InvalidCastException>(() => new AxHost.ConnectionPointCookie(source, null, eventInterface));
     }
 
-    public static IEnumerable<object[]> Ctor_InvalidSink_TestData()
+    public static IEnumerable<TheoryDataRow<object>> Ctor_InvalidSink_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new(new object());
     }
 
     [WinFormsTheory]

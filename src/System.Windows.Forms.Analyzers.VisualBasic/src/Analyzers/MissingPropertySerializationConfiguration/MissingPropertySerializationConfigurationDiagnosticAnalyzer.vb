@@ -3,6 +3,7 @@
 
 Imports System.Collections.Immutable
 Imports System.ComponentModel
+Imports System.Windows.Forms.Analyzers
 Imports Microsoft.CodeAnalysis
 Imports Microsoft.CodeAnalysis.Diagnostics
 
@@ -70,27 +71,13 @@ Namespace Global.System.Windows.Forms.VisualBasic.Analyzers.MissingPropertySeria
             End If
 
             ' Is the property attributed with DesignerSerializationVisibility or DefaultValue?
-            If propertySymbol.GetAttributes().Any(
-                Function(a) a?.AttributeClass?.Name = NameOf(DesignerSerializationVisibilityAttribute) OrElse
-                    a?.AttributeClass?.Name = NameOf(DefaultValueAttribute)) Then
+            If SerializationIntentFacts.HasSerializationAttribute(propertySymbol, context.Compilation) Then
 
                 Return
             End If
 
-            ' Now, it gets a bit more tedious:
-            ' If the Serialization is managed via ShouldSerialize and Reset methods, we are also fine,
-            ' so let's check for that. First, let's get the class of the property:
-            Dim classSymbol As INamedTypeSymbol = propertySymbol.ContainingType
-
-            ' Now, let's check if the class has a method ShouldSerialize method:
-            Dim shouldSerializeMethod As IMethodSymbol = classSymbol.GetMembers().
-                OfType(Of IMethodSymbol)().
-                FirstOrDefault(Function(m) m.Name = $"ShouldSerialize{propertySymbol.Name}")
-
-            ' Let's make sure the method returns a bool and has no parameters:
-            If shouldSerializeMethod Is Nothing OrElse
-               shouldSerializeMethod.ReturnType.SpecialType <> SpecialType.System_Boolean OrElse
-               shouldSerializeMethod.Parameters.Length > 0 Then
+            ' ShouldSerialize expresses serialization intent without requiring a Reset method.
+            If Not SerializationIntentFacts.HasShouldSerializeMethod(propertySymbol) Then
 
                 ' For ALL such other symbols, produce a diagnostic.
                 Dim diagnostic As Diagnostic = Diagnostic.Create(

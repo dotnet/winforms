@@ -4,6 +4,7 @@
 using System.ComponentModel;
 using System.Drawing;
 using System.Globalization;
+using System.Windows.Forms.DataBinding.TestUtilities;
 
 namespace System.Windows.Forms.Tests;
 
@@ -98,16 +99,18 @@ public class ToolStripMenuItemTests
         Assert.Equal(32, item.Width);
     }
 
-    public static IEnumerable<object[]> GetNativeMenuItemImage_TestData()
+    public static IEnumerable<TheoryDataRow<uint>> GetNativeMenuItemImage_TestData()
     {
-        yield return new object[] { PInvoke.SC_MINIMIZE };
-        yield return new object[] { PInvoke.SC_CLOSE };
-        yield return new object[] { PInvoke.SC_RESTORE };
+        yield return new(PInvoke.SC_MINIMIZE);
+        yield return new(PInvoke.SC_CLOSE);
+        yield return new(PInvoke.SC_RESTORE);
     }
 
     [WinFormsTheory]
     [MemberData(nameof(GetNativeMenuItemImage_TestData))]
+#pragma warning disable xUnit1039 // Preserve the original boxed uint values for xUnit's conversion to int.
     public void ToolStripMenuItem_GetNativeMenuItemImage_ReturnsExpected(int nativeMenuCommandID)
+#pragma warning restore xUnit1039
     {
         using Form form = new();
         form.CreateControl();
@@ -160,27 +163,27 @@ public class ToolStripMenuItemTests
         Thread.CurrentThread.CurrentCulture = curCulture;
     }
 
-    public static IEnumerable<object[]> CultureInfo_Shortcut_TestData()
+    public static IEnumerable<TheoryDataRow<CultureInfo, CultureInfo, string>> CultureInfo_Shortcut_TestData()
     {
-        yield return new object[] { new CultureInfo("en-US"), new CultureInfo("en-US"), "Ctrl+Shift+K" };
-        yield return new object[] { new CultureInfo("fr-FR"), new CultureInfo("en-US"), "Ctrl+Shift+K" };
-        yield return new object[] { new CultureInfo("zh-CN"), new CultureInfo("en-US"), "Ctrl+Shift+K" };
-        yield return new object[] { new CultureInfo("de-DE"), new CultureInfo("en-US"), "Ctrl+Shift+K" };
+        yield return new(new CultureInfo("en-US"), new CultureInfo("en-US"), "Ctrl+Shift+K");
+        yield return new(new CultureInfo("fr-FR"), new CultureInfo("en-US"), "Ctrl+Shift+K");
+        yield return new(new CultureInfo("zh-CN"), new CultureInfo("en-US"), "Ctrl+Shift+K");
+        yield return new(new CultureInfo("de-DE"), new CultureInfo("en-US"), "Ctrl+Shift+K");
 
-        yield return new object[] { new CultureInfo("en-US"), new CultureInfo("zh-CN"), "Ctrl+Shift+K" };
-        yield return new object[] { new CultureInfo("fr-FR"), new CultureInfo("zh-CN"), "Ctrl+Shift+K" };
-        yield return new object[] { new CultureInfo("zh-CN"), new CultureInfo("zh-CN"), "Ctrl+Shift+K" };
-        yield return new object[] { new CultureInfo("de-DE"), new CultureInfo("zh-CN"), "Ctrl+Shift+K" };
+        yield return new(new CultureInfo("en-US"), new CultureInfo("zh-CN"), "Ctrl+Shift+K");
+        yield return new(new CultureInfo("fr-FR"), new CultureInfo("zh-CN"), "Ctrl+Shift+K");
+        yield return new(new CultureInfo("zh-CN"), new CultureInfo("zh-CN"), "Ctrl+Shift+K");
+        yield return new(new CultureInfo("de-DE"), new CultureInfo("zh-CN"), "Ctrl+Shift+K");
 
-        yield return new object[] { new CultureInfo("en-US"), new CultureInfo("fr-FR"), "Ctrl+Majuscule+K" };
-        yield return new object[] { new CultureInfo("fr-FR"), new CultureInfo("fr-FR"), "Ctrl+Majuscule+K" };
-        yield return new object[] { new CultureInfo("zh-CN"), new CultureInfo("fr-FR"), "Ctrl+Majuscule+K" };
-        yield return new object[] { new CultureInfo("de-DE"), new CultureInfo("fr-FR"), "Ctrl+Majuscule+K" };
+        yield return new(new CultureInfo("en-US"), new CultureInfo("fr-FR"), "Ctrl+Majuscule+K");
+        yield return new(new CultureInfo("fr-FR"), new CultureInfo("fr-FR"), "Ctrl+Majuscule+K");
+        yield return new(new CultureInfo("zh-CN"), new CultureInfo("fr-FR"), "Ctrl+Majuscule+K");
+        yield return new(new CultureInfo("de-DE"), new CultureInfo("fr-FR"), "Ctrl+Majuscule+K");
 
-        yield return new object[] { new CultureInfo("en-US"), new CultureInfo("de-DE"), "Strg+Umschalttaste+K" };
-        yield return new object[] { new CultureInfo("fr-FR"), new CultureInfo("de-DE"), "Strg+Umschalttaste+K" };
-        yield return new object[] { new CultureInfo("zh-CN"), new CultureInfo("de-DE"), "Strg+Umschalttaste+K" };
-        yield return new object[] { new CultureInfo("de-DE"), new CultureInfo("de-DE"), "Strg+Umschalttaste+K" };
+        yield return new(new CultureInfo("en-US"), new CultureInfo("de-DE"), "Strg+Umschalttaste+K");
+        yield return new(new CultureInfo("fr-FR"), new CultureInfo("de-DE"), "Strg+Umschalttaste+K");
+        yield return new(new CultureInfo("zh-CN"), new CultureInfo("de-DE"), "Strg+Umschalttaste+K");
+        yield return new(new CultureInfo("de-DE"), new CultureInfo("de-DE"), "Strg+Umschalttaste+K");
     }
 
     [WinFormsFact]
@@ -400,6 +403,105 @@ public class ToolStripMenuItemTests
         eventInvoked = false;
         item.CheckState = CheckState.Unchecked;
         eventInvoked.Should().BeTrue();
+    }
+
+    public static TheoryData<bool, CheckState, CheckState> PerformClick_CheckOnClick_TheoryData() => new()
+    {
+        { true, CheckState.Unchecked, CheckState.Checked },
+        { true, CheckState.Checked, CheckState.Unchecked },
+        { true, CheckState.Indeterminate, CheckState.Unchecked },
+        { false, CheckState.Checked, CheckState.Checked }
+    };
+
+    [WinFormsTheory]
+    [MemberData(nameof(PerformClick_CheckOnClick_TheoryData))]
+    public void ToolStripMenuItem_PerformClick_CheckOnClick_UpdatesCheckStateBeforeExecutingCommand(bool checkOnClick, CheckState initialState, CheckState expectedState)
+    {
+        // Activating a bound menu item applies CheckOnClick before the command runs, so the command
+        // observes the new check state and receives the CommandParameter.
+        using ToolStripMenuItem item = new()
+        {
+            CheckOnClick = checkOnClick,
+            CheckState = initialState,
+            CommandParameter = "parameter"
+        };
+
+        int clickCount = 0;
+        List<(object? Parameter, CheckState State)> executions = [];
+        item.Click += (sender, e) => clickCount++;
+        item.Command = new RelayCommand(parameter => executions.Add((parameter, item.CheckState)));
+
+        item.PerformClick();
+
+        item.CheckState.Should().Be(expectedState);
+        clickCount.Should().Be(1);
+        executions.Should().Equal(("parameter", expectedState));
+    }
+
+    [WinFormsFact]
+    public void ToolStripMenuItem_PerformClick_CommandCannotExecute_DoesNotClickToggleOrExecute()
+    {
+        // A menu item bound to a command that cannot execute is disabled and ignores activation
+        // until the command reports that it can execute again.
+        bool canExecute = false;
+        List<object?> executeParameters = [];
+        RelayCommand command = new(executeParameters.Add, parameter => canExecute);
+        using ToolStripMenuItem dropDownOwner = new();
+        using ToolStripMenuItem item = new() { CheckOnClick = true, CommandParameter = "menu" };
+        dropDownOwner.DropDownItems.Add(item);
+
+        int clickCount = 0;
+        int canExecuteChangedCount = 0;
+        item.Click += (sender, e) => clickCount++;
+        item.CommandCanExecuteChanged += (sender, e) => canExecuteChangedCount++;
+        item.Command = command;
+
+        item.Enabled.Should().BeFalse();
+        item.PerformClick();
+        clickCount.Should().Be(0);
+        executeParameters.Should().BeEmpty();
+        item.Checked.Should().BeFalse();
+
+        canExecute = true;
+        command.RaiseCanExecuteChanged();
+
+        canExecuteChangedCount.Should().Be(1);
+        item.Enabled.Should().BeTrue();
+        item.PerformClick();
+        clickCount.Should().Be(1);
+        executeParameters.Should().Equal("menu");
+        item.Checked.Should().BeTrue();
+
+        // Hiding the item makes it unavailable, so activation is ignored again.
+        item.Available = false;
+        item.PerformClick();
+        clickCount.Should().Be(1);
+        executeParameters.Should().Equal("menu");
+        item.Checked.Should().BeTrue();
+    }
+
+    [WinFormsFact]
+    public void ToolStripMenuItem_PerformClick_OwnerDisabled_DoesNotClickToggleOrExecute()
+    {
+        // A menu item whose owning drop-down is disabled ignores activation even though
+        // it is available and its command can execute.
+        int executeCount = 0;
+        using ToolStripMenuItem dropDownOwner = new();
+        using ToolStripMenuItem item = new() { CheckOnClick = true };
+        dropDownOwner.DropDownItems.Add(item);
+
+        int clickCount = 0;
+        item.Click += (sender, e) => clickCount++;
+        item.Command = new RelayCommand(parameter => executeCount++);
+        item.Enabled.Should().BeTrue();
+
+        dropDownOwner.DropDown.Enabled = false;
+
+        item.Enabled.Should().BeFalse();
+        item.PerformClick();
+        clickCount.Should().Be(0);
+        executeCount.Should().Be(0);
+        item.CheckState.Should().Be(CheckState.Unchecked);
     }
 
     private class SubToolStripMenuItem : ToolStripMenuItem

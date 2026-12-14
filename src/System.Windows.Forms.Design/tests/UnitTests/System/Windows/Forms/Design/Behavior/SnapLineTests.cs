@@ -88,11 +88,11 @@ public class SnapLineTests
         Assert.Equal(expected, snapLine.IsVertical);
     }
 
-    public static IEnumerable<object[]> SnapLineType_Set_TestData()
+    public static IEnumerable<TheoryDataRow<SnapLineType>> SnapLineType_Set_TestData()
     {
-        foreach (object type in Enum.GetValues(typeof(SnapLineType)))
+        foreach (SnapLineType type in Enum.GetValues(typeof(SnapLineType)))
         {
-            yield return new[] { type };
+            yield return new(type);
         }
     }
 
@@ -145,28 +145,30 @@ public class SnapLineTests
         Assert.False(SnapLine.ShouldSnap(snapLine1, snapLine2));
     }
 
-    public static IEnumerable<object[]> SnapLineFilter_Margin_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, bool>> SnapLineFilter_Margin_TestData()
     {
+        // The original array rows were distinct instances, so Union retained them all.
         return EnumerateFilterMarginPaths(SnapLine.MarginRight, SnapLine.MarginLeft, SnapLine.PaddingRight)
-            .Union(EnumerateFilterMarginPaths(SnapLine.MarginLeft, SnapLine.MarginRight, SnapLine.PaddingLeft))
-            .Union(EnumerateFilterMarginPaths(SnapLine.MarginTop, SnapLine.MarginBottom, SnapLine.PaddingTop))
-            .Union(EnumerateFilterMarginPaths(SnapLine.MarginBottom, SnapLine.MarginTop, SnapLine.PaddingBottom));
+            .Concat(EnumerateFilterMarginPaths(SnapLine.MarginLeft, SnapLine.MarginRight, SnapLine.PaddingLeft))
+            .Concat(EnumerateFilterMarginPaths(SnapLine.MarginTop, SnapLine.MarginBottom, SnapLine.PaddingTop))
+            .Concat(EnumerateFilterMarginPaths(SnapLine.MarginBottom, SnapLine.MarginTop, SnapLine.PaddingBottom));
 
-        static IEnumerable<object[]> EnumerateFilterMarginPaths(string snapLine1Filter, string snapLine2MarginFilter, string snapLine2PaddingFilter)
+        static IEnumerable<TheoryDataRow<string, string, bool>> EnumerateFilterMarginPaths(
+            string snapLine1Filter, string snapLine2MarginFilter, string snapLine2PaddingFilter)
         {
             // happy paths
-            yield return new object[] { snapLine1Filter, snapLine2MarginFilter, true };
-            yield return new object[] { snapLine1Filter, snapLine2PaddingFilter, true };
+            yield return new(snapLine1Filter, snapLine2MarginFilter, true);
+            yield return new(snapLine1Filter, snapLine2PaddingFilter, true);
 
             // unhappy paths
             foreach (string margin in s_margins.Except(new[] { snapLine2MarginFilter }))
             {
-                yield return new object[] { snapLine1Filter, margin, false };
+                yield return new(snapLine1Filter, margin, false);
             }
 
             foreach (string margin in s_paddings.Except(new[] { snapLine2PaddingFilter }))
             {
-                yield return new object[] { snapLine1Filter, margin, false };
+                yield return new(snapLine1Filter, margin, false);
             }
         }
     }
@@ -181,22 +183,23 @@ public class SnapLineTests
         Assert.Equal(expected, SnapLine.ShouldSnap(snapLine1, snapLine2));
     }
 
-    public static IEnumerable<object[]> SnapLineFilter_Padding_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, bool>> SnapLineFilter_Padding_TestData()
     {
+        // The original array rows were distinct instances, so Union retained them all.
         return EnumerateFilterPaddingPaths(SnapLine.PaddingLeft, SnapLine.MarginLeft)
-            .Union(EnumerateFilterPaddingPaths(SnapLine.PaddingRight, SnapLine.MarginRight))
-            .Union(EnumerateFilterPaddingPaths(SnapLine.PaddingTop, SnapLine.MarginTop))
-            .Union(EnumerateFilterPaddingPaths(SnapLine.PaddingBottom, SnapLine.MarginBottom));
+            .Concat(EnumerateFilterPaddingPaths(SnapLine.PaddingRight, SnapLine.MarginRight))
+            .Concat(EnumerateFilterPaddingPaths(SnapLine.PaddingTop, SnapLine.MarginTop))
+            .Concat(EnumerateFilterPaddingPaths(SnapLine.PaddingBottom, SnapLine.MarginBottom));
 
-        static IEnumerable<object[]> EnumerateFilterPaddingPaths(string snapLine1Filter, string snapLine2Filter)
+        static IEnumerable<TheoryDataRow<string, string, bool>> EnumerateFilterPaddingPaths(string snapLine1Filter, string snapLine2Filter)
         {
             // happy paths
-            yield return new object[] { snapLine1Filter, snapLine2Filter, true };
+            yield return new(snapLine1Filter, snapLine2Filter, true);
 
             // unhappy paths
             foreach (string margin in s_margins.Except(new[] { snapLine2Filter }))
             {
-                yield return new object[] { snapLine1Filter, margin, false };
+                yield return new(snapLine1Filter, margin, false);
             }
         }
     }

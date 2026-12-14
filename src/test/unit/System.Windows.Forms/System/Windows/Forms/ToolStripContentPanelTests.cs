@@ -230,16 +230,16 @@ public class ToolStripContentPanelTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> AutoScrollMargin_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Size, int>> AutoScrollMargin_Set_TestData()
     {
-        yield return new object[] { true, new Size(0, 0), 0 };
-        yield return new object[] { true, new Size(1, 0), 1 };
-        yield return new object[] { true, new Size(0, 1), 1 };
-        yield return new object[] { true, new Size(1, 2), 1 };
-        yield return new object[] { false, new Size(0, 0), 0 };
-        yield return new object[] { false, new Size(1, 0), 0 };
-        yield return new object[] { false, new Size(0, 1), 0 };
-        yield return new object[] { false, new Size(1, 2), 0 };
+        yield return new(true, new Size(0, 0), 0);
+        yield return new(true, new Size(1, 0), 1);
+        yield return new(true, new Size(0, 1), 1);
+        yield return new(true, new Size(1, 2), 1);
+        yield return new(false, new Size(0, 0), 0);
+        yield return new(false, new Size(1, 0), 0);
+        yield return new(false, new Size(0, 1), 0);
+        yield return new(false, new Size(1, 2), 0);
     }
 
     [WinFormsTheory]
@@ -317,19 +317,19 @@ public class ToolStripContentPanelTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> AutoScrollMinSize_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Size, bool, int>> AutoScrollMinSize_TestData()
     {
-        yield return new object[] { true, new Size(-1, -2), true, 3 };
-        yield return new object[] { true, new Size(0, 0), true, 0 };
-        yield return new object[] { true, new Size(1, 0), true, 3 };
-        yield return new object[] { true, new Size(0, 1), true, 3 };
-        yield return new object[] { true, new Size(1, 2), true, 3 };
+        yield return new(true, new Size(-1, -2), true, 3);
+        yield return new(true, new Size(0, 0), true, 0);
+        yield return new(true, new Size(1, 0), true, 3);
+        yield return new(true, new Size(0, 1), true, 3);
+        yield return new(true, new Size(1, 2), true, 3);
 
-        yield return new object[] { false, new Size(-1, -2), true, 3 };
-        yield return new object[] { false, new Size(0, 0), false, 0 };
-        yield return new object[] { false, new Size(1, 0), true, 3 };
-        yield return new object[] { false, new Size(0, 1), true, 3 };
-        yield return new object[] { false, new Size(1, 2), true, 3 };
+        yield return new(false, new Size(-1, -2), true, 3);
+        yield return new(false, new Size(0, 0), false, 0);
+        yield return new(false, new Size(1, 0), true, 3);
+        yield return new(false, new Size(0, 1), true, 3);
+        yield return new(false, new Size(1, 2), true, 3);
     }
 
     [WinFormsTheory]
@@ -622,11 +622,11 @@ public class ToolStripContentPanelTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BackColor_SetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> BackColor_SetWithParent_TestData()
     {
-        yield return new object[] { Color.Empty, Color.Blue };
-        yield return new object[] { Color.Red, Color.Red };
-        yield return new object[] { Color.Transparent, Color.Transparent };
+        yield return new(Color.Empty, Color.Blue);
+        yield return new(Color.Red, Color.Red);
+        yield return new(Color.Transparent, Color.Transparent);
     }
 
     [WinFormsTheory]
@@ -654,11 +654,11 @@ public class ToolStripContentPanelTests
         Assert.False(parent.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BackColor_SetWithToolStripContainerParent_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, Color>> BackColor_SetWithToolStripContainerParent_TestData()
     {
-        yield return new object[] { Color.Empty, Color.Blue, Color.Blue };
-        yield return new object[] { Color.Red, Color.Red, Color.Blue };
-        yield return new object[] { Color.Transparent, Color.Transparent, Color.Transparent };
+        yield return new(Color.Empty, Color.Blue, Color.Blue);
+        yield return new(Color.Red, Color.Red, Color.Blue);
+        yield return new(Color.Transparent, Color.Transparent, Color.Transparent);
     }
 
     [WinFormsTheory]
@@ -898,13 +898,13 @@ public class ToolStripContentPanelTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.Dock = value);
     }
 
-    public static IEnumerable<object[]> Location_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Point, int>> Location_Set_TestData()
     {
-        yield return new object[] { new Point(0, 0), 0 };
-        yield return new object[] { new Point(-1, -2), 1 };
-        yield return new object[] { new Point(1, 0), 1 };
-        yield return new object[] { new Point(0, 2), 1 };
-        yield return new object[] { new Point(1, 2), 1 };
+        yield return new(new Point(0, 0), 0);
+        yield return new(new Point(-1, -2), 1);
+        yield return new(new Point(1, 0), 1);
+        yield return new(new Point(0, 2), 1);
+        yield return new(new Point(1, 2), 1);
     }
 
     [WinFormsTheory]
@@ -1126,15 +1126,15 @@ public class ToolStripContentPanelTests
         Assert.Equal(1, rendererChangedCallCount);
     }
 
-    public static IEnumerable<object[]> Renderer_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, ToolStripRenderer, bool>> Renderer_Set_TestData()
     {
         foreach (bool visible in new bool[] { true, false })
         {
             foreach (bool doubleBuffered in new bool[] { true, false })
             {
-                yield return new object[] { visible, doubleBuffered, new SubToolStripRenderer(), false };
-                yield return new object[] { visible, doubleBuffered, new ToolStripSystemRenderer(), false };
-                yield return new object[] { visible, doubleBuffered, new ToolStripProfessionalRenderer(), true };
+                yield return new(visible, doubleBuffered, new SubToolStripRenderer(), false);
+                yield return new(visible, doubleBuffered, new ToolStripSystemRenderer(), false);
+                yield return new(visible, doubleBuffered, new ToolStripProfessionalRenderer(), true);
             }
         }
     }
@@ -1889,18 +1889,18 @@ public class ToolStripContentPanelTests
         Assert.Throws<NullReferenceException>(() => control.OnPaintBackground(null));
     }
 
-    public static IEnumerable<object[]> OnRendererChanged_TestData()
+    public static IEnumerable<TheoryDataRow<bool, ToolStripRenderer, EventArgs, bool>> OnRendererChanged_TestData()
     {
         foreach (bool doubleBuffered in new bool[] { true, false })
         {
-            yield return new object[] { doubleBuffered, null, null, true };
-            yield return new object[] { doubleBuffered, null, new EventArgs(), true };
-            yield return new object[] { doubleBuffered, new SubToolStripRenderer(), null, false };
-            yield return new object[] { doubleBuffered, new SubToolStripRenderer(), new EventArgs(), false };
-            yield return new object[] { doubleBuffered, new ToolStripSystemRenderer(), null, false };
-            yield return new object[] { doubleBuffered, new ToolStripSystemRenderer(), new EventArgs(), false };
-            yield return new object[] { doubleBuffered, new ToolStripProfessionalRenderer(), null, true };
-            yield return new object[] { doubleBuffered, new ToolStripProfessionalRenderer(), new EventArgs(), true };
+            yield return new(doubleBuffered, null, null, true);
+            yield return new(doubleBuffered, null, new EventArgs(), true);
+            yield return new(doubleBuffered, new SubToolStripRenderer(), null, false);
+            yield return new(doubleBuffered, new SubToolStripRenderer(), new EventArgs(), false);
+            yield return new(doubleBuffered, new ToolStripSystemRenderer(), null, false);
+            yield return new(doubleBuffered, new ToolStripSystemRenderer(), new EventArgs(), false);
+            yield return new(doubleBuffered, new ToolStripProfessionalRenderer(), null, true);
+            yield return new(doubleBuffered, new ToolStripProfessionalRenderer(), new EventArgs(), true);
         }
     }
 

@@ -51,6 +51,9 @@ public sealed class BehaviorServiceAdornerCollection : CollectionBase
     /// <value>
     ///  The entry at the specified index of the collection.
     /// </value>
+    /// <remarks>
+    ///  <para>Setting an entry associates the new adorner with this collection's behavior service, if present.</para>
+    /// </remarks>
     /// <exception cref="ArgumentOutOfRangeException">
     ///  <paramref name="index"/> is outside the valid range of indexes for the collection.
     /// </exception>
@@ -63,6 +66,7 @@ public sealed class BehaviorServiceAdornerCollection : CollectionBase
         set
         {
             List[index] = value;
+            AssociateWithBehaviorService(value);
         }
     }
 
@@ -185,18 +189,24 @@ public sealed class BehaviorServiceAdornerCollection : CollectionBase
     }
 
     /// <summary>
-    ///  Inserts a <see cref="Adorner"/> into the
-    ///  <see cref="BehaviorServiceAdornerCollection"/> at the specified index.
+    ///  Inserts an <see cref="Adorner"/> at the specified index and associates it with this collection's behavior
+    ///  service, if present.
     /// </summary>
     /// <param name="index">The zero-based index where <paramref name="value"/> should be inserted.</param>
-    /// <param name=" value">The <see cref="Adorner"/> to insert.</param>
-    /// <returns>
-    ///  None.
-    /// </returns>
+    /// <param name="value">The <see cref="Adorner"/> to insert.</param>
     /// <seealso cref="Add"/>
     public void Insert(int index, Adorner value)
     {
         List.Insert(index, value);
+        AssociateWithBehaviorService(value);
+    }
+
+    private void AssociateWithBehaviorService(Adorner value)
+    {
+        if (_behaviorService is not null)
+        {
+            value.BehaviorService = _behaviorService;
+        }
     }
 
     /// <summary>

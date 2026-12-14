@@ -78,7 +78,7 @@ public class PropertyGrid_PropertyGridAccessibleObjectTests
         Assert.Equal(createControl, propertyGrid.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> PropertyGridAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> PropertyGridAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -89,7 +89,7 @@ public class PropertyGrid_PropertyGridAccessibleObjectTests
                 continue; // The test checks custom roles
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 

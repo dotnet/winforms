@@ -549,11 +549,11 @@ public class ProgressBarTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ForeColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> ForeColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Red, Color.Red, 1 };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1 };
-        yield return new object[] { Color.Empty, Control.DefaultForeColor, 1 };
+        yield return new(Color.Red, Color.Red, 1);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1);
+        yield return new(Color.Empty, Control.DefaultForeColor, 1);
     }
 
     [WinFormsTheory]
@@ -652,22 +652,22 @@ public class ProgressBarTests
         Assert.False(property.ShouldSerializeValue(control));
     }
 
-    public static IEnumerable<object[]> ImeMode_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ImeMode, ImeMode>> ImeMode_Set_TestData()
     {
-        yield return new object[] { ImeMode.Inherit, ImeMode.NoControl };
-        yield return new object[] { ImeMode.NoControl, ImeMode.NoControl };
-        yield return new object[] { ImeMode.On, ImeMode.On };
-        yield return new object[] { ImeMode.Off, ImeMode.Off };
-        yield return new object[] { ImeMode.Disable, ImeMode.Disable };
-        yield return new object[] { ImeMode.Hiragana, ImeMode.Hiragana };
-        yield return new object[] { ImeMode.Katakana, ImeMode.Katakana };
-        yield return new object[] { ImeMode.KatakanaHalf, ImeMode.KatakanaHalf };
-        yield return new object[] { ImeMode.AlphaFull, ImeMode.AlphaFull };
-        yield return new object[] { ImeMode.Alpha, ImeMode.Alpha };
-        yield return new object[] { ImeMode.HangulFull, ImeMode.HangulFull };
-        yield return new object[] { ImeMode.Hangul, ImeMode.Hangul };
-        yield return new object[] { ImeMode.Close, ImeMode.Close };
-        yield return new object[] { ImeMode.OnHalf, ImeMode.On };
+        yield return new(ImeMode.Inherit, ImeMode.NoControl);
+        yield return new(ImeMode.NoControl, ImeMode.NoControl);
+        yield return new(ImeMode.On, ImeMode.On);
+        yield return new(ImeMode.Off, ImeMode.Off);
+        yield return new(ImeMode.Disable, ImeMode.Disable);
+        yield return new(ImeMode.Hiragana, ImeMode.Hiragana);
+        yield return new(ImeMode.Katakana, ImeMode.Katakana);
+        yield return new(ImeMode.KatakanaHalf, ImeMode.KatakanaHalf);
+        yield return new(ImeMode.AlphaFull, ImeMode.AlphaFull);
+        yield return new(ImeMode.Alpha, ImeMode.Alpha);
+        yield return new(ImeMode.HangulFull, ImeMode.HangulFull);
+        yield return new(ImeMode.Hangul, ImeMode.Hangul);
+        yield return new(ImeMode.Close, ImeMode.Close);
+        yield return new(ImeMode.OnHalf, ImeMode.On);
     }
 
     [WinFormsTheory]
@@ -759,14 +759,14 @@ public class ProgressBarTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.ImeMode = value);
     }
 
-    public static IEnumerable<object[]> MarqueeAnimationSpeed_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ProgressBarStyle, int>> MarqueeAnimationSpeed_Set_TestData()
     {
         foreach (ProgressBarStyle style in Enum.GetValues(typeof(ProgressBarStyle)))
         {
-            yield return new object[] { style, 0 };
-            yield return new object[] { style, 1 };
-            yield return new object[] { style, 100 };
-            yield return new object[] { style, int.MaxValue };
+            yield return new(style, 0);
+            yield return new(style, 1);
+            yield return new(style, 100);
+            yield return new(style, int.MaxValue);
         }
     }
 
@@ -899,12 +899,12 @@ public class ProgressBarTests
         Assert.Throws<ArgumentOutOfRangeException>("value", () => control.MarqueeAnimationSpeed = -1);
     }
 
-    public static IEnumerable<object[]> Maximum_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int>> Maximum_Set_TestData()
     {
-        yield return new object[] { 0 };
-        yield return new object[] { 1 };
-        yield return new object[] { 100 };
-        yield return new object[] { int.MaxValue };
+        yield return new(0);
+        yield return new(1);
+        yield return new(100);
+        yield return new(int.MaxValue);
     }
 
     [WinFormsTheory]
@@ -998,10 +998,10 @@ public class ProgressBarTests
         Assert.Throws<ArgumentOutOfRangeException>("value", () => control.Maximum = -1);
     }
 
-    public static IEnumerable<object[]> Minimum_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int>> Minimum_Set_TestData()
     {
-        yield return new object[] { 0 };
-        yield return new object[] { 5 };
+        yield return new(0);
+        yield return new(5);
     }
 
     [WinFormsTheory]
@@ -1342,12 +1342,12 @@ public class ProgressBarTests
         Assert.Equal(1, disposedCallCount);
     }
 
-    public static IEnumerable<object[]> Step_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int>> Step_Set_TestData()
     {
-        yield return new object[] { int.MinValue };
-        yield return new object[] { 0 };
-        yield return new object[] { 5 };
-        yield return new object[] { int.MaxValue };
+        yield return new(int.MinValue);
+        yield return new(0);
+        yield return new(5);
+        yield return new(int.MaxValue);
     }
 
     [WinFormsTheory]
@@ -1685,10 +1685,10 @@ public class ProgressBarTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> Value_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int>> Value_Set_TestData()
     {
-        yield return new object[] { 0 };
-        yield return new object[] { 5 };
+        yield return new(0);
+        yield return new(5);
     }
 
     [WinFormsTheory]
@@ -1832,18 +1832,18 @@ public class ProgressBarTests
         Assert.False(control.GetTopLevel());
     }
 
-    public static IEnumerable<object[]> Increment_TestData()
+    public static IEnumerable<TheoryDataRow<ProgressBarStyle, int, int, int>> Increment_TestData()
     {
         foreach (ProgressBarStyle style in new ProgressBarStyle[] { ProgressBarStyle.Blocks, ProgressBarStyle.Continuous })
         {
-            yield return new object[] { style, 0, 1, 1 };
-            yield return new object[] { style, 0, 100, 100 };
-            yield return new object[] { style, 0, 101, 100 };
-            yield return new object[] { style, 0, 0, 0 };
-            yield return new object[] { style, 0, -1, 0 };
-            yield return new object[] { style, 100, -1, 99 };
-            yield return new object[] { style, 100, -100, 0 };
-            yield return new object[] { style, 100, -101, 0 };
+            yield return new(style, 0, 1, 1);
+            yield return new(style, 0, 100, 100);
+            yield return new(style, 0, 101, 100);
+            yield return new(style, 0, 0, 0);
+            yield return new(style, 0, -1, 0);
+            yield return new(style, 100, -1, 99);
+            yield return new(style, 100, -100, 0);
+            yield return new(style, 100, -101, 0);
         }
     }
 
@@ -2089,13 +2089,13 @@ public class ProgressBarTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnHandleCreated_TestData()
+    public static IEnumerable<TheoryDataRow<ProgressBarStyle, EventArgs>> OnHandleCreated_TestData()
     {
         foreach (ProgressBarStyle style in Enum.GetValues(typeof(ProgressBarStyle)))
         {
             foreach (EventArgs testData in CommonTestHelper.GetEventArgsTheoryData())
             {
-                yield return new object[] { style, testData };
+                yield return new(style, testData);
             }
         }
     }
@@ -2367,14 +2367,14 @@ public class ProgressBarTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnRightToLeftLayoutChanged_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, EventArgs>> OnRightToLeftLayoutChanged_TestData()
     {
-        yield return new object[] { RightToLeft.Yes, null };
-        yield return new object[] { RightToLeft.Yes, new EventArgs() };
-        yield return new object[] { RightToLeft.No, null };
-        yield return new object[] { RightToLeft.No, new EventArgs() };
-        yield return new object[] { RightToLeft.Inherit, null };
-        yield return new object[] { RightToLeft.Inherit, new EventArgs() };
+        yield return new(RightToLeft.Yes, null);
+        yield return new(RightToLeft.Yes, new EventArgs());
+        yield return new(RightToLeft.No, null);
+        yield return new(RightToLeft.No, new EventArgs());
+        yield return new(RightToLeft.Inherit, null);
+        yield return new(RightToLeft.Inherit, new EventArgs());
     }
 
     [WinFormsTheory]
@@ -2406,14 +2406,14 @@ public class ProgressBarTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnRightToLeftLayoutChanged_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, EventArgs, int>> OnRightToLeftLayoutChanged_WithHandle_TestData()
     {
-        yield return new object[] { RightToLeft.Yes, null, 1 };
-        yield return new object[] { RightToLeft.Yes, new EventArgs(), 1 };
-        yield return new object[] { RightToLeft.No, null, 0 };
-        yield return new object[] { RightToLeft.No, new EventArgs(), 0 };
-        yield return new object[] { RightToLeft.Inherit, null, 0 };
-        yield return new object[] { RightToLeft.Inherit, new EventArgs(), 0 };
+        yield return new(RightToLeft.Yes, null, 1);
+        yield return new(RightToLeft.Yes, new EventArgs(), 1);
+        yield return new(RightToLeft.No, null, 0);
+        yield return new(RightToLeft.No, new EventArgs(), 0);
+        yield return new(RightToLeft.Inherit, null, 0);
+        yield return new(RightToLeft.Inherit, new EventArgs(), 0);
     }
 
     [WinFormsTheory]
@@ -2485,18 +2485,18 @@ public class ProgressBarTests
         Assert.Equal(1, disposedCallCount);
     }
 
-    public static IEnumerable<object[]> PerformStep_TestData()
+    public static IEnumerable<TheoryDataRow<ProgressBarStyle, int, int, int>> PerformStep_TestData()
     {
         foreach (ProgressBarStyle style in new ProgressBarStyle[] { ProgressBarStyle.Blocks, ProgressBarStyle.Continuous })
         {
-            yield return new object[] { style, 0, 1, 1 };
-            yield return new object[] { style, 0, 100, 100 };
-            yield return new object[] { style, 0, 101, 100 };
-            yield return new object[] { style, 0, 0, 0 };
-            yield return new object[] { style, 0, -1, 0 };
-            yield return new object[] { style, 100, -1, 99 };
-            yield return new object[] { style, 100, -100, 0 };
-            yield return new object[] { style, 100, -101, 0 };
+            yield return new(style, 0, 1, 1);
+            yield return new(style, 0, 100, 100);
+            yield return new(style, 0, 101, 100);
+            yield return new(style, 0, 0, 0);
+            yield return new(style, 0, -1, 0);
+            yield return new(style, 100, -1, 99);
+            yield return new(style, 100, -100, 0);
+            yield return new(style, 100, -101, 0);
         }
     }
 

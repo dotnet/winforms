@@ -43,16 +43,16 @@ public class PropertyItemTests
         Assert.Equal(value, item.Type);
     }
 
-    public static IEnumerable<object[]> Value_Set_TestData()
+    public static IEnumerable<TheoryDataRow<byte[]?>> Value_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { Array.Empty<byte>() };
-        yield return new object[] { new byte[] { 1, 2, 3 } };
+        yield return new(null);
+        yield return new(Array.Empty<byte>());
+        yield return new(new byte[] { 1, 2, 3 });
     }
 
     [Theory]
     [MemberData(nameof(Value_Set_TestData))]
-    public void Value_Set_GetReturnsExpected(byte[] value)
+    public void Value_Set_GetReturnsExpected(byte[]? value)
     {
         using Bitmap bitmap = new(Helpers.GetTestBitmapPath("nature24bits.jpg"));
         PropertyItem item = bitmap.GetPropertyItem(PropertyTagLuminanceTable);
@@ -60,16 +60,20 @@ public class PropertyItemTests
         Assert.Same(value, item.Value);
     }
 
-    public static IEnumerable<object[]> Properties_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, object, byte[]>> Properties_TestData()
     {
-        yield return new object[] { int.MaxValue, int.MaxValue, short.MaxValue, new byte[1] { 0 } };
-        yield return new object[] { int.MinValue, int.MinValue, short.MinValue, new byte[2] { 1, 1 } };
-        yield return new object[] { 0, 0, 0, Array.Empty<byte>() };
+        yield return new(int.MaxValue, int.MaxValue, short.MaxValue, new byte[1] { 0 });
+        yield return new(int.MinValue, int.MinValue, short.MinValue, new byte[2] { 1, 1 });
+        yield return new(0, 0, 0, Array.Empty<byte>());
     }
 
     [Theory]
     [MemberData(nameof(Properties_TestData))]
-    public void Properties_SetValues_ReturnsExpected(int id, int len, short type, byte[] value)
+    public void Properties_SetValues_ReturnsExpected(int id, int len,
+#pragma warning disable xUnit1039 // Preserve boxed short and integer rows; xUnit converts the integer to short.
+        short type,
+#pragma warning restore xUnit1039
+        byte[] value)
     {
         using Bitmap image = new(Helpers.GetTestBitmapPath("16x16_nonindexed_24bit.png"));
         using Image clone = (Image)image.Clone();
