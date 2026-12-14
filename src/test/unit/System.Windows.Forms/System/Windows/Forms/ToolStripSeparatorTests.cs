@@ -109,12 +109,12 @@ public class ToolStripSeparatorTests
         Assert.Equal(!value, item.AutoToolTip);
     }
 
-    public static IEnumerable<object[]> BackgroundImage_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Image>> BackgroundImage_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Bitmap(10, 10) };
-        yield return new object[] { Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")) };
-        yield return new object[] { Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")) };
+        yield return new(null);
+        yield return new(new Bitmap(10, 10));
+        yield return new(Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")));
+        yield return new(Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")));
     }
 
     [WinFormsTheory]
@@ -239,14 +239,14 @@ public class ToolStripSeparatorTests
         Assert.Equal(value, item.DoubleClickEnabled);
     }
 
-    public static IEnumerable<object[]> Enabled_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Image, bool>> Enabled_Set_TestData()
     {
         foreach (bool visible in new bool[] { true, false })
         {
             foreach (Image image in new Image[] { null, new Bitmap(10, 10) })
             {
-                yield return new object[] { visible, image, true };
-                yield return new object[] { visible, image, false };
+                yield return new(visible, image, true);
+                yield return new(visible, image, false);
             }
         }
     }
@@ -306,12 +306,12 @@ public class ToolStripSeparatorTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> Font_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripItemDisplayStyle, Font>> Font_Set_TestData()
     {
         foreach (Enum displayStyle in Enum.GetValues(typeof(ToolStripItemDisplayStyle)))
         {
-            yield return new object[] { displayStyle, null };
-            yield return new object[] { displayStyle, new Font("Arial", 8.25f) };
+            yield return new((ToolStripItemDisplayStyle)displayStyle, null);
+            yield return new((ToolStripItemDisplayStyle)displayStyle, new Font("Arial", 8.25f));
         }
     }
 
@@ -414,14 +414,14 @@ public class ToolStripSeparatorTests
         Assert.True(property.ShouldSerializeValue(item));
     }
 
-    public static IEnumerable<object[]> Image_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Image>> Image_Set_TestData()
     {
         foreach (Color imageTransparentColor in new Color[] { Color.Empty, Color.Red })
         {
-            yield return new object[] { imageTransparentColor, null };
-            yield return new object[] { imageTransparentColor, new Bitmap(10, 10) };
-            yield return new object[] { imageTransparentColor, Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")) };
-            yield return new object[] { imageTransparentColor, Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")) };
+            yield return new(imageTransparentColor, null);
+            yield return new(imageTransparentColor, new Bitmap(10, 10));
+            yield return new(imageTransparentColor, Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")));
+            yield return new(imageTransparentColor, Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")));
         }
     }
 
@@ -524,14 +524,14 @@ public class ToolStripSeparatorTests
         Assert.Equal(value, item.ImageScaling);
     }
 
-    public static IEnumerable<object[]> ImageTransparentColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Image, Color>> ImageTransparentColor_Set_TestData()
     {
         foreach (Color color in new Color[] { Color.Empty, Color.Red })
         {
-            yield return new object[] { null, color };
-            yield return new object[] { new Bitmap(10, 10), color };
-            yield return new object[] { Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")), color };
-            yield return new object[] { Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")), color };
+            yield return new(null, color);
+            yield return new(new Bitmap(10, 10), color);
+            yield return new(Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")), color);
+            yield return new(Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")), color);
         }
     }
 
@@ -646,12 +646,12 @@ public class ToolStripSeparatorTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => item.TextAlign = value);
     }
 
-    public static IEnumerable<object[]> TextDirection_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripTextDirection, ToolStripTextDirection>> TextDirection_Set_TestData()
     {
-        yield return new object[] { ToolStripTextDirection.Inherit, ToolStripTextDirection.Horizontal };
-        yield return new object[] { ToolStripTextDirection.Horizontal, ToolStripTextDirection.Horizontal };
-        yield return new object[] { ToolStripTextDirection.Vertical90, ToolStripTextDirection.Vertical90 };
-        yield return new object[] { ToolStripTextDirection.Vertical270, ToolStripTextDirection.Vertical270 };
+        yield return new(ToolStripTextDirection.Inherit, ToolStripTextDirection.Horizontal);
+        yield return new(ToolStripTextDirection.Horizontal, ToolStripTextDirection.Horizontal);
+        yield return new(ToolStripTextDirection.Vertical90, ToolStripTextDirection.Vertical90);
+        yield return new(ToolStripTextDirection.Vertical270, ToolStripTextDirection.Vertical270);
     }
 
     [WinFormsTheory]
@@ -742,13 +742,13 @@ public class ToolStripSeparatorTests
         Assert.NotSame(accessibleObject, item.AccessibilityObject);
     }
 
-    public static IEnumerable<object[]> GetPreferredSize_TestData()
+    public static IEnumerable<TheoryDataRow<Size>> GetPreferredSize_TestData()
     {
-        yield return new object[] { Size.Empty };
-        yield return new object[] { new Size(-1, -2) };
-        yield return new object[] { new Size(10, 20) };
-        yield return new object[] { new Size(30, 40) };
-        yield return new object[] { new Size(int.MaxValue, int.MaxValue) };
+        yield return new(Size.Empty);
+        yield return new(new Size(-1, -2));
+        yield return new(new Size(10, 20));
+        yield return new(new Size(30, 40));
+        yield return new(new Size(int.MaxValue, int.MaxValue));
     }
 
     [WinFormsTheory]
@@ -762,37 +762,37 @@ public class ToolStripSeparatorTests
         Assert.Equal(new Size(6, 6), item.GetPreferredSize(proposedSize));
     }
 
-    public static IEnumerable<object[]> GetPreferredSize_WithOwner_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripLayoutStyle, Size, Size>> GetPreferredSize_WithOwner_TestData()
     {
-        yield return new object[] { ToolStripLayoutStyle.Flow, Size.Empty, new Size(6, 23) };
-        yield return new object[] { ToolStripLayoutStyle.Flow, new Size(-1, -2), new Size(6, 23) };
-        yield return new object[] { ToolStripLayoutStyle.Flow, new Size(10, 20), new Size(6, 23) };
-        yield return new object[] { ToolStripLayoutStyle.Flow, new Size(30, 40), new Size(6, 23) };
-        yield return new object[] { ToolStripLayoutStyle.Flow, new Size(int.MaxValue, int.MaxValue), new Size(6, 23) };
+        yield return new(ToolStripLayoutStyle.Flow, Size.Empty, new Size(6, 23));
+        yield return new(ToolStripLayoutStyle.Flow, new Size(-1, -2), new Size(6, 23));
+        yield return new(ToolStripLayoutStyle.Flow, new Size(10, 20), new Size(6, 23));
+        yield return new(ToolStripLayoutStyle.Flow, new Size(30, 40), new Size(6, 23));
+        yield return new(ToolStripLayoutStyle.Flow, new Size(int.MaxValue, int.MaxValue), new Size(6, 23));
 
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, Size.Empty, new Size(6, 23) };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, new Size(-1, -2), new Size(6, 23) };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, new Size(10, 20), new Size(6, 23) };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, new Size(30, 40), new Size(6, 23) };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, new Size(int.MaxValue, int.MaxValue), new Size(6, 23) };
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, Size.Empty, new Size(6, 23));
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, new Size(-1, -2), new Size(6, 23));
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, new Size(10, 20), new Size(6, 23));
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, new Size(30, 40), new Size(6, 23));
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, new Size(int.MaxValue, int.MaxValue), new Size(6, 23));
 
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, Size.Empty, new Size(6, 23) };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, new Size(-1, -2), new Size(6, 23) };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, new Size(10, 20), new Size(6, 23) };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, new Size(30, 40), new Size(6, 23) };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, new Size(int.MaxValue, int.MaxValue), new Size(6, 23) };
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, Size.Empty, new Size(6, 23));
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, new Size(-1, -2), new Size(6, 23));
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, new Size(10, 20), new Size(6, 23));
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, new Size(30, 40), new Size(6, 23));
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, new Size(int.MaxValue, int.MaxValue), new Size(6, 23));
 
-        yield return new object[] { ToolStripLayoutStyle.Table, Size.Empty, new Size(6, 23) };
-        yield return new object[] { ToolStripLayoutStyle.Table, new Size(-1, -2), new Size(6, 23) };
-        yield return new object[] { ToolStripLayoutStyle.Table, new Size(10, 20), new Size(6, 23) };
-        yield return new object[] { ToolStripLayoutStyle.Table, new Size(30, 40), new Size(6, 23) };
-        yield return new object[] { ToolStripLayoutStyle.Table, new Size(int.MaxValue, int.MaxValue), new Size(6, 23) };
+        yield return new(ToolStripLayoutStyle.Table, Size.Empty, new Size(6, 23));
+        yield return new(ToolStripLayoutStyle.Table, new Size(-1, -2), new Size(6, 23));
+        yield return new(ToolStripLayoutStyle.Table, new Size(10, 20), new Size(6, 23));
+        yield return new(ToolStripLayoutStyle.Table, new Size(30, 40), new Size(6, 23));
+        yield return new(ToolStripLayoutStyle.Table, new Size(int.MaxValue, int.MaxValue), new Size(6, 23));
 
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, Size.Empty, new Size(23, 6) };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, new Size(-1, -2), new Size(23, 6) };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, new Size(10, 20), new Size(23, 6) };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, new Size(30, 40), new Size(23, 6) };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, new Size(int.MaxValue, int.MaxValue), new Size(23, 6) };
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, Size.Empty, new Size(23, 6));
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, new Size(-1, -2), new Size(23, 6));
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, new Size(10, 20), new Size(23, 6));
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, new Size(30, 40), new Size(23, 6));
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, new Size(int.MaxValue, int.MaxValue), new Size(23, 6));
     }
 
     [WinFormsTheory]
@@ -813,15 +813,15 @@ public class ToolStripSeparatorTests
         Assert.Equal(expected, item.GetPreferredSize(proposedSize));
     }
 
-    public static IEnumerable<object[]> GetPreferredSize_WithToolStripDropDownMenuOwner_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripLayoutStyle, Size>> GetPreferredSize_WithToolStripDropDownMenuOwner_TestData()
     {
         foreach (ToolStripLayoutStyle layoutStyle in Enum.GetValues(typeof(ToolStripLayoutStyle)))
         {
-            yield return new object[] { layoutStyle, Size.Empty };
-            yield return new object[] { layoutStyle, new Size(-1, -2) };
-            yield return new object[] { layoutStyle, new Size(10, 20) };
-            yield return new object[] { layoutStyle, new Size(30, 40) };
-            yield return new object[] { layoutStyle, new Size(int.MaxValue, int.MaxValue) };
+            yield return new(layoutStyle, Size.Empty);
+            yield return new(layoutStyle, new Size(-1, -2));
+            yield return new(layoutStyle, new Size(10, 20));
+            yield return new(layoutStyle, new Size(30, 40));
+            yield return new(layoutStyle, new Size(int.MaxValue, int.MaxValue));
         }
     }
 
@@ -861,37 +861,37 @@ public class ToolStripSeparatorTests
         Assert.Equal(expected, item.GetPreferredSize(proposedSize));
     }
 
-    public static IEnumerable<object[]> GetPreferredSize_WithToolStripDropDownMenuParent_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripLayoutStyle, Size, Size>> GetPreferredSize_WithToolStripDropDownMenuParent_TestData()
     {
-        yield return new object[] { ToolStripLayoutStyle.Flow, Size.Empty, new Size(91, 6) };
-        yield return new object[] { ToolStripLayoutStyle.Flow, new Size(-1, -2), new Size(91, 6) };
-        yield return new object[] { ToolStripLayoutStyle.Flow, new Size(10, 20), new Size(91, 6) };
-        yield return new object[] { ToolStripLayoutStyle.Flow, new Size(30, 40), new Size(91, 6) };
-        yield return new object[] { ToolStripLayoutStyle.Flow, new Size(int.MaxValue, int.MaxValue), new Size(91, 6) };
+        yield return new(ToolStripLayoutStyle.Flow, Size.Empty, new Size(91, 6));
+        yield return new(ToolStripLayoutStyle.Flow, new Size(-1, -2), new Size(91, 6));
+        yield return new(ToolStripLayoutStyle.Flow, new Size(10, 20), new Size(91, 6));
+        yield return new(ToolStripLayoutStyle.Flow, new Size(30, 40), new Size(91, 6));
+        yield return new(ToolStripLayoutStyle.Flow, new Size(int.MaxValue, int.MaxValue), new Size(91, 6));
 
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, Size.Empty, new Size(91, 6) };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, new Size(-1, -2), new Size(91, 6) };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, new Size(10, 20), new Size(91, 6) };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, new Size(30, 40), new Size(91, 6) };
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, new Size(int.MaxValue, int.MaxValue), new Size(91, 6) };
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, Size.Empty, new Size(91, 6));
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, new Size(-1, -2), new Size(91, 6));
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, new Size(10, 20), new Size(91, 6));
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, new Size(30, 40), new Size(91, 6));
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, new Size(int.MaxValue, int.MaxValue), new Size(91, 6));
 
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, Size.Empty, new Size(52, 6) };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, new Size(-1, -2), new Size(52, 6) };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, new Size(10, 20), new Size(52, 6) };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, new Size(30, 40), new Size(52, 6) };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, new Size(int.MaxValue, int.MaxValue), new Size(52, 6) };
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, Size.Empty, new Size(52, 6));
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, new Size(-1, -2), new Size(52, 6));
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, new Size(10, 20), new Size(52, 6));
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, new Size(30, 40), new Size(52, 6));
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, new Size(int.MaxValue, int.MaxValue), new Size(52, 6));
 
-        yield return new object[] { ToolStripLayoutStyle.Table, Size.Empty, new Size(91, 6) };
-        yield return new object[] { ToolStripLayoutStyle.Table, new Size(-1, -2), new Size(91, 6) };
-        yield return new object[] { ToolStripLayoutStyle.Table, new Size(10, 20), new Size(91, 6) };
-        yield return new object[] { ToolStripLayoutStyle.Table, new Size(30, 40), new Size(91, 6) };
-        yield return new object[] { ToolStripLayoutStyle.Table, new Size(int.MaxValue, int.MaxValue), new Size(91, 6) };
+        yield return new(ToolStripLayoutStyle.Table, Size.Empty, new Size(91, 6));
+        yield return new(ToolStripLayoutStyle.Table, new Size(-1, -2), new Size(91, 6));
+        yield return new(ToolStripLayoutStyle.Table, new Size(10, 20), new Size(91, 6));
+        yield return new(ToolStripLayoutStyle.Table, new Size(30, 40), new Size(91, 6));
+        yield return new(ToolStripLayoutStyle.Table, new Size(int.MaxValue, int.MaxValue), new Size(91, 6));
 
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, Size.Empty, new Size(52, 6) };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, new Size(-1, -2), new Size(52, 6) };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, new Size(10, 20), new Size(52, 6) };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, new Size(30, 40), new Size(52, 6) };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, new Size(int.MaxValue, int.MaxValue), new Size(52, 6) };
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, Size.Empty, new Size(52, 6));
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, new Size(-1, -2), new Size(52, 6));
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, new Size(10, 20), new Size(52, 6));
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, new Size(30, 40), new Size(52, 6));
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, new Size(int.MaxValue, int.MaxValue), new Size(52, 6));
     }
 
     [WinFormsTheory]
@@ -912,12 +912,12 @@ public class ToolStripSeparatorTests
         Assert.Equal(expected, item.GetPreferredSize(proposedSize));
     }
 
-    public static IEnumerable<object[]> OnFontChanged_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripItemDisplayStyle, EventArgs>> OnFontChanged_TestData()
     {
         foreach (ToolStripItemDisplayStyle displayStyle in Enum.GetValues(typeof(ToolStripItemDisplayStyle)))
         {
-            yield return new object[] { displayStyle, null };
-            yield return new object[] { displayStyle, new EventArgs() };
+            yield return new(displayStyle, null);
+            yield return new(displayStyle, new EventArgs());
         }
     }
 
@@ -1194,15 +1194,15 @@ public class ToolStripSeparatorTests
         Assert.Equal(0, renderSeparatorCallCount);
     }
 
-    public static IEnumerable<object[]> OnPaint_WithOwnerAndParent_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripLayoutStyle, ToolStripLayoutStyle, bool>> OnPaint_WithOwnerAndParent_TestData()
     {
         foreach (ToolStripLayoutStyle ownerLayoutStyle in Enum.GetValues(typeof(ToolStripLayoutStyle)))
         {
-            yield return new object[] { ownerLayoutStyle, ToolStripLayoutStyle.Flow, true };
-            yield return new object[] { ownerLayoutStyle, ToolStripLayoutStyle.HorizontalStackWithOverflow, true };
-            yield return new object[] { ownerLayoutStyle, ToolStripLayoutStyle.StackWithOverflow, true };
-            yield return new object[] { ownerLayoutStyle, ToolStripLayoutStyle.Table, true };
-            yield return new object[] { ownerLayoutStyle, ToolStripLayoutStyle.VerticalStackWithOverflow, false };
+            yield return new(ownerLayoutStyle, ToolStripLayoutStyle.Flow, true);
+            yield return new(ownerLayoutStyle, ToolStripLayoutStyle.HorizontalStackWithOverflow, true);
+            yield return new(ownerLayoutStyle, ToolStripLayoutStyle.StackWithOverflow, true);
+            yield return new(ownerLayoutStyle, ToolStripLayoutStyle.Table, true);
+            yield return new(ownerLayoutStyle, ToolStripLayoutStyle.VerticalStackWithOverflow, false);
         }
     }
 
@@ -1266,13 +1266,13 @@ public class ToolStripSeparatorTests
         Assert.Equal(0, renderSeparatorCallCount2);
     }
 
-    public static IEnumerable<object[]> OnPaint_WithOwnerAndToolStripDropDownMenuParent_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripLayoutStyle, ToolStripLayoutStyle>> OnPaint_WithOwnerAndToolStripDropDownMenuParent_TestData()
     {
         foreach (ToolStripLayoutStyle ownerLayoutStyle in Enum.GetValues(typeof(ToolStripLayoutStyle)))
         {
             foreach (ToolStripLayoutStyle parentLayoutStyle in Enum.GetValues(typeof(ToolStripLayoutStyle)))
             {
-                yield return new object[] { ownerLayoutStyle, parentLayoutStyle };
+                yield return new(ownerLayoutStyle, parentLayoutStyle);
             }
         }
     }
@@ -1350,18 +1350,18 @@ public class ToolStripSeparatorTests
         Assert.Throws<NullReferenceException>(() => item.OnPaint(null));
     }
 
-    public static IEnumerable<object[]> SetBounds_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, int>> SetBounds_TestData()
     {
-        yield return new object[] { new Rectangle(1, 0, 23, 23), 1 };
-        yield return new object[] { new Rectangle(0, 2, 23, 23), 1 };
-        yield return new object[] { new Rectangle(1, 2, 23, 23), 1 };
-        yield return new object[] { new Rectangle(0, 0, -1, -2), 0 };
-        yield return new object[] { new Rectangle(0, 0, 0, 0), 0 };
-        yield return new object[] { new Rectangle(0, 0, 1, 2), 0 };
-        yield return new object[] { new Rectangle(0, 0, 5, 6), 0 };
-        yield return new object[] { new Rectangle(0, 0, 6, 5), 0 };
-        yield return new object[] { new Rectangle(0, 0, 6, 6), 0 };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), 1 };
+        yield return new(new Rectangle(1, 0, 23, 23), 1);
+        yield return new(new Rectangle(0, 2, 23, 23), 1);
+        yield return new(new Rectangle(1, 2, 23, 23), 1);
+        yield return new(new Rectangle(0, 0, -1, -2), 0);
+        yield return new(new Rectangle(0, 0, 0, 0), 0);
+        yield return new(new Rectangle(0, 0, 1, 2), 0);
+        yield return new(new Rectangle(0, 0, 5, 6), 0);
+        yield return new(new Rectangle(0, 0, 6, 5), 0);
+        yield return new(new Rectangle(0, 0, 6, 6), 0);
+        yield return new(new Rectangle(1, 2, 3, 4), 1);
     }
 
     [WinFormsTheory]
@@ -1440,19 +1440,19 @@ public class ToolStripSeparatorTests
         }
     }
 
-    public static IEnumerable<object[]> SetBounds_ToolStripDropDownMenuOwner_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, int>> SetBounds_ToolStripDropDownMenuOwner_TestData()
     {
-        yield return new object[] { new Rectangle(1, 0, 23, 23), 1 };
-        yield return new object[] { new Rectangle(0, 2, 23, 23), 1 };
-        yield return new object[] { new Rectangle(1, 2, 23, 23), 1 };
-        yield return new object[] { new Rectangle(0, 0, -1, -2), 1 };
-        yield return new object[] { new Rectangle(0, 0, 0, 0), 1 };
-        yield return new object[] { new Rectangle(0, 0, 1, 2), 1 };
-        yield return new object[] { new Rectangle(0, 0, 5, 6), 1 };
-        yield return new object[] { new Rectangle(0, 0, 6, 5), 1 };
-        yield return new object[] { new Rectangle(0, 0, 6, 6), 1 };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), 1 };
-        yield return new object[] { new Rectangle(2, 0, 3, 4), 1 };
+        yield return new(new Rectangle(1, 0, 23, 23), 1);
+        yield return new(new Rectangle(0, 2, 23, 23), 1);
+        yield return new(new Rectangle(1, 2, 23, 23), 1);
+        yield return new(new Rectangle(0, 0, -1, -2), 1);
+        yield return new(new Rectangle(0, 0, 0, 0), 1);
+        yield return new(new Rectangle(0, 0, 1, 2), 1);
+        yield return new(new Rectangle(0, 0, 5, 6), 1);
+        yield return new(new Rectangle(0, 0, 6, 5), 1);
+        yield return new(new Rectangle(0, 0, 6, 6), 1);
+        yield return new(new Rectangle(1, 2, 3, 4), 1);
+        yield return new(new Rectangle(2, 0, 3, 4), 1);
     }
 
     [WinFormsTheory]
@@ -1502,18 +1502,18 @@ public class ToolStripSeparatorTests
         }
     }
 
-    public static IEnumerable<object[]> SetBounds_WithParent_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, int, int>> SetBounds_WithParent_TestData()
     {
-        yield return new object[] { new Rectangle(1, 0, 23, 23), 1, 1 };
-        yield return new object[] { new Rectangle(0, 2, 23, 23), 1, 1 };
-        yield return new object[] { new Rectangle(1, 2, 23, 23), 1, 1 };
-        yield return new object[] { new Rectangle(0, 0, -1, -2), 0, 1 };
-        yield return new object[] { new Rectangle(0, 0, 0, 0), 0, 1 };
-        yield return new object[] { new Rectangle(0, 0, 1, 2), 0, 1 };
-        yield return new object[] { new Rectangle(0, 0, 5, 6), 0, 1 };
-        yield return new object[] { new Rectangle(0, 0, 6, 5), 0, 1 };
-        yield return new object[] { new Rectangle(0, 0, 6, 6), 0, 0 };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), 1, 1 };
+        yield return new(new Rectangle(1, 0, 23, 23), 1, 1);
+        yield return new(new Rectangle(0, 2, 23, 23), 1, 1);
+        yield return new(new Rectangle(1, 2, 23, 23), 1, 1);
+        yield return new(new Rectangle(0, 0, -1, -2), 0, 1);
+        yield return new(new Rectangle(0, 0, 0, 0), 0, 1);
+        yield return new(new Rectangle(0, 0, 1, 2), 0, 1);
+        yield return new(new Rectangle(0, 0, 5, 6), 0, 1);
+        yield return new(new Rectangle(0, 0, 6, 5), 0, 1);
+        yield return new(new Rectangle(0, 0, 6, 6), 0, 0);
+        yield return new(new Rectangle(1, 2, 3, 4), 1, 1);
     }
 
     [WinFormsTheory]

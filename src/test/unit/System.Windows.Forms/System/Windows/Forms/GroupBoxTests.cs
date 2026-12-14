@@ -2447,12 +2447,12 @@ public class GroupBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnFontChanged_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, EventArgs>> OnFontChanged_WithHandle_TestData()
     {
         foreach (bool userPaint in new bool[] { true, false })
         {
-            yield return new object[] { userPaint, null };
-            yield return new object[] { userPaint, new EventArgs() };
+            yield return new(userPaint, null);
+            yield return new(userPaint, new EventArgs());
         }
     }
 
@@ -2741,7 +2741,7 @@ public class GroupBoxTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnPaint_TestData()
+    public static IEnumerable<TheoryDataRow<Size, bool, bool, RightToLeft, Color, string>> OnPaint_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
@@ -2753,11 +2753,11 @@ public class GroupBoxTests
                     {
                         foreach (string text in new string[] { null, string.Empty, "text" })
                         {
-                            yield return new object[] { new Size(100, 200), enabled, useCompatibleTextRendering, rightToLeft, foreColor, text };
-                            yield return new object[] { new Size(10, 10), enabled, useCompatibleTextRendering, rightToLeft, foreColor, text };
-                            yield return new object[] { new Size(9, 10), enabled, useCompatibleTextRendering, rightToLeft, foreColor, text };
-                            yield return new object[] { new Size(10, 9), enabled, useCompatibleTextRendering, rightToLeft, foreColor, text };
-                            yield return new object[] { new Size(9, 9), enabled, useCompatibleTextRendering, rightToLeft, foreColor, text };
+                            yield return new(new Size(100, 200), enabled, useCompatibleTextRendering, rightToLeft, foreColor, text);
+                            yield return new(new Size(10, 10), enabled, useCompatibleTextRendering, rightToLeft, foreColor, text);
+                            yield return new(new Size(9, 10), enabled, useCompatibleTextRendering, rightToLeft, foreColor, text);
+                            yield return new(new Size(10, 9), enabled, useCompatibleTextRendering, rightToLeft, foreColor, text);
+                            yield return new(new Size(9, 9), enabled, useCompatibleTextRendering, rightToLeft, foreColor, text);
                         }
                     }
                 }
@@ -2879,12 +2879,12 @@ public class GroupBoxTests
         Assert.Throws<NullReferenceException>(() => control.OnPaint(null));
     }
 
-    public static IEnumerable<object[]> ProcessMnemonic_TestData()
+    public static IEnumerable<TheoryDataRow<string, char, bool>> ProcessMnemonic_TestData()
     {
-        yield return new object[] { null, 'a', false };
-        yield return new object[] { string.Empty, 'a', false };
-        yield return new object[] { "a", 'a', false };
-        yield return new object[] { "&a", 'a', true };
+        yield return new(null, 'a', false);
+        yield return new(string.Empty, 'a', false);
+        yield return new("a", 'a', false);
+        yield return new("&a", 'a', true);
     }
 
     [WinFormsTheory]
@@ -2911,12 +2911,12 @@ public class GroupBoxTests
         Assert.Equal(expected, control.ProcessMnemonic(charCode));
     }
 
-    public static IEnumerable<object[]> ProcessMnemonic_CantProcess_TestData()
+    public static IEnumerable<TheoryDataRow<string, char>> ProcessMnemonic_CantProcess_TestData()
     {
-        yield return new object[] { null, 'a' };
-        yield return new object[] { string.Empty, 'a' };
-        yield return new object[] { "a", 'a' };
-        yield return new object[] { "&a", 'a' };
+        yield return new(null, 'a');
+        yield return new(string.Empty, 'a');
+        yield return new("a", 'a');
+        yield return new("&a", 'a');
     }
 
     [WinFormsTheory]
@@ -2973,6 +2973,348 @@ public class GroupBoxTests
             Text = text
         };
         Assert.False(control.ProcessMnemonic(charCode));
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void GroupBox_RadioButtons_CheckedStateIsExclusiveOnlyWithinEachGroup(bool createHandles)
+    {
+        // Scenario: a form uses two group boxes to hold two independent sets of options. Choosing an
+        // option in one group must clear its siblings in that group only, never the choice already
+        // made in the other group, and only the checked option keeps a tab stop.
+        using Panel root = new() { Size = new Size(300, 200) };
+        using GroupBox colorGroup = new() { Text = "Color", Bounds = new Rectangle(0, 0, 140, 100) };
+        using GroupBox sizeGroup = new() { Text = "Size", Bounds = new Rectangle(150, 0, 140, 100) };
+        using RadioButton red = new() { Text = "Red", Location = new Point(8, 20) };
+        using RadioButton blue = new() { Text = "Blue", Location = new Point(8, 50) };
+        using RadioButton small = new() { Text = "Small", Location = new Point(8, 20) };
+        using RadioButton large = new() { Text = "Large", Location = new Point(8, 50) };
+        colorGroup.Controls.AddRange(red, blue);
+        sizeGroup.Controls.AddRange(small, large);
+        root.Controls.AddRange(colorGroup, sizeGroup);
+        if (createHandles)
+        {
+            root.CreateControl();
+            Assert.True(red.IsHandleCreated);
+            Assert.True(large.IsHandleCreated);
+        }
+
+        red.PerformClick();
+        large.PerformClick();
+
+        Assert.True(red.Checked);
+        Assert.False(blue.Checked);
+        Assert.False(small.Checked);
+        Assert.True(large.Checked);
+
+        blue.PerformClick();
+
+        Assert.False(red.Checked);
+        Assert.True(blue.Checked);
+        Assert.False(small.Checked);
+        Assert.True(large.Checked);
+        Assert.False(red.TabStop);
+        Assert.True(blue.TabStop);
+        Assert.False(small.TabStop);
+        Assert.True(large.TabStop);
+        Assert.Same(colorGroup, blue.Parent);
+        Assert.Same(sizeGroup, large.Parent);
+        Assert.Equal(createHandles, colorGroup.IsHandleCreated);
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void GroupBox_ProcessMnemonic_SelectsCheckedOptionInsideGroup(bool createHandles)
+    {
+        // Scenario: pressing a group box's access key moves selection into that group. Disabled and
+        // hidden children are skipped, unchecked options have no tab stop, so the checked option is
+        // selected; the group box itself never becomes the active control.
+        using ContainerControl root = new() { Size = new Size(320, 200) };
+        using GroupBox nameGroup = new() { Text = "&Name", Bounds = new Rectangle(0, 0, 150, 120) };
+        using TextBox nameBox = new() { Location = new Point(8, 24), TabIndex = 0 };
+        using GroupBox sizeGroup = new() { Text = "&Size", Bounds = new Rectangle(160, 0, 150, 120) };
+        using Button disabledButton = new() { Enabled = false, Location = new Point(8, 20), TabIndex = 0 };
+        using TextBox hiddenBox = new() { Visible = false, Location = new Point(8, 20), TabIndex = 1 };
+        using RadioButton small = new() { Text = "Small", Location = new Point(8, 50), TabIndex = 2 };
+        using RadioButton large = new() { Text = "Large", Location = new Point(8, 80), TabIndex = 3 };
+        nameGroup.Controls.Add(nameBox);
+        sizeGroup.Controls.AddRange(disabledButton, hiddenBox, small, large);
+        root.Controls.AddRange(nameGroup, sizeGroup);
+        large.Checked = true;
+        if (createHandles)
+        {
+            root.CreateControl();
+            Assert.True(sizeGroup.IsHandleCreated);
+        }
+
+        Assert.False(small.TabStop);
+        Assert.True(large.TabStop);
+        root.ActiveControl = nameBox;
+        Assert.Same(nameBox, root.ActiveControl);
+
+        Assert.False(sizeGroup.ProcessMnemonic('n'));
+        Assert.Same(nameBox, root.ActiveControl);
+
+        Assert.True(sizeGroup.ProcessMnemonic('s'));
+
+        Assert.Same(large, root.ActiveControl);
+        Assert.True(large.Checked);
+        Assert.False(small.Checked);
+        Assert.False(sizeGroup.CanSelect);
+        Assert.False(sizeGroup.TabStop);
+    }
+
+    [WinFormsTheory]
+    [EnumData<RightToLeft>]
+    public void GroupBox_ClassicMode_PaintCaptionFollowsReadingOrderAndFrameFillsOppositeSide(
+        RightToLeft rightToLeft)
+    {
+        // Scenario: a group box outside the modern renderer draws its caption at the leading edge for
+        // the reading order and draws the top frame line on the trailing side, so right-to-left
+        // layouts mirror the caption to the right and keep the frame visible on the left. Both the
+        // themed and unthemed classic painters honor this, so the test holds for either one.
+        using Font font = new(Control.DefaultFont.FontFamily, 14f, FontStyle.Bold);
+        using GroupBox control = new()
+        {
+            BackColor = Color.White,
+            FlatStyle = FlatStyle.Standard,
+            Font = font,
+            ForeColor = Color.Red,
+            RightToLeft = rightToLeft,
+            Size = new Size(240, 120),
+            Text = "Caption",
+            VisualStylesMode = VisualStylesMode.Classic
+        };
+        using Bitmap bitmap = PaintGroupBox(control);
+        int captionRows = GetRowsAboveFrame(control);
+        int frameRows = Math.Min(bitmap.Height, control.Font.Height + 2);
+
+        (int captionPixels, int minX, int maxX) = FindCaptionPixels(bitmap, captionRows);
+        Assert.True(captionPixels > 0);
+        if (rightToLeft == RightToLeft.Yes)
+        {
+            Assert.True(minX >= bitmap.Width / 2, $"RTL caption starts at {minX}.");
+        }
+        else
+        {
+            Assert.True(maxX < bitmap.Width / 2, $"LTR caption ends at {maxX}.");
+        }
+
+        int frameColumn = rightToLeft == RightToLeft.Yes ? 20 : bitmap.Width - 20;
+        Assert.True(
+            HasNonBackgroundPixel(bitmap, frameColumn, 0, frameRows, Color.White),
+            $"No frame line found in column {frameColumn}.");
+    }
+
+    [WinFormsFact]
+    public void GroupBox_ClassicMode_DisabledCaptionIgnoresExplicitForeColor()
+    {
+        // Scenario: disabling a group box renders its caption in the disabled text treatment even
+        // when the application has chosen an explicit fore color, while the caption glyphs remain
+        // visible above the frame line.
+        using Font font = new(Control.DefaultFont.FontFamily, 14f, FontStyle.Bold);
+        using GroupBox control = new()
+        {
+            BackColor = Color.White,
+            FlatStyle = FlatStyle.Standard,
+            Font = font,
+            ForeColor = Color.Red,
+            Size = new Size(240, 120),
+            Text = "Caption",
+            VisualStylesMode = VisualStylesMode.Classic
+        };
+        // Rows above the frame's top line, starting past the left frame edge, only contain caption
+        // glyphs; an empty caption proves the region is free of frame pixels.
+        const int GlyphLeft = 10;
+        const int GlyphWidth = 110;
+        int glyphRows = GetRowsAboveFrame(control);
+        Assert.True(glyphRows > 4);
+
+        using (Bitmap enabledBitmap = PaintGroupBox(control))
+        {
+            Assert.True(FindCaptionPixels(enabledBitmap, glyphRows).Count > 0);
+        }
+
+        control.Enabled = false;
+        using Bitmap disabledBitmap = PaintGroupBox(control);
+        control.Text = string.Empty;
+        using Bitmap emptyCaptionBitmap = PaintGroupBox(control);
+
+        Assert.Equal(0, FindCaptionPixels(disabledBitmap, glyphRows).Count);
+        Assert.False(HasNonBackgroundPixel(emptyCaptionBitmap, GlyphLeft, 0, glyphRows, Color.White, GlyphWidth));
+        Assert.True(HasNonBackgroundPixel(disabledBitmap, GlyphLeft, 0, glyphRows, Color.White, GlyphWidth));
+    }
+
+    [WinFormsTheory]
+    [InlineData(FlatStyle.Standard)]
+    [InlineData(FlatStyle.Flat)]
+    [InlineData(FlatStyle.Popup)]
+    public void GroupBox_TransparentBackColor_ShowsParentBackgroundInsideFrame(FlatStyle flatStyle)
+    {
+        // Scenario: an owner-drawn group box with a transparent background lets its parent's color
+        // show through the client area while its child content is still painted on top.
+        using Panel parent = new()
+        {
+            BackColor = Color.Red,
+            Size = new Size(220, 160)
+        };
+        using GroupBox control = new()
+        {
+            BackColor = Color.Transparent,
+            FlatStyle = flatStyle,
+            Location = new Point(10, 10),
+            Size = new Size(180, 120),
+            Text = string.Empty,
+            VisualStylesMode = VisualStylesMode.Classic
+        };
+        using Panel child = new()
+        {
+            BackColor = Color.Blue,
+            Bounds = new Rectangle(20, 60, 40, 30)
+        };
+        control.Controls.Add(child);
+        parent.Controls.Add(control);
+        parent.CreateControl();
+        using Bitmap bitmap = new(parent.Width, parent.Height);
+
+        parent.DrawToBitmap(bitmap, new Rectangle(Point.Empty, parent.Size));
+
+        Assert.Equal(Color.Red.ToArgb(), bitmap.GetPixel(10 + 120, 10 + 60).ToArgb());
+        Assert.Equal(Color.Blue.ToArgb(), bitmap.GetPixel(10 + 40, 10 + 75).ToArgb());
+    }
+
+    [WinFormsFact]
+    public void GroupBox_TransparentBackColor_SystemStyleRejectsTransparentColor()
+    {
+        // Scenario: the native system-drawn group box cannot paint a transparent background, so
+        // assigning one is rejected and the existing background color is kept.
+        using GroupBox control = new() { FlatStyle = FlatStyle.System };
+        Color original = control.BackColor;
+
+        Assert.Throws<ArgumentException>(() => control.BackColor = Color.Transparent);
+
+        Assert.Equal(original, control.BackColor);
+        control.FlatStyle = FlatStyle.Standard;
+        control.BackColor = Color.Transparent;
+        Assert.Equal(Color.Transparent, control.BackColor);
+    }
+
+    [WinFormsTheory]
+    [InlineData(VisualStylesMode.Classic, false)]
+    [InlineData(VisualStylesMode.Classic, true)]
+    [InlineData(VisualStylesMode.Net11, false)]
+    [InlineData(VisualStylesMode.Net11, true)]
+    public void GroupBox_Disabled_ChildrenFollowGroupAndKeepClientLayout(
+        VisualStylesMode visualStylesMode,
+        bool createHandles)
+    {
+        // Scenario: disabling a group box disables every child it hosts without moving them out of
+        // its client content area, and enabling it again restores each child's own enabled state.
+        using SystemVisualSettingsTestScope settingsScope = new(
+            clientAreaAnimationEnabled: false,
+            highContrastEnabled: false);
+        using GroupBox control = new()
+        {
+            FlatStyle = FlatStyle.Standard,
+            Size = new Size(220, 140),
+            Text = "Options",
+            VisualStylesMode = visualStylesMode
+        };
+        using TextBox filled = new() { Dock = DockStyle.Top };
+        using CheckBox enabledOption = new() { Text = "Enabled", Location = new Point(10, 70) };
+        using CheckBox disabledOption = new() { Text = "Disabled", Enabled = false, Location = new Point(10, 100) };
+        control.Controls.AddRange(disabledOption, enabledOption, filled);
+        if (createHandles)
+        {
+            control.CreateControl();
+            Assert.True(filled.IsHandleCreated);
+        }
+
+        Rectangle displayRectangle = control.DisplayRectangle;
+        Rectangle filledBounds = filled.Bounds;
+        Rectangle optionBounds = enabledOption.Bounds;
+        Assert.Equal(displayRectangle.Top, filledBounds.Top);
+        Assert.Equal(displayRectangle.Left, filledBounds.Left);
+        Assert.Equal(displayRectangle.Width, filledBounds.Width);
+
+        control.Enabled = false;
+
+        Assert.False(filled.Enabled);
+        Assert.False(enabledOption.Enabled);
+        Assert.False(disabledOption.Enabled);
+        Assert.Equal(displayRectangle, control.DisplayRectangle);
+        Assert.Equal(filledBounds, filled.Bounds);
+        Assert.Equal(optionBounds, enabledOption.Bounds);
+        if (createHandles)
+        {
+            Assert.False(PInvoke.IsWindowEnabled(control));
+            Assert.False(PInvoke.IsWindowEnabled(filled));
+            Assert.False(PInvoke.IsWindowEnabled(disabledOption));
+        }
+
+        control.Enabled = true;
+
+        Assert.True(filled.Enabled);
+        Assert.True(enabledOption.Enabled);
+        Assert.False(disabledOption.Enabled);
+        Assert.Equal(filledBounds, filled.Bounds);
+        if (createHandles)
+        {
+            Assert.True(PInvoke.IsWindowEnabled(control));
+            Assert.True(PInvoke.IsWindowEnabled(filled));
+            Assert.False(PInvoke.IsWindowEnabled(disabledOption));
+        }
+
+        Assert.Equal(createHandles, control.IsHandleCreated);
+    }
+
+    private static Bitmap PaintGroupBox(GroupBox control)
+    {
+        Bitmap bitmap = new(control.Width, control.Height);
+        control.DrawToBitmap(bitmap, new Rectangle(Point.Empty, control.Size));
+        return bitmap;
+    }
+
+    // Both classic painters draw the top frame line around half the font height, and in High Contrast
+    // it uses the fore color, so caption-color scans must stay above it.
+    private static int GetRowsAboveFrame(GroupBox control) => (control.Font.Height / 2) - 2;
+
+    private static (int Count, int MinX, int MaxX) FindCaptionPixels(Bitmap bitmap, int rows)
+    {
+        int count = 0;
+        int minX = int.MaxValue;
+        int maxX = int.MinValue;
+        for (int y = 0; y < rows; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                Color pixel = bitmap.GetPixel(x, y);
+                if (pixel.R >= 200 && pixel.G <= 80 && pixel.B <= 80)
+                {
+                    count++;
+                    minX = Math.Min(minX, x);
+                    maxX = Math.Max(maxX, x);
+                }
+            }
+        }
+
+        return (count, minX, maxX);
+    }
+
+    private static bool HasNonBackgroundPixel(Bitmap bitmap, int left, int top, int bottom, Color background, int width = 1)
+    {
+        for (int y = top; y < bottom; y++)
+        {
+            for (int x = left; x < left + width; x++)
+            {
+                if (bitmap.GetPixel(x, y).ToArgb() != background.ToArgb())
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     [WinFormsFact]

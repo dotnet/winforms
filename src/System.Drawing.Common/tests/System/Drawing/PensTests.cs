@@ -7,7 +7,7 @@ namespace System.Drawing.Tests;
 
 public class PensTests
 {
-    public static IEnumerable<object[]> Pens_TestData()
+    public static IEnumerable<TheoryDataRow<Func<Pen>, Color>> Pens_TestData()
     {
         yield return Pen(() => Pens.AliceBlue, Color.AliceBlue);
         yield return Pen(() => Pens.AntiqueWhite, Color.AntiqueWhite);
@@ -152,7 +152,7 @@ public class PensTests
         yield return Pen(() => Pens.YellowGreen, Color.YellowGreen);
     }
 
-    public static object[] Pen(Func<Pen> getPen, Color expectedColor) => [getPen, expectedColor];
+    public static TheoryDataRow<Func<Pen>, Color> Pen(Func<Pen> getPen, Color expectedColor) => new(getPen, expectedColor);
 
     [Theory]
     [MemberData(nameof(Pens_TestData))]

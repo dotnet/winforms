@@ -11,10 +11,10 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class PropertyTabChangedEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_PropertyTab_PropertyTab_TestData()
+    public static IEnumerable<TheoryDataRow<PropertyTab, PropertyTab>> Ctor_PropertyTab_PropertyTab_TestData()
     {
-        yield return new object[] { null, null };
-        yield return new object[] { new EventsTab(null), new PropertiesTab() };
+        yield return new(null, null);
+        yield return new(new EventsTab(null), new PropertiesTab());
     }
 
     [Theory]

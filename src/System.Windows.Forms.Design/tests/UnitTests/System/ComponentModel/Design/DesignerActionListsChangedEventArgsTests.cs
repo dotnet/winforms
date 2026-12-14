@@ -7,10 +7,10 @@ namespace System.ComponentModel.Design.Tests;
 
 public class DesignerActionListsChangedEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Object_DesignerActionListsChangedType_DesignerActionListCollection_TestData()
+    public static IEnumerable<TheoryDataRow<object, DesignerActionListsChangedType, DesignerActionListCollection>> Ctor_Object_DesignerActionListsChangedType_DesignerActionListCollection_TestData()
     {
-        yield return new object[] { null, DesignerActionListsChangedType.ActionListsAdded - 1, null };
-        yield return new object[] { new(), DesignerActionListsChangedType.ActionListsAdded, new DesignerActionListCollection() };
+        yield return new(null, DesignerActionListsChangedType.ActionListsAdded - 1, null);
+        yield return new(new object(), DesignerActionListsChangedType.ActionListsAdded, new DesignerActionListCollection());
     }
 
     [Theory]

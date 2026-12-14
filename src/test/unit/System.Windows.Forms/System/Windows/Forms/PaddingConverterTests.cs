@@ -24,12 +24,12 @@ public class PaddingConverterTests
         Assert.Equal(expected, converter.CanConvertFrom(sourceType));
     }
 
-    public static IEnumerable<object[]> ConvertFrom_TestData()
+    public static IEnumerable<TheoryDataRow<string, object>> ConvertFrom_TestData()
     {
-        yield return new object[] { "1,2,3,4", new Padding(1, 2, 3, 4) };
-        yield return new object[] { "  1 , 1,  1, 1 ", new Padding(1) };
-        yield return new object[] { "   ", null };
-        yield return new object[] { string.Empty, null };
+        yield return new("1,2,3,4", new Padding(1, 2, 3, 4));
+        yield return new("  1 , 1,  1, 1 ", new Padding(1));
+        yield return new("   ", null);
+        yield return new(string.Empty, null);
     }
 
     [Theory]
@@ -83,6 +83,78 @@ public class PaddingConverterTests
         Assert.Equal("1, 2, 3, 4", converter.ConvertTo(null, CultureInfo.InvariantCulture, new Padding(1, 2, 3, 4), typeof(string)));
     }
 
+    private static CultureInfo CreateSemicolonListSeparatorCulture()
+    {
+        CultureInfo culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        culture.TextInfo.ListSeparator = ";";
+        return culture;
+    }
+
+    public static IEnumerable<TheoryDataRow<Padding, string, string>> ConvertToString_RoundTrip_TestData()
+    {
+        yield return new(new Padding(1, 2, 3, 4), "1, 2, 3, 4", "1; 2; 3; 4");
+        yield return new(new Padding(5), "5, 5, 5, 5", "5; 5; 5; 5");
+        yield return new(new Padding(-1, -2, -3, -4), "-1, -2, -3, -4", "-1; -2; -3; -4");
+        yield return new(Padding.Empty, "0, 0, 0, 0", "0; 0; 0; 0");
+        yield return new(default, "0, 0, 0, 0", "0; 0; 0; 0");
+    }
+
+    [Theory]
+    [MemberData(nameof(ConvertToString_RoundTrip_TestData))]
+    public void PaddingConverter_ConvertToString_RoundTripsWithCultureListSeparator(Padding padding, string invariantText, string semicolonText)
+    {
+        // The string form is joined and parsed with the supplied culture's list separator, so text produced
+        // for a culture converts back to an equal Padding with that same culture, including negative and empty values.
+        // The numbers themselves are formatted with the current thread culture, which is pinned for the exact-text checks.
+        using ThreadCultureChange cultureChange = new(CultureInfo.InvariantCulture);
+        PaddingConverter converter = new();
+        CultureInfo semicolonCulture = CreateSemicolonListSeparatorCulture();
+
+        foreach ((CultureInfo culture, string expectedText) in new[] { (CultureInfo.InvariantCulture, invariantText), (semicolonCulture, semicolonText) })
+        {
+            string text = Assert.IsType<string>(converter.ConvertTo(null, culture, padding, typeof(string)));
+            Assert.Equal(expectedText, text);
+
+            Padding result = Assert.IsType<Padding>(converter.ConvertFrom(null, culture, text));
+            Assert.Equal(padding, result);
+            Assert.Equal(padding.GetHashCode(), result.GetHashCode());
+
+            // Parsing goes through the four-side constructor, which collapses equal sides into a uniform All value.
+            Assert.Equal(padding.Left == padding.Top && padding.Top == padding.Right && padding.Right == padding.Bottom ? padding.Left : -1, result.All);
+        }
+    }
+
+    [Fact]
+    public void PaddingConverter_ConvertFrom_TextWithOtherCultureSeparator_ThrowsArgumentException()
+    {
+        // Comma-separated text is not split by a culture whose list separator is a semicolon.
+        PaddingConverter converter = new();
+        Assert.Throws<ArgumentException>("value", () => converter.ConvertFrom(null, CreateSemicolonListSeparatorCulture(), "1, 2, 3, 4"));
+    }
+
+    public static IEnumerable<TheoryDataRow<Padding, int>> ConvertToInstanceDescriptor_RoundTrip_TestData()
+    {
+        yield return new(default, 0);
+        yield return new(Padding.Empty, 0);
+        yield return new(new Padding(5), 5);
+        yield return new(new Padding(1, 2, 3, 4), -1);
+        yield return new(new Padding(-1, -2, -3, -4), -1);
+    }
+
+    [Theory]
+    [MemberData(nameof(ConvertToInstanceDescriptor_RoundTrip_TestData))]
+    public void PaddingConverter_ConvertToInstanceDescriptor_InvokeRecreatesEqualPadding(Padding padding, int expectedAll)
+    {
+        // Designer code generated from the descriptor must rebuild an equal Padding. Default padding is emitted
+        // through the four-side constructor, which collapses equal sides, so the rebuilt value reports All = 0.
+        PaddingConverter converter = new();
+        InstanceDescriptor descriptor = Assert.IsType<InstanceDescriptor>(converter.ConvertTo(padding, typeof(InstanceDescriptor)));
+
+        Padding result = Assert.IsType<Padding>(descriptor.Invoke());
+        Assert.Equal(padding, result);
+        Assert.Equal(expectedAll, result.All);
+    }
+
     [Fact]
     public void PaddingConverter_ConvertTo_InstanceDescriptor_ReturnsExpected()
     {
@@ -124,12 +196,12 @@ public class PaddingConverterTests
         Assert.Throws<NotSupportedException>(() => converter.ConvertTo(default(Padding), destinationType));
     }
 
-    public static IEnumerable<object[]> CreateInstance_TestData()
+    public static IEnumerable<TheoryDataRow<Padding, int, Padding>> CreateInstance_TestData()
     {
-        yield return new object[] { new Padding(1), 1, new Padding(1, 2, 3, 4) };
-        yield return new object[] { new Padding(1), 2, new Padding(2) };
-        yield return new object[] { new Padding(1, 2, 3, 4), -1, new Padding(1, 2, 3, 4) };
-        yield return new object[] { new Padding(1, 2, 3, 4), 1, new Padding(1) };
+        yield return new(new Padding(1), 1, new Padding(1, 2, 3, 4));
+        yield return new(new Padding(1), 2, new Padding(2));
+        yield return new(new Padding(1, 2, 3, 4), -1, new Padding(1, 2, 3, 4));
+        yield return new(new Padding(1, 2, 3, 4), 1, new Padding(1));
     }
 
     [Theory]
@@ -180,10 +252,9 @@ public class PaddingConverterTests
         Assert.Throws<ArgumentNullException>("propertyValues", () => converter.CreateInstance(new Mock<ITypeDescriptorContext>(MockBehavior.Strict).Object, null));
     }
 
-    public static IEnumerable<object[]> CreateInstance_InvalidPropertyValueType_TestData()
+    public static IEnumerable<TheoryDataRow<IDictionary>> CreateInstance_InvalidPropertyValueType_TestData()
     {
-        yield return new object[]
-        {
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), new object() },
@@ -191,10 +262,8 @@ public class PaddingConverterTests
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Right), 3 },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
-        yield return new object[]
-        {
+            });
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), null },
@@ -202,21 +271,17 @@ public class PaddingConverterTests
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Right), 3 },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
-        yield return new object[]
-        {
+            });
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.Left), 2 },
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Right), 3 },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
+            });
 
-        yield return new object[]
-        {
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
@@ -224,10 +289,8 @@ public class PaddingConverterTests
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Right), 3 },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
-        yield return new object[]
-        {
+            });
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
@@ -235,21 +298,17 @@ public class PaddingConverterTests
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Right), 3 },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
-        yield return new object[]
-        {
+            });
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Right), 3 },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
+            });
 
-        yield return new object[]
-        {
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
@@ -257,10 +316,8 @@ public class PaddingConverterTests
                 { nameof(Padding.Top), new object() },
                 { nameof(Padding.Right), 3 },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
-        yield return new object[]
-        {
+            });
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
@@ -268,21 +325,17 @@ public class PaddingConverterTests
                 { nameof(Padding.Top), null },
                 { nameof(Padding.Right), 3 },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
-        yield return new object[]
-        {
+            });
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
                 { nameof(Padding.Left), 2 },
                 { nameof(Padding.Right), 3 },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
+            });
 
-        yield return new object[]
-        {
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
@@ -290,10 +343,8 @@ public class PaddingConverterTests
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Right), new object() },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
-        yield return new object[]
-        {
+            });
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
@@ -301,21 +352,17 @@ public class PaddingConverterTests
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Right), null },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
-        yield return new object[]
-        {
+            });
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
                 { nameof(Padding.Left), 2 },
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Bottom), 4 }
-            }
-        };
+            });
 
-        yield return new object[]
-        {
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
@@ -323,10 +370,8 @@ public class PaddingConverterTests
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Right), 3 },
                 { nameof(Padding.Bottom), new object() }
-            }
-        };
-        yield return new object[]
-        {
+            });
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
@@ -334,18 +379,15 @@ public class PaddingConverterTests
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Right), 3 },
                 { nameof(Padding.Bottom), null }
-            }
-        };
-        yield return new object[]
-        {
+            });
+        yield return new(
             new Dictionary<string, object>
             {
                 { nameof(Padding.All), 1 },
                 { nameof(Padding.Left), 2 },
                 { nameof(Padding.Top), 2 },
                 { nameof(Padding.Right), 3 }
-            }
-        };
+            });
     }
 
     [Theory]

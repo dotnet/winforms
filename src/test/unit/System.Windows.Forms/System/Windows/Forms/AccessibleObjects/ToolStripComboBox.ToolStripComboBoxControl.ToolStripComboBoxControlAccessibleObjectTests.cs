@@ -39,7 +39,7 @@ public class ToolStripComboBox_ToolStripComboBoxControl_ToolStripComboBoxControl
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ToolStripComboBoxControlAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> ToolStripComboBoxControlAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -50,7 +50,7 @@ public class ToolStripComboBox_ToolStripComboBoxControl_ToolStripComboBoxControl
                 continue; // The test checks custom roles
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 

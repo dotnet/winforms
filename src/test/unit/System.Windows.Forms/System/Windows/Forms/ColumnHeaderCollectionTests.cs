@@ -172,11 +172,11 @@ public class ColumnHeaderCollectionTests
         Assert.Equal(listView, header.ListView);
     }
 
-    public static IEnumerable<object[]> Add_String_Int_TestData()
+    public static IEnumerable<TheoryDataRow<string, int, string>> Add_String_Int_TestData()
     {
-        yield return new object[] { null, -1, string.Empty };
-        yield return new object[] { string.Empty, 0, string.Empty };
-        yield return new object[] { "text", 1, "text" };
+        yield return new(null, -1, string.Empty);
+        yield return new(string.Empty, 0, string.Empty);
+        yield return new("text", 1, "text");
     }
 
     [WinFormsTheory]
@@ -194,11 +194,11 @@ public class ColumnHeaderCollectionTests
         Assert.Equal(listView, header.ListView);
     }
 
-    public static IEnumerable<object[]> Add_String_Int_HorizontalAlignment_TestData()
+    public static IEnumerable<TheoryDataRow<string, int, HorizontalAlignment, string>> Add_String_Int_HorizontalAlignment_TestData()
     {
-        yield return new object[] { null, -1, HorizontalAlignment.Left, string.Empty };
-        yield return new object[] { string.Empty, 0, HorizontalAlignment.Center, string.Empty };
-        yield return new object[] { "text", 1, HorizontalAlignment.Right, "text" };
+        yield return new(null, -1, HorizontalAlignment.Left, string.Empty);
+        yield return new(string.Empty, 0, HorizontalAlignment.Center, string.Empty);
+        yield return new("text", 1, HorizontalAlignment.Right, "text");
     }
 
     [WinFormsTheory]
@@ -217,11 +217,11 @@ public class ColumnHeaderCollectionTests
         Assert.Equal(listView, header.ListView);
     }
 
-    public static IEnumerable<object[]> Add_String_String_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, string, string>> Add_String_String_TestData()
     {
-        yield return new object[] { null, null, string.Empty, string.Empty };
-        yield return new object[] { string.Empty, string.Empty, string.Empty, string.Empty };
-        yield return new object[] { "name", "text", "name", "text" };
+        yield return new(null, null, string.Empty, string.Empty);
+        yield return new(string.Empty, string.Empty, string.Empty, string.Empty);
+        yield return new("name", "text", "name", "text");
     }
 
     [WinFormsTheory]
@@ -239,11 +239,11 @@ public class ColumnHeaderCollectionTests
         Assert.Equal(listView, header.ListView);
     }
 
-    public static IEnumerable<object[]> Add_String_String_Int_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, int, string, string>> Add_String_String_Int_TestData()
     {
-        yield return new object[] { null, null, -1, string.Empty, string.Empty };
-        yield return new object[] { string.Empty, string.Empty, 0, string.Empty, string.Empty };
-        yield return new object[] { "name", "text", 1, "name", "text" };
+        yield return new(null, null, -1, string.Empty, string.Empty);
+        yield return new(string.Empty, string.Empty, 0, string.Empty, string.Empty);
+        yield return new("name", "text", 1, "name", "text");
     }
 
     [WinFormsTheory]
@@ -262,11 +262,11 @@ public class ColumnHeaderCollectionTests
         Assert.Equal(listView, header.ListView);
     }
 
-    public static IEnumerable<object[]> Add_String_String_Int_HorizontalAlignment_Int_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, int, HorizontalAlignment, int, string, string>> Add_String_String_Int_HorizontalAlignment_Int_TestData()
     {
-        yield return new object[] { null, null, -1, HorizontalAlignment.Left, -1, string.Empty, string.Empty };
-        yield return new object[] { string.Empty, string.Empty, 0, HorizontalAlignment.Center, 0, string.Empty, string.Empty };
-        yield return new object[] { "name", "text", 1, HorizontalAlignment.Right, 1, "name", "text" };
+        yield return new(null, null, -1, HorizontalAlignment.Left, -1, string.Empty, string.Empty);
+        yield return new(string.Empty, string.Empty, 0, HorizontalAlignment.Center, 0, string.Empty, string.Empty);
+        yield return new("name", "text", 1, HorizontalAlignment.Right, 1, "name", "text");
     }
 
     [WinFormsTheory]
@@ -287,11 +287,11 @@ public class ColumnHeaderCollectionTests
         Assert.Equal(listView, header.ListView);
     }
 
-    public static IEnumerable<object[]> Add_String_String_Int_HorizontalAlignment_String_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, int, HorizontalAlignment, string, string, string, string>> Add_String_String_Int_HorizontalAlignment_String_TestData()
     {
-        yield return new object[] { null, null, -1, HorizontalAlignment.Left, null, string.Empty, string.Empty, string.Empty };
-        yield return new object[] { string.Empty, string.Empty, 0, HorizontalAlignment.Center, string.Empty, string.Empty, string.Empty, string.Empty };
-        yield return new object[] { "name", "text", 1, HorizontalAlignment.Right, "imageKey", "name", "text", "imageKey" };
+        yield return new(null, null, -1, HorizontalAlignment.Left, null, string.Empty, string.Empty, string.Empty);
+        yield return new(string.Empty, string.Empty, 0, HorizontalAlignment.Center, string.Empty, string.Empty, string.Empty, string.Empty);
+        yield return new("name", "text", 1, HorizontalAlignment.Right, "imageKey", "name", "text", "imageKey");
     }
 
     [WinFormsTheory]

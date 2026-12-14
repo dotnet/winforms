@@ -19,73 +19,73 @@ public class ImageFormatTests
     private static ImageFormat WebpImageFormat { get; } = new(new Guid("{b96b3cb7-0728-11d3-9d7b-0000f81ef32e}"));
     private static ImageFormat CustomImageFormat { get; } = new(new Guid("48749428-316f-496a-ab30-c819a92b3137"));
 
-    public static IEnumerable<object[]> ImageFormatGuidTestData
+    public static IEnumerable<TheoryDataRow<Guid, ImageFormat>> ImageFormatGuidTestData
     {
         get
         {
-            yield return new object[] { BmpImageFormat.Guid, ImageFormat.Bmp };
-            yield return new object[] { EmfImageFormat.Guid, ImageFormat.Emf };
-            yield return new object[] { ExifImageFormat.Guid, ImageFormat.Exif };
-            yield return new object[] { GifImageFormat.Guid, ImageFormat.Gif };
-            yield return new object[] { TiffImageFormat.Guid, ImageFormat.Tiff };
-            yield return new object[] { PngImageFormat.Guid, ImageFormat.Png };
-            yield return new object[] { MemoryBmpImageFormat.Guid, ImageFormat.MemoryBmp };
-            yield return new object[] { IconImageFormat.Guid, ImageFormat.Icon };
-            yield return new object[] { JpegImageFormat.Guid, ImageFormat.Jpeg };
-            yield return new object[] { WmfImageFormat.Guid, ImageFormat.Wmf };
+            yield return new(BmpImageFormat.Guid, ImageFormat.Bmp);
+            yield return new(EmfImageFormat.Guid, ImageFormat.Emf);
+            yield return new(ExifImageFormat.Guid, ImageFormat.Exif);
+            yield return new(GifImageFormat.Guid, ImageFormat.Gif);
+            yield return new(TiffImageFormat.Guid, ImageFormat.Tiff);
+            yield return new(PngImageFormat.Guid, ImageFormat.Png);
+            yield return new(MemoryBmpImageFormat.Guid, ImageFormat.MemoryBmp);
+            yield return new(IconImageFormat.Guid, ImageFormat.Icon);
+            yield return new(JpegImageFormat.Guid, ImageFormat.Jpeg);
+            yield return new(WmfImageFormat.Guid, ImageFormat.Wmf);
 #if NET
 #pragma warning disable CA1416 // Validate platform compatibility
-            yield return new object[] { HeifImageFormat.Guid, ImageFormat.Heif };
-            yield return new object[] { WebpImageFormat.Guid, ImageFormat.Webp };
+            yield return new(HeifImageFormat.Guid, ImageFormat.Heif);
+            yield return new(WebpImageFormat.Guid, ImageFormat.Webp);
 #pragma warning restore CA1416
 #endif
-            yield return new object[] { new Guid("48749428-316f-496a-ab30-c819a92b3137"), CustomImageFormat };
+            yield return new(new Guid("48749428-316f-496a-ab30-c819a92b3137"), CustomImageFormat);
         }
     }
 
-    public static IEnumerable<object[]> ImageFormatToStringTestData
+    public static IEnumerable<TheoryDataRow<string, ImageFormat>> ImageFormatToStringTestData
     {
         get
         {
-            yield return new object[] { "Bmp", ImageFormat.Bmp };
-            yield return new object[] { "Emf", ImageFormat.Emf };
-            yield return new object[] { "Exif", ImageFormat.Exif };
-            yield return new object[] { "Gif", ImageFormat.Gif };
-            yield return new object[] { "Tiff", ImageFormat.Tiff };
-            yield return new object[] { "Png", ImageFormat.Png };
-            yield return new object[] { "MemoryBMP", ImageFormat.MemoryBmp };
-            yield return new object[] { "Icon", ImageFormat.Icon };
-            yield return new object[] { "Jpeg", ImageFormat.Jpeg };
-            yield return new object[] { "Wmf", ImageFormat.Wmf };
+            yield return new("Bmp", ImageFormat.Bmp);
+            yield return new("Emf", ImageFormat.Emf);
+            yield return new("Exif", ImageFormat.Exif);
+            yield return new("Gif", ImageFormat.Gif);
+            yield return new("Tiff", ImageFormat.Tiff);
+            yield return new("Png", ImageFormat.Png);
+            yield return new("MemoryBMP", ImageFormat.MemoryBmp);
+            yield return new("Icon", ImageFormat.Icon);
+            yield return new("Jpeg", ImageFormat.Jpeg);
+            yield return new("Wmf", ImageFormat.Wmf);
 #if NET
 #pragma warning disable CA1416 // Validate platform compatibility
-            yield return new object[] { "Heif", ImageFormat.Heif };
-            yield return new object[] { "Webp", ImageFormat.Webp };
+            yield return new("Heif", ImageFormat.Heif);
+            yield return new("Webp", ImageFormat.Webp);
 #pragma warning restore CA1416
 #endif
-            yield return new object[] { "[ImageFormat: 48749428-316f-496a-ab30-c819a92b3137]", CustomImageFormat };
+            yield return new("[ImageFormat: 48749428-316f-496a-ab30-c819a92b3137]", CustomImageFormat);
         }
     }
 
-    public static IEnumerable<object[]> ImageFromFileToStringTestData
+    public static IEnumerable<TheoryDataRow<string, string>> ImageFromFileToStringTestData
     {
         get
         {
-            yield return new object[] { Path.Join("bitmaps", "nature24bits.gif"), "Gif" };
-            yield return new object[] { Path.Join("bitmaps", "nature24bits.jpg"), "Jpeg" };
-            yield return new object[] { Path.Join("bitmaps", "VisualPng.ico"), "Icon" };
-            yield return new object[] { Path.Join("bitmaps", "almogaver32bits.tif"), "Tiff" };
+            yield return new(Path.Join("bitmaps", "nature24bits.gif"), "Gif");
+            yield return new(Path.Join("bitmaps", "nature24bits.jpg"), "Jpeg");
+            yield return new(Path.Join("bitmaps", "VisualPng.ico"), "Icon");
+            yield return new(Path.Join("bitmaps", "almogaver32bits.tif"), "Tiff");
         }
     }
 
-    public static IEnumerable<object[]> ImageFormatEqualsTestData
+    public static IEnumerable<TheoryDataRow<ImageFormat, object?, bool>> ImageFormatEqualsTestData
     {
         get
         {
-            yield return new object[] { new ImageFormat(new Guid("48749428-316f-496a-ab30-c819a92b3137")), new ImageFormat(new Guid("48749428-316f-496a-ab30-c819a92b3137")), true };
-            yield return new object[] { new ImageFormat(new Guid("48749428-316f-496a-ab30-c819a92b3137")), new ImageFormat(new Guid("b96b3cad-0728-11d3-9d7b-0000f81ef32e")), false };
-            yield return new object[] { new ImageFormat(new Guid("48749428-316f-496a-ab30-c819a92b3137")), null, false };
-            yield return new object[] { new ImageFormat(new Guid("48749428-316f-496a-ab30-c819a92b3137")), new(), false };
+            yield return new(new ImageFormat(new Guid("48749428-316f-496a-ab30-c819a92b3137")), new ImageFormat(new Guid("48749428-316f-496a-ab30-c819a92b3137")), true);
+            yield return new(new ImageFormat(new Guid("48749428-316f-496a-ab30-c819a92b3137")), new ImageFormat(new Guid("b96b3cad-0728-11d3-9d7b-0000f81ef32e")), false);
+            yield return new(new ImageFormat(new Guid("48749428-316f-496a-ab30-c819a92b3137")), null, false);
+            yield return new(new ImageFormat(new Guid("48749428-316f-496a-ab30-c819a92b3137")), new(), false);
         }
     }
 
@@ -113,7 +113,7 @@ public class ImageFormatTests
 
     [Theory]
     [MemberData(nameof(ImageFormatEqualsTestData))]
-    public void Equals_Object_ReturnsExpected(ImageFormat imageFormat, object obj, bool result)
+    public void Equals_Object_ReturnsExpected(ImageFormat imageFormat, object? obj, bool result)
     {
         Assert.Equal(result, imageFormat.Equals(obj));
     }

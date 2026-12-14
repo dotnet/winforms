@@ -45,7 +45,7 @@ public class TableLayoutPanel_TableLayoutPanelAccessibilityObjectTests
         Assert.True(tableLayoutPanel.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> TableLayoutPanelAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> TableLayoutPanelAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -56,7 +56,7 @@ public class TableLayoutPanel_TableLayoutPanelAccessibilityObjectTests
                 continue; // The test checks custom roles
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 

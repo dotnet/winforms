@@ -3240,11 +3240,11 @@ public partial class DataObjectTests
         public void SetData(object data) => throw new NotImplementedException();
     }
 
-    public static IEnumerable<object[]> DataObjectMockRoundTripData()
+    public static IEnumerable<TheoryDataRow<object>> DataObjectMockRoundTripData()
     {
-        yield return new object[] { new DataObject() };
-        yield return new object[] { new DerivedDataObject() };
-        yield return new object[] { new CustomDataObject() };
+        yield return new(new DataObject());
+        yield return new(new DerivedDataObject());
+        yield return new(new CustomDataObject());
     }
 
     [WinFormsTheory]
@@ -3277,10 +3277,10 @@ public partial class DataObjectTests
         }
     }
 
-    public static IEnumerable<object[]> DataObjectWithJsonMockRoundTripData()
+    public static IEnumerable<TheoryDataRow<DataObject>> DataObjectWithJsonMockRoundTripData()
     {
-        yield return new object[] { new DataObject() };
-        yield return new object[] { new DerivedDataObject() };
+        yield return new(new DataObject());
+        yield return new(new DerivedDataObject());
     }
 
     [WinFormsTheory]

@@ -446,13 +446,13 @@ public class TableLayoutSettingsTests
         Assert.Equal(1, settings.GetRowSpan("control"));
     }
 
-    public static IEnumerable<object[]> SetCellPosition_TestData()
+    public static IEnumerable<TheoryDataRow<TableLayoutPanelCellPosition>> SetCellPosition_TestData()
     {
-        yield return new object[] { new TableLayoutPanelCellPosition(-1, -1) };
-        yield return new object[] { new TableLayoutPanelCellPosition(0, -1) };
-        yield return new object[] { new TableLayoutPanelCellPosition(-1, 0) };
-        yield return new object[] { new TableLayoutPanelCellPosition(0, 0) };
-        yield return new object[] { new TableLayoutPanelCellPosition(1, 2) };
+        yield return new(new TableLayoutPanelCellPosition(-1, -1));
+        yield return new(new TableLayoutPanelCellPosition(0, -1));
+        yield return new(new TableLayoutPanelCellPosition(-1, 0));
+        yield return new(new TableLayoutPanelCellPosition(0, 0));
+        yield return new(new TableLayoutPanelCellPosition(1, 2));
     }
 
     [WinFormsTheory]
@@ -483,13 +483,13 @@ public class TableLayoutSettingsTests
         Assert.False(child.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SetCellPosition_ControlWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<TableLayoutPanelCellPosition, int>> SetCellPosition_ControlWithParent_TestData()
     {
-        yield return new object[] { new TableLayoutPanelCellPosition(-1, -1), 1 };
-        yield return new object[] { new TableLayoutPanelCellPosition(0, -1), 1 };
-        yield return new object[] { new TableLayoutPanelCellPosition(-1, 0), 1 };
-        yield return new object[] { new TableLayoutPanelCellPosition(0, 0), 1 };
-        yield return new object[] { new TableLayoutPanelCellPosition(1, 2), 1 };
+        yield return new(new TableLayoutPanelCellPosition(-1, -1), 1);
+        yield return new(new TableLayoutPanelCellPosition(0, -1), 1);
+        yield return new(new TableLayoutPanelCellPosition(-1, 0), 1);
+        yield return new(new TableLayoutPanelCellPosition(0, 0), 1);
+        yield return new(new TableLayoutPanelCellPosition(1, 2), 1);
     }
 
     [WinFormsTheory]

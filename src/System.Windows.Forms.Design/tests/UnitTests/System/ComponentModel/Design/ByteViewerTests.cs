@@ -306,23 +306,23 @@ public class ByteViewerTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnLayout_TestData()
+    public static IEnumerable<TheoryDataRow<LayoutEventArgs>> OnLayout_TestData()
     {
-        yield return new object[] { new LayoutEventArgs(null, null) };
-        yield return new object[] { new LayoutEventArgs(new Control(), null) };
-        yield return new object[] { new LayoutEventArgs(new Control(), string.Empty) };
-        yield return new object[] { new LayoutEventArgs(new Control(), "ChildIndex") };
-        yield return new object[] { new LayoutEventArgs(new Control(), "Visible") };
-        yield return new object[] { new LayoutEventArgs(new Control(), "Items") };
-        yield return new object[] { new LayoutEventArgs(new Control(), "Rows") };
-        yield return new object[] { new LayoutEventArgs(new Control(), "Columns") };
-        yield return new object[] { new LayoutEventArgs(new Control(), "RowStyles") };
-        yield return new object[] { new LayoutEventArgs(new Control(), "ColumnStyles") };
-        yield return new object[] { new LayoutEventArgs(new Control(), "TableIndex") };
-        yield return new object[] { new LayoutEventArgs(new Control(), "GrowStyle") };
-        yield return new object[] { new LayoutEventArgs(new Control(), "CellBorderStyle") };
-        yield return new object[] { new LayoutEventArgs(new Control(), "LayoutSettings") };
-        yield return new object[] { new LayoutEventArgs(new Control(), "NoSuchProperty") };
+        yield return new(new LayoutEventArgs(null, null));
+        yield return new(new LayoutEventArgs(new Control(), null));
+        yield return new(new LayoutEventArgs(new Control(), string.Empty));
+        yield return new(new LayoutEventArgs(new Control(), "ChildIndex"));
+        yield return new(new LayoutEventArgs(new Control(), "Visible"));
+        yield return new(new LayoutEventArgs(new Control(), "Items"));
+        yield return new(new LayoutEventArgs(new Control(), "Rows"));
+        yield return new(new LayoutEventArgs(new Control(), "Columns"));
+        yield return new(new LayoutEventArgs(new Control(), "RowStyles"));
+        yield return new(new LayoutEventArgs(new Control(), "ColumnStyles"));
+        yield return new(new LayoutEventArgs(new Control(), "TableIndex"));
+        yield return new(new LayoutEventArgs(new Control(), "GrowStyle"));
+        yield return new(new LayoutEventArgs(new Control(), "CellBorderStyle"));
+        yield return new(new LayoutEventArgs(new Control(), "LayoutSettings"));
+        yield return new(new LayoutEventArgs(new Control(), "NoSuchProperty"));
     }
 
     [WinFormsTheory]
@@ -450,14 +450,14 @@ public class ByteViewerTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnPaint_WithBytes_TestData()
+    public static IEnumerable<TheoryDataRow<byte[], DisplayMode>> OnPaint_WithBytes_TestData()
     {
         foreach (DisplayMode displayMode in Enum.GetValues(typeof(DisplayMode)))
         {
-            yield return new object[] { Array.Empty<byte>(), displayMode };
-            yield return new object[] { new byte[] { 1, 2, 3 }, displayMode };
-            yield return new object[] { new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 }, displayMode };
-            yield return new object[] { new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, displayMode };
+            yield return new(Array.Empty<byte>(), displayMode);
+            yield return new(new byte[] { 1, 2, 3 }, displayMode);
+            yield return new(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 }, displayMode);
+            yield return new(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, displayMode);
         }
     }
 
@@ -624,12 +624,12 @@ public class ByteViewerTests
         Assert.Throws<ArgumentException>("path", () => control.SaveToFile(path));
     }
 
-    public static IEnumerable<object[]> ScrollChanged_TestData()
+    public static IEnumerable<TheoryDataRow<object, EventArgs>> ScrollChanged_TestData()
     {
-        yield return new object[] { null, null };
-        yield return new object[] { null, new EventArgs() };
-        yield return new object[] { new(), null };
-        yield return new object[] { new(), new EventArgs() };
+        yield return new(null, null);
+        yield return new(null, new EventArgs());
+        yield return new(new(), null);
+        yield return new(new(), new EventArgs());
     }
 
     [WinFormsTheory]
@@ -672,12 +672,12 @@ public class ByteViewerTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SetBytes_TestData()
+    public static IEnumerable<TheoryDataRow<byte[]>> SetBytes_TestData()
     {
-        yield return new object[] { Array.Empty<byte>() };
-        yield return new object[] { new byte[] { 1, 2, 3 } };
-        yield return new object[] { new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 } };
-        yield return new object[] { new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 } };
+        yield return new(Array.Empty<byte>());
+        yield return new(new byte[] { 1, 2, 3 });
+        yield return new(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
+        yield return new(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 });
     }
 
     [WinFormsTheory]
@@ -787,11 +787,11 @@ public class ByteViewerTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SetDisplayMode_AnsiWithBytes_TestData()
+    public static IEnumerable<TheoryDataRow<byte[], string>> SetDisplayMode_AnsiWithBytes_TestData()
     {
-        yield return new object[] { new byte[] { 1, 2, 3 }, "\u0001\u0002\u0003" };
-        yield return new object[] { new byte[] { (byte)'a', (byte)'b', (byte)'c' }, "abc" };
-        yield return new object[] { new byte[] { (byte)'a', (byte)'b', (byte)'c', (byte)'\0', (byte)'d', (byte)'e', (byte)'f' }, $"abc\u000Bdef" };
+        yield return new(new byte[] { 1, 2, 3 }, "\u0001\u0002\u0003");
+        yield return new(new byte[] { (byte)'a', (byte)'b', (byte)'c' }, "abc");
+        yield return new(new byte[] { (byte)'a', (byte)'b', (byte)'c', (byte)'\0', (byte)'d', (byte)'e', (byte)'f' }, $"abc\u000Bdef");
     }
 
     [WinFormsTheory]
@@ -817,11 +817,11 @@ public class ByteViewerTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SetDisplayMode_UnicodeWithBytes_TestData()
+    public static IEnumerable<TheoryDataRow<byte[], string>> SetDisplayMode_UnicodeWithBytes_TestData()
     {
-        yield return new object[] { new byte[] { 1, 0, 2, 0, 3, 0 }, "\u0001\u0002\u0003" };
-        yield return new object[] { new byte[] { (byte)'a', 0, (byte)'b', 0, (byte)'c', 0 }, "abc" };
-        yield return new object[] { new byte[] { (byte)'a', 0, (byte)'b', 0, (byte)'c', 0, (byte)'\0', 0, (byte)'d', 0, (byte)'e', 0, (byte)'f', 0 }, $"abc\u000Bdef" };
+        yield return new(new byte[] { 1, 0, 2, 0, 3, 0 }, "\u0001\u0002\u0003");
+        yield return new(new byte[] { (byte)'a', 0, (byte)'b', 0, (byte)'c', 0 }, "abc");
+        yield return new(new byte[] { (byte)'a', 0, (byte)'b', 0, (byte)'c', 0, (byte)'\0', 0, (byte)'d', 0, (byte)'e', 0, (byte)'f', 0 }, $"abc\u000Bdef");
     }
 
     [WinFormsTheory]
@@ -908,20 +908,20 @@ public class ByteViewerTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SetStartLine_WithBytes_TestData()
+    public static IEnumerable<TheoryDataRow<byte[], int>> SetStartLine_WithBytes_TestData()
     {
-        yield return new object[] { Array.Empty<byte>(), -1 };
-        yield return new object[] { Array.Empty<byte>(), 0 };
-        yield return new object[] { Array.Empty<byte>(), 1 };
-        yield return new object[] { Array.Empty<byte>(), int.MaxValue };
-        yield return new object[] { new byte[] { 1, 2, 3 }, -1 };
-        yield return new object[] { new byte[] { 1, 2, 3 }, 0 };
-        yield return new object[] { new byte[] { 1, 2, 3 }, 1 };
-        yield return new object[] { new byte[] { 1, 2, 3 }, int.MaxValue };
-        yield return new object[] { new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }, -1 };
-        yield return new object[] { new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }, 0 };
-        yield return new object[] { new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }, 1 };
-        yield return new object[] { new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }, int.MaxValue };
+        yield return new(Array.Empty<byte>(), -1);
+        yield return new(Array.Empty<byte>(), 0);
+        yield return new(Array.Empty<byte>(), 1);
+        yield return new(Array.Empty<byte>(), int.MaxValue);
+        yield return new(new byte[] { 1, 2, 3 }, -1);
+        yield return new(new byte[] { 1, 2, 3 }, 0);
+        yield return new(new byte[] { 1, 2, 3 }, 1);
+        yield return new(new byte[] { 1, 2, 3 }, int.MaxValue);
+        yield return new(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }, -1);
+        yield return new(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }, 0);
+        yield return new(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }, 1);
+        yield return new(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 }, int.MaxValue);
     }
 
     [WinFormsTheory]

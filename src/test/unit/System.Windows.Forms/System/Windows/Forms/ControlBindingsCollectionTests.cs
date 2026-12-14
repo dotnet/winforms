@@ -10,15 +10,15 @@ namespace System.Windows.Forms.Tests;
 
 public class ControlBindingsCollectionTests
 {
-    public static IEnumerable<object[]> Ctor_IBindableComponent_TestData()
+    public static IEnumerable<TheoryDataRow<IBindableComponent, Control>> Ctor_IBindableComponent_TestData()
     {
         Mock<IBindableComponent> mockBindableComponent = new(MockBehavior.Strict);
         mockBindableComponent.Setup(c => c.Dispose());
-        yield return new object[] { mockBindableComponent.Object, null };
+        yield return new(mockBindableComponent.Object, null);
 
         Control control = new();
-        yield return new object[] { control, control };
-        yield return new object[] { null, null };
+        yield return new(control, control);
+        yield return new(null, null);
     }
 
     [WinFormsTheory]
@@ -45,11 +45,11 @@ public class ControlBindingsCollectionTests
         Assert.Equal(value, collection.DefaultDataSourceUpdateMode);
     }
 
-    public static IEnumerable<object[]> Add_Binding_TestData()
+    public static IEnumerable<TheoryDataRow<Binding>> Add_Binding_TestData()
     {
-        yield return new object[] { new Binding(null, new object(), "dataMember") };
-        yield return new object[] { new Binding("", new object(), "dataMember") };
-        yield return new object[] { new Binding(nameof(Control.Text), new object(), "dataMember") };
+        yield return new(new Binding(null, new object(), "dataMember"));
+        yield return new(new Binding("", new object(), "dataMember"));
+        yield return new(new Binding(nameof(Control.Text), new object(), "dataMember"));
     }
 
     [WinFormsTheory]

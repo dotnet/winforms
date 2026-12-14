@@ -5,7 +5,7 @@ namespace System.Drawing.Tests;
 
 public class SystemBrushesTests
 {
-    public static IEnumerable<object[]> SystemBrushes_TestData()
+    public static IEnumerable<TheoryDataRow<Func<Brush>, Color>> SystemBrushes_TestData()
     {
         yield return Brush(() => SystemBrushes.ActiveBorder, SystemColors.ActiveBorder);
         yield return Brush(() => SystemBrushes.ActiveCaption, SystemColors.ActiveCaption);
@@ -42,7 +42,7 @@ public class SystemBrushesTests
         yield return Brush(() => SystemBrushes.WindowText, SystemColors.WindowText);
     }
 
-    public static object[] Brush(Func<Brush> getBrush, Color expectedColor) => [getBrush, expectedColor];
+    public static TheoryDataRow<Func<Brush>, Color> Brush(Func<Brush> getBrush, Color expectedColor) => new(getBrush, expectedColor);
 
     [Theory]
     [MemberData(nameof(SystemBrushes_TestData))]

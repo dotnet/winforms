@@ -131,11 +131,11 @@ public class NativeWindowTests
         }
     }
 
-    public static IEnumerable<object[]> CreateHandle_Caption_TestData()
+    public static IEnumerable<TheoryDataRow<string, string>> CreateHandle_Caption_TestData()
     {
-        yield return new object[] { string.Empty, string.Empty };
-        yield return new object[] { "abc", "abc" };
-        yield return new object[] { new string('a', short.MaxValue + 1), new string('a', short.MaxValue) };
+        yield return new(string.Empty, string.Empty);
+        yield return new("abc", "abc");
+        yield return new(new string('a', short.MaxValue + 1), new string('a', short.MaxValue));
     }
 
     [WinFormsTheory]

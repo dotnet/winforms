@@ -8213,24 +8213,13 @@ public partial class DataGridView
 
         int bytecountEndOfFragment = 135 + destinationBytes.Length;
         int bytecountEndOfHtml = bytecountEndOfFragment + 36;
-        string prefix = $"""
-            Version:1.0
-            StartHTML:00000097
-            EndHTML:{bytecountEndOfHtml:00000000}
-            StartFragment:00000133
-            EndFragment:{bytecountEndOfFragment:00000000}
-            <HTML>
-            <BODY>
-            <!--StartFragment-->
-
-            """;
+        // CF_HTML offsets are byte counts, so the line breaks must be exactly "\r\n" regardless of how
+        // this source file is checked out.
+        string prefix = $"Version:1.0\r\nStartHTML:00000097\r\nEndHTML:{bytecountEndOfHtml:00000000}\r\n"
+            + $"StartFragment:00000133\r\nEndFragment:{bytecountEndOfFragment:00000000}\r\n"
+            + "<HTML>\r\n<BODY>\r\n<!--StartFragment-->";
         sbContent.Insert(0, prefix);
-        sbContent.Append("""
-
-                <!--EndFragment-->
-                </BODY>
-                </HTML>
-                """);
+        sbContent.Append("\r\n<!--EndFragment-->\r\n</BODY>\r\n</HTML>");
 
         sourceBytes = Encoding.Unicode.GetBytes(sbContent.ToString());
         destinationBytes = Encoding.Convert(Encoding.Unicode, Encoding.UTF8, sourceBytes);
