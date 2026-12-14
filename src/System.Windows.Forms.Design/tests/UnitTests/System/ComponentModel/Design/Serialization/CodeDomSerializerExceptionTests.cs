@@ -15,7 +15,7 @@ public class CodeDomSerializerExceptionTests
 {
     public static IEnumerable<TheoryDataRow<string, CodeLinePragma>> Ctor_String_CodeLinePragma_TestData()
     {
-        yield return new("message", new CodeLinePragma());
+        yield return new("Could not load the component.", new CodeLinePragma(fileName: "Widget.Designer.cs", lineNumber: 42));
         yield return new(null, null);
     }
 
@@ -23,15 +23,26 @@ public class CodeDomSerializerExceptionTests
     [MemberData(nameof(Ctor_String_CodeLinePragma_TestData))]
     public void CodeDomSerializerException_Ctor_String_CodeLinePragma(string message, CodeLinePragma linePragma)
     {
+        // A diagnostic with a source location keeps the supplied message instead of using a generic one.
         CodeDomSerializerException exception = new(message, linePragma);
-        Assert.NotEmpty(exception.Message);
+        if (message is null)
+        {
+            Assert.NotEmpty(exception.Message);
+        }
+        else
+        {
+            Assert.Equal(message, exception.Message);
+        }
+
         Assert.Null(exception.InnerException);
         Assert.Same(linePragma, exception.LinePragma);
     }
 
     public static IEnumerable<TheoryDataRow<Exception, CodeLinePragma>> Ctor_Exception_CodeLinePragma_TestData()
     {
-        yield return new(new InvalidOperationException(), new CodeLinePragma());
+        yield return new(
+            new InvalidOperationException("Could not initialize the component."),
+            new CodeLinePragma(fileName: "Widget.Designer.cs", lineNumber: 42));
         yield return new(null, null);
     }
 
@@ -39,8 +50,17 @@ public class CodeDomSerializerExceptionTests
     [MemberData(nameof(Ctor_Exception_CodeLinePragma_TestData))]
     public void CodeDomSerializerException_Ctor_Exception_CodeLinePragma(Exception innerException, CodeLinePragma linePragma)
     {
+        // Adding a source location keeps the original exception and its diagnostic message.
         CodeDomSerializerException exception = new(innerException, linePragma);
-        Assert.NotEmpty(exception.Message);
+        if (innerException is null)
+        {
+            Assert.NotEmpty(exception.Message);
+        }
+        else
+        {
+            Assert.Equal(innerException.Message, exception.Message);
+        }
+
         Assert.Same(innerException, exception.InnerException);
         Assert.Same(linePragma, exception.LinePragma);
     }
@@ -107,7 +127,10 @@ public class CodeDomSerializerExceptionTests
     [Fact]
     public void CodeDomSerializerException_GetObjectData_ThrowsPlatformNotSupportedException()
     {
+        // Even valid formatter arguments cannot be used to persist the exception.
         CodeDomSerializerException exception = new("message", new CodeLinePragma("fileName.cs", 11));
+        SerializationInfo info = new(typeof(CodeDomSerializerException), new FormatterConverter());
+        Assert.Throws<PlatformNotSupportedException>(() => exception.GetObjectData(info, default));
         Assert.Throws<PlatformNotSupportedException>(() => exception.GetObjectData(null, default));
     }
 }

@@ -176,5 +176,17 @@ namespace System.Drawing.Tests
             Assert.Equal(expected, attribute.Equals(other));
             Assert.Equal(attribute.GetHashCode(), attribute.GetHashCode());
         }
+
+        // Toolbox images are looked up on component classes, so the attribute must stay class-only,
+        // single-use and inherited by derived components.
+        [Fact]
+        public void AttributeUsage_IsClassOnlySingleUseAndInherited()
+        {
+            AttributeUsageAttribute usage = (AttributeUsageAttribute)Attribute.GetCustomAttribute(typeof(ToolboxBitmapAttribute), typeof(AttributeUsageAttribute))!;
+
+            Assert.Equal(AttributeTargets.Class, usage.ValidOn);
+            Assert.False(usage.AllowMultiple);
+            Assert.True(usage.Inherited);
+        }
     }
 }

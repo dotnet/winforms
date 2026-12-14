@@ -20,7 +20,23 @@ public partial class RichTextBox
         private DragDropEffects _lastEffect;
         private DragEventArgs? _lastDragEventArgs;
 
-        internal OleCallback(RichTextBox owner) => _owner = owner;
+        private readonly bool _isValidating;
+
+        /// <summary>
+        ///  Creates a callback for <paramref name="owner"/>. When <paramref name="isValidating"/> is
+        ///  <see langword="true"/>, the callback is for checking RTF in a private window: it stores every embedded
+        ///  object, so that all object data is read, but refuses to insert any, so that no object is created.
+        /// </summary>
+        internal OleCallback(RichTextBox owner, bool isValidating = false)
+        {
+            _owner = owner;
+            _isValidating = isValidating;
+        }
+
+        /// <summary>
+        ///  Gets a value indicating whether this validating callback failed to create storage for an object.
+        /// </summary>
+        internal bool StorageFailed { get; private set; }
 
         public HRESULT GetNewStorage(IStorage** lplpstg)
         {
@@ -30,26 +46,25 @@ public partial class RichTextBox
             }
 
             *lplpstg = null;
-            if (!_owner.AllowOleObjects)
+            if (!_isValidating && !_owner.AllowOleObjects)
             {
                 return HRESULT.E_FAIL;
             }
 
             using ComScope<ILockBytes> pLockBytes = new(null);
             HRESULT hr = PInvoke.CreateILockBytesOnHGlobal(default, fDeleteOnRelease: true, pLockBytes);
-            if (hr.Failed)
+            if (hr.Succeeded)
             {
-                return hr;
+                hr = PInvoke.StgCreateDocfileOnILockBytes(
+                    pLockBytes,
+                    STGM.STGM_SHARE_EXCLUSIVE | STGM.STGM_CREATE | STGM.STGM_READWRITE,
+                    0,
+                    lplpstg);
+
+                Debug.Assert(hr.Succeeded);
             }
 
-            hr = PInvoke.StgCreateDocfileOnILockBytes(
-                pLockBytes,
-                STGM.STGM_SHARE_EXCLUSIVE | STGM.STGM_CREATE | STGM.STGM_READWRITE,
-                0,
-                lplpstg);
-
-            Debug.Assert(hr.Succeeded);
-
+            StorageFailed |= _isValidating && hr.Failed;
             return hr;
         }
 
@@ -60,7 +75,9 @@ public partial class RichTextBox
 
         public HRESULT ShowContainerUI(BOOL fShow) => HRESULT.S_OK;
 
-        public HRESULT QueryInsertObject(Guid* lpclsid, IStorage* lpstg, int cp) => HRESULT.S_OK;
+        // Rich Edit asks this after it has read an object's data into storage, but before it creates the object.
+        public HRESULT QueryInsertObject(Guid* lpclsid, IStorage* lpstg, int cp) =>
+            _isValidating ? HRESULT.S_FALSE : HRESULT.S_OK;
 
         public HRESULT DeleteObject(IOleObject* lpoleobj) => HRESULT.S_OK;
 

@@ -883,6 +883,78 @@ public class DesignerHostTests
         mockTypeDescriptionProviderService.Verify(s => s.GetProvider(component), Times.Never());
     }
 
+    // The host only treats a target framework provider as already attached when the component's reflection type
+    // itself declares the target framework attribute. A reflection type that merely inherits it still gets the
+    // host's target framework provider.
+    [WinFormsFact]
+    public void DesignerHost_Add_ComponentWithInheritedProjectTargetFrameworkAttribute_AddsProvider()
+    {
+        using RootDesignerComponent component = new();
+        ICustomTypeDescriptor descriptor = TypeDescriptor.GetProvider(typeof(RootDesignerComponent)).GetTypeDescriptor(typeof(RootDesignerComponent));
+        Mock<TypeDescriptionProvider> mockReflectionProvider = new(MockBehavior.Strict);
+        mockReflectionProvider
+            .Setup(p => p.GetTypeDescriptor(It.IsAny<Type>(), It.IsAny<object>()))
+            .Returns(descriptor);
+        mockReflectionProvider
+            .Setup(p => p.GetCache(component))
+            .CallBase();
+        mockReflectionProvider
+            .Setup(p => p.GetExtendedTypeDescriptor(It.IsAny<object>()))
+            .CallBase();
+        mockReflectionProvider
+            .Setup(p => p.GetReflectionType(typeof(object), null))
+            .Returns(typeof(ClassInheritingProjectTargetFrameworkAttribute));
+        TypeDescriptor.AddProvider(mockReflectionProvider.Object, component);
+
+        Mock<TypeDescriptionProvider> mockTargetProvider = new(MockBehavior.Strict);
+        mockTargetProvider
+            .Setup(p => p.IsSupportedType(typeof(int)))
+            .Returns(false);
+        mockTargetProvider
+            .Setup(p => p.GetTypeDescriptor(It.IsAny<Type>(), It.IsAny<object>()))
+            .Returns(descriptor);
+        mockTargetProvider
+            .Setup(p => p.GetCache(It.IsAny<object>()))
+            .CallBase();
+        mockTargetProvider
+            .Setup(p => p.GetExtendedTypeDescriptor(It.IsAny<object>()))
+            .CallBase();
+        Mock<TypeDescriptionProviderService> mockTypeDescriptionProviderService = new(MockBehavior.Strict);
+        mockTypeDescriptionProviderService
+            .Setup(s => s.GetProvider(component))
+            .Returns(mockTargetProvider.Object);
+        Mock<IServiceProvider> mockServiceProvider = new(MockBehavior.Strict);
+        mockServiceProvider
+            .Setup(p => p.GetService(typeof(TypeDescriptionProviderService)))
+            .Returns(mockTypeDescriptionProviderService.Object);
+        mockServiceProvider
+            .Setup(p => p.GetService(typeof(ITypeResolutionService)))
+            .Returns(null);
+        mockServiceProvider
+            .Setup(p => p.GetService(typeof(ContainerFilterService)))
+            .Returns(null);
+        mockServiceProvider
+            .Setup(p => p.GetService(typeof(INameCreationService)))
+            .Returns(null);
+        mockServiceProvider
+            .Setup(p => p.GetService(typeof(DesignerCommandSet)))
+            .Returns(null);
+        mockServiceProvider
+            .Setup(p => p.GetService(typeof(IInheritanceService)))
+            .Returns(null);
+
+        Assert.True(typeof(ClassInheritingProjectTargetFrameworkAttribute).IsDefined(typeof(ProjectTargetFrameworkAttribute), inherit: true));
+
+        using SubDesignSurface surface = new(mockServiceProvider.Object);
+        IDesignerLoaderHost2 host = surface.Host;
+        host.Container.Add(component, "name1");
+
+        Assert.Equal("name1", component.Site.Name);
+        mockTypeDescriptionProviderService.Verify(s => s.GetProvider(component), Times.Once());
+        Assert.False(TypeDescriptor.GetProvider(component).IsSupportedType(typeof(int)));
+        mockTargetProvider.Verify(p => p.IsSupportedType(typeof(int)), Times.Once());
+    }
+
     [WinFormsFact(Skip = "Unstable test, see: https://github.com/dotnet/winforms/issues/1460")]
     public void DesignerHost_Add_DuringUnload_ThrowsException()
     {
@@ -3204,6 +3276,10 @@ public class DesignerHostTests
 
     [ProjectTargetFramework("ProjectTargetFramework")]
     private class ClassWithProjectTargetFrameworkAttribute
+    {
+    }
+
+    private class ClassInheritingProjectTargetFrameworkAttribute : ClassWithProjectTargetFrameworkAttribute
     {
     }
 
