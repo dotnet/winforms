@@ -102,7 +102,17 @@ public unsafe partial class AccessibleObject :
     ///  The <see cref="UIA.IAccessible"/> as passed in or generated from requesting the standard implementation
     ///  from Windows. Used for default <see cref="UIA.IAccessible"/> behavior.
     /// </summary>
-    internal AgileComPointer<UIA.IAccessible>? SystemIAccessible { get; private set; }
+    internal AgileComPointer<UIA.IAccessible>? SystemIAccessible
+    {
+        get
+        {
+            ReleaseStaleStdAccessibleObjects();
+            return _systemIAccessible;
+        }
+        private set => _systemIAccessible = value;
+    }
+
+    private AgileComPointer<UIA.IAccessible>? _systemIAccessible;
 
     private protected static VARIANT CHILDID_SELF { get; } = (VARIANT)(int)PInvoke.CHILDID_SELF;
 
@@ -112,8 +122,44 @@ public unsafe partial class AccessibleObject :
     private AgileComPointer<IEnumVARIANT>? _systemIEnumVariant;
     private IEnumVARIANT.Interface? _enumVariant;
 
+    private AgileComPointer<IEnumVARIANT>? SystemIEnumVariant
+    {
+        get
+        {
+            ReleaseStaleStdAccessibleObjects();
+            return _systemIEnumVariant;
+        }
+    }
+
     // IOleWindow interface of the 'inner' system IAccessible object that we are wrapping
     private AgileComPointer<IOleWindow>? _systemIOleWindow;
+
+    /// <summary>
+    ///  Called before the standard accessible objects are used, so they can be released once the
+    ///  window they were created for is no longer valid.
+    /// </summary>
+    /// <remarks>
+    ///  <para>
+    ///   This is intentionally not virtual so that proxies of <see cref="AccessibleObject"/> don't intercept it.
+    ///  </para>
+    /// </remarks>
+    private void ReleaseStaleStdAccessibleObjects()
+    {
+        if (this is Control.ControlAccessibleObject controlAccessibleObject)
+        {
+            controlAccessibleObject.ReleaseStdAccessibleObjectsIfOwnerDisposed();
+        }
+    }
+
+    /// <summary>
+    ///  Stops using the standard accessible objects created by <see cref="UseStdAccessibleObjects(IntPtr, int)"/>.
+    /// </summary>
+    private protected void ReleaseStdAccessibleObjects()
+    {
+        _systemIAccessible = null;
+        _systemIEnumVariant = null;
+        _systemIOleWindow = null;
+    }
 
     // Indicates this object is being used ONLY to wrap a system IAccessible
     private readonly bool _isSystemWrapper;
@@ -1627,7 +1673,7 @@ public unsafe partial class AccessibleObject :
 
     object? IAccessible.accHitTest(int xLeft, int yTop)
     {
-        VARIANT result = default;
+        using VARIANT result = default;
         ((UIA.IAccessible.Interface)this).accHitTest(xLeft, yTop, &result);
         return result.ToObject();
     }
@@ -2792,8 +2838,9 @@ public unsafe partial class AccessibleObject :
     {
         accessibleObject = null;
 
-        // Only override system navigation relative to ourselves (since we can't interpret OLEACC child ids)
-        if ((int)childID != (int)PInvoke.CHILDID_SELF)
+        // Only override system navigation relative to ourselves (since we can't interpret OLEACC child ids).
+        // Start values that are not integers (such as VT_EMPTY or VT_ERROR) are left to the system implementation.
+        if (childID.vt is not (VARENUM.VT_I4 or VARENUM.VT_INT) || (int)childID != (int)PInvoke.CHILDID_SELF)
         {
             return false;
         }
@@ -3302,6 +3349,7 @@ public unsafe partial class AccessibleObject :
 
     private ComScope<IOleWindow> TryGetOleWindow(out HRESULT result)
     {
+        ReleaseStaleStdAccessibleObjects();
         if (_systemIOleWindow is { } agile)
         {
             return agile.TryGetInterface(out result);

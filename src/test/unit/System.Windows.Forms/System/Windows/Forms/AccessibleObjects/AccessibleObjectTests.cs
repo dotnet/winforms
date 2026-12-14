@@ -381,6 +381,48 @@ public partial class AccessibleObjectTests
         }
     }
 
+    [WinFormsFact]
+    public void AccessibleObject_GetFocusedAndSelected_ReflectChildStateChanges()
+    {
+        // Managed child-state overrides take precedence over self and are queried again after each change.
+        AccessibleStates firstState = AccessibleStates.Focusable;
+        AccessibleStates secondState = AccessibleStates.Focused | AccessibleStates.Selected;
+        AccessibleStates parentState = AccessibleStates.Focused | AccessibleStates.Selected;
+        Mock<AccessibleObject> first = new(MockBehavior.Strict);
+        first.Setup(a => a.State).Returns(() => firstState);
+        Mock<AccessibleObject> second = new(MockBehavior.Strict);
+        second.Setup(a => a.State).Returns(() => secondState);
+        Mock<AccessibleObject> parent = new(MockBehavior.Strict);
+        parent.Setup(a => a.GetChildCount()).Returns(2);
+        parent.Setup(a => a.GetChild(0)).Returns(first.Object);
+        parent.Setup(a => a.GetChild(1)).Returns(second.Object);
+        parent.Setup(a => a.State).Returns(() => parentState);
+        parent.Setup(a => a.GetFocused()).CallBase();
+        parent.Setup(a => a.GetSelected()).CallBase();
+
+        Assert.Same(second.Object, parent.Object.GetFocused());
+        Assert.Same(second.Object, parent.Object.GetSelected());
+
+        firstState = AccessibleStates.Selected;
+        secondState = AccessibleStates.Focused;
+        Assert.Same(second.Object, parent.Object.GetFocused());
+        Assert.Same(first.Object, parent.Object.GetSelected());
+
+        firstState = AccessibleStates.Focused;
+        secondState = AccessibleStates.Selected;
+        Assert.Same(first.Object, parent.Object.GetFocused());
+        Assert.Same(second.Object, parent.Object.GetSelected());
+
+        firstState = AccessibleStates.None;
+        secondState = AccessibleStates.None;
+        Assert.Same(parent.Object, parent.Object.GetFocused());
+        Assert.Same(parent.Object, parent.Object.GetSelected());
+
+        parentState = AccessibleStates.None;
+        Assert.Null(parent.Object.GetFocused());
+        Assert.Null(parent.Object.GetSelected());
+    }
+
     [WinFormsTheory]
     [InlineData(-1, -2)]
     [InlineData(0, 0)]

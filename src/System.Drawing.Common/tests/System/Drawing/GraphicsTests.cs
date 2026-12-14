@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
+using System.Numerics;
 using System.Runtime.InteropServices;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -52,20 +53,34 @@ public partial class GraphicsTests
         }
     }
 
-    [Fact]
-    public void GetHdc_NotReleased_ThrowsInvalidOperationException()
+    // While a device context is acquired, a second acquisition and GDI+ drawing are rejected, but the
+    // first device context stays usable. Releasing it once publishes its GDI output and restores
+    // normal GDI+ rendering and a single new acquisition.
+    [Theory]
+    [InlineData(PixelFormat.Format32bppArgb)]
+    [InlineData(PixelFormat.Format24bppRgb)]
+    public void GetHdc_NotReleased_ThrowsInvalidOperationException(PixelFormat format)
     {
-        using Bitmap bitmap = new(10, 10);
+        using Bitmap bitmap = new(10, 10, format);
         using Graphics graphics = Graphics.FromImage(bitmap);
-        graphics.GetHdc();
+        IntPtr hdc = graphics.GetHdc();
         try
         {
             Assert.Throws<InvalidOperationException>(() => graphics.GetHdc());
+            Assert.Throws<InvalidOperationException>(() => graphics.Clear(Color.Black));
+            FillWithGdi(hdc, Color.Red, new Rectangle(0, 0, 10, 10));
         }
         finally
         {
             graphics.ReleaseHdc();
         }
+
+        AssertRenderingRestored(bitmap, graphics, Color.Red, Color.Green);
+
+        hdc = graphics.GetHdc();
+        Assert.NotEqual(IntPtr.Zero, hdc);
+        graphics.ReleaseHdc(hdc);
+        AssertExtensions.Throws<ArgumentException>(null, graphics.ReleaseHdc);
     }
 
     [Fact]
@@ -130,57 +145,186 @@ public partial class GraphicsTests
         Assert.Throws<ExternalException>(() => Graphics.FromHwndInternal(10));
     }
 
-    [Fact]
-    public void ReleaseHdc_ValidHdc_ResetsHdc()
+    // Each release entry point balances exactly one acquisition: GDI output drawn through the device
+    // context reaches the bitmap, GDI+ drawing works again, and a further release is rejected.
+    // Distinct colors per cycle keep stale pixels from satisfying a later cycle.
+    [Theory]
+    [InlineData(PixelFormat.Format32bppArgb)]
+    [InlineData(PixelFormat.Format24bppRgb)]
+    public void ReleaseHdc_ValidHdc_ResetsHdc(PixelFormat format)
     {
-        using Bitmap bitmap = new(10, 10);
+        using Bitmap bitmap = new(10, 10, format);
         using Graphics graphics = Graphics.FromImage(bitmap);
+        Rectangle bounds = new(0, 0, 10, 10);
+
         IntPtr hdc = graphics.GetHdc();
+        FillWithGdi(hdc, Color.Red, bounds);
         graphics.ReleaseHdc();
+        AssertRenderingRestored(bitmap, graphics, Color.Red, Color.Green);
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.ReleaseHdc(hdc));
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.ReleaseHdcInternal(hdc));
 
         hdc = graphics.GetHdc();
+        FillWithGdi(hdc, Color.Blue, bounds);
         graphics.ReleaseHdc(hdc);
+        AssertRenderingRestored(bitmap, graphics, Color.Blue, Color.Yellow);
         AssertExtensions.Throws<ArgumentException>(null, graphics.ReleaseHdc);
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.ReleaseHdcInternal(hdc));
 
         hdc = graphics.GetHdc();
+        FillWithGdi(hdc, Color.Magenta, bounds);
         graphics.ReleaseHdcInternal(hdc);
+        AssertRenderingRestored(bitmap, graphics, Color.Magenta, Color.Cyan);
         AssertExtensions.Throws<ArgumentException>(null, graphics.ReleaseHdc);
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.ReleaseHdcInternal(hdc));
     }
 
-    [Fact]
-    public void ReleaseHdc_NoSuchHdc_ResetsHdc()
+    // GDI+ does not validate the handle passed to ReleaseHdc: an unrelated value still ends the
+    // outstanding acquisition, keeps the GDI output, and restores normal rendering.
+    [Theory]
+    [InlineData(PixelFormat.Format32bppArgb)]
+    [InlineData(PixelFormat.Format24bppRgb)]
+    public void ReleaseHdc_NoSuchHdc_ResetsHdc(PixelFormat format)
     {
-        using Bitmap bitmap = new(10, 10);
+        using Bitmap bitmap = new(10, 10, format);
         using Graphics graphics = Graphics.FromImage(bitmap);
+        Rectangle bounds = new(0, 0, 10, 10);
+
         IntPtr hdc = graphics.GetHdc();
+        FillWithGdi(hdc, Color.Red, bounds);
         graphics.ReleaseHdc(10);
+        AssertRenderingRestored(bitmap, graphics, Color.Red, Color.Green);
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.ReleaseHdcInternal(10));
 
         hdc = graphics.GetHdc();
+        FillWithGdi(hdc, Color.Blue, bounds);
         graphics.ReleaseHdcInternal(10);
+        AssertRenderingRestored(bitmap, graphics, Color.Blue, Color.Yellow);
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.ReleaseHdc(10));
     }
 
-    [Fact]
-    public void ReleaseHdc_OtherGraphicsHdc_Success()
+    // Passing another Graphics' device context to ReleaseHdc ends only the caller's own acquisition:
+    // the other Graphics stays acquired, and each bitmap keeps its own GDI output and renders again
+    // once its own Graphics has been released.
+    [Theory]
+    [InlineData(PixelFormat.Format32bppArgb)]
+    [InlineData(PixelFormat.Format24bppRgb)]
+    public void ReleaseHdc_OtherGraphicsHdc_Success(PixelFormat format)
     {
-        using Bitmap bitmap1 = new(10, 10);
-        using Bitmap bitmap2 = new(10, 10);
+        using Bitmap bitmap1 = new(10, 10, format);
+        using Bitmap bitmap2 = new(10, 10, format);
         using Graphics graphics1 = Graphics.FromImage(bitmap1);
         using Graphics graphics2 = Graphics.FromImage(bitmap2);
+        Rectangle bounds = new(0, 0, 10, 10);
         IntPtr hdc1 = graphics1.GetHdc();
         IntPtr hdc2 = graphics2.GetHdc();
         Assert.NotEqual(hdc1, hdc2);
+        FillWithGdi(hdc1, Color.Red, bounds);
+        FillWithGdi(hdc2, Color.Blue, bounds);
 
         graphics1.ReleaseHdc(hdc2);
         AssertExtensions.Throws<ArgumentException>(null, () => graphics1.ReleaseHdc(hdc1));
+        Assert.Throws<InvalidOperationException>(() => graphics2.GetHdc());
+        AssertRenderingRestored(bitmap1, graphics1, Color.Red, Color.Green);
 
         graphics2.ReleaseHdc(hdc1);
         AssertExtensions.Throws<ArgumentException>(null, () => graphics2.ReleaseHdc(hdc2));
+        AssertRenderingRestored(bitmap2, graphics2, Color.Blue, Color.Yellow);
+    }
+
+    // A memory device context created and owned by the caller stays valid after a Graphics created
+    // over it has lent it out through GetHdc/ReleaseHdc and been disposed: the caller's bitmap is
+    // still selected, it keeps the GDI+ output, and the caller can keep drawing into it with GDI.
+    [Theory]
+    [InlineData(nameof(Graphics.FromHdc))]
+    [InlineData("FromHdcWithContext")]
+    [InlineData(nameof(Graphics.FromHdcInternal))]
+    public unsafe void FromHdc_CallerOwnedMemoryDC_RemainsUsableAfterRelease(string factory)
+    {
+        const int BitmapSize = 8;
+        using CreateDcScope hdc = new(default);
+        Assert.False(hdc.IsNull);
+
+        BITMAPINFO bitmapInfo = new()
+        {
+            bmiHeader = new()
+            {
+                biSize = (uint)sizeof(BITMAPINFOHEADER),
+                biWidth = BitmapSize,
+                biHeight = -BitmapSize,
+                biPlanes = 1,
+                biBitCount = 32,
+                biCompression = (uint)BI_COMPRESSION.BI_RGB
+            }
+        };
+
+        void* bits;
+        HBITMAP hbitmap = PInvokeCore.CreateDIBSection(hdc, &bitmapInfo, DIB_USAGE.DIB_RGB_COLORS, &bits, HANDLE.Null, 0);
+        Assert.False(hbitmap.IsNull);
+        try
+        {
+            using SelectObjectScope bitmapScope = new(hdc, hbitmap);
+
+            using (Graphics graphics = factory switch
+            {
+                nameof(Graphics.FromHdc) => Graphics.FromHdc(hdc),
+                "FromHdcWithContext" => Graphics.FromHdc(hdc, IntPtr.Zero),
+                _ => Graphics.FromHdcInternal(hdc)
+            })
+            {
+                graphics.Clear(Color.Red);
+                IntPtr borrowed = graphics.GetHdc();
+                Assert.Equal((nint)hdc.HDC, borrowed);
+                graphics.ReleaseHdc(borrowed);
+                AssertExtensions.Throws<ArgumentException>(null, graphics.ReleaseHdc);
+
+                // Immediately after the release, the caller's bitmap is still selected and drawable.
+                FillWithGdi(hdc, Color.Blue, new Rectangle(0, 0, BitmapSize / 2, BitmapSize));
+                AssertDibPixels(hdc, bits, (0, Color.Blue), (BitmapSize - 1, Color.Red));
+            }
+
+            // Disposing the Graphics leaves the caller's DC, its selected bitmap and earlier output intact.
+            FillWithGdi(hdc, Color.Yellow, new Rectangle(0, 0, 2, BitmapSize));
+            AssertDibPixels(hdc, bits, (0, Color.Yellow), (3, Color.Blue), (BitmapSize - 1, Color.Red));
+        }
+        finally
+        {
+            PInvokeCore.DeleteObject(hbitmap);
+        }
+    }
+
+    private static void FillWithGdi(IntPtr hdc, Color color, Rectangle bounds)
+    {
+        HDC dc = (HDC)hdc;
+        using CreatePenScope pen = new(color);
+        using SelectObjectScope penScope = new(dc, pen);
+        using CreateBrushScope brush = new(color);
+        using SelectObjectScope brushScope = new(dc, brush);
+        Assert.True(PInvokeCore.Rectangle(dc, bounds.Left, bounds.Top, bounds.Right, bounds.Bottom));
+    }
+
+    private static void AssertRenderingRestored(Bitmap bitmap, Graphics graphics, Color gdiColor, Color gdiPlusColor)
+    {
+        // GDI does not define alpha, so only the color channels of GDI output are compared.
+        Assert.Equal(gdiColor.ToArgb() & 0x00FF_FFFF, bitmap.GetPixel(5, 5).ToArgb() & 0x00FF_FFFF);
+
+        using SolidBrush brush = new(gdiPlusColor);
+        graphics.FillRectangle(brush, 0, 0, 2, 2);
+        graphics.Flush(FlushIntention.Sync);
+        Assert.Equal(gdiPlusColor.ToArgb(), bitmap.GetPixel(0, 0).ToArgb());
+        Assert.Equal(gdiColor.ToArgb() & 0x00FF_FFFF, bitmap.GetPixel(5, 5).ToArgb() & 0x00FF_FFFF);
+    }
+
+    private static unsafe void AssertDibPixels(HDC hdc, void* bits, params (int Index, Color Color)[] expected)
+    {
+        // GetObjectType does not return a BOOL, so it also flushes any batched GDI drawing
+        // before the bitmap bits are read directly.
+        Assert.Equal(OBJ_TYPE.OBJ_MEMDC, (OBJ_TYPE)PInvokeCore.GetObjectType(hdc));
+        uint* pixels = (uint*)bits;
+        foreach ((int index, Color color) in expected)
+        {
+            Assert.Equal((uint)color.ToArgb() & 0x00FF_FFFF, pixels[index] & 0x00FF_FFFF);
+        }
     }
 
     [Fact]
@@ -537,8 +681,12 @@ public partial class GraphicsTests
     [InlineData(FlushIntention.Sync + 1)] // Not in the range of valid values of FlushIntention.
     public void Flush_MultipleTimes_Success(FlushIntention intention)
     {
+        // Flushing repeatedly, including with out-of-range values that the native API accepts, must not
+        // disturb drawing already done or prevent further drawing on the same Graphics. The final Sync
+        // only makes the bitmap contents observable; it does not prove any asynchronous ordering.
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.FillRectangle(Brushes.Red, 0, 0, 5, 10);
         if (intention == FlushIntention.Flush)
         {
             graphics.Flush();
@@ -546,7 +694,14 @@ public partial class GraphicsTests
         }
 
         graphics.Flush(intention);
+        graphics.FillRectangle(Brushes.Blue, 5, 0, 5, 10);
         graphics.Flush(intention);
+        graphics.Flush(FlushIntention.Sync);
+
+        Assert.Equal(Color.Red.ToArgb(), image.GetPixel(0, 0).ToArgb());
+        Assert.Equal(Color.Red.ToArgb(), image.GetPixel(4, 9).ToArgb());
+        Assert.Equal(Color.Blue.ToArgb(), image.GetPixel(5, 0).ToArgb());
+        Assert.Equal(Color.Blue.ToArgb(), image.GetPixel(9, 9).ToArgb());
     }
 
     [Fact]
@@ -966,14 +1121,20 @@ public partial class GraphicsTests
         Assert.Equal(textContrast, graphics.TextContrast);
     }
 
+    // Contrast values outside 0-12 are rejected, including extremes that stay out of range when passed to
+    // GDI+ as unsigned values, and a rejected value leaves the previously applied contrast in place.
     [Theory]
     [InlineData(-1)]
     [InlineData(13)]
+    [InlineData(int.MinValue)]
+    [InlineData(int.MaxValue)]
     public void TextContrast_SetInvalid_ThrowsArgumentException(int textContrast)
     {
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.TextContrast = 7;
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.TextContrast = textContrast);
+        Assert.Equal(7, graphics.TextContrast);
     }
 
     [Fact]
@@ -1019,14 +1180,20 @@ public partial class GraphicsTests
         Assert.Equal(textRenderingHint, graphics.TextRenderingHint);
     }
 
+    // Undefined hint values are rejected before reaching GDI+, and a rejected value leaves the
+    // previously applied hint in place.
     [Theory]
     [InlineData(TextRenderingHint.SystemDefault - 1)]
     [InlineData(TextRenderingHint.ClearTypeGridFit + 1)]
+    [InlineData((TextRenderingHint)int.MinValue)]
+    [InlineData((TextRenderingHint)int.MaxValue)]
     public void TextRenderingHint_SetInvalid_ThrowsInvalidEnumArgumentException(TextRenderingHint textRenderingHint)
     {
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
         AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => graphics.TextRenderingHint = textRenderingHint);
+        Assert.Equal(TextRenderingHint.AntiAliasGridFit, graphics.TextRenderingHint);
     }
 
     [Fact]
@@ -1141,17 +1308,34 @@ public partial class GraphicsTests
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.Transform = matrix);
     }
 
-    [Fact]
-    public void ResetTransform_Invoke_SetsTransformToIdentity()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ResetTransform_Invoke_SetsTransformToIdentity(bool useTransformElements)
     {
+        // Reset clears all six world-transform elements regardless of which setter supplied them.
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
         using Matrix transform = new(1, 2, 3, 4, 5, 6);
-        graphics.Transform = transform;
-        Assert.False(graphics.Transform.IsIdentity);
+        if (useTransformElements)
+        {
+            graphics.TransformElements = transform.MatrixElements;
+        }
+        else
+        {
+            graphics.Transform = transform;
+        }
+
+        Assert.Equal(transform.MatrixElements, graphics.TransformElements);
+        using Matrix beforeReset = graphics.Transform;
+        Assert.False(beforeReset.IsIdentity);
 
         graphics.ResetTransform();
-        Assert.True(graphics.Transform.IsIdentity);
+        Assert.Equal(Matrix3x2.Identity, graphics.TransformElements);
+        using Matrix afterReset = graphics.Transform;
+        Assert.True(afterReset.IsIdentity);
+        Assert.Equal(Matrix3x2.Identity, afterReset.MatrixElements);
+        Assert.Equal(new float[] { 1, 0, 0, 1, 0, 0 }, afterReset.Elements);
     }
 
     [Fact]
@@ -1902,12 +2086,24 @@ public partial class GraphicsTests
     {
         yield return new(PixelFormat.Format32bppArgb, Color.Red, Color.FromArgb(Color.Red.ToArgb()));
         yield return new(PixelFormat.Format16bppRgb555, Color.Red, Color.FromArgb(255, 248, 0, 0));
+
+        // Opaque channel values just below and at a 5-bit step stay exact on full-depth targets.
+        yield return new(PixelFormat.Format32bppArgb, Color.FromArgb(255, 7, 8, 247), Color.FromArgb(255, 7, 8, 247));
+        yield return new(PixelFormat.Format24bppRgb, Color.FromArgb(255, 7, 8, 247), Color.FromArgb(255, 7, 8, 247));
+
+        // A 5-bit-per-channel target drops the low three bits of every channel.
+        yield return new(PixelFormat.Format16bppRgb555, Color.FromArgb(255, 7, 8, 247), Color.FromArgb(255, 0, 8, 240));
+
+        // A 565 target keeps six bits of green, so green 4 survives while red and blue still drop three bits.
+        yield return new(PixelFormat.Format16bppRgb565, Color.FromArgb(255, 7, 4, 8), Color.FromArgb(255, 0, 4, 8));
+        yield return new(PixelFormat.Format16bppRgb565, Color.FromArgb(255, 8, 255, 7), Color.FromArgb(255, 8, 252, 0));
     }
 
     [Theory]
     [MemberData(nameof(GetNearestColor_TestData))]
     public void GetNearestColor_Color_ReturnsExpected(PixelFormat pixelFormat, Color color, Color expected)
     {
+        // The nearest color is approximated against the bit depth of the image the Graphics draws to.
         using Bitmap image = new(10, 10, pixelFormat);
         using Graphics graphics = Graphics.FromImage(image);
         Assert.Equal(expected, graphics.GetNearestColor(color));
@@ -1937,6 +2133,37 @@ public partial class GraphicsTests
         graphics.Dispose();
 
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.GetNearestColor(Color.Red));
+    }
+
+    [Fact]
+    public void GetHalftonePalette_InvokeMultipleTimes_ReturnsSameSharedReadablePalette()
+    {
+        // The halftone palette is a shared, process-wide handle owned by System.Drawing. Every call returns the
+        // same handle, it is not tied to any Graphics instance, and callers may read it but must never delete it.
+        IntPtr palette = Graphics.GetHalftonePalette();
+        Assert.NotEqual(IntPtr.Zero, palette);
+
+        using (Bitmap image = new(10, 10))
+        {
+            Graphics.FromImage(image).Dispose();
+        }
+
+        Assert.Equal(palette, Graphics.GetHalftonePalette());
+
+        Span<PALETTEENTRY> first = new PALETTEENTRY[256];
+        Span<PALETTEENTRY> second = new PALETTEENTRY[256];
+        uint firstCount = PInvokeCore.GetPaletteEntries((HPALETTE)palette, first);
+        uint secondCount = PInvokeCore.GetPaletteEntries((HPALETTE)palette, second);
+
+        Assert.NotEqual(0u, firstCount);
+        Assert.Equal(firstCount, secondCount);
+        for (int i = 0; i < firstCount; i++)
+        {
+            Assert.Equal(first[i].peRed, second[i].peRed);
+            Assert.Equal(first[i].peGreen, second[i].peGreen);
+            Assert.Equal(first[i].peBlue, second[i].peBlue);
+            Assert.Equal(first[i].peFlags, second[i].peFlags);
+        }
     }
 
     [Fact]
@@ -2829,6 +3056,8 @@ public partial class GraphicsTests
         bool result3 = graphics.IsVisible(fx, fy);
         bool result4 = graphics.IsVisible(pointF);
 
+        // The point lies inside the unclipped 100x100 bitmap, so every overload must report it as visible.
+        result1.Should().BeTrue();
         result1.Should().Be(result2);
         result1.Should().Be(result3);
         result1.Should().Be(result4);
@@ -2839,6 +3068,8 @@ public partial class GraphicsTests
         bool result7 = graphics.IsVisible(fx, fy, fwidth, fheight);
         bool result8 = graphics.IsVisible(rectF);
 
+        // The rectangle overlaps the unclipped bitmap, so every overload must report it as visible.
+        result5.Should().BeTrue();
         result5.Should().Be(result6);
         result5.Should().Be(result7);
         result5.Should().Be(result8);
@@ -2987,6 +3218,273 @@ public partial class GraphicsTests
         using Graphics graphics = Graphics.FromImage(bitmap);
         graphics.FillRoundedRectangle(Brushes.Green, new RectangleF(0, 0, 10, 10), new(2, 2));
         VerifyBitmapNotEmpty(bitmap);
+    }
+
+    // The rounded fill fixtures below produce a device-space rounded rectangle at (10, 10, 20, 20) whose
+    // radius argument is (16, 16). The radius is the size of the corner ellipse, so each corner is a circle
+    // of radius 8 centered at (18, 18), (22, 18), (18, 22) or (22, 22). The sample pixels are at least one
+    // pixel away from every edge so they don't depend on antialiasing or pixel center conventions.
+    private const int RoundedFillBitmapSize = 40;
+
+    private static readonly Point[] s_roundedFillInteriorPoints =
+    [
+        new(20, 20), new(12, 20), new(28, 20), new(20, 12), new(20, 28),
+        new(14, 14), new(26, 14), new(14, 26), new(26, 26)
+    ];
+
+    private static readonly Point[] s_roundedFillCornerPoints = [new(11, 11), new(29, 11), new(11, 29), new(29, 29)];
+
+    private static readonly Point[] s_roundedFillOutsidePoints = [new(5, 20), new(35, 20), new(20, 5), new(20, 35)];
+
+    private static void FillRoundedRectangleWithOverload(Graphics graphics, Brush brush, Rectangle rect, Size radius, bool useFloat)
+    {
+        if (useFloat)
+        {
+            graphics.FillRoundedRectangle(brush, (RectangleF)rect, (SizeF)radius);
+        }
+        else
+        {
+            graphics.FillRoundedRectangle(brush, rect, radius);
+        }
+    }
+
+    private static void VerifyPixels(Bitmap bitmap, int expectedArgb, params Point[] points)
+    {
+        foreach (Point point in points)
+        {
+            bitmap.GetPixel(point.X, point.Y).ToArgb().Should().Be(expectedArgb, $"pixel ({point.X}, {point.Y}) should be {expectedArgb:X8}");
+        }
+    }
+
+    private static void VerifyRoundedFill(Bitmap bitmap, Color fillColor)
+    {
+        VerifyPixels(bitmap, fillColor.ToArgb(), s_roundedFillInteriorPoints);
+        VerifyPixels(bitmap, 0, s_roundedFillCornerPoints);
+        VerifyPixels(bitmap, 0, s_roundedFillOutsidePoints);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Graphics_FillRoundedRectangle_FillsInteriorAndExcludesCorners(bool useFloat)
+    {
+        // Filling a rounded rectangle paints its interior and straight edges, but leaves the pixels cut off
+        // by the rounded corners and everything outside the bounds untouched, for both overloads.
+        using Bitmap bitmap = new(RoundedFillBitmapSize, RoundedFillBitmapSize);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.SmoothingMode = SmoothingMode.None;
+        using SolidBrush brush = new(Color.Red);
+
+        FillRoundedRectangleWithOverload(graphics, brush, new Rectangle(10, 10, 20, 20), new Size(16, 16), useFloat);
+
+        VerifyRoundedFill(bitmap, Color.Red);
+    }
+
+    [Theory]
+    [InlineData(10, 10, 20, 20, 16, 16)]
+    [InlineData(10, 10, 20, 20, 20, 20)]
+    [InlineData(10, 10, 20, 20, 40, 40)]
+    [InlineData(10, 10, 20, 10, 20, 4)]
+    [InlineData(10, 10, 20, 20, 1, 1)]
+    [InlineData(-10, -10, 60, 60, 30, 30)]
+    public void Graphics_FillRoundedRectangle_IntegerAndFloatOverloadsRenderIdentically(
+        int x, int y, int width, int height, int radiusWidth, int radiusHeight)
+    {
+        // The integer overload must render exactly the same pixels as the float overload with equivalent
+        // values, including typical, elliptical, oversized, tiny and partially off-surface radii.
+        Rectangle rect = new(x, y, width, height);
+        Size radius = new(radiusWidth, radiusHeight);
+
+        using Bitmap integerBitmap = new(RoundedFillBitmapSize, RoundedFillBitmapSize);
+        using (Graphics graphics = Graphics.FromImage(integerBitmap))
+        {
+            graphics.FillRoundedRectangle(Brushes.Red, rect, radius);
+        }
+
+        using Bitmap floatBitmap = new(RoundedFillBitmapSize, RoundedFillBitmapSize);
+        using (Graphics graphics = Graphics.FromImage(floatBitmap))
+        {
+            graphics.FillRoundedRectangle(Brushes.Red, (RectangleF)rect, (SizeF)radius);
+        }
+
+        VerifyBitmapNotEmpty(integerBitmap);
+        for (int pixelY = 0; pixelY < RoundedFillBitmapSize; pixelY++)
+        {
+            for (int pixelX = 0; pixelX < RoundedFillBitmapSize; pixelX++)
+            {
+                floatBitmap.GetPixel(pixelX, pixelY).ToArgb().Should().Be(
+                    integerBitmap.GetPixel(pixelX, pixelY).ToArgb(),
+                    $"pixel ({pixelX}, {pixelY}) should match between overloads");
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Graphics_FillRoundedRectangle_RadiusEqualToSize_FillsEllipse(bool useFloat)
+    {
+        // When the corner size equals the rectangle size, the four corners meet and the fill becomes a
+        // circle: the center and edge midpoints are painted while the bounding box corners stay empty.
+        using Bitmap bitmap = new(RoundedFillBitmapSize, RoundedFillBitmapSize);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.SmoothingMode = SmoothingMode.None;
+        using SolidBrush brush = new(Color.Red);
+
+        FillRoundedRectangleWithOverload(graphics, brush, new Rectangle(10, 10, 20, 20), new Size(20, 20), useFloat);
+
+        VerifyPixels(bitmap, Color.Red.ToArgb(), new(20, 20), new(12, 20), new(28, 20), new(20, 12), new(20, 28));
+        VerifyPixels(bitmap, 0, new(12, 12), new(28, 12), new(12, 28), new(28, 28));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Graphics_FillRoundedRectangle_RadiusLargerThanSize_IsNotClamped(bool useFloat)
+    {
+        // A corner size larger than the rectangle isn't clamped to the rectangle size. The overlapping corner
+        // arcs form a self-intersecting outline, so with the alternate fill mode some pixels that a clamped
+        // circle would paint stay empty while pixels beside the center are still painted.
+        using Bitmap bitmap = new(RoundedFillBitmapSize, RoundedFillBitmapSize);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.SmoothingMode = SmoothingMode.None;
+        using SolidBrush brush = new(Color.Red);
+
+        FillRoundedRectangleWithOverload(graphics, brush, new Rectangle(10, 10, 20, 20), new Size(40, 40), useFloat);
+
+        VerifyPixels(bitmap, Color.Red.ToArgb(), new(20, 18), new(20, 22));
+        VerifyPixels(bitmap, 0, new(15, 14), new(25, 26));
+        VerifyPixels(bitmap, 0, s_roundedFillOutsidePoints);
+    }
+
+    [Fact]
+    public void Graphics_FillRoundedRectangle_FractionalFloatValues_AreNotRounded()
+    {
+        // The float overload keeps fractional bounds and corner sizes. A 40x scale turns the fractions into
+        // whole device pixels: bounds (10, 10, 70, 70) with circular corners of radius 30. Truncating or
+        // rounding either the bounds or the corner size would change several of the sampled pixels.
+        using Bitmap bitmap = new(100, 100);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.SmoothingMode = SmoothingMode.None;
+        graphics.ScaleTransform(40, 40);
+        using SolidBrush brush = new(Color.Red);
+
+        graphics.FillRoundedRectangle(brush, new RectangleF(0.25f, 0.25f, 1.75f, 1.75f), new SizeF(1.5f, 1.5f));
+
+        VerifyPixels(bitmap, Color.Red.ToArgb(), new(45, 45), new(12, 45), new(78, 45), new(45, 12), new(45, 78), new(20, 20));
+        VerifyPixels(bitmap, 0, new(17, 17), new(73, 73), new(5, 45), new(85, 45), new(45, 5), new(45, 85));
+    }
+
+    [Fact]
+    public void Graphics_FillRoundedRectangle_FractionalUnequalCornerSize_UsesBothDimensions()
+    {
+        // The corner width and height are applied independently. A 40x scale turns bounds (0.25, 0.25, 1.75, 1.75)
+        // and corner size (1.5, 0.75) into device bounds (10, 10, 70, 70) with elliptical corners 30 wide and 15
+        // tall. Using either corner dimension for both would paint or clear some of the sampled corner pixels.
+        using Bitmap bitmap = new(100, 100);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.SmoothingMode = SmoothingMode.None;
+        graphics.ScaleTransform(40, 40);
+        using SolidBrush brush = new(Color.Red);
+
+        graphics.FillRoundedRectangle(brush, new RectangleF(0.25f, 0.25f, 1.75f, 1.75f), new SizeF(1.5f, 0.75f));
+
+        VerifyPixels(bitmap, Color.Red.ToArgb(), new(45, 45), new(12, 45), new(78, 45), new(45, 12), new(45, 78), new(17, 17), new(73, 73));
+        VerifyPixels(bitmap, 0, new(20, 12), new(70, 78), new(5, 45), new(85, 45), new(45, 5), new(45, 85));
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(0, 8)]
+    [InlineData(8, 0)]
+    public void Graphics_FillRoundedRectangle_ZeroRadius_ThrowsArgumentException(int radiusWidth, int radiusHeight)
+    {
+        // A corner size with a zero dimension can't form the corner arcs, so both overloads reject it
+        // without painting anything.
+        using Bitmap bitmap = new(RoundedFillBitmapSize, RoundedFillBitmapSize);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using SolidBrush brush = new(Color.Red);
+
+        AssertExtensions.Throws<ArgumentException>(null, () =>
+            graphics.FillRoundedRectangle(brush, new Rectangle(10, 10, 20, 20), new Size(radiusWidth, radiusHeight)));
+        AssertExtensions.Throws<ArgumentException>(null, () =>
+            graphics.FillRoundedRectangle(brush, new RectangleF(10, 10, 20, 20), new SizeF(radiusWidth, radiusHeight)));
+
+        VerifyBitmapEmpty(bitmap);
+    }
+
+    [Fact]
+    public void Graphics_FillRoundedRectangle_NullBrush_ThrowsArgumentNullException()
+    {
+        // A null brush is reported against the brush parameter by both overloads.
+        using Bitmap bitmap = new(RoundedFillBitmapSize, RoundedFillBitmapSize);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+
+        AssertExtensions.Throws<ArgumentNullException>("brush", () =>
+            graphics.FillRoundedRectangle(null, new Rectangle(10, 10, 20, 20), new Size(16, 16)));
+        AssertExtensions.Throws<ArgumentNullException>("brush", () =>
+            graphics.FillRoundedRectangle(null, new RectangleF(10, 10, 20, 20), new SizeF(16, 16)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Graphics_FillRoundedRectangle_TranslateTransform_FillsTranslatedShape(bool useFloat)
+    {
+        // The fill honors the world transform: a shape at the origin translated by (10, 10) is painted at
+        // the translated location, so the untranslated top-left corner area stays empty.
+        using Bitmap bitmap = new(RoundedFillBitmapSize, RoundedFillBitmapSize);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.SmoothingMode = SmoothingMode.None;
+        graphics.TranslateTransform(10, 10);
+        using SolidBrush brush = new(Color.Red);
+
+        FillRoundedRectangleWithOverload(graphics, brush, new Rectangle(0, 0, 20, 20), new Size(16, 16), useFloat);
+
+        VerifyRoundedFill(bitmap, Color.Red);
+        VerifyPixels(bitmap, 0, new Point(5, 5), new Point(8, 8));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Graphics_FillRoundedRectangle_ScaleTransform_ScalesBoundsAndCorners(bool useFloat)
+    {
+        // A 2x scale transform doubles both the bounds and the corner size, producing the same device pixels
+        // as the unscaled shape drawn at twice the size.
+        using Bitmap bitmap = new(RoundedFillBitmapSize, RoundedFillBitmapSize);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.SmoothingMode = SmoothingMode.None;
+        graphics.ScaleTransform(2, 2);
+        using SolidBrush brush = new(Color.Red);
+
+        FillRoundedRectangleWithOverload(graphics, brush, new Rectangle(5, 5, 10, 10), new Size(8, 8), useFloat);
+
+        VerifyRoundedFill(bitmap, Color.Red);
+
+        // Without scaling the corner size, this pixel would fall inside a smaller rounded corner and be painted.
+        VerifyPixels(bitmap, 0, new Point(28, 28));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Graphics_FillRoundedRectangle_Clip_LimitsFillToClipRegion(bool useFloat)
+    {
+        // Only the part of the rounded rectangle inside the clip region is painted; interior pixels to the
+        // right of the clip and the rounded corners stay empty.
+        using Bitmap bitmap = new(RoundedFillBitmapSize, RoundedFillBitmapSize);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.SmoothingMode = SmoothingMode.None;
+        graphics.SetClip(new Rectangle(0, 0, 20, RoundedFillBitmapSize));
+        using SolidBrush brush = new(Color.Red);
+
+        FillRoundedRectangleWithOverload(graphics, brush, new Rectangle(10, 10, 20, 20), new Size(16, 16), useFloat);
+
+        VerifyPixels(bitmap, Color.Red.ToArgb(), new(12, 20), new(17, 20), new(14, 14), new(14, 26));
+        VerifyPixels(bitmap, 0, new(23, 20), new(28, 20), new(26, 14), new(26, 26));
+        VerifyPixels(bitmap, 0, s_roundedFillCornerPoints);
+        VerifyPixels(bitmap, 0, s_roundedFillOutsidePoints);
     }
 #endif
 }

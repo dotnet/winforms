@@ -26,6 +26,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\Common\tests\TestUtilities\System.Private.Windows.Core.TestUtilities.csproj" />
     <ProjectReference Include="..\..\src\System.Windows.Forms.Analyzers.csproj" />
+    <!-- Referenced so the generator's font helper enums can be compared with the runtime System.Drawing enums. -->
+    <ProjectReference Include="..\..\..\System.Drawing.Common\src\System.Drawing.Common.csproj" />
     <ProjectReference Include="..\..\..\System.Windows.Forms\System.Windows.Forms.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 

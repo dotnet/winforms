@@ -4,6 +4,7 @@
 #nullable disable
 
 using System.Drawing;
+using System.Runtime.CompilerServices;
 using Windows.Win32.UI.Accessibility;
 using static System.Windows.Forms.ListViewGroup;
 using static System.Windows.Forms.ListViewItem;
@@ -20,6 +21,166 @@ public class ListView_ListViewAccessibleObjectTests
         AccessibleObject accessibleObject = listView.AccessibilityObject;
         Assert.NotNull(accessibleObject);
         Assert.False(listView.IsHandleCreated);
+    }
+
+    // Scenario: sorting and deleting rows must not change the identity of the surviving row.
+    [WinFormsFact]
+    public void ListViewAccessibleObject_SortAndRemove_PreservesSurvivingRowIdentity()
+    {
+        using ListView listView = new() { View = View.List };
+        ListViewItem zebra = listView.Items.Add("Zebra");
+        ListViewItem apple = listView.Items.Add("Apple");
+        listView.CreateControl();
+
+        AccessibleObject root = listView.AccessibilityObject;
+        var zebraProvider = Assert.IsAssignableFrom<AccessibleObject>(root.FragmentNavigate(NavigateDirection.NavigateDirection_FirstChild));
+        var appleProvider = Assert.IsAssignableFrom<AccessibleObject>(root.FragmentNavigate(NavigateDirection.NavigateDirection_LastChild));
+        Assert.Same(zebra.AccessibilityObject, zebraProvider);
+        Assert.Same(apple.AccessibilityObject, appleProvider);
+        int[] zebraId = [.. zebraProvider.RuntimeId];
+        int[] appleId = [.. appleProvider.RuntimeId];
+        Assert.False(zebraId.SequenceEqual(appleId));
+
+        zebra.Selected = true;
+        listView.ListViewItemSorter = Comparer<ListViewItem>.Create((left, right) => string.CompareOrdinal(left.Text, right.Text));
+
+        Assert.Same(appleProvider, root.FragmentNavigate(NavigateDirection.NavigateDirection_FirstChild));
+        Assert.Same(zebraProvider, root.FragmentNavigate(NavigateDirection.NavigateDirection_LastChild));
+        Assert.Same(zebraProvider, appleProvider.FragmentNavigate(NavigateDirection.NavigateDirection_NextSibling));
+        Assert.Same(appleProvider, zebraProvider.FragmentNavigate(NavigateDirection.NavigateDirection_PreviousSibling));
+        Assert.Same(root, zebraProvider.FragmentNavigate(NavigateDirection.NavigateDirection_Parent));
+        Assert.Same(zebraProvider, Assert.Single(root.GetSelection()));
+        Assert.Equal(appleId, appleProvider.RuntimeId);
+        Assert.Equal(zebraId, zebraProvider.RuntimeId);
+
+        apple.Remove();
+
+        Assert.Same(zebraProvider, root.FragmentNavigate(NavigateDirection.NavigateDirection_FirstChild));
+        Assert.Same(zebraProvider, root.FragmentNavigate(NavigateDirection.NavigateDirection_LastChild));
+        Assert.Null(zebraProvider.FragmentNavigate(NavigateDirection.NavigateDirection_PreviousSibling));
+        Assert.Null(zebraProvider.FragmentNavigate(NavigateDirection.NavigateDirection_NextSibling));
+        Assert.Same(zebraProvider, Assert.Single(root.GetSelection()));
+        Assert.Equal(zebraId, zebraProvider.RuntimeId);
+        Assert.Throws<InvalidOperationException>(() => apple.AccessibilityObject);
+
+        using ListView otherList = new() { View = View.List };
+        otherList.Items.Add(apple);
+        otherList.CreateControl();
+        AccessibleObject otherRoot = otherList.AccessibilityObject;
+        var reattachedProvider = Assert.IsAssignableFrom<AccessibleObject>(otherRoot.FragmentNavigate(NavigateDirection.NavigateDirection_FirstChild));
+        Assert.NotSame(appleProvider, reattachedProvider);
+        Assert.Same(otherRoot, reattachedProvider.FragmentNavigate(NavigateDirection.NavigateDirection_Parent));
+        Assert.Equal(otherRoot.RuntimeId[..2], reattachedProvider.RuntimeId[..2]);
+    }
+
+    // Scenario: a recreated HWND exposes new providers for the same logical row and selection.
+    [WinFormsFact]
+    public void ListViewAccessibleObject_RecreateHandle_RebuildsFragmentTree()
+    {
+        using ListView listView = new() { View = View.List };
+        ListViewItem item = listView.Items.Add("Selected row");
+        listView.CreateControl();
+        item.Selected = true;
+
+        AccessibleObject oldRoot = listView.AccessibilityObject;
+        AccessibleObject oldRow = item.AccessibilityObject;
+        int[] oldRootId = [.. oldRoot.RuntimeId];
+        int[] oldRowId = [.. oldRow.RuntimeId];
+        Assert.Equal(PARAM.ToInt(listView.Handle), oldRootId[1]);
+        Assert.Same(oldRow, oldRoot.FragmentNavigate(NavigateDirection.NavigateDirection_FirstChild));
+        Assert.Same(oldRow, Assert.Single(oldRoot.GetSelection()));
+        Assert.Equal(oldRootId[..2], oldRowId[..2]);
+
+        List<string> events = [];
+        listView.HandleDestroyed += (_, _) => events.Add(nameof(Control.HandleDestroyed));
+        listView.HandleCreated += (_, _) => events.Add(nameof(Control.HandleCreated));
+        listView.RecreateHandleInternal();
+
+        Assert.True(listView.IsHandleCreated);
+        Assert.Equal([nameof(Control.HandleDestroyed), nameof(Control.HandleCreated)], events);
+        AccessibleObject newRoot = listView.AccessibilityObject;
+        AccessibleObject newRow = item.AccessibilityObject;
+        int[] newRootId = newRoot.RuntimeId;
+        int[] newRowId = newRow.RuntimeId;
+        Assert.NotSame(oldRoot, newRoot);
+        Assert.NotSame(oldRow, newRow);
+        Assert.False(oldRootId.SequenceEqual(newRootId));
+        Assert.Equal(PARAM.ToInt(listView.Handle), newRootId[1]);
+        Assert.Equal(newRootId[..2], newRowId[..2]);
+        Assert.Equal(oldRowId[^1], newRowId[^1]);
+        Assert.Same(newRow, newRoot.FragmentNavigate(NavigateDirection.NavigateDirection_FirstChild));
+        Assert.Same(newRoot, newRow.FragmentNavigate(NavigateDirection.NavigateDirection_Parent));
+        Assert.Same(newRow, Assert.Single(newRoot.GetSelection()));
+    }
+
+    // Scenario: hiding and showing a group changes a selected row's parent, not its identity.
+    [WinFormsFact]
+    public void ListViewAccessibleObject_ShowGroups_ChangesParentWithoutChangingRowId()
+    {
+        using ListView listView = new() { View = View.Details, ShowGroups = false };
+        listView.Columns.Add("Name");
+        ListViewGroup group = new("Group");
+        listView.Groups.Add(group);
+        ListViewItem item = new("Row") { Group = group };
+        listView.Items.Add(item);
+        listView.CreateControl();
+        item.Selected = true;
+
+        AccessibleObject root = listView.AccessibilityObject;
+        AccessibleObject row = item.AccessibilityObject;
+        int[] rowId = [.. row.RuntimeId];
+        Assert.Same(row, root.FragmentNavigate(NavigateDirection.NavigateDirection_FirstChild));
+        Assert.Same(root, row.FragmentNavigate(NavigateDirection.NavigateDirection_Parent));
+
+        listView.ShowGroups = true;
+
+        AccessibleObject groupProvider = group.AccessibilityObject;
+        Assert.Same(groupProvider, root.FragmentNavigate(NavigateDirection.NavigateDirection_FirstChild));
+        Assert.Same(row, groupProvider.FragmentNavigate(NavigateDirection.NavigateDirection_FirstChild));
+        Assert.Same(groupProvider, row.FragmentNavigate(NavigateDirection.NavigateDirection_Parent));
+        Assert.Same(row, Assert.Single(root.GetSelection()));
+        Assert.Equal(rowId, row.RuntimeId);
+
+        listView.ShowGroups = false;
+
+        Assert.Same(row, root.FragmentNavigate(NavigateDirection.NavigateDirection_FirstChild));
+        Assert.Same(root, row.FragmentNavigate(NavigateDirection.NavigateDirection_Parent));
+        Assert.Same(row, Assert.Single(root.GetSelection()));
+        Assert.Equal(rowId, row.RuntimeId);
+    }
+
+    // Scenario: a retained root and detached row data cannot enumerate a disposed list or keep it alive.
+    [WinFormsFact]
+    public void ListViewAccessibleObject_Dispose_DetachesRowsAndDoesNotRootOwner()
+    {
+        ListViewItem item = new("Row");
+        var (root, owner) = CreateAndDisposeListView(item);
+
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true);
+        Assert.False(owner.TryGetTarget(out _));
+        GC.KeepAlive(root);
+        GC.KeepAlive(item);
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static (AccessibleObject, WeakReference<ListView>) CreateAndDisposeListView(ListViewItem item)
+        {
+            ListView listView = new() { View = View.List };
+            AccessibleObject root;
+            using (listView)
+            {
+                listView.Items.Add(item);
+                listView.CreateControl();
+                root = listView.AccessibilityObject;
+                Assert.Same(item.AccessibilityObject, root.FragmentNavigate(NavigateDirection.NavigateDirection_FirstChild));
+                item.Selected = true;
+                Assert.Same(item.AccessibilityObject, Assert.Single(root.GetSelection()));
+            }
+
+            Assert.Null(item.ListView);
+            Assert.Null(root.FragmentNavigate(NavigateDirection.NavigateDirection_FirstChild));
+            Assert.Empty(root.GetSelection());
+            return (root, new WeakReference<ListView>(listView));
+        }
     }
 
     [WinFormsFact]
@@ -1000,6 +1161,7 @@ public class ListView_ListViewAccessibleObjectTests
         }
     }
 
+    // Scenario: virtual selection and navigation agree on cached row identity as the list shrinks.
     [WinFormsTheory]
     [MemberData(nameof(ListViewAccessibleObject_GetSelectionInvoke_VirtualMode_TestData))]
     public void ListViewAccessibleObject_GetSelectionInvoke_VirtualMode_ReturnsExpected(View view, bool showGroups)
@@ -1030,19 +1192,34 @@ public class ListView_ListViewAccessibleObjectTests
         };
 
         listView.CreateControl();
-        listItem1.SetItemIndex(listView, 0);
-        listItem2.SetItemIndex(listView, 1);
-        listItem3.SetItemIndex(listView, 2);
-        listItem4.SetItemIndex(listView, 3);
+
+        AccessibleObject root = listView.AccessibilityObject;
+        var first = Assert.IsAssignableFrom<AccessibleObject>(root.FragmentNavigate(NavigateDirection.NavigateDirection_FirstChild));
+        var last = Assert.IsAssignableFrom<AccessibleObject>(root.FragmentNavigate(NavigateDirection.NavigateDirection_LastChild));
+        Assert.Same(listItem1.AccessibilityObject, first);
+        Assert.Same(listItem4.AccessibilityObject, last);
+        Assert.Same(root, last.FragmentNavigate(NavigateDirection.NavigateDirection_Parent));
+        int[] firstId = [.. first.RuntimeId];
+        Assert.False(firstId.SequenceEqual(last.RuntimeId));
 
         listView.Items[0].Selected = true;
         listView.Items[1].Selected = true;
         listView.Items[3].Selected = true;
 
-        var listSelection = listView.AccessibilityObject.GetSelection();
-        Assert.Equal(listItem1.AccessibilityObject, listSelection[0]);
-        Assert.Equal(listItem2.AccessibilityObject, listSelection[1]);
-        Assert.Equal(listItem4.AccessibilityObject, listSelection[2]);
+        Assert.Collection(root.GetSelection(),
+            selected => Assert.Same(first, selected),
+            selected => Assert.Same(listItem2.AccessibilityObject, selected),
+            selected => Assert.Same(last, selected));
+        Assert.Equal(firstId, first.RuntimeId);
+
+        listView.VirtualListSize = 1;
+
+        Assert.Same(first, root.FragmentNavigate(NavigateDirection.NavigateDirection_FirstChild));
+        Assert.Same(first, root.FragmentNavigate(NavigateDirection.NavigateDirection_LastChild));
+        Assert.Null(first.FragmentNavigate(NavigateDirection.NavigateDirection_NextSibling));
+        Assert.Same(root, first.FragmentNavigate(NavigateDirection.NavigateDirection_Parent));
+        Assert.Same(first, Assert.Single(root.GetSelection()));
+        Assert.Equal(firstId, first.RuntimeId);
         Assert.True(listView.IsHandleCreated);
     }
 
