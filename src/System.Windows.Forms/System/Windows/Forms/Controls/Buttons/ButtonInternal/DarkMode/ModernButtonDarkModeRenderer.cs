@@ -1,4 +1,4 @@
-// Licensed to the .NET Foundation under one or more agreements.
+﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Drawing;
@@ -32,6 +32,7 @@ internal sealed class ModernButtonDarkModeRenderer : ButtonDarkModeRendererBase
     private static readonly Color s_darkNormal = Color.FromArgb(0x2D, 0x2D, 0x2D);
     private static readonly Color s_darkNormalHover = Color.FromArgb(0x32, 0x32, 0x32);
     private static readonly Color s_darkNormalPressed = Color.FromArgb(0x2A, 0x2A, 0x2A);
+    private static readonly Color s_darkBorder = DarkModeButtonColors.DefaultColors.SingleBorderColor;
 
     private static readonly Color s_darkGap = Color.FromArgb(0x0A, 0x0A, 0x0A);
     private static readonly Color s_darkFocusRing = Color.White;
@@ -117,6 +118,22 @@ internal sealed class ModernButtonDarkModeRenderer : ButtonDarkModeRendererBase
             using var brush = backColor.GetCachedSolidBrushScope();
             using GraphicsPath bodyPath = CreateRoundedPath(pathBounds, radius);
             graphics.FillPath(brush, bodyPath);
+
+            if (IsDark
+                && !isDefault
+                && state != PushButtonState.Disabled
+                && borderThickness > 0
+                && bounds.Width > 2
+                && bounds.Height > 2)
+            {
+                // Match the Classic border's device-pixel stroke so antialiasing preserves its color.
+                using Pen borderPen = new(ResolveBorderColor(s_darkBorder), ScaleBorderThickness(1))
+                {
+                    Alignment = PenAlignment.Inset
+                };
+                using GraphicsPath borderPath = CreateRoundedPath(Rectangle.Inflate(bounds, -1, -1), radius);
+                graphics.DrawPath(borderPen, borderPath);
+            }
         }
         finally
         {
