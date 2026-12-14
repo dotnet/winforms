@@ -508,14 +508,63 @@ public class BitmapTests : FileCleanupTestBase
         yield return new(new Bitmap(3, 3, PixelFormat.Format32bppArgb), new Rectangle(0, 0, 3, 3), PixelFormat.Format24bppRgb);
         yield return new(new Bitmap(3, 3, PixelFormat.Format1bppIndexed), new Rectangle(1, 1, 1, 1), PixelFormat.Format64bppArgb);
         yield return new(new Bitmap(3, 3, PixelFormat.Format64bppPArgb), new Rectangle(1, 1, 1, 1), PixelFormat.Format16bppRgb565);
+        yield return new(CreateCloneSource(), new Rectangle(1, 2, 3, 2), PixelFormat.Format32bppArgb);
+        yield return new(CreateCloneSource(), new Rectangle(2, 1, 3, 2), PixelFormat.Format24bppRgb);
+    }
+
+    private static Bitmap CreateCloneSource()
+    {
+        Bitmap bitmap = new(5, 4, PixelFormat.Format32bppArgb);
+        for (int x = 0; x < bitmap.Width; x++)
+        {
+            for (int y = 0; y < bitmap.Height; y++)
+            {
+                bitmap.SetPixel(x, y, Color.FromArgb((x + y) % 2 == 0 ? 128 : 255, 16 + x * 40, 8 + y * 50, (x + y) * 24));
+            }
+        }
+
+        return bitmap;
+    }
+
+    private static Color[,] GetCloneSourcePixels(Bitmap bitmap)
+    {
+        Color[,] pixels = new Color[bitmap.Width, bitmap.Height];
+        for (int x = 0; x < bitmap.Width; x++)
+        {
+            for (int y = 0; y < bitmap.Height; y++)
+            {
+                pixels[x, y] = bitmap.GetPixel(x, y);
+            }
+        }
+
+        return pixels;
+    }
+
+    private static void AssertClonePixels(Color[,] sourcePixels, Bitmap clone, Rectangle rectangle, PixelFormat targetFormat)
+    {
+        for (int x = 0; x < rectangle.Width; x++)
+        {
+            for (int y = 0; y < rectangle.Height; y++)
+            {
+                Color sourceColor = sourcePixels[rectangle.X + x, rectangle.Y + y];
+                Color expectedColor = Image.IsAlphaPixelFormat(targetFormat)
+                    ? sourceColor
+                    : Color.FromArgb(255, sourceColor.R, sourceColor.G, sourceColor.B);
+                Assert.Equal(expectedColor, clone.GetPixel(x, y));
+            }
+        }
     }
 
     [Theory]
     [MemberData(nameof(Clone_TestData))]
     public void Clone_Rectangle_ReturnsExpected(Bitmap bitmap, Rectangle rectangle, PixelFormat targetFormat)
     {
+        // An offset, asymmetric crop preserves each pixel and applies the requested alpha conversion.
         try
         {
+            Color[,] sourcePixels = GetCloneSourcePixels(bitmap);
+            PixelFormat sourceFormat = bitmap.PixelFormat;
+            Size sourceSize = bitmap.Size;
             using Bitmap clone = bitmap.Clone(rectangle, targetFormat);
             Assert.NotSame(bitmap, clone);
 
@@ -524,21 +573,10 @@ public class BitmapTests : FileCleanupTestBase
             Assert.Equal(targetFormat, clone.PixelFormat);
             Assert.Equal(bitmap.RawFormat, clone.RawFormat);
 
-            for (int x = 0; x < rectangle.Width; x++)
-            {
-                for (int y = 0; y < rectangle.Height; y++)
-                {
-                    Color expectedColor = bitmap.GetPixel(rectangle.X + x, rectangle.Y + y);
-                    if (Image.IsAlphaPixelFormat(targetFormat))
-                    {
-                        Assert.Equal(expectedColor, clone.GetPixel(x, y));
-                    }
-                    else
-                    {
-                        Assert.Equal(Color.FromArgb(255, expectedColor.R, expectedColor.G, expectedColor.B), clone.GetPixel(x, y));
-                    }
-                }
-            }
+            AssertClonePixels(sourcePixels, clone, rectangle, targetFormat);
+            Assert.Equal(sourceFormat, bitmap.PixelFormat);
+            Assert.Equal(sourceSize, bitmap.Size);
+            AssertClonePixels(sourcePixels, bitmap, new Rectangle(Point.Empty, sourceSize), sourceFormat);
         }
         finally
         {
@@ -550,19 +588,79 @@ public class BitmapTests : FileCleanupTestBase
     [MemberData(nameof(Clone_TestData))]
     public void Clone_RectangleF_ReturnsExpected(Bitmap bitmap, Rectangle rectangle, PixelFormat format)
     {
+        // Integral floating-point bounds select the same pixels without relying on fractional rounding.
         try
         {
+            Color[,] sourcePixels = GetCloneSourcePixels(bitmap);
+            PixelFormat sourceFormat = bitmap.PixelFormat;
+            Size sourceSize = bitmap.Size;
             using Bitmap clone = bitmap.Clone((RectangleF)rectangle, format);
             Assert.NotSame(bitmap, clone);
 
             Assert.Equal(rectangle.Width, clone.Width);
             Assert.Equal(rectangle.Height, clone.Height);
             Assert.Equal(format, clone.PixelFormat);
+            Assert.Equal(bitmap.RawFormat, clone.RawFormat);
+            AssertClonePixels(sourcePixels, clone, rectangle, format);
+            Assert.Equal(sourceFormat, bitmap.PixelFormat);
+            Assert.Equal(sourceSize, bitmap.Size);
+            AssertClonePixels(sourcePixels, bitmap, new Rectangle(Point.Empty, sourceSize), sourceFormat);
         }
         finally
         {
             bitmap.Dispose();
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Clone_Rectangle_MutationsAndCloneDisposalAreIndependent(bool useRectangleF)
+    {
+        // Editing either image does not change the other, and disposing the clone leaves its source usable.
+        using Bitmap bitmap = CreateCloneSource();
+        Rectangle rectangle = new(1, 1, 3, 2);
+        using Bitmap clone = useRectangleF
+            ? bitmap.Clone((RectangleF)rectangle, bitmap.PixelFormat)
+            : bitmap.Clone(rectangle, bitmap.PixelFormat);
+        Color originalClonePixel = clone.GetPixel(0, 0);
+        Color originalSourcePixel = bitmap.GetPixel(rectangle.Right - 1, rectangle.Bottom - 1);
+
+        Color sourceEdit = Color.FromArgb(255, 1, 2, 3);
+        bitmap.SetPixel(rectangle.X, rectangle.Y, sourceEdit);
+        Assert.Equal(sourceEdit, bitmap.GetPixel(rectangle.X, rectangle.Y));
+        Assert.Equal(originalClonePixel, clone.GetPixel(0, 0));
+
+        Color cloneEdit = Color.FromArgb(255, 4, 5, 6);
+        clone.SetPixel(clone.Width - 1, clone.Height - 1, cloneEdit);
+        Assert.Equal(cloneEdit, clone.GetPixel(clone.Width - 1, clone.Height - 1));
+        Assert.Equal(originalSourcePixel, bitmap.GetPixel(rectangle.Right - 1, rectangle.Bottom - 1));
+
+        clone.Dispose();
+        Color replacement = Color.FromArgb(128, 7, 8, 9);
+        bitmap.SetPixel(rectangle.X, rectangle.Y, replacement);
+        Assert.Equal(replacement, bitmap.GetPixel(rectangle.X, rectangle.Y));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Clone_Rectangle_SourceDisposalLeavesCloneUsable(bool useRectangleF)
+    {
+        // A rectangular clone retains its pixels and remains writable after its source is disposed.
+        using Bitmap bitmap = CreateCloneSource();
+        Rectangle rectangle = new(1, 1, 3, 2);
+        Color expected = bitmap.GetPixel(rectangle.X, rectangle.Y);
+        using Bitmap clone = useRectangleF
+            ? bitmap.Clone((RectangleF)rectangle, bitmap.PixelFormat)
+            : bitmap.Clone(rectangle, bitmap.PixelFormat);
+
+        bitmap.Dispose();
+        Assert.Equal(expected, clone.GetPixel(0, 0));
+
+        Color replacement = Color.FromArgb(128, 7, 8, 9);
+        clone.SetPixel(clone.Width - 1, clone.Height - 1, replacement);
+        Assert.Equal(replacement, clone.GetPixel(clone.Width - 1, clone.Height - 1));
     }
 
     [Theory]
