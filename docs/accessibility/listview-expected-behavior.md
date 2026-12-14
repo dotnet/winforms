@@ -28,6 +28,13 @@ Windows Forms runtime provides a support for [UI Automation](https://docs.micros
 
 `ListView` accessibility tree must contain all visible items based on the selected `View` [view](https://docs.microsoft.com/dotnet/api/system.windows.forms.listview.view).
 
+While the window handle is unchanged, selecting or sorting items does not change
+the runtime ID of a retained item. Navigation reflects the current order and
+omits removed items. Showing or hiding groups can change a retained item's
+parent without changing its runtime ID. Recreating the window handle creates a
+new provider tree; clients should query the new tree rather than reuse
+providers from the old handle.
+
 <details>
 <summary>1. Details view</summary>
 </br>
@@ -274,6 +281,11 @@ listView.Items.Add(new ListViewItem(new string[] { "Item 3", "SubItem 31" }, ima
 
 ## Accessibility tree for a ListView in virtual mode
 `ListViewGroups` are not visible when `ListView` is in [virtual mode](https://docs.microsoft.com/dotnet/api/system.windows.forms.listview.virtualmode).
+
+To preserve a virtual row's provider identity, return the same cached
+`ListViewItem` whenever `RetrieveVirtualItem` is called for that row. Item identity
+is not guaranteed if the handler creates a new `ListViewItem` on every request.
+Selection and navigation expose only rows in the current virtual list.
 
 ```cs
 ListViewGroup listViewGroup = new ListViewGroup("Test group");

@@ -8,29 +8,32 @@ namespace System.Drawing.Tests;
 
 public class FontTests
 {
-    public static IEnumerable<object[]> Ctor_Family_Size_TestData()
+    public static IEnumerable<TheoryDataRow<FontFamily, object>> Ctor_Family_Size_TestData()
     {
-        yield return new object[] { FontFamily.GenericMonospace, 1 };
-        yield return new object[] { FontFamily.GenericSerif, float.MaxValue };
+        yield return new(FontFamily.GenericMonospace, 1);
+        yield return new(FontFamily.GenericSerif, float.MaxValue);
     }
 
-    public static IEnumerable<object[]> FontFamily_Equals_SameFamily_TestData()
+    public static IEnumerable<TheoryDataRow<FontFamily, object>> FontFamily_Equals_SameFamily_TestData()
     {
-        yield return new object[] { FontFamily.GenericMonospace, 1 };
-        yield return new object[] { FontFamily.GenericSerif, float.MaxValue };
-        yield return new object[] { FontFamily.GenericSansSerif, 10 };
+        yield return new(FontFamily.GenericMonospace, 1);
+        yield return new(FontFamily.GenericSerif, float.MaxValue);
+        yield return new(FontFamily.GenericSansSerif, 10);
     }
 
-    public static IEnumerable<object[]> FontFamily_Equals_DifferentFamily_TestData()
+    public static IEnumerable<TheoryDataRow<FontFamily, FontFamily>> FontFamily_Equals_DifferentFamily_TestData()
     {
-        yield return new object[] { FontFamily.GenericMonospace, FontFamily.GenericSerif };
-        yield return new object[] { FontFamily.GenericSansSerif, FontFamily.GenericSerif };
-        yield return new object[] { FontFamily.GenericSansSerif, FontFamily.GenericMonospace };
+        yield return new(FontFamily.GenericMonospace, FontFamily.GenericSerif);
+        yield return new(FontFamily.GenericSansSerif, FontFamily.GenericSerif);
+        yield return new(FontFamily.GenericSansSerif, FontFamily.GenericMonospace);
     }
 
     [Theory]
     [MemberData(nameof(FontFamily_Equals_SameFamily_TestData))]
-    public void Font_Equals_SameFontFamily(FontFamily fontFamily, float size)
+    public void Font_Equals_SameFontFamily(FontFamily fontFamily,
+#pragma warning disable xUnit1039 // Preserve boxed integers and floats; xUnit converts integers to float.
+        float size)
+#pragma warning restore xUnit1039
     {
         using Font font1 = new(fontFamily, size);
         using Font font2 = new(fontFamily, size);
@@ -57,7 +60,10 @@ public class FontTests
 
     [Theory]
     [MemberData(nameof(Ctor_Family_Size_TestData))]
-    public void Ctor_Family_Size(FontFamily fontFamily, float emSize)
+    public void Ctor_Family_Size(FontFamily fontFamily,
+#pragma warning disable xUnit1039 // Preserve boxed integers and floats; xUnit converts integers to float.
+        float emSize)
+#pragma warning restore xUnit1039
     {
         try
         {
@@ -72,7 +78,10 @@ public class FontTests
 
     [Theory]
     [MemberData(nameof(Ctor_Family_Size_TestData))]
-    public void Ctor_FamilyName_Size(FontFamily fontFamily, float emSize)
+    public void Ctor_FamilyName_Size(FontFamily fontFamily,
+#pragma warning disable xUnit1039 // Preserve boxed integers and floats; xUnit converts integers to float.
+        float emSize)
+#pragma warning restore xUnit1039
     {
         try
         {
@@ -85,21 +94,25 @@ public class FontTests
         }
     }
 
-    public static IEnumerable<object[]> Ctor_Family_Size_Style_TestData()
+    public static IEnumerable<TheoryDataRow<FontFamily, object, FontStyle>> Ctor_Family_Size_Style_TestData()
     {
-        yield return new object[] { FontFamily.GenericMonospace, 1, FontStyle.Bold };
-        yield return new object[] { FontFamily.GenericSerif, 2, FontStyle.Italic };
-        yield return new object[] { FontFamily.GenericSansSerif, 3, FontStyle.Regular };
-        yield return new object[] { FontFamily.GenericSerif, 4, FontStyle.Strikeout };
-        yield return new object[] { FontFamily.GenericSerif, float.MaxValue, FontStyle.Underline };
-        yield return new object[] { FontFamily.GenericSerif, 16, (FontStyle)(-1) };
-        yield return new object[] { FontFamily.GenericSerif, 16, (FontStyle)int.MinValue };
-        yield return new object[] { FontFamily.GenericSerif, 16, (FontStyle)int.MaxValue };
+        yield return new(FontFamily.GenericMonospace, 1, FontStyle.Bold);
+        yield return new(FontFamily.GenericSerif, 2, FontStyle.Italic);
+        yield return new(FontFamily.GenericSansSerif, 3, FontStyle.Regular);
+        yield return new(FontFamily.GenericSerif, 4, FontStyle.Strikeout);
+        yield return new(FontFamily.GenericSerif, float.MaxValue, FontStyle.Underline);
+        yield return new(FontFamily.GenericSerif, 16, (FontStyle)(-1));
+        yield return new(FontFamily.GenericSerif, 16, (FontStyle)int.MinValue);
+        yield return new(FontFamily.GenericSerif, 16, (FontStyle)int.MaxValue);
     }
 
     [Theory]
     [MemberData(nameof(Ctor_Family_Size_Style_TestData))]
-    public void Ctor_Family_Size_Style(FontFamily fontFamily, float emSize, FontStyle style)
+    public void Ctor_Family_Size_Style(FontFamily fontFamily,
+#pragma warning disable xUnit1039 // Preserve boxed integers and floats; xUnit converts integers to float.
+        float emSize,
+#pragma warning restore xUnit1039
+        FontStyle style)
     {
         try
         {
@@ -114,7 +127,11 @@ public class FontTests
 
     [Theory]
     [MemberData(nameof(Ctor_Family_Size_Style_TestData))]
-    public void Ctor_FamilyName_Size_Style(FontFamily fontFamily, float emSize, FontStyle style)
+    public void Ctor_FamilyName_Size_Style(FontFamily fontFamily,
+#pragma warning disable xUnit1039 // Preserve boxed integers and floats; xUnit converts integers to float.
+        float emSize,
+#pragma warning restore xUnit1039
+        FontStyle style)
     {
         try
         {
@@ -127,19 +144,23 @@ public class FontTests
         }
     }
 
-    public static IEnumerable<object[]> Ctor_Family_Size_Unit_TestData()
+    public static IEnumerable<TheoryDataRow<FontFamily, object, GraphicsUnit>> Ctor_Family_Size_Unit_TestData()
     {
-        yield return new object[] { FontFamily.GenericMonospace, 1, GraphicsUnit.Document };
-        yield return new object[] { FontFamily.GenericSerif, 2, GraphicsUnit.Inch };
-        yield return new object[] { FontFamily.GenericSansSerif, 3, GraphicsUnit.Millimeter };
-        yield return new object[] { FontFamily.GenericSerif, 4, GraphicsUnit.Point };
-        yield return new object[] { FontFamily.GenericSerif, float.MaxValue, GraphicsUnit.Pixel };
-        yield return new object[] { FontFamily.GenericSerif, 16, GraphicsUnit.World };
+        yield return new(FontFamily.GenericMonospace, 1, GraphicsUnit.Document);
+        yield return new(FontFamily.GenericSerif, 2, GraphicsUnit.Inch);
+        yield return new(FontFamily.GenericSansSerif, 3, GraphicsUnit.Millimeter);
+        yield return new(FontFamily.GenericSerif, 4, GraphicsUnit.Point);
+        yield return new(FontFamily.GenericSerif, float.MaxValue, GraphicsUnit.Pixel);
+        yield return new(FontFamily.GenericSerif, 16, GraphicsUnit.World);
     }
 
     [Theory]
     [MemberData(nameof(Ctor_Family_Size_Unit_TestData))]
-    public void Ctor_Family_Size_Unit(FontFamily fontFamily, float emSize, GraphicsUnit unit)
+    public void Ctor_Family_Size_Unit(FontFamily fontFamily,
+#pragma warning disable xUnit1039 // Preserve boxed integers and floats; xUnit converts integers to float.
+        float emSize,
+#pragma warning restore xUnit1039
+        GraphicsUnit unit)
     {
         try
         {
@@ -154,7 +175,11 @@ public class FontTests
 
     [Theory]
     [MemberData(nameof(Ctor_Family_Size_Unit_TestData))]
-    public void Ctor_FamilyName_Size_Unit(FontFamily fontFamily, float emSize, GraphicsUnit unit)
+    public void Ctor_FamilyName_Size_Unit(FontFamily fontFamily,
+#pragma warning disable xUnit1039 // Preserve boxed integers and floats; xUnit converts integers to float.
+        float emSize,
+#pragma warning restore xUnit1039
+        GraphicsUnit unit)
     {
         try
         {
@@ -167,21 +192,25 @@ public class FontTests
         }
     }
 
-    public static IEnumerable<object[]> Ctor_Family_Size_Style_Unit_TestData()
+    public static IEnumerable<TheoryDataRow<FontFamily, object, FontStyle, GraphicsUnit>> Ctor_Family_Size_Style_Unit_TestData()
     {
-        yield return new object[] { FontFamily.GenericMonospace, 1, FontStyle.Bold, GraphicsUnit.Document };
-        yield return new object[] { FontFamily.GenericSerif, 2, FontStyle.Italic, GraphicsUnit.Inch };
-        yield return new object[] { FontFamily.GenericSansSerif, 3, FontStyle.Regular, GraphicsUnit.Millimeter };
-        yield return new object[] { FontFamily.GenericSerif, 4, FontStyle.Strikeout, GraphicsUnit.Point };
-        yield return new object[] { FontFamily.GenericSerif, float.MaxValue, FontStyle.Underline, GraphicsUnit.Pixel };
-        yield return new object[] { FontFamily.GenericSerif, 16, (FontStyle)(-1), GraphicsUnit.World };
-        yield return new object[] { FontFamily.GenericSerif, 16, (FontStyle)int.MinValue, GraphicsUnit.Millimeter };
-        yield return new object[] { FontFamily.GenericSerif, 16, (FontStyle)int.MaxValue, GraphicsUnit.Millimeter };
+        yield return new(FontFamily.GenericMonospace, 1, FontStyle.Bold, GraphicsUnit.Document);
+        yield return new(FontFamily.GenericSerif, 2, FontStyle.Italic, GraphicsUnit.Inch);
+        yield return new(FontFamily.GenericSansSerif, 3, FontStyle.Regular, GraphicsUnit.Millimeter);
+        yield return new(FontFamily.GenericSerif, 4, FontStyle.Strikeout, GraphicsUnit.Point);
+        yield return new(FontFamily.GenericSerif, float.MaxValue, FontStyle.Underline, GraphicsUnit.Pixel);
+        yield return new(FontFamily.GenericSerif, 16, (FontStyle)(-1), GraphicsUnit.World);
+        yield return new(FontFamily.GenericSerif, 16, (FontStyle)int.MinValue, GraphicsUnit.Millimeter);
+        yield return new(FontFamily.GenericSerif, 16, (FontStyle)int.MaxValue, GraphicsUnit.Millimeter);
     }
 
     [Theory]
     [MemberData(nameof(Ctor_Family_Size_Style_Unit_TestData))]
-    public void Ctor_Family_Size_Style_Unit(FontFamily fontFamily, float emSize, FontStyle style, GraphicsUnit unit)
+    public void Ctor_Family_Size_Style_Unit(FontFamily fontFamily,
+#pragma warning disable xUnit1039 // Preserve boxed integers and floats; xUnit converts integers to float.
+        float emSize,
+#pragma warning restore xUnit1039
+        FontStyle style, GraphicsUnit unit)
     {
         try
         {
@@ -196,7 +225,11 @@ public class FontTests
 
     [Theory]
     [MemberData(nameof(Ctor_Family_Size_Style_Unit_TestData))]
-    public void Ctor_FamilyName_Size_Style_Unit(FontFamily fontFamily, float emSize, FontStyle style, GraphicsUnit unit)
+    public void Ctor_FamilyName_Size_Style_Unit(FontFamily fontFamily,
+#pragma warning disable xUnit1039 // Preserve boxed integers and floats; xUnit converts integers to float.
+        float emSize,
+#pragma warning restore xUnit1039
+        FontStyle style, GraphicsUnit unit)
     {
         try
         {
@@ -209,21 +242,28 @@ public class FontTests
         }
     }
 
-    public static IEnumerable<object[]> Ctor_Family_Size_Style_Unit_GdiCharSet_TestData()
+    public static IEnumerable<TheoryDataRow<FontFamily, object, FontStyle, GraphicsUnit, int>> Ctor_Family_Size_Style_Unit_GdiCharSet_TestData()
     {
-        yield return new object[] { FontFamily.GenericMonospace, 1, FontStyle.Bold, GraphicsUnit.Document, 0 };
-        yield return new object[] { FontFamily.GenericSerif, 2, FontStyle.Italic, GraphicsUnit.Inch, 1 };
-        yield return new object[] { FontFamily.GenericSansSerif, 3, FontStyle.Regular, GraphicsUnit.Millimeter, 255 };
-        yield return new object[] { FontFamily.GenericSerif, 4, FontStyle.Strikeout, GraphicsUnit.Point, 10 };
-        yield return new object[] { FontFamily.GenericSerif, float.MaxValue, FontStyle.Underline, GraphicsUnit.Pixel, 10 };
-        yield return new object[] { FontFamily.GenericSerif, 16, (FontStyle)(-1), GraphicsUnit.World, 8 };
-        yield return new object[] { FontFamily.GenericSerif, 16, (FontStyle)int.MinValue, GraphicsUnit.Millimeter, 127 };
-        yield return new object[] { FontFamily.GenericSerif, 16, (FontStyle)int.MaxValue, GraphicsUnit.Millimeter, 200 };
+        yield return new(FontFamily.GenericMonospace, 1, FontStyle.Bold, GraphicsUnit.Document, 0);
+        yield return new(FontFamily.GenericSerif, 2, FontStyle.Italic, GraphicsUnit.Inch, 1);
+        yield return new(FontFamily.GenericSansSerif, 3, FontStyle.Regular, GraphicsUnit.Millimeter, 255);
+        yield return new(FontFamily.GenericSerif, 4, FontStyle.Strikeout, GraphicsUnit.Point, 10);
+        yield return new(FontFamily.GenericSerif, float.MaxValue, FontStyle.Underline, GraphicsUnit.Pixel, 10);
+        yield return new(FontFamily.GenericSerif, 16, (FontStyle)(-1), GraphicsUnit.World, 8);
+        yield return new(FontFamily.GenericSerif, 16, (FontStyle)int.MinValue, GraphicsUnit.Millimeter, 127);
+        yield return new(FontFamily.GenericSerif, 16, (FontStyle)int.MaxValue, GraphicsUnit.Millimeter, 200);
     }
 
     [Theory]
     [MemberData(nameof(Ctor_Family_Size_Style_Unit_GdiCharSet_TestData))]
-    public void Ctor_Family_Size_Style_Unit_GdiCharSet(FontFamily fontFamily, float emSize, FontStyle style, GraphicsUnit unit, byte gdiCharSet)
+    public void Ctor_Family_Size_Style_Unit_GdiCharSet(FontFamily fontFamily,
+#pragma warning disable xUnit1039 // Preserve boxed integers and floats; xUnit converts integers to float.
+        float emSize,
+#pragma warning restore xUnit1039
+        FontStyle style, GraphicsUnit unit,
+#pragma warning disable xUnit1039 // Preserve boxed integer character sets; xUnit converts them to byte.
+        byte gdiCharSet)
+#pragma warning restore xUnit1039
     {
         try
         {
@@ -238,7 +278,14 @@ public class FontTests
 
     [Theory]
     [MemberData(nameof(Ctor_Family_Size_Style_Unit_GdiCharSet_TestData))]
-    public void Ctor_FamilyName_Size_Style_Unit_GdiCharSet(FontFamily fontFamily, float emSize, FontStyle style, GraphicsUnit unit, byte gdiCharSet)
+    public void Ctor_FamilyName_Size_Style_Unit_GdiCharSet(FontFamily fontFamily,
+#pragma warning disable xUnit1039 // Preserve boxed integers and floats; xUnit converts integers to float.
+        float emSize,
+#pragma warning restore xUnit1039
+        FontStyle style, GraphicsUnit unit,
+#pragma warning disable xUnit1039 // Preserve boxed integer character sets; xUnit converts them to byte.
+        byte gdiCharSet)
+#pragma warning restore xUnit1039
     {
         try
         {
@@ -251,21 +298,29 @@ public class FontTests
         }
     }
 
-    public static IEnumerable<object[]> Ctor_Family_Size_Style_Unit_GdiCharSet_GdiVerticalFont_TestData()
+    public static IEnumerable<TheoryDataRow<FontFamily, object, FontStyle, GraphicsUnit, int, bool>> Ctor_Family_Size_Style_Unit_GdiCharSet_GdiVerticalFont_TestData()
     {
-        yield return new object[] { FontFamily.GenericMonospace, 1, FontStyle.Bold, GraphicsUnit.Document, 0, true };
-        yield return new object[] { FontFamily.GenericSerif, 2, FontStyle.Italic, GraphicsUnit.Inch, 1, false };
-        yield return new object[] { FontFamily.GenericSansSerif, 3, FontStyle.Regular, GraphicsUnit.Millimeter, 255, true };
-        yield return new object[] { FontFamily.GenericSerif, 4, FontStyle.Strikeout, GraphicsUnit.Point, 10, false };
-        yield return new object[] { FontFamily.GenericSerif, float.MaxValue, FontStyle.Underline, GraphicsUnit.Pixel, 10, true };
-        yield return new object[] { FontFamily.GenericSerif, 16, (FontStyle)(-1), GraphicsUnit.World, 8, false };
-        yield return new object[] { FontFamily.GenericSerif, 16, (FontStyle)int.MinValue, GraphicsUnit.Millimeter, 127, true };
-        yield return new object[] { FontFamily.GenericSerif, 16, (FontStyle)int.MaxValue, GraphicsUnit.Millimeter, 200, false };
+        yield return new(FontFamily.GenericMonospace, 1, FontStyle.Bold, GraphicsUnit.Document, 0, true);
+        yield return new(FontFamily.GenericSerif, 2, FontStyle.Italic, GraphicsUnit.Inch, 1, false);
+        yield return new(FontFamily.GenericSansSerif, 3, FontStyle.Regular, GraphicsUnit.Millimeter, 255, true);
+        yield return new(FontFamily.GenericSerif, 4, FontStyle.Strikeout, GraphicsUnit.Point, 10, false);
+        yield return new(FontFamily.GenericSerif, float.MaxValue, FontStyle.Underline, GraphicsUnit.Pixel, 10, true);
+        yield return new(FontFamily.GenericSerif, 16, (FontStyle)(-1), GraphicsUnit.World, 8, false);
+        yield return new(FontFamily.GenericSerif, 16, (FontStyle)int.MinValue, GraphicsUnit.Millimeter, 127, true);
+        yield return new(FontFamily.GenericSerif, 16, (FontStyle)int.MaxValue, GraphicsUnit.Millimeter, 200, false);
     }
 
     [Theory]
     [MemberData(nameof(Ctor_Family_Size_Style_Unit_GdiCharSet_GdiVerticalFont_TestData))]
-    public void Ctor_Family_Size_Style_Unit_GdiCharSet_GdiVerticalFont(FontFamily fontFamily, float emSize, FontStyle style, GraphicsUnit unit, byte gdiCharSet, bool gdiVerticalFont)
+    public void Ctor_Family_Size_Style_Unit_GdiCharSet_GdiVerticalFont(FontFamily fontFamily,
+#pragma warning disable xUnit1039 // Preserve boxed integers and floats; xUnit converts integers to float.
+        float emSize,
+#pragma warning restore xUnit1039
+        FontStyle style, GraphicsUnit unit,
+#pragma warning disable xUnit1039 // Preserve boxed integer character sets; xUnit converts them to byte.
+        byte gdiCharSet,
+#pragma warning restore xUnit1039
+        bool gdiVerticalFont)
     {
         try
         {
@@ -280,7 +335,15 @@ public class FontTests
 
     [Theory]
     [MemberData(nameof(Ctor_Family_Size_Style_Unit_GdiCharSet_GdiVerticalFont_TestData))]
-    public void Ctor_FamilyName_Size_Style_Unit_GdiCharSet_GdiVerticalFont(FontFamily fontFamily, float emSize, FontStyle style, GraphicsUnit unit, byte gdiCharSet, bool gdiVerticalFont)
+    public void Ctor_FamilyName_Size_Style_Unit_GdiCharSet_GdiVerticalFont(FontFamily fontFamily,
+#pragma warning disable xUnit1039 // Preserve boxed integers and floats; xUnit converts integers to float.
+        float emSize,
+#pragma warning restore xUnit1039
+        FontStyle style, GraphicsUnit unit,
+#pragma warning disable xUnit1039 // Preserve boxed integer character sets; xUnit converts them to byte.
+        byte gdiCharSet,
+#pragma warning restore xUnit1039
+        bool gdiVerticalFont)
     {
         try
         {
@@ -414,25 +477,25 @@ public class FontTests
         AssertExtensions.Throws<ArgumentException>(null, font.Clone);
     }
 
-    public static IEnumerable<object[]> Equals_TestData()
+    public static IEnumerable<TheoryDataRow<Font, object?, bool>> Equals_TestData()
     {
         FontFamily family = FontFamily.GenericSansSerif;
         Font font = new(family, 10, FontStyle.Bold, GraphicsUnit.Inch, 10, gdiVerticalFont: true);
 
-        yield return new object[] { font, font, true };
-        yield return new object[] { font.Clone(), new Font(family, 10, FontStyle.Bold, GraphicsUnit.Inch, 10, gdiVerticalFont: true), false };
-        yield return new object[] { font.Clone(), new Font(family, 9, FontStyle.Bold, GraphicsUnit.Inch, 10, gdiVerticalFont: true), false };
-        yield return new object[] { font.Clone(), new Font(family, 10, FontStyle.Italic, GraphicsUnit.Millimeter, 10, gdiVerticalFont: true), false };
-        yield return new object[] { font.Clone(), new Font(family, 10, FontStyle.Bold, GraphicsUnit.Inch, 9, gdiVerticalFont: true), false };
-        yield return new object[] { font.Clone(), new Font(family, 10, FontStyle.Bold, GraphicsUnit.Inch, 10, gdiVerticalFont: false), false };
+        yield return new(font, font, true);
+        yield return new((Font)font.Clone(), new Font(family, 10, FontStyle.Bold, GraphicsUnit.Inch, 10, gdiVerticalFont: true), false);
+        yield return new((Font)font.Clone(), new Font(family, 9, FontStyle.Bold, GraphicsUnit.Inch, 10, gdiVerticalFont: true), false);
+        yield return new((Font)font.Clone(), new Font(family, 10, FontStyle.Italic, GraphicsUnit.Millimeter, 10, gdiVerticalFont: true), false);
+        yield return new((Font)font.Clone(), new Font(family, 10, FontStyle.Bold, GraphicsUnit.Inch, 9, gdiVerticalFont: true), false);
+        yield return new((Font)font.Clone(), new Font(family, 10, FontStyle.Bold, GraphicsUnit.Inch, 10, gdiVerticalFont: false), false);
 
-        yield return new object[] { new Font(family, 10), new(), false };
-        yield return new object[] { new Font(family, 10), null, false };
+        yield return new(new Font(family, 10), new(), false);
+        yield return new(new Font(family, 10), null, false);
     }
 
     [Theory]
     [MemberData(nameof(Equals_TestData))]
-    public void Equals_Other_ReturnsExpected(Font font, object other, bool expected)
+    public void Equals_Other_ReturnsExpected(Font font, object? other, bool expected)
     {
         // Windows7 GDI+ returns different results than later versions of Windows.
         if (PlatformDetection.IsWindows7)

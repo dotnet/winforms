@@ -1,6 +1,7 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.ComponentModel;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -18,6 +19,52 @@ public class ImageTests
     private const int PropertyTagExifUserComment = 0x9286;
     private const int PropertyTagTypeASCII = 2;
     private const int PropertyTagTypeShort = 3;
+
+    [Theory]
+    [InlineData(nameof(Image.Width))]
+    [InlineData(nameof(Image.Height))]
+    public void ImageDimensionProperty_DefaultValueIsZero(string propertyName)
+    {
+        PropertyDescriptor? property = TypeDescriptor.GetProperties(typeof(Image))[propertyName];
+        Assert.NotNull(property);
+
+        DefaultValueAttribute defaultValue = Assert.IsType<DefaultValueAttribute>(
+            property.Attributes[typeof(DefaultValueAttribute)]);
+        Assert.Equal(0, defaultValue.Value);
+    }
+
+    [Fact]
+    public void Save_StreamImageFormat_DoesNotGrowNativeMemoryAcrossCollections()
+    {
+        if (PlatformDetection.IsNetFramework)
+        {
+            Assert.Skip("Regression is tracked for System.Drawing.Common 9+ path used in .NET.");
+        }
+
+        const int iterationCount = 500;
+        const long allowedGrowthBytes = 64L * 1024 * 1024;
+
+        static long NativeMemory() =>
+            Process.GetCurrentProcess().PrivateMemorySize64 - GC.GetGCMemoryInfo().TotalCommittedBytes;
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        long before = NativeMemory();
+
+        for (int i = 0; i < iterationCount; i++)
+        {
+            new Bitmap(1500, 1500).Save(new MemoryStream(), ImageFormat.Bmp);
+        }
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        long leakedBytes = NativeMemory() - before;
+        Assert.True(leakedBytes < allowedGrowthBytes, $"Unexpected native memory growth: {leakedBytes / 1024 / 1024} MB");
+    }
 
     [Fact]
     public void PropertyIdList_GetBitmapJpg_Success()
@@ -480,13 +527,12 @@ public class ImageTests
         Assert.Equal("New Value\0", Encoding.ASCII.GetString(items[1].Value));
     }
 
-    public static IEnumerable<object[]> InvalidBytes_TestData()
+    public static IEnumerable<TheoryDataRow<byte[]>> InvalidBytes_TestData()
     {
-        // IconTests.Ctor_InvalidBytesInStream_TestData an array of 2 objects, but this test only uses the
-        // 1st object.
-        foreach (object[] data in IconTests.Ctor_InvalidBytesInStream_TestData())
+        // The icon data has two values; these tests use only the bytes.
+        foreach (TheoryDataRow<byte[], Type> data in IconTests.Ctor_InvalidBytesInStream_TestData())
         {
-            yield return new object[] { data[0] };
+            yield return new(data.Data.Item1);
         }
     }
 
@@ -606,10 +652,9 @@ public class ImageTests
         Assert.Equal(expected, Image.IsAlphaPixelFormat(format));
     }
 
-    public static IEnumerable<object[]> GetEncoderParameterList_ReturnsExpected_TestData()
+    public static IEnumerable<TheoryDataRow<ImageFormat, Guid[]>> GetEncoderParameterList_ReturnsExpected_TestData()
     {
-        yield return new object[]
-        {
+        yield return new(
             ImageFormat.Tiff,
             new Guid[]
             {
@@ -618,13 +663,12 @@ public class ImageTests
                 Encoder.SaveFlag.Guid,
                 new(unchecked((int)0xa219bbc9), unchecked(0x0a9d), unchecked(0x4005), [0xa3, 0xee, 0x3a, 0x42, 0x1b, 0x8b, 0xb0, 0x6c]) /* Encoder.SaveAsCmyk.Guid */
             }
-        };
+        );
 
 #if !NETFRAMEWORK
         // NetFX doesn't support pointer-type encoder parameters, and doesn't define Encoder.ImageItems. Skip this test
         // on NetFX.
-        yield return new object[]
-        {
+        yield return new(
             ImageFormat.Jpeg,
             new Guid[]
             {
@@ -634,7 +678,7 @@ public class ImageTests
                 Encoder.ChrominanceTable.Guid,
                 Encoder.ImageItems.Guid
             }
-        };
+        );
 #endif
     }
 

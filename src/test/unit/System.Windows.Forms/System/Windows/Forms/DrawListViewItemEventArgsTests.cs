@@ -10,12 +10,12 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class DrawListViewItemEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Graphics_ListViewItem_Rectangle_Int_ListViewItemStates_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, int, ListViewItemStates>> Ctor_Graphics_ListViewItem_Rectangle_Int_ListViewItemStates_TestData()
     {
-        yield return new object[] { Rectangle.Empty, -2, ListViewItemStates.Checked - 1 };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), -1, ListViewItemStates.Checked };
-        yield return new object[] { new Rectangle(-1, 2, -3, -4), 0, ListViewItemStates.Focused };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), 1, ListViewItemStates.Checked };
+        yield return new(Rectangle.Empty, -2, ListViewItemStates.Checked - 1);
+        yield return new(new Rectangle(1, 2, 3, 4), -1, ListViewItemStates.Checked);
+        yield return new(new Rectangle(-1, 2, -3, -4), 0, ListViewItemStates.Focused);
+        yield return new(new Rectangle(1, 2, 3, 4), 1, ListViewItemStates.Checked);
     }
 
     [Theory]
@@ -69,41 +69,41 @@ public class DrawListViewItemEventArgsTests
         Assert.Equal(!value, e.DrawDefault);
     }
 
-    public static IEnumerable<object[]> Draw_TestData()
+    public static IEnumerable<TheoryDataRow<ListViewItem, Rectangle, ListViewItemStates>> Draw_TestData()
     {
-        yield return new object[] { new ListViewItem(), new Rectangle(1, 2, 3, 4), ListViewItemStates.Default };
-        yield return new object[] { new ListViewItem(), new Rectangle(1, 2, 3, 4), ListViewItemStates.Focused };
-        yield return new object[] { new ListViewItem(), new Rectangle(1, 2, 3, 4), ListViewItemStates.Checked };
-        yield return new object[] { new ListViewItem(), Rectangle.Empty, ListViewItemStates.Default };
-        yield return new object[] { new ListViewItem(), Rectangle.Empty, ListViewItemStates.Focused };
-        yield return new object[] { new ListViewItem(), Rectangle.Empty, ListViewItemStates.Checked };
-        yield return new object[] { new ListViewItem(), new Rectangle(-1, -2, -3, -4), ListViewItemStates.Default };
-        yield return new object[] { new ListViewItem(), new Rectangle(-1, -2, -3, -4), ListViewItemStates.Focused };
-        yield return new object[] { new ListViewItem(), new Rectangle(-1, -2, -3, -4), ListViewItemStates.Checked };
+        yield return new(new ListViewItem(), new Rectangle(1, 2, 3, 4), ListViewItemStates.Default);
+        yield return new(new ListViewItem(), new Rectangle(1, 2, 3, 4), ListViewItemStates.Focused);
+        yield return new(new ListViewItem(), new Rectangle(1, 2, 3, 4), ListViewItemStates.Checked);
+        yield return new(new ListViewItem(), Rectangle.Empty, ListViewItemStates.Default);
+        yield return new(new ListViewItem(), Rectangle.Empty, ListViewItemStates.Focused);
+        yield return new(new ListViewItem(), Rectangle.Empty, ListViewItemStates.Checked);
+        yield return new(new ListViewItem(), new Rectangle(-1, -2, -3, -4), ListViewItemStates.Default);
+        yield return new(new ListViewItem(), new Rectangle(-1, -2, -3, -4), ListViewItemStates.Focused);
+        yield return new(new ListViewItem(), new Rectangle(-1, -2, -3, -4), ListViewItemStates.Checked);
 
         foreach (View view in new View[] { View.Details, View.List })
         {
             ListView listView = new() { View = view };
             ListViewItem listViewItem = new();
             listView.Items.Add(listViewItem);
-            yield return new object[] { listViewItem, new Rectangle(1, 2, 3, 4), ListViewItemStates.Default };
-            yield return new object[] { listViewItem, new Rectangle(1, 2, 3, 4), ListViewItemStates.Focused };
-            yield return new object[] { listViewItem, new Rectangle(1, 2, 3, 4), ListViewItemStates.Checked };
+            yield return new(listViewItem, new Rectangle(1, 2, 3, 4), ListViewItemStates.Default);
+            yield return new(listViewItem, new Rectangle(1, 2, 3, 4), ListViewItemStates.Focused);
+            yield return new(listViewItem, new Rectangle(1, 2, 3, 4), ListViewItemStates.Checked);
 
             ListViewItem subItemsItem = new();
             subItemsItem.SubItems.Add(new ListViewItem.ListViewSubItem());
             listView.Items.Add(subItemsItem);
-            yield return new object[] { subItemsItem, new Rectangle(1, 2, 3, 4), ListViewItemStates.Default };
-            yield return new object[] { subItemsItem, new Rectangle(1, 2, 3, 4), ListViewItemStates.Focused };
-            yield return new object[] { subItemsItem, new Rectangle(1, 2, 3, 4), ListViewItemStates.Checked };
+            yield return new(subItemsItem, new Rectangle(1, 2, 3, 4), ListViewItemStates.Default);
+            yield return new(subItemsItem, new Rectangle(1, 2, 3, 4), ListViewItemStates.Focused);
+            yield return new(subItemsItem, new Rectangle(1, 2, 3, 4), ListViewItemStates.Checked);
 
             ListView fullRowSelectListView = new() { View = view, FullRowSelect = true };
             ListViewItem fullRowSelectListViewItem = new();
             fullRowSelectListViewItem.SubItems.Add(new ListViewItem.ListViewSubItem());
             fullRowSelectListView.Items.Add(fullRowSelectListViewItem);
-            yield return new object[] { fullRowSelectListViewItem, new Rectangle(1, 2, 3, 4), ListViewItemStates.Default };
-            yield return new object[] { fullRowSelectListViewItem, new Rectangle(1, 2, 3, 4), ListViewItemStates.Focused };
-            yield return new object[] { fullRowSelectListViewItem, new Rectangle(1, 2, 3, 4), ListViewItemStates.Checked };
+            yield return new(fullRowSelectListViewItem, new Rectangle(1, 2, 3, 4), ListViewItemStates.Default);
+            yield return new(fullRowSelectListViewItem, new Rectangle(1, 2, 3, 4), ListViewItemStates.Focused);
+            yield return new(fullRowSelectListViewItem, new Rectangle(1, 2, 3, 4), ListViewItemStates.Checked);
         }
     }
 

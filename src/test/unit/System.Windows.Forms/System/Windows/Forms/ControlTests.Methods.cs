@@ -448,23 +448,23 @@ public partial class ControlTests
     }
 #endif
 
-    public static IEnumerable<object[]> AccessibilityNotifyClients_AccessibleEvents_Int_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleEvents, int>> AccessibilityNotifyClients_AccessibleEvents_Int_TestData()
     {
-        yield return new object[] { AccessibleEvents.DescriptionChange, int.MinValue };
-        yield return new object[] { AccessibleEvents.DescriptionChange, -1 };
-        yield return new object[] { AccessibleEvents.DescriptionChange, 0 };
-        yield return new object[] { AccessibleEvents.DescriptionChange, 1 };
-        yield return new object[] { AccessibleEvents.DescriptionChange, int.MaxValue };
-        yield return new object[] { (AccessibleEvents)0, int.MinValue };
-        yield return new object[] { (AccessibleEvents)0, -1 };
-        yield return new object[] { (AccessibleEvents)0, 0 };
-        yield return new object[] { (AccessibleEvents)0, 1 };
-        yield return new object[] { (AccessibleEvents)0, int.MaxValue };
-        yield return new object[] { (AccessibleEvents)int.MaxValue, int.MinValue };
-        yield return new object[] { (AccessibleEvents)int.MaxValue, -1 };
-        yield return new object[] { (AccessibleEvents)int.MaxValue, 0 };
-        yield return new object[] { (AccessibleEvents)int.MaxValue, 1 };
-        yield return new object[] { (AccessibleEvents)int.MaxValue, int.MaxValue };
+        yield return new(AccessibleEvents.DescriptionChange, int.MinValue);
+        yield return new(AccessibleEvents.DescriptionChange, -1);
+        yield return new(AccessibleEvents.DescriptionChange, 0);
+        yield return new(AccessibleEvents.DescriptionChange, 1);
+        yield return new(AccessibleEvents.DescriptionChange, int.MaxValue);
+        yield return new((AccessibleEvents)0, int.MinValue);
+        yield return new((AccessibleEvents)0, -1);
+        yield return new((AccessibleEvents)0, 0);
+        yield return new((AccessibleEvents)0, 1);
+        yield return new((AccessibleEvents)0, int.MaxValue);
+        yield return new((AccessibleEvents)int.MaxValue, int.MinValue);
+        yield return new((AccessibleEvents)int.MaxValue, -1);
+        yield return new((AccessibleEvents)int.MaxValue, 0);
+        yield return new((AccessibleEvents)int.MaxValue, 1);
+        yield return new((AccessibleEvents)int.MaxValue, int.MaxValue);
     }
 
     [WinFormsTheory]
@@ -495,23 +495,23 @@ public partial class ControlTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> AccessibilityNotifyClients_AccessibleEvents_Int_Int_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleEvents, int, int>> AccessibilityNotifyClients_AccessibleEvents_Int_Int_TestData()
     {
-        yield return new object[] { AccessibleEvents.DescriptionChange, int.MaxValue, int.MinValue };
-        yield return new object[] { AccessibleEvents.DescriptionChange, 1, -1 };
-        yield return new object[] { AccessibleEvents.DescriptionChange, 0, 0 };
-        yield return new object[] { AccessibleEvents.DescriptionChange, -1, 1 };
-        yield return new object[] { AccessibleEvents.DescriptionChange, int.MinValue, int.MaxValue };
-        yield return new object[] { (AccessibleEvents)0, int.MaxValue, int.MinValue };
-        yield return new object[] { (AccessibleEvents)0, 1, -1 };
-        yield return new object[] { (AccessibleEvents)0, 0, 0 };
-        yield return new object[] { (AccessibleEvents)0, -1, 1 };
-        yield return new object[] { (AccessibleEvents)0, int.MinValue, int.MaxValue };
-        yield return new object[] { (AccessibleEvents)int.MaxValue, int.MaxValue, int.MinValue };
-        yield return new object[] { (AccessibleEvents)int.MaxValue, 1, -1 };
-        yield return new object[] { (AccessibleEvents)int.MaxValue, 0, 0 };
-        yield return new object[] { (AccessibleEvents)int.MaxValue, 1, 1 };
-        yield return new object[] { (AccessibleEvents)int.MaxValue, int.MinValue, int.MaxValue };
+        yield return new(AccessibleEvents.DescriptionChange, int.MaxValue, int.MinValue);
+        yield return new(AccessibleEvents.DescriptionChange, 1, -1);
+        yield return new(AccessibleEvents.DescriptionChange, 0, 0);
+        yield return new(AccessibleEvents.DescriptionChange, -1, 1);
+        yield return new(AccessibleEvents.DescriptionChange, int.MinValue, int.MaxValue);
+        yield return new((AccessibleEvents)0, int.MaxValue, int.MinValue);
+        yield return new((AccessibleEvents)0, 1, -1);
+        yield return new((AccessibleEvents)0, 0, 0);
+        yield return new((AccessibleEvents)0, -1, 1);
+        yield return new((AccessibleEvents)0, int.MinValue, int.MaxValue);
+        yield return new((AccessibleEvents)int.MaxValue, int.MaxValue, int.MinValue);
+        yield return new((AccessibleEvents)int.MaxValue, 1, -1);
+        yield return new((AccessibleEvents)int.MaxValue, 0, 0);
+        yield return new((AccessibleEvents)int.MaxValue, 1, 1);
+        yield return new((AccessibleEvents)int.MaxValue, int.MinValue, int.MaxValue);
     }
 
     [WinFormsTheory]
@@ -892,10 +892,10 @@ public partial class ControlTests
         Assert.NotEqual(IntPtr.Zero, control.Handle);
     }
 
-    public static IEnumerable<object[]> CreateControl_Region_TestData()
+    public static IEnumerable<TheoryDataRow<Region>> CreateControl_Region_TestData()
     {
-        yield return new object[] { new Region() };
-        yield return new object[] { new Region(new Rectangle(1, 2, 3, 4)) };
+        yield return new(new Region());
+        yield return new(new Region(new Rectangle(1, 2, 3, 4)));
     }
 
     [WinFormsTheory]
@@ -1079,10 +1079,10 @@ public partial class ControlTests
         Assert.Equal(0, layoutCallCount);
     }
 
-    public static IEnumerable<object[]> CreateHandle_Region_TestData()
+    public static IEnumerable<TheoryDataRow<Region>> CreateHandle_Region_TestData()
     {
-        yield return new object[] { new Region() };
-        yield return new object[] { new Region(new Rectangle(1, 2, 3, 4)) };
+        yield return new(new Region());
+        yield return new(new Region(new Rectangle(1, 2, 3, 4)));
     }
 
     [WinFormsTheory]
@@ -2274,13 +2274,13 @@ public partial class ControlTests
         dragDrop.Should().Throw<ArgumentNullException>("data");
     }
 
-    public static IEnumerable<object[]> DrawToBitmap_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle>> DrawToBitmap_TestData()
     {
-        yield return new object[] { new Rectangle(0, 0, 1, 1) };
-        yield return new object[] { new Rectangle(0, 0, 10, 10) };
-        yield return new object[] { new Rectangle(2, 3, 10, 15) };
-        yield return new object[] { new Rectangle(2, 3, 15, 10) };
-        yield return new object[] { new Rectangle(0, 0, 100, 150) };
+        yield return new(new Rectangle(0, 0, 1, 1));
+        yield return new(new Rectangle(0, 0, 10, 10));
+        yield return new(new Rectangle(2, 3, 10, 15));
+        yield return new(new Rectangle(2, 3, 15, 10));
+        yield return new(new Rectangle(0, 0, 100, 150));
     }
 
     [WinFormsTheory]
@@ -2759,13 +2759,13 @@ public partial class ControlTests
         Assert.Null(cont.GetNextControl(first, false));
     }
 
-    public static IEnumerable<object[]> GetPreferredSize_TestData()
+    public static IEnumerable<TheoryDataRow<Size>> GetPreferredSize_TestData()
     {
-        yield return new object[] { Size.Empty };
-        yield return new object[] { new Size(-1, -2) };
-        yield return new object[] { new Size(10, 20) };
-        yield return new object[] { new Size(30, 40) };
-        yield return new object[] { new Size(int.MaxValue, int.MaxValue) };
+        yield return new(Size.Empty);
+        yield return new(new Size(-1, -2));
+        yield return new(new Size(10, 20));
+        yield return new(new Size(30, 40));
+        yield return new(new Size(int.MaxValue, int.MaxValue));
     }
 
     [WinFormsTheory]
@@ -2797,27 +2797,27 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> GetPreferredSize_WithConstrainedSize_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size, Size, Size>> GetPreferredSize_WithConstrainedSize_TestData()
     {
-        yield return new object[] { Size.Empty, Size.Empty, new Size(30, 40), Size.Empty };
-        yield return new object[] { new Size(10, 20), Size.Empty, new Size(30, 40), new Size(10, 20) };
-        yield return new object[] { new Size(30, 40), Size.Empty, new Size(30, 40), new Size(30, 40) };
-        yield return new object[] { new Size(31, 40), Size.Empty, new Size(30, 40), new Size(31, 40) };
-        yield return new object[] { new Size(30, 41), Size.Empty, new Size(30, 40), new Size(30, 41) };
-        yield return new object[] { new Size(40, 50), Size.Empty, new Size(30, 40), new Size(40, 50) };
-        yield return new object[] { Size.Empty, new Size(20, 10), new Size(30, 40), Size.Empty };
-        yield return new object[] { Size.Empty, new Size(30, 40), new Size(30, 40), Size.Empty };
-        yield return new object[] { Size.Empty, new Size(31, 40), new Size(30, 40), Size.Empty };
-        yield return new object[] { Size.Empty, new Size(30, 41), new Size(30, 40), Size.Empty };
-        yield return new object[] { Size.Empty, new Size(40, 50), new Size(30, 40), Size.Empty };
-        yield return new object[] { new Size(10, 20), new Size(40, 50), new Size(30, 40), new Size(10, 20) };
-        yield return new object[] { new Size(10, 20), new Size(40, 50), new Size(int.MaxValue, int.MaxValue), new Size(10, 20) };
-        yield return new object[] { new Size(10, 20), new Size(20, 30), new Size(30, 40), new Size(10, 20) };
-        yield return new object[] { new Size(10, 20), new Size(20, 30), new Size(30, 40), new Size(10, 20) };
-        yield return new object[] { new Size(30, 40), new Size(20, 30), new Size(30, 40), new Size(30, 40) };
-        yield return new object[] { new Size(30, 40), new Size(40, 50), new Size(30, 40), new Size(30, 40) };
-        yield return new object[] { new Size(40, 50), new Size(20, 30), new Size(30, 40), new Size(40, 50) };
-        yield return new object[] { new Size(40, 50), new Size(40, 50), new Size(30, 40), new Size(40, 50) };
+        yield return new(Size.Empty, Size.Empty, new Size(30, 40), Size.Empty);
+        yield return new(new Size(10, 20), Size.Empty, new Size(30, 40), new Size(10, 20));
+        yield return new(new Size(30, 40), Size.Empty, new Size(30, 40), new Size(30, 40));
+        yield return new(new Size(31, 40), Size.Empty, new Size(30, 40), new Size(31, 40));
+        yield return new(new Size(30, 41), Size.Empty, new Size(30, 40), new Size(30, 41));
+        yield return new(new Size(40, 50), Size.Empty, new Size(30, 40), new Size(40, 50));
+        yield return new(Size.Empty, new Size(20, 10), new Size(30, 40), Size.Empty);
+        yield return new(Size.Empty, new Size(30, 40), new Size(30, 40), Size.Empty);
+        yield return new(Size.Empty, new Size(31, 40), new Size(30, 40), Size.Empty);
+        yield return new(Size.Empty, new Size(30, 41), new Size(30, 40), Size.Empty);
+        yield return new(Size.Empty, new Size(40, 50), new Size(30, 40), Size.Empty);
+        yield return new(new Size(10, 20), new Size(40, 50), new Size(30, 40), new Size(10, 20));
+        yield return new(new Size(10, 20), new Size(40, 50), new Size(int.MaxValue, int.MaxValue), new Size(10, 20));
+        yield return new(new Size(10, 20), new Size(20, 30), new Size(30, 40), new Size(10, 20));
+        yield return new(new Size(10, 20), new Size(20, 30), new Size(30, 40), new Size(10, 20));
+        yield return new(new Size(30, 40), new Size(20, 30), new Size(30, 40), new Size(30, 40));
+        yield return new(new Size(30, 40), new Size(40, 50), new Size(30, 40), new Size(30, 40));
+        yield return new(new Size(40, 50), new Size(20, 30), new Size(30, 40), new Size(40, 50));
+        yield return new(new Size(40, 50), new Size(40, 50), new Size(30, 40), new Size(40, 50));
     }
 
     [WinFormsTheory]
@@ -2837,39 +2837,39 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> GetScaledBounds_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, SizeF, BoundsSpecified, Rectangle>> GetScaledBounds_TestData()
     {
         foreach (BoundsSpecified specified in Enum.GetValues(typeof(BoundsSpecified)))
         {
-            yield return new object[] { Rectangle.Empty, new Size(0, 0), specified, Rectangle.Empty };
-            yield return new object[] { Rectangle.Empty, new Size(1, 1), specified, Rectangle.Empty };
-            yield return new object[] { Rectangle.Empty, new Size(2, 3), specified, Rectangle.Empty };
-            yield return new object[] { Rectangle.Empty, new Size(-2, -3), specified, Rectangle.Empty };
+            yield return new(Rectangle.Empty, new Size(0, 0), specified, Rectangle.Empty);
+            yield return new(Rectangle.Empty, new Size(1, 1), specified, Rectangle.Empty);
+            yield return new(Rectangle.Empty, new Size(2, 3), specified, Rectangle.Empty);
+            yield return new(Rectangle.Empty, new Size(-2, -3), specified, Rectangle.Empty);
         }
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.All, Rectangle.Empty };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.X, new Rectangle(0, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Y, new Rectangle(1, 0, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Width, new Rectangle(1, 2, 0, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Height, new Rectangle(1, 2, 3, 0) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.All, Rectangle.Empty);
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.X, new Rectangle(0, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Y, new Rectangle(1, 0, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Width, new Rectangle(1, 2, 0, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Height, new Rectangle(1, 2, 3, 0));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.All, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.X, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Y, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.All, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.X, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Y, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.All, new Rectangle(2, 6, 6, 12) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.X, new Rectangle(2, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Y, new Rectangle(1, 6, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Width, new Rectangle(1, 2, 6, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 12) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.All, new Rectangle(2, 6, 6, 12));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.X, new Rectangle(2, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Y, new Rectangle(1, 6, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Width, new Rectangle(1, 2, 6, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 12));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.All, new Rectangle(-2, -6, -6, -12) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.X, new Rectangle(-2, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Y, new Rectangle(1, -6, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Width, new Rectangle(1, 2, -6, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Height, new Rectangle(1, 2, 3, -12) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.All, new Rectangle(-2, -6, -6, -12));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.X, new Rectangle(-2, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Y, new Rectangle(1, -6, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Width, new Rectangle(1, 2, -6, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Height, new Rectangle(1, 2, 3, -12));
     }
 
     [WinFormsTheory]
@@ -2885,37 +2885,37 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> GetScaledBounds_WithStyles_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, SizeF, BoundsSpecified, Rectangle>> GetScaledBounds_WithStyles_TestData()
     {
-        yield return new object[] { Rectangle.Empty, new Size(0, 0), BoundsSpecified.All, new Rectangle(0, 0, 4, 4) };
-        yield return new object[] { Rectangle.Empty, new Size(0, 0), BoundsSpecified.X, Rectangle.Empty };
-        yield return new object[] { Rectangle.Empty, new Size(0, 0), BoundsSpecified.Y, Rectangle.Empty };
-        yield return new object[] { Rectangle.Empty, new Size(0, 0), BoundsSpecified.Width, new Rectangle(0, 0, 4, 0) };
-        yield return new object[] { Rectangle.Empty, new Size(0, 0), BoundsSpecified.Height, new Rectangle(0, 0, 0, 4) };
+        yield return new(Rectangle.Empty, new Size(0, 0), BoundsSpecified.All, new Rectangle(0, 0, 4, 4));
+        yield return new(Rectangle.Empty, new Size(0, 0), BoundsSpecified.X, Rectangle.Empty);
+        yield return new(Rectangle.Empty, new Size(0, 0), BoundsSpecified.Y, Rectangle.Empty);
+        yield return new(Rectangle.Empty, new Size(0, 0), BoundsSpecified.Width, new Rectangle(0, 0, 4, 0));
+        yield return new(Rectangle.Empty, new Size(0, 0), BoundsSpecified.Height, new Rectangle(0, 0, 0, 4));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.All, new Rectangle(0, 0, 4, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.X, new Rectangle(0, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Y, new Rectangle(1, 0, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Width, new Rectangle(1, 2, 4, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.All, new Rectangle(0, 0, 4, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.X, new Rectangle(0, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Y, new Rectangle(1, 0, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Width, new Rectangle(1, 2, 4, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.All, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.X, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Y, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.All, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.X, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Y, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.All, new Rectangle(2, 6, 2, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.X, new Rectangle(2, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Y, new Rectangle(1, 6, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Width, new Rectangle(1, 2, 2, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.All, new Rectangle(2, 6, 2, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.X, new Rectangle(2, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Y, new Rectangle(1, 6, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Width, new Rectangle(1, 2, 2, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.All, new Rectangle(-2, -6, 6, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.X, new Rectangle(-2, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Y, new Rectangle(1, -6, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Width, new Rectangle(1, 2, 6, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.All, new Rectangle(-2, -6, 6, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.X, new Rectangle(-2, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Y, new Rectangle(1, -6, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Width, new Rectangle(1, 2, 6, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4));
     }
 
     [WinFormsTheory]
@@ -2957,24 +2957,25 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> GetScaledBounds_InvalidDesignModeSite_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, SizeF, BoundsSpecified, Rectangle, object>> GetScaledBounds_InvalidDesignModeSite_TestData()
     {
-        foreach (object[] testData in GetScaledBounds_TestData())
+        foreach (var testData in GetScaledBounds_TestData())
         {
-            yield return new object[] { testData[0], testData[1], testData[2], testData[3], null };
-            yield return new object[] { testData[0], testData[1], testData[2], testData[3], new() };
+            var (bounds, factor, specified, expected) = testData.Data;
+            yield return new(bounds, factor, specified, expected, null);
+            yield return new(bounds, factor, specified, expected, new());
 
             Mock<IDesignerHost> mockNullDesignerHost = new(MockBehavior.Strict);
             mockNullDesignerHost
                 .Setup(s => s.RootComponent)
                 .Returns((IComponent)null);
-            yield return new object[] { testData[0], testData[1], testData[2], testData[3], mockNullDesignerHost.Object };
+            yield return new(bounds, factor, specified, expected, mockNullDesignerHost.Object);
 
             Mock<IDesignerHost> mockUnknownDesignerHost = new(MockBehavior.Strict);
             mockUnknownDesignerHost
                 .Setup(s => s.RootComponent)
                 .Returns(new Control());
-            yield return new object[] { testData[0], testData[1], testData[2], testData[3], mockUnknownDesignerHost.Object };
+            yield return new(bounds, factor, specified, expected, mockUnknownDesignerHost.Object);
         }
     }
 
@@ -3010,39 +3011,39 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> GetScaledBounds_NoScaleLocation_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, SizeF, BoundsSpecified, Rectangle>> GetScaledBounds_NoScaleLocation_TestData()
     {
         foreach (BoundsSpecified specified in Enum.GetValues(typeof(BoundsSpecified)))
         {
-            yield return new object[] { Rectangle.Empty, new Size(0, 0), specified, Rectangle.Empty };
-            yield return new object[] { Rectangle.Empty, new Size(1, 1), specified, Rectangle.Empty };
-            yield return new object[] { Rectangle.Empty, new Size(2, 3), specified, Rectangle.Empty };
-            yield return new object[] { Rectangle.Empty, new Size(-2, -3), specified, Rectangle.Empty };
+            yield return new(Rectangle.Empty, new Size(0, 0), specified, Rectangle.Empty);
+            yield return new(Rectangle.Empty, new Size(1, 1), specified, Rectangle.Empty);
+            yield return new(Rectangle.Empty, new Size(2, 3), specified, Rectangle.Empty);
+            yield return new(Rectangle.Empty, new Size(-2, -3), specified, Rectangle.Empty);
         }
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.All, new Rectangle(1, 2, 0, 0) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.X, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Y, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Width, new Rectangle(1, 2, 0, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Height, new Rectangle(1, 2, 3, 0) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.All, new Rectangle(1, 2, 0, 0));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.X, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Y, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Width, new Rectangle(1, 2, 0, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Height, new Rectangle(1, 2, 3, 0));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.All, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.X, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Y, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.All, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.X, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Y, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.All, new Rectangle(1, 2, 6, 12) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.X, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Y, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Width, new Rectangle(1, 2, 6, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 12) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.All, new Rectangle(1, 2, 6, 12));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.X, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Y, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Width, new Rectangle(1, 2, 6, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 12));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.All, new Rectangle(1, 2, -6, -12) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.X, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Y, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Width, new Rectangle(1, 2, -6, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Height, new Rectangle(1, 2, 3, -12) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.All, new Rectangle(1, 2, -6, -12));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.X, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Y, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Width, new Rectangle(1, 2, -6, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Height, new Rectangle(1, 2, 3, -12));
     }
 
     [WinFormsTheory]
@@ -3099,39 +3100,39 @@ public partial class ControlTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> GetScaledBounds_FixedWidth_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, SizeF, BoundsSpecified, Rectangle>> GetScaledBounds_FixedWidth_TestData()
     {
         foreach (BoundsSpecified specified in Enum.GetValues(typeof(BoundsSpecified)))
         {
-            yield return new object[] { Rectangle.Empty, new Size(0, 0), specified, Rectangle.Empty };
-            yield return new object[] { Rectangle.Empty, new Size(1, 1), specified, Rectangle.Empty };
-            yield return new object[] { Rectangle.Empty, new Size(2, 3), specified, Rectangle.Empty };
-            yield return new object[] { Rectangle.Empty, new Size(-2, -3), specified, Rectangle.Empty };
+            yield return new(Rectangle.Empty, new Size(0, 0), specified, Rectangle.Empty);
+            yield return new(Rectangle.Empty, new Size(1, 1), specified, Rectangle.Empty);
+            yield return new(Rectangle.Empty, new Size(2, 3), specified, Rectangle.Empty);
+            yield return new(Rectangle.Empty, new Size(-2, -3), specified, Rectangle.Empty);
         }
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.All, new Rectangle(0, 0, 3, 0) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.X, new Rectangle(0, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Y, new Rectangle(1, 0, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Height, new Rectangle(1, 2, 3, 0) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.All, new Rectangle(0, 0, 3, 0));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.X, new Rectangle(0, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Y, new Rectangle(1, 0, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Height, new Rectangle(1, 2, 3, 0));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.All, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.X, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Y, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.All, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.X, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Y, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.All, new Rectangle(2, 6, 3, 12) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.X, new Rectangle(2, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Y, new Rectangle(1, 6, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 12) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.All, new Rectangle(2, 6, 3, 12));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.X, new Rectangle(2, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Y, new Rectangle(1, 6, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 12));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.All, new Rectangle(-2, -6, 3, -12) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.X, new Rectangle(-2, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Y, new Rectangle(1, -6, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Height, new Rectangle(1, 2, 3, -12) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.All, new Rectangle(-2, -6, 3, -12));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.X, new Rectangle(-2, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Y, new Rectangle(1, -6, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Height, new Rectangle(1, 2, 3, -12));
     }
 
     [WinFormsTheory]
@@ -3149,39 +3150,39 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> GetScaledBounds_FixedHeight_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, SizeF, BoundsSpecified, Rectangle>> GetScaledBounds_FixedHeight_TestData()
     {
         foreach (BoundsSpecified specified in Enum.GetValues(typeof(BoundsSpecified)))
         {
-            yield return new object[] { Rectangle.Empty, new Size(0, 0), specified, Rectangle.Empty };
-            yield return new object[] { Rectangle.Empty, new Size(1, 1), specified, Rectangle.Empty };
-            yield return new object[] { Rectangle.Empty, new Size(2, 3), specified, Rectangle.Empty };
-            yield return new object[] { Rectangle.Empty, new Size(-2, -3), specified, Rectangle.Empty };
+            yield return new(Rectangle.Empty, new Size(0, 0), specified, Rectangle.Empty);
+            yield return new(Rectangle.Empty, new Size(1, 1), specified, Rectangle.Empty);
+            yield return new(Rectangle.Empty, new Size(2, 3), specified, Rectangle.Empty);
+            yield return new(Rectangle.Empty, new Size(-2, -3), specified, Rectangle.Empty);
         }
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.All, new Rectangle(0, 0, 0, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.X, new Rectangle(0, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Y, new Rectangle(1, 0, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Width, new Rectangle(1, 2, 0, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.All, new Rectangle(0, 0, 0, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.X, new Rectangle(0, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Y, new Rectangle(1, 0, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Width, new Rectangle(1, 2, 0, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.All, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.X, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Y, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.All, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.X, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Y, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.All, new Rectangle(2, 6, 6, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.X, new Rectangle(2, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Y, new Rectangle(1, 6, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Width, new Rectangle(1, 2, 6, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.All, new Rectangle(2, 6, 6, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.X, new Rectangle(2, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Y, new Rectangle(1, 6, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Width, new Rectangle(1, 2, 6, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.All, new Rectangle(-2, -6, -6, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.X, new Rectangle(-2, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Y, new Rectangle(1, -6, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Width, new Rectangle(1, 2, -6, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.All, new Rectangle(-2, -6, -6, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.X, new Rectangle(-2, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Y, new Rectangle(1, -6, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Width, new Rectangle(1, 2, -6, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4));
     }
 
     [WinFormsTheory]
@@ -3199,39 +3200,39 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> GetScaledBounds_FixedWidthAndHeight_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, SizeF, BoundsSpecified, Rectangle>> GetScaledBounds_FixedWidthAndHeight_TestData()
     {
         foreach (BoundsSpecified specified in Enum.GetValues(typeof(BoundsSpecified)))
         {
-            yield return new object[] { Rectangle.Empty, new Size(0, 0), specified, Rectangle.Empty };
-            yield return new object[] { Rectangle.Empty, new Size(1, 1), specified, Rectangle.Empty };
-            yield return new object[] { Rectangle.Empty, new Size(2, 3), specified, Rectangle.Empty };
-            yield return new object[] { Rectangle.Empty, new Size(-2, -3), specified, Rectangle.Empty };
+            yield return new(Rectangle.Empty, new Size(0, 0), specified, Rectangle.Empty);
+            yield return new(Rectangle.Empty, new Size(1, 1), specified, Rectangle.Empty);
+            yield return new(Rectangle.Empty, new Size(2, 3), specified, Rectangle.Empty);
+            yield return new(Rectangle.Empty, new Size(-2, -3), specified, Rectangle.Empty);
         }
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.All, new Rectangle(0, 0, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.X, new Rectangle(0, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Y, new Rectangle(1, 0, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.All, new Rectangle(0, 0, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.X, new Rectangle(0, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Y, new Rectangle(1, 0, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.All, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.X, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Y, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.All, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.X, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Y, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.All, new Rectangle(2, 6, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.X, new Rectangle(2, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Y, new Rectangle(1, 6, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.All, new Rectangle(2, 6, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.X, new Rectangle(2, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Y, new Rectangle(1, 6, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.All, new Rectangle(-2, -6, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.X, new Rectangle(-2, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Y, new Rectangle(1, -6, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.All, new Rectangle(-2, -6, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.X, new Rectangle(-2, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Y, new Rectangle(1, -6, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4));
     }
 
     [WinFormsTheory]
@@ -3640,16 +3641,16 @@ public partial class ControlTests
         Assert.Equal(0, childCreatedCallCount);
     }
 
-    public static IEnumerable<object[]> Invalidate_Rectangle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Rectangle>> Invalidate_Rectangle_TestData()
     {
         foreach (bool opaque in new bool[] { true, false })
         {
-            yield return new object[] { opaque, Rectangle.Empty };
-            yield return new object[] { opaque, new Rectangle(0, 0, 10, 20) };
-            yield return new object[] { opaque, new Rectangle(1, 2, 3, 4) };
-            yield return new object[] { opaque, new Rectangle(5, 10, 5, 10) };
-            yield return new object[] { opaque, new Rectangle(100, 200, 300, 400) };
-            yield return new object[] { opaque, new Rectangle(-100, -200, -300, -400) };
+            yield return new(opaque, Rectangle.Empty);
+            yield return new(opaque, new Rectangle(0, 0, 10, 20));
+            yield return new(opaque, new Rectangle(1, 2, 3, 4));
+            yield return new(opaque, new Rectangle(5, 10, 5, 10));
+            yield return new(opaque, new Rectangle(100, 200, 300, 400));
+            yield return new(opaque, new Rectangle(-100, -200, -300, -400));
         }
     }
 
@@ -3671,16 +3672,16 @@ public partial class ControlTests
         Assert.Equal(0, invalidatedCallCount);
     }
 
-    public static IEnumerable<object[]> Invalidate_Rectangle_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Rectangle, Rectangle>> Invalidate_Rectangle_WithHandle_TestData()
     {
         foreach (bool opaque in new bool[] { true, false })
         {
-            yield return new object[] { opaque, Rectangle.Empty, new Rectangle(0, 0, 10, 20) };
-            yield return new object[] { opaque, new Rectangle(0, 0, 10, 20), new Rectangle(0, 0, 10, 20) };
-            yield return new object[] { opaque, new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, 3, 4) };
-            yield return new object[] { opaque, new Rectangle(5, 10, 5, 10), new Rectangle(5, 10, 5, 10) };
-            yield return new object[] { opaque, new Rectangle(100, 200, 300, 400), new Rectangle(100, 200, 300, 400) };
-            yield return new object[] { opaque, new Rectangle(-100, -200, -300, -400), new Rectangle(-100, -200, -300, -400) };
+            yield return new(opaque, Rectangle.Empty, new Rectangle(0, 0, 10, 20));
+            yield return new(opaque, new Rectangle(0, 0, 10, 20), new Rectangle(0, 0, 10, 20));
+            yield return new(opaque, new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, 3, 4));
+            yield return new(opaque, new Rectangle(5, 10, 5, 10), new Rectangle(5, 10, 5, 10));
+            yield return new(opaque, new Rectangle(100, 200, 300, 400), new Rectangle(100, 200, 300, 400));
+            yield return new(opaque, new Rectangle(-100, -200, -300, -400), new Rectangle(-100, -200, -300, -400));
         }
     }
 
@@ -3775,18 +3776,18 @@ public partial class ControlTests
         Assert.Equal(0, childCreatedCallCount);
     }
 
-    public static IEnumerable<object[]> Invalidate_Rectangle_Bool_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Rectangle, bool>> Invalidate_Rectangle_Bool_TestData()
     {
         foreach (bool opaque in new bool[] { true, false })
         {
             foreach (bool invalidateChildren in new bool[] { true, false })
             {
-                yield return new object[] { opaque, Rectangle.Empty, invalidateChildren };
-                yield return new object[] { opaque, new Rectangle(0, 0, 10, 20), invalidateChildren };
-                yield return new object[] { opaque, new Rectangle(1, 2, 3, 4), invalidateChildren };
-                yield return new object[] { opaque, new Rectangle(5, 10, 5, 10), invalidateChildren };
-                yield return new object[] { opaque, new Rectangle(100, 200, 300, 400), invalidateChildren };
-                yield return new object[] { opaque, new Rectangle(-100, -200, -300, -400), invalidateChildren };
+                yield return new(opaque, Rectangle.Empty, invalidateChildren);
+                yield return new(opaque, new Rectangle(0, 0, 10, 20), invalidateChildren);
+                yield return new(opaque, new Rectangle(1, 2, 3, 4), invalidateChildren);
+                yield return new(opaque, new Rectangle(5, 10, 5, 10), invalidateChildren);
+                yield return new(opaque, new Rectangle(100, 200, 300, 400), invalidateChildren);
+                yield return new(opaque, new Rectangle(-100, -200, -300, -400), invalidateChildren);
             }
         }
     }
@@ -3809,18 +3810,18 @@ public partial class ControlTests
         Assert.Equal(0, invalidatedCallCount);
     }
 
-    public static IEnumerable<object[]> Invalidate_Rectangle_Bool_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Rectangle, bool, Rectangle>> Invalidate_Rectangle_Bool_WithHandle_TestData()
     {
         foreach (bool opaque in new bool[] { true, false })
         {
             foreach (bool invalidateChildren in new bool[] { true, false })
             {
-                yield return new object[] { opaque, Rectangle.Empty, invalidateChildren, new Rectangle(0, 0, 10, 20) };
-                yield return new object[] { opaque, new Rectangle(0, 0, 10, 20), invalidateChildren, new Rectangle(0, 0, 10, 20) };
-                yield return new object[] { opaque, new Rectangle(1, 2, 3, 4), invalidateChildren, new Rectangle(1, 2, 3, 4) };
-                yield return new object[] { opaque, new Rectangle(5, 10, 5, 10), invalidateChildren, new Rectangle(5, 10, 5, 10) };
-                yield return new object[] { opaque, new Rectangle(100, 200, 300, 400), invalidateChildren, new Rectangle(100, 200, 300, 400) };
-                yield return new object[] { opaque, new Rectangle(-100, -200, -300, -400), invalidateChildren, new Rectangle(-100, -200, -300, -400) };
+                yield return new(opaque, Rectangle.Empty, invalidateChildren, new Rectangle(0, 0, 10, 20));
+                yield return new(opaque, new Rectangle(0, 0, 10, 20), invalidateChildren, new Rectangle(0, 0, 10, 20));
+                yield return new(opaque, new Rectangle(1, 2, 3, 4), invalidateChildren, new Rectangle(1, 2, 3, 4));
+                yield return new(opaque, new Rectangle(5, 10, 5, 10), invalidateChildren, new Rectangle(5, 10, 5, 10));
+                yield return new(opaque, new Rectangle(100, 200, 300, 400), invalidateChildren, new Rectangle(100, 200, 300, 400));
+                yield return new(opaque, new Rectangle(-100, -200, -300, -400), invalidateChildren, new Rectangle(-100, -200, -300, -400));
             }
         }
     }
@@ -3916,17 +3917,17 @@ public partial class ControlTests
         Assert.Equal(0, childCreatedCallCount);
     }
 
-    public static IEnumerable<object[]> Invalidate_Region_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Region>> Invalidate_Region_TestData()
     {
         foreach (bool opaque in new bool[] { true, false })
         {
-            yield return new object[] { opaque, null };
-            yield return new object[] { opaque, new Region(new Rectangle(0, 0, 10, 20)) };
-            yield return new object[] { opaque, new Region(new Rectangle(1, 2, 3, 4)) };
-            yield return new object[] { opaque, new Region(new Rectangle(5, 10, 5, 10)) };
-            yield return new object[] { opaque, new Region(new Rectangle(100, 200, 300, 400)) };
-            yield return new object[] { opaque, new Region(new Rectangle(-100, -200, -300, -400)) };
-            yield return new object[] { opaque, new Region() };
+            yield return new(opaque, null);
+            yield return new(opaque, new Region(new Rectangle(0, 0, 10, 20)));
+            yield return new(opaque, new Region(new Rectangle(1, 2, 3, 4)));
+            yield return new(opaque, new Region(new Rectangle(5, 10, 5, 10)));
+            yield return new(opaque, new Region(new Rectangle(100, 200, 300, 400)));
+            yield return new(opaque, new Region(new Rectangle(-100, -200, -300, -400)));
+            yield return new(opaque, new Region());
         }
     }
 
@@ -3948,17 +3949,17 @@ public partial class ControlTests
         Assert.Equal(0, invalidatedCallCount);
     }
 
-    public static IEnumerable<object[]> Invalidate_Region_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Region, Rectangle>> Invalidate_Region_WithHandle_TestData()
     {
         foreach (bool opaque in new bool[] { true, false })
         {
-            yield return new object[] { opaque, null, new Rectangle(0, 0, 10, 20) };
-            yield return new object[] { opaque, new Region(new Rectangle(0, 0, 10, 20)), new Rectangle(0, 0, 10, 20) };
-            yield return new object[] { opaque, new Region(new Rectangle(1, 2, 3, 4)), new Rectangle(1, 2, 3, 4) };
-            yield return new object[] { opaque, new Region(new Rectangle(5, 10, 5, 10)), new Rectangle(5, 10, 5, 10) };
-            yield return new object[] { opaque, new Region(new Rectangle(100, 200, 300, 400)), new Rectangle(100, 200, 300, 400) };
-            yield return new object[] { opaque, new Region(new Rectangle(-100, -200, -300, -400)), new Rectangle(-100, -200, -300, -400) };
-            yield return new object[] { opaque, new Region(), new Rectangle(-4194304, -4194304, 8388608, 8388608) };
+            yield return new(opaque, null, new Rectangle(0, 0, 10, 20));
+            yield return new(opaque, new Region(new Rectangle(0, 0, 10, 20)), new Rectangle(0, 0, 10, 20));
+            yield return new(opaque, new Region(new Rectangle(1, 2, 3, 4)), new Rectangle(1, 2, 3, 4));
+            yield return new(opaque, new Region(new Rectangle(5, 10, 5, 10)), new Rectangle(5, 10, 5, 10));
+            yield return new(opaque, new Region(new Rectangle(100, 200, 300, 400)), new Rectangle(100, 200, 300, 400));
+            yield return new(opaque, new Region(new Rectangle(-100, -200, -300, -400)), new Rectangle(-100, -200, -300, -400));
+            yield return new(opaque, new Region(), new Rectangle(-4194304, -4194304, 8388608, 8388608));
         }
     }
 
@@ -4053,19 +4054,19 @@ public partial class ControlTests
         Assert.Equal(0, childCreatedCallCount);
     }
 
-    public static IEnumerable<object[]> Invalidate_Region_Bool_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Region, bool>> Invalidate_Region_Bool_TestData()
     {
         foreach (bool opaque in new bool[] { true, false })
         {
             foreach (bool invalidateChildren in new bool[] { true, false })
             {
-                yield return new object[] { opaque, null, invalidateChildren };
-                yield return new object[] { opaque, new Region(new Rectangle(0, 0, 10, 20)), invalidateChildren };
-                yield return new object[] { opaque, new Region(new Rectangle(1, 2, 3, 4)), invalidateChildren };
-                yield return new object[] { opaque, new Region(new Rectangle(5, 10, 5, 10)), invalidateChildren };
-                yield return new object[] { opaque, new Region(new Rectangle(100, 200, 300, 400)), invalidateChildren };
-                yield return new object[] { opaque, new Region(new Rectangle(-100, -200, -300, -400)), invalidateChildren };
-                yield return new object[] { opaque, new Region(), invalidateChildren };
+                yield return new(opaque, null, invalidateChildren);
+                yield return new(opaque, new Region(new Rectangle(0, 0, 10, 20)), invalidateChildren);
+                yield return new(opaque, new Region(new Rectangle(1, 2, 3, 4)), invalidateChildren);
+                yield return new(opaque, new Region(new Rectangle(5, 10, 5, 10)), invalidateChildren);
+                yield return new(opaque, new Region(new Rectangle(100, 200, 300, 400)), invalidateChildren);
+                yield return new(opaque, new Region(new Rectangle(-100, -200, -300, -400)), invalidateChildren);
+                yield return new(opaque, new Region(), invalidateChildren);
             }
         }
     }
@@ -4088,19 +4089,19 @@ public partial class ControlTests
         Assert.Equal(0, invalidatedCallCount);
     }
 
-    public static IEnumerable<object[]> Invalidate_Region_Bool_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Region, bool, Rectangle>> Invalidate_Region_Bool_WithHandle_TestData()
     {
         foreach (bool opaque in new bool[] { true, false })
         {
             foreach (bool invalidateChildren in new bool[] { true, false })
             {
-                yield return new object[] { opaque, null, invalidateChildren, new Rectangle(0, 0, 10, 20) };
-                yield return new object[] { opaque, new Region(new Rectangle(0, 0, 10, 20)), invalidateChildren, new Rectangle(0, 0, 10, 20) };
-                yield return new object[] { opaque, new Region(new Rectangle(1, 2, 3, 4)), invalidateChildren, new Rectangle(1, 2, 3, 4) };
-                yield return new object[] { opaque, new Region(new Rectangle(5, 10, 5, 10)), invalidateChildren, new Rectangle(5, 10, 5, 10) };
-                yield return new object[] { opaque, new Region(new Rectangle(100, 200, 300, 400)), invalidateChildren, new Rectangle(100, 200, 300, 400) };
-                yield return new object[] { opaque, new Region(new Rectangle(-100, -200, -300, -400)), invalidateChildren, new Rectangle(-100, -200, -300, -400) };
-                yield return new object[] { opaque, new Region(), invalidateChildren, new Rectangle(-4194304, -4194304, 8388608, 8388608) };
+                yield return new(opaque, null, invalidateChildren, new Rectangle(0, 0, 10, 20));
+                yield return new(opaque, new Region(new Rectangle(0, 0, 10, 20)), invalidateChildren, new Rectangle(0, 0, 10, 20));
+                yield return new(opaque, new Region(new Rectangle(1, 2, 3, 4)), invalidateChildren, new Rectangle(1, 2, 3, 4));
+                yield return new(opaque, new Region(new Rectangle(5, 10, 5, 10)), invalidateChildren, new Rectangle(5, 10, 5, 10));
+                yield return new(opaque, new Region(new Rectangle(100, 200, 300, 400)), invalidateChildren, new Rectangle(100, 200, 300, 400));
+                yield return new(opaque, new Region(new Rectangle(-100, -200, -300, -400)), invalidateChildren, new Rectangle(-100, -200, -300, -400));
+                yield return new(opaque, new Region(), invalidateChildren, new Rectangle(-4194304, -4194304, 8388608, 8388608));
             }
         }
     }
@@ -4276,19 +4277,540 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
+    // Scenario: a queued delegate receives its arguments and returns the same result on repeated EndInvoke calls.
+    [WinFormsFact]
+    public void Control_BeginInvoke_EndInvoke_ReturnsDelegateResult()
+    {
+        using Control control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        int ownerThread = Environment.CurrentManagedThreadId;
+        int callbackThread = 0;
+        int callbackCount = 0;
+        int firstArgument = 0;
+        int secondArgument = 0;
+        IAsyncResult operation = control.BeginInvoke(
+            (Func<int, int, int>)((left, right) =>
+            {
+                callbackCount++;
+                callbackThread = Environment.CurrentManagedThreadId;
+                firstArgument = left;
+                secondArgument = right;
+                return left - right;
+            }),
+            19,
+            23);
+
+        Assert.Null(operation.AsyncState);
+        Assert.False(operation.CompletedSynchronously);
+        Assert.False(operation.IsCompleted);
+        Assert.Equal(0, callbackCount);
+
+        Assert.Equal(-4, Assert.IsType<int>(control.EndInvoke(operation)));
+        Assert.True(operation.IsCompleted);
+        Assert.False(operation.CompletedSynchronously);
+        Assert.Equal(-4, Assert.IsType<int>(control.EndInvoke(operation)));
+        Assert.Equal(1, callbackCount);
+        Assert.Equal(ownerThread, callbackThread);
+        Assert.Equal(19, firstArgument);
+        Assert.Equal(23, secondArgument);
+    }
+
+    // Scenario: callbacks posted from a callback join the end of the same queue and execute on the owning thread.
+    [WinFormsFact]
+    public async Task Control_BeginInvoke_ReentrantCallbacks_PreserveQueueOrder()
+    {
+        using ThreadExceptionCapture exceptions = new();
+        using Control control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        int ownerThread = Environment.CurrentManagedThreadId;
+        List<string> calls = [];
+        List<int> callbackThreads = [];
+        TaskCompletionSource completed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IAsyncResult reentrant = null;
+        IAsyncResult first = control.BeginInvoke(() =>
+        {
+            calls.Add("first");
+            callbackThreads.Add(Environment.CurrentManagedThreadId);
+            reentrant = control.BeginInvoke(() =>
+            {
+                calls.Add("reentrant");
+                callbackThreads.Add(Environment.CurrentManagedThreadId);
+                completed.TrySetResult();
+            });
+            calls.Add("first returned");
+        });
+        IAsyncResult second = control.BeginInvoke(() =>
+        {
+            calls.Add("second");
+            callbackThreads.Add(Environment.CurrentManagedThreadId);
+        });
+
+        Assert.False(first.IsCompleted);
+        Assert.False(second.IsCompleted);
+        Assert.Empty(calls);
+
+        await completed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        Assert.Equal(["first", "first returned", "second", "reentrant"], calls);
+        Assert.All(callbackThreads, thread => Assert.Equal(ownerThread, thread));
+        Assert.Null(exceptions.Exception);
+        Assert.True(first.IsCompleted);
+        Assert.True(second.IsCompleted);
+        Assert.True(reentrant.IsCompleted);
+        Assert.Null(control.EndInvoke(first));
+        Assert.Null(control.EndInvoke(second));
+        Assert.Null(control.EndInvoke(reentrant));
+    }
+
+    // Scenario: a faulting reentrant callback does not lose a callback queued behind it.
+    [WinFormsFact]
+    public async Task Control_BeginInvoke_ReentrantCallbackException_PreservesFollowingCallback()
+    {
+        using ThreadExceptionCapture exceptions = new();
+        using Control control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        bool debuggable = NativeWindow.WndProcShouldBeDebuggable;
+        InvalidOperationException expected = new("Callback failed.");
+        List<string> calls = [];
+        TaskCompletionSource completed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        IAsyncResult faulted = null;
+        IAsyncResult last = null;
+        IAsyncResult first = control.BeginInvoke(() =>
+        {
+            calls.Add("first");
+            faulted = control.BeginInvoke(() =>
+            {
+                calls.Add("faulted");
+                throw expected;
+            });
+            last = control.BeginInvoke(() =>
+            {
+                calls.Add("last");
+                completed.TrySetResult();
+            });
+        });
+
+        if (debuggable)
+        {
+            Assert.Same(expected, Assert.Throws<InvalidOperationException>(
+                () => control.TestAccessor.Dynamic.InvokeMarshaledCallbacks()));
+        }
+
+        await completed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        Assert.Equal(["first", "faulted", "last"], calls);
+        Assert.True(first.IsCompleted);
+        Assert.True(faulted.IsCompleted);
+        Assert.True(last.IsCompleted);
+        Assert.Null(control.EndInvoke(first));
+        Assert.Null(control.EndInvoke(last));
+
+        if (debuggable)
+        {
+            Assert.Null(exceptions.Exception);
+            Assert.Equal(0, exceptions.Count);
+        }
+        else
+        {
+            Assert.Same(expected, exceptions.Exception);
+            Assert.Equal(1, exceptions.Count);
+            Assert.Same(expected, Assert.Throws<InvalidOperationException>(() => control.EndInvoke(faulted)));
+        }
+    }
+
+    // Scenario: a completion wait handle is signaled whether it is first requested before or after the callback.
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Control_BeginInvoke_AsyncWaitHandle_SignalsOnCompletion(bool createBeforeCompletion)
+    {
+        using Control control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        IAsyncResult operation = control.BeginInvoke((Action)(() => { }));
+        WaitHandle waitHandle = null;
+
+        try
+        {
+            if (createBeforeCompletion)
+            {
+                waitHandle = operation.AsyncWaitHandle;
+                Assert.False(waitHandle.WaitOne(0));
+            }
+
+            Assert.False(operation.IsCompleted);
+            Assert.Null(control.EndInvoke(operation));
+            waitHandle ??= operation.AsyncWaitHandle;
+
+            Assert.True(operation.IsCompleted);
+            Assert.True(waitHandle.WaitOne(0));
+        }
+        finally
+        {
+            waitHandle?.Dispose();
+        }
+    }
+
+    // Scenario: disposing the exposed wait handle does not prevent a queued callback from returning its result.
     [WinFormsFact]
     public void Control_BeginInvoke_DisposedAsyncWaitHandle_CompletesCallback()
     {
         using Control control = new();
         Assert.NotEqual(IntPtr.Zero, control.Handle);
-        bool callbackInvoked = false;
-        IAsyncResult asyncResult = control.BeginInvoke(() => callbackInvoked = true);
+        int callbackCount = 0;
+        IAsyncResult asyncResult = control.BeginInvoke((Func<int>)(() =>
+        {
+            callbackCount++;
+            return 42;
+        }));
         asyncResult.AsyncWaitHandle.Dispose();
 
-        control.TestAccessor.Dynamic.InvokeMarshaledCallbacks();
+        Assert.False(asyncResult.IsCompleted);
+        Assert.Equal(42, Assert.IsType<int>(control.EndInvoke(asyncResult)));
 
-        Assert.True(callbackInvoked);
+        Assert.Equal(1, callbackCount);
         Assert.True(asyncResult.IsCompleted);
+    }
+
+    // Scenario: EndInvoke propagates a callback exception and reports it to the thread's exception handler when applicable.
+    [WinFormsFact]
+    public void Control_BeginInvoke_EndInvoke_PropagatesCallbackException()
+    {
+        using ThreadExceptionCapture exceptions = new();
+        using Control control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        bool debuggable = NativeWindow.WndProcShouldBeDebuggable;
+        InvalidOperationException expected = new("Callback failed.");
+        int callbackCount = 0;
+        IAsyncResult operation = control.BeginInvoke(() =>
+        {
+            callbackCount++;
+            throw expected;
+        });
+
+        Assert.False(operation.IsCompleted);
+        Assert.Same(expected, Assert.Throws<InvalidOperationException>(() => control.EndInvoke(operation)));
+        Assert.True(operation.IsCompleted);
+        Assert.Equal(1, callbackCount);
+
+        if (debuggable)
+        {
+            Assert.Null(exceptions.Exception);
+        }
+        else
+        {
+            Assert.Same(expected, exceptions.Exception);
+            Assert.Same(expected, Assert.Throws<InvalidOperationException>(() => control.EndInvoke(operation)));
+        }
+    }
+
+    // Scenario: incompatible delegate arguments complete with an error without executing the delegate.
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Control_BeginInvoke_InvalidDelegateArguments_EndInvokeThrows(bool incompatibleType)
+    {
+        using ThreadExceptionCapture exceptions = new();
+        using Control control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        bool debuggable = NativeWindow.WndProcShouldBeDebuggable;
+        bool callbackInvoked = false;
+        object[] arguments = incompatibleType ? ["invalid"] : [];
+        IAsyncResult operation = control.BeginInvoke(
+            (Func<int, int>)(value =>
+            {
+                callbackInvoked = true;
+                return value;
+            }),
+            arguments);
+
+        Assert.False(operation.IsCompleted);
+        Exception exception = incompatibleType
+            ? Assert.Throws<ArgumentException>(() => control.EndInvoke(operation))
+            : Assert.Throws<TargetParameterCountException>(() => control.EndInvoke(operation));
+        Assert.True(operation.IsCompleted);
+        Assert.False(callbackInvoked);
+        if (debuggable)
+        {
+            Assert.Null(exceptions.Exception);
+        }
+        else
+        {
+            Assert.Same(exception, exceptions.Exception);
+        }
+    }
+
+    // Scenario: a worker observes a result or fault, including disposal while its completion wait holds the handle.
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Control_BeginInvoke_WorkerEndInvoke_ObservesCompletion(bool throwFromCallback, bool disposeWaitHandle)
+    {
+        using ThreadExceptionCapture exceptions = new();
+        using Control control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        bool debuggable = NativeWindow.WndProcShouldBeDebuggable;
+        int ownerThread = Environment.CurrentManagedThreadId;
+        int callbackThread = 0;
+        int callbackCount = 0;
+        InvalidOperationException expected = new("Callback failed.");
+        TaskCompletionSource callbackFinished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using ManualResetEventSlim enteredWait = new();
+        using ManualResetEventSlim continueWait = new();
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        IAsyncResult operation = null;
+        Task<object> worker = Task.Run(
+            () =>
+            {
+                operation = control.BeginInvoke((Func<int>)(() =>
+                {
+                    callbackCount++;
+                    callbackThread = Environment.CurrentManagedThreadId;
+                    callbackFinished.TrySetResult();
+                    if (throwFromCallback)
+                    {
+                        throw expected;
+                    }
+
+                    return 42;
+                }));
+                using WaitHandle waitHandle = operation.AsyncWaitHandle;
+                SynchronizationContext previous = SynchronizationContext.Current;
+                SynchronizationContext.SetSynchronizationContext(
+                    new InvocationWaitObserver(waitHandle, enteredWait, continueWait, cancellationToken));
+                try
+                {
+                    return control.EndInvoke(operation);
+                }
+                finally
+                {
+                    SynchronizationContext.SetSynchronizationContext(previous);
+                }
+            },
+            TestContext.Current.CancellationToken);
+        using WaitHandle workerFinished = ((IAsyncResult)worker).AsyncWaitHandle;
+
+        try
+        {
+            int signaled = WaitHandle.WaitAny([enteredWait.WaitHandle, workerFinished], TimeSpan.FromSeconds(10));
+            Assert.True(signaled == 0, $"The worker did not enter the completion wait: {worker.Exception}");
+            Assert.False(operation.IsCompleted);
+            Assert.False(worker.IsCompleted);
+
+            if (disposeWaitHandle)
+            {
+                // The active wait holds a SafeHandle reference, so disposal cannot close the native handle yet.
+                operation.AsyncWaitHandle.Dispose();
+                await callbackFinished.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+                Assert.True(operation.IsCompleted);
+            }
+
+            continueWait.Set();
+            if (disposeWaitHandle)
+            {
+                Assert.Equal(42, Assert.IsType<int>(
+                    await worker.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)));
+                Assert.Throws<ObjectDisposedException>(() => operation.AsyncWaitHandle.WaitOne(0));
+                Assert.Equal(42, Assert.IsType<int>(control.EndInvoke(operation)));
+            }
+            else if (throwFromCallback && debuggable)
+            {
+                // Func callbacks use DynamicInvoke, which wraps the callback exception.
+                TargetInvocationException exception = Assert.Throws<TargetInvocationException>(
+                    () => control.TestAccessor.Dynamic.InvokeMarshaledCallbacks());
+                Assert.Same(expected, exception.InnerException);
+                await worker.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+                Assert.Null(exceptions.Exception);
+            }
+            else if (throwFromCallback)
+            {
+                Assert.Same(
+                    expected,
+                    await Assert.ThrowsAsync<InvalidOperationException>(
+                        () => worker.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)));
+                Assert.Same(expected, exceptions.Exception);
+            }
+            else
+            {
+                Assert.Equal(42, Assert.IsType<int>(
+                    await worker.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)));
+                Assert.Null(exceptions.Exception);
+            }
+
+            Assert.True(operation.IsCompleted);
+            Assert.False(operation.CompletedSynchronously);
+            Assert.Equal(1, callbackCount);
+            Assert.Equal(ownerThread, callbackThread);
+        }
+        finally
+        {
+            continueWait.Set();
+            control.Dispose();
+            // Cleanup must still wait for the worker after the test is canceled.
+            using CancellationTokenSource cleanupCancellation = new();
+            Task completed = await Task.WhenAny(
+                worker,
+                Task.Delay(TimeSpan.FromSeconds(10), cleanupCancellation.Token));
+            cleanupCancellation.Cancel();
+            Assert.True(completed == worker, "The invocation worker did not exit during cleanup.");
+            _ = worker.Exception;
+        }
+    }
+
+    // Scenario: an uncreated child uses its ancestor's handle, while a hierarchy without a handle cannot marshal.
+    [WinFormsFact]
+    public async Task Control_BeginInvoke_UsesAncestorHandle_AndRejectsMissingHandle()
+    {
+        using ThreadExceptionCapture exceptions = new();
+        using Control parent = new();
+        using Control child = new() { Visible = false };
+        parent.Controls.Add(child);
+
+        Assert.False(parent.IsHandleCreated);
+        Assert.False(child.IsHandleCreated);
+        Assert.Throws<InvalidOperationException>(() => child.BeginInvoke((Action)(() => { })));
+        Assert.False(parent.IsHandleCreated);
+        Assert.False(child.IsHandleCreated);
+
+        Assert.NotEqual(IntPtr.Zero, parent.Handle);
+        Assert.False(child.IsHandleCreated);
+        int ownerThread = Environment.CurrentManagedThreadId;
+        int callbackThread = 0;
+        int callbackCount = 0;
+        TaskCompletionSource callbackFinished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task<IAsyncResult> queued = Task.Run(
+            () => child.BeginInvoke((Func<int>)(() =>
+            {
+                callbackThread = Environment.CurrentManagedThreadId;
+                callbackCount++;
+                callbackFinished.TrySetResult();
+                return 42;
+            })),
+            TestContext.Current.CancellationToken);
+
+        try
+        {
+            IAsyncResult operation = await queued.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+            await callbackFinished.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+            Assert.Equal(42, Assert.IsType<int>(child.EndInvoke(operation)));
+            Assert.True(operation.IsCompleted);
+            Assert.Equal(ownerThread, callbackThread);
+            Assert.Equal(1, callbackCount);
+            Assert.Null(exceptions.Exception);
+            Assert.True(parent.IsHandleCreated);
+            Assert.False(child.IsHandleCreated);
+        }
+        finally
+        {
+            using CancellationTokenSource cleanupCancellation = new();
+            Task completed = await Task.WhenAny(
+                queued,
+                Task.Delay(TimeSpan.FromSeconds(10), cleanupCancellation.Token));
+            cleanupCancellation.Cancel();
+            Assert.True(completed == queued, "The ancestor invocation worker did not exit during cleanup.");
+            _ = queued.Exception;
+        }
+    }
+
+    // Scenario: EndInvoke rejects null or unrelated asynchronous results without creating a control handle.
+    [WinFormsFact]
+    public void Control_EndInvoke_InvalidAsyncResult_Throws()
+    {
+        using Control control = new();
+
+        Assert.Throws<ArgumentNullException>("asyncResult", () => control.EndInvoke(null));
+        Assert.Throws<ArgumentException>("asyncResult", () => control.EndInvoke(Task.CompletedTask));
+        Assert.False(control.IsHandleCreated);
+    }
+
+    /// <summary>
+    ///  Observes and gates the specific wait used by EndInvoke.
+    /// </summary>
+    private sealed class InvocationWaitObserver : SynchronizationContext
+    {
+        private const int InitialWaitMilliseconds = 50;
+
+        private readonly IntPtr _waitHandle;
+        private readonly ManualResetEventSlim _enteredWait;
+        private readonly ManualResetEventSlim _continueWait;
+        private readonly CancellationToken _cancellationToken;
+
+        public InvocationWaitObserver(
+            WaitHandle waitHandle,
+            ManualResetEventSlim enteredWait,
+            ManualResetEventSlim continueWait,
+            CancellationToken cancellationToken)
+        {
+            _waitHandle = waitHandle.SafeWaitHandle.DangerousGetHandle();
+            _enteredWait = enteredWait;
+            _continueWait = continueWait;
+            _cancellationToken = cancellationToken;
+            SetWaitNotificationRequired();
+        }
+
+        public override int Wait(IntPtr[] waitHandles, bool waitAll, int millisecondsTimeout)
+        {
+            if (Array.IndexOf(waitHandles, _waitHandle) >= 0)
+            {
+                Assert.NotEqual(0, millisecondsTimeout);
+                int initialTimeout = millisecondsTimeout == Timeout.Infinite
+                    ? InitialWaitMilliseconds
+                    : Math.Min(millisecondsTimeout, InitialWaitMilliseconds);
+                int result = WaitHelper(waitHandles, waitAll, initialTimeout);
+                if (result != WaitHandle.WaitTimeout)
+                {
+                    return result;
+                }
+
+                _enteredWait.Set();
+                if (!_continueWait.Wait(TimeSpan.FromSeconds(10), _cancellationToken))
+                {
+                    throw new TimeoutException("Timed out waiting to continue the invocation wait.");
+                }
+
+                int remainingTimeout = millisecondsTimeout == Timeout.Infinite
+                    ? Timeout.Infinite
+                    : millisecondsTimeout - initialTimeout;
+                return WaitHelper(waitHandles, waitAll, remainingTimeout);
+            }
+
+            return WaitHelper(waitHandles, waitAll, millisecondsTimeout);
+        }
+    }
+
+    /// <summary>
+    ///  Captures thread exceptions and restores the previously registered handler.
+    /// </summary>
+    private sealed class ThreadExceptionCapture : IDisposable
+    {
+        private readonly ThreadExceptionEventHandler _previous;
+        private readonly ThreadExceptionEventHandler _handler;
+
+        public ThreadExceptionCapture()
+        {
+            _previous = Application.ThreadContext.FromCurrent()._threadExceptionHandler;
+            _handler = (_, args) =>
+            {
+                Count++;
+                Exception = args.Exception;
+            };
+            Application.ThreadException += _handler;
+        }
+
+        public int Count { get; private set; }
+
+        public Exception Exception { get; private set; }
+
+        public void Dispose()
+        {
+            Application.ThreadException -= _handler;
+            if (_previous is not null)
+            {
+                Application.ThreadException += _previous;
+            }
+        }
     }
 
     [WinFormsFact]
@@ -4607,6 +5129,304 @@ public partial class ControlTests
         Assert.Throws<TargetParameterCountException>(() => control.Invoke(method, Array.Empty<object>()));
     }
 
+    // Scenario: each synchronous Invoke overload called from a worker runs the delegate on the thread that owns the
+    // handle with the worker's execution context, and returns only after the delegate has produced its result.
+    [WinFormsTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Control_Invoke_FromWorkerThread_RunsOnOwningThreadAndReturnsResult(int overload)
+    {
+        using Control control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        int ownerThread = Environment.CurrentManagedThreadId;
+        AsyncLocal<string> flowedValue = new();
+        int callbackCount = 0;
+        int callbackThread = 0;
+        bool callbackInvokeRequired = true;
+        string callbackFlowedValue = null;
+        SynchronizationContext callbackContext = null;
+
+        void RecordCallback()
+        {
+            callbackCount++;
+            callbackThread = Environment.CurrentManagedThreadId;
+            callbackInvokeRequired = control.InvokeRequired;
+            callbackFlowedValue = flowedValue.Value;
+            callbackContext = SynchronizationContext.Current;
+        }
+
+        (int workerThread, bool workerInvokeRequired, object result, int countAtReturn) = await WaitForInvokeWorkerAsync(
+            control,
+            Task.Run(() =>
+            {
+                flowedValue.Value = "worker";
+                bool invokeRequired = control.InvokeRequired;
+                object result;
+                switch (overload)
+                {
+                    case 0:
+                        control.Invoke(() => RecordCallback());
+                        result = null;
+                        break;
+                    case 1:
+                        result = control.Invoke(() =>
+                        {
+                            RecordCallback();
+                            return "result";
+                        });
+                        break;
+                    case 2:
+                        result = control.Invoke((Delegate)(Func<string>)(() =>
+                        {
+                            RecordCallback();
+                            return "result";
+                        }));
+                        break;
+                    default:
+                        result = control.Invoke(
+                            (Func<string, int, string>)((text, number) =>
+                            {
+                                RecordCallback();
+                                return $"{text}{number}";
+                            }),
+                            "result",
+                            42);
+                        break;
+                }
+
+                return (Environment.CurrentManagedThreadId, invokeRequired, result, callbackCount);
+            }, TestContext.Current.CancellationToken));
+
+        object expectedResult = overload switch
+        {
+            0 => null,
+            3 => "result42",
+            _ => "result"
+        };
+
+        Assert.NotEqual(ownerThread, workerThread);
+        Assert.True(workerInvokeRequired);
+        Assert.Equal(expectedResult, result);
+        Assert.Equal(1, countAtReturn);
+        Assert.Equal(1, callbackCount);
+        Assert.Equal(ownerThread, callbackThread);
+        Assert.False(callbackInvokeRequired);
+        Assert.Equal("worker", callbackFlowedValue);
+        Assert.IsType<WindowsFormsSynchronizationContext>(callbackContext);
+        Assert.Null(flowedValue.Value);
+    }
+
+    // Scenario: a synchronous Invoke rethrows the innermost exception of a failing delegate to the caller on either
+    // thread and never reports it through Application.ThreadException.
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Control_Invoke_CallbackThrowsNestedException_ThrowsBaseExceptionToCaller(bool fromWorkerThread)
+    {
+        using ThreadExceptionCapture exceptions = new();
+        using Control control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        ArgumentException innerException = new("Inner failure.");
+        InvalidOperationException outerException = new("Outer failure.", innerException);
+        int callbackCount = 0;
+        Action callback = () =>
+        {
+            callbackCount++;
+            throw outerException;
+        };
+
+        Exception exception = fromWorkerThread
+            ? await WaitForInvokeWorkerAsync(
+                control,
+                Task.Run(() => Record.Exception(() => control.Invoke(callback)), TestContext.Current.CancellationToken))
+            : Record.Exception(() => control.Invoke(callback));
+
+        Assert.Same(innerException, exception);
+        Assert.Equal(1, callbackCount);
+        Assert.Equal(0, exceptions.Count);
+        Assert.Null(exceptions.Exception);
+    }
+
+    // Scenario: an uncreated child reports that a worker must invoke because its parent owns a handle, and Invoke
+    // runs the delegate on the parent's thread without creating the child's handle.
+    [WinFormsFact]
+    public async Task Control_Invoke_UncreatedChildFromWorkerThread_UsesParentHandle()
+    {
+        using Control parent = new();
+        using Control child = new() { Visible = false };
+        parent.Controls.Add(child);
+        Assert.NotEqual(IntPtr.Zero, parent.Handle);
+        Assert.False(child.IsHandleCreated);
+        Assert.False(child.InvokeRequired);
+        int ownerThread = Environment.CurrentManagedThreadId;
+        int callbackThread = 0;
+
+        (bool invokeRequired, int result) = await WaitForInvokeWorkerAsync(
+            parent,
+            Task.Run(
+                () => (child.InvokeRequired, child.Invoke(() =>
+                {
+                    callbackThread = Environment.CurrentManagedThreadId;
+                    return 42;
+                })),
+                TestContext.Current.CancellationToken));
+
+        Assert.True(invokeRequired);
+        Assert.Equal(42, result);
+        Assert.Equal(ownerThread, callbackThread);
+        Assert.True(parent.IsHandleCreated);
+        Assert.False(child.IsHandleCreated);
+    }
+
+    // Scenario: Invoke called from a delegate that is already running on the owning thread runs the nested delegate
+    // inline instead of waiting for the blocked message loop. The control is owned by a separate background UI
+    // thread so that, if the nested call ever waited, only that thread would block and this test would time out.
+    [WinFormsFact]
+    public async Task Control_Invoke_NestedInvokeOnOwningThread_RunsInline()
+    {
+        TaskCompletionSource<Control> created = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Thread ownerThread = new(() =>
+        {
+            Control owned = new();
+            _ = owned.Handle;
+            created.SetResult(owned);
+            Application.Run();
+            owned.Dispose();
+        })
+        {
+            IsBackground = true
+        };
+
+        ownerThread.SetApartmentState(ApartmentState.STA);
+        ownerThread.Start();
+
+        List<string> calls = [];
+        int nestedThread = 0;
+        int result;
+        try
+        {
+            Control control = await created.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            Task<int> worker = Task.Run(
+                () => control.Invoke(() =>
+                {
+                    calls.Add("outer start");
+                    int nestedResult = control.Invoke(() =>
+                    {
+                        calls.Add("nested");
+                        nestedThread = Environment.CurrentManagedThreadId;
+                        return 21;
+                    });
+                    calls.Add("outer end");
+                    return nestedResult * 2;
+                }),
+                TestContext.Current.CancellationToken);
+
+            result = await worker.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            // Stop the owner thread's message loop even if it finishes starting only after the wait above failed.
+            _ = created.Task.ContinueWith(
+                static task => task.Result.BeginInvoke(Application.ExitThread),
+                CancellationToken.None,
+                TaskContinuationOptions.OnlyOnRanToCompletion | TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
+        }
+
+        Assert.True(ownerThread.Join(TimeSpan.FromSeconds(10)));
+        Assert.Equal(42, result);
+        Assert.Equal(["outer start", "nested", "outer end"], calls);
+        Assert.Equal(ownerThread.ManagedThreadId, nestedThread);
+    }
+
+    // Scenario: many workers that start invoking on a control at the same time, including its first queued call,
+    // each get every result back in order and every delegate runs exactly once on the owning thread.
+    [WinFormsFact]
+    public async Task Control_Invoke_ConcurrentWorkerThreads_RunsEachCallbackOnceOnOwningThread()
+    {
+        const int WorkerCount = 8;
+        const int CallsPerWorker = 25;
+
+        using ThreadExceptionCapture exceptions = new();
+        using Control control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        int ownerThread = Environment.CurrentManagedThreadId;
+        int callbackCount = 0;
+        int wrongThreadCount = 0;
+        int startedTogetherCount = 0;
+        using Barrier start = new(WorkerCount);
+
+        Task<int[]>[] workers = new Task<int[]>[WorkerCount];
+        for (int worker = 0; worker < WorkerCount; worker++)
+        {
+            int workerId = worker;
+            workers[worker] = Task.Factory.StartNew(
+                () =>
+                {
+                    if (start.SignalAndWait(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken))
+                    {
+                        Interlocked.Increment(ref startedTogetherCount);
+                    }
+
+                    int[] results = new int[CallsPerWorker];
+                    for (int call = 0; call < CallsPerWorker; call++)
+                    {
+                        int value = (workerId * CallsPerWorker) + call;
+                        results[call] = control.Invoke(() =>
+                        {
+                            callbackCount++;
+                            if (Environment.CurrentManagedThreadId != ownerThread)
+                            {
+                                wrongThreadCount++;
+                            }
+
+                            return value;
+                        });
+                    }
+
+                    return results;
+                },
+                TestContext.Current.CancellationToken,
+                TaskCreationOptions.LongRunning,
+                TaskScheduler.Default);
+        }
+
+        int[][] results = await WaitForInvokeWorkerAsync(control, Task.WhenAll(workers));
+
+        for (int worker = 0; worker < WorkerCount; worker++)
+        {
+            Assert.Equal(Enumerable.Range(worker * CallsPerWorker, CallsPerWorker), results[worker]);
+        }
+
+        Assert.Equal(WorkerCount, startedTogetherCount);
+        Assert.Equal(WorkerCount * CallsPerWorker, callbackCount);
+        Assert.Equal(0, wrongThreadCount);
+        Assert.Equal(0, exceptions.Count);
+    }
+
+    /// <summary>
+    ///  Waits for a worker that synchronously invokes on <paramref name="marshalingControl"/>, destroying the
+    ///  marshaling handle to release the worker if it does not finish in time.
+    /// </summary>
+    private static async Task<T> WaitForInvokeWorkerAsync<T>(Control marshalingControl, Task<T> worker)
+    {
+        try
+        {
+            return await worker.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            if (!worker.IsCompleted)
+            {
+                marshalingControl.Dispose();
+                await Task.WhenAny(worker, Task.Delay(TimeSpan.FromSeconds(10)));
+                _ = worker.Exception;
+            }
+        }
+    }
+
     [WinFormsTheory]
     [NewAndDefaultData<EventArgs>]
     public void Control_InvokeGotFocus_Invoke_CallsGotFocus(EventArgs eventArgs)
@@ -4811,97 +5631,97 @@ public partial class ControlTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> IsInputKey_TestData()
+    public static IEnumerable<TheoryDataRow<Keys, bool>> IsInputKey_TestData()
     {
-        yield return new object[] { Keys.Tab, false };
-        yield return new object[] { Keys.Up, false };
-        yield return new object[] { Keys.Down, false };
-        yield return new object[] { Keys.Left, false };
-        yield return new object[] { Keys.Right, false };
-        yield return new object[] { Keys.Return, false };
-        yield return new object[] { Keys.Escape, false };
-        yield return new object[] { Keys.A, false };
-        yield return new object[] { Keys.C, false };
-        yield return new object[] { Keys.Insert, false };
-        yield return new object[] { Keys.Space, false };
-        yield return new object[] { Keys.Home, false };
-        yield return new object[] { Keys.End, false };
-        yield return new object[] { Keys.Back, false };
-        yield return new object[] { Keys.Next, false };
-        yield return new object[] { Keys.Prior, false };
-        yield return new object[] { Keys.Delete, false };
-        yield return new object[] { Keys.D0, false };
-        yield return new object[] { Keys.NumPad0, false };
-        yield return new object[] { Keys.F1, false };
-        yield return new object[] { Keys.F2, false };
-        yield return new object[] { Keys.F3, false };
-        yield return new object[] { Keys.F4, false };
-        yield return new object[] { Keys.F10, false };
-        yield return new object[] { Keys.RButton, false };
-        yield return new object[] { Keys.PageUp, false };
-        yield return new object[] { Keys.PageDown, false };
-        yield return new object[] { Keys.Menu, false };
-        yield return new object[] { Keys.None, false };
+        yield return new(Keys.Tab, false);
+        yield return new(Keys.Up, false);
+        yield return new(Keys.Down, false);
+        yield return new(Keys.Left, false);
+        yield return new(Keys.Right, false);
+        yield return new(Keys.Return, false);
+        yield return new(Keys.Escape, false);
+        yield return new(Keys.A, false);
+        yield return new(Keys.C, false);
+        yield return new(Keys.Insert, false);
+        yield return new(Keys.Space, false);
+        yield return new(Keys.Home, false);
+        yield return new(Keys.End, false);
+        yield return new(Keys.Back, false);
+        yield return new(Keys.Next, false);
+        yield return new(Keys.Prior, false);
+        yield return new(Keys.Delete, false);
+        yield return new(Keys.D0, false);
+        yield return new(Keys.NumPad0, false);
+        yield return new(Keys.F1, false);
+        yield return new(Keys.F2, false);
+        yield return new(Keys.F3, false);
+        yield return new(Keys.F4, false);
+        yield return new(Keys.F10, false);
+        yield return new(Keys.RButton, false);
+        yield return new(Keys.PageUp, false);
+        yield return new(Keys.PageDown, false);
+        yield return new(Keys.Menu, false);
+        yield return new(Keys.None, false);
 
-        yield return new object[] { Keys.Control | Keys.Tab, false };
-        yield return new object[] { Keys.Control | Keys.Up, false };
-        yield return new object[] { Keys.Control | Keys.Down, false };
-        yield return new object[] { Keys.Control | Keys.Left, false };
-        yield return new object[] { Keys.Control | Keys.Right, false };
-        yield return new object[] { Keys.Control | Keys.Return, false };
-        yield return new object[] { Keys.Control | Keys.Escape, false };
-        yield return new object[] { Keys.Control | Keys.A, false };
-        yield return new object[] { Keys.Control | Keys.C, false };
-        yield return new object[] { Keys.Control | Keys.Insert, false };
-        yield return new object[] { Keys.Control | Keys.Space, false };
-        yield return new object[] { Keys.Control | Keys.Home, false };
-        yield return new object[] { Keys.Control | Keys.End, false };
-        yield return new object[] { Keys.Control | Keys.Back, false };
-        yield return new object[] { Keys.Control | Keys.Next, false };
-        yield return new object[] { Keys.Control | Keys.Prior, false };
-        yield return new object[] { Keys.Control | Keys.Delete, false };
-        yield return new object[] { Keys.Control | Keys.D0, false };
-        yield return new object[] { Keys.Control | Keys.NumPad0, false };
-        yield return new object[] { Keys.Control | Keys.F1, false };
-        yield return new object[] { Keys.Control | Keys.F2, false };
-        yield return new object[] { Keys.Control | Keys.F3, false };
-        yield return new object[] { Keys.Control | Keys.F4, false };
-        yield return new object[] { Keys.Control | Keys.F10, false };
-        yield return new object[] { Keys.Control | Keys.RButton, false };
-        yield return new object[] { Keys.Control | Keys.PageUp, false };
-        yield return new object[] { Keys.Control | Keys.PageDown, false };
-        yield return new object[] { Keys.Control | Keys.Menu, false };
-        yield return new object[] { Keys.Control | Keys.None, false };
+        yield return new(Keys.Control | Keys.Tab, false);
+        yield return new(Keys.Control | Keys.Up, false);
+        yield return new(Keys.Control | Keys.Down, false);
+        yield return new(Keys.Control | Keys.Left, false);
+        yield return new(Keys.Control | Keys.Right, false);
+        yield return new(Keys.Control | Keys.Return, false);
+        yield return new(Keys.Control | Keys.Escape, false);
+        yield return new(Keys.Control | Keys.A, false);
+        yield return new(Keys.Control | Keys.C, false);
+        yield return new(Keys.Control | Keys.Insert, false);
+        yield return new(Keys.Control | Keys.Space, false);
+        yield return new(Keys.Control | Keys.Home, false);
+        yield return new(Keys.Control | Keys.End, false);
+        yield return new(Keys.Control | Keys.Back, false);
+        yield return new(Keys.Control | Keys.Next, false);
+        yield return new(Keys.Control | Keys.Prior, false);
+        yield return new(Keys.Control | Keys.Delete, false);
+        yield return new(Keys.Control | Keys.D0, false);
+        yield return new(Keys.Control | Keys.NumPad0, false);
+        yield return new(Keys.Control | Keys.F1, false);
+        yield return new(Keys.Control | Keys.F2, false);
+        yield return new(Keys.Control | Keys.F3, false);
+        yield return new(Keys.Control | Keys.F4, false);
+        yield return new(Keys.Control | Keys.F10, false);
+        yield return new(Keys.Control | Keys.RButton, false);
+        yield return new(Keys.Control | Keys.PageUp, false);
+        yield return new(Keys.Control | Keys.PageDown, false);
+        yield return new(Keys.Control | Keys.Menu, false);
+        yield return new(Keys.Control | Keys.None, false);
 
-        yield return new object[] { Keys.Alt | Keys.Tab, false };
-        yield return new object[] { Keys.Alt | Keys.Up, false };
-        yield return new object[] { Keys.Alt | Keys.Down, false };
-        yield return new object[] { Keys.Alt | Keys.Left, false };
-        yield return new object[] { Keys.Alt | Keys.Right, false };
-        yield return new object[] { Keys.Alt | Keys.Return, false };
-        yield return new object[] { Keys.Alt | Keys.Escape, false };
-        yield return new object[] { Keys.Alt | Keys.A, false };
-        yield return new object[] { Keys.Alt | Keys.C, false };
-        yield return new object[] { Keys.Alt | Keys.Insert, false };
-        yield return new object[] { Keys.Alt | Keys.Space, false };
-        yield return new object[] { Keys.Alt | Keys.Home, false };
-        yield return new object[] { Keys.Alt | Keys.End, false };
-        yield return new object[] { Keys.Alt | Keys.Back, false };
-        yield return new object[] { Keys.Alt | Keys.Next, false };
-        yield return new object[] { Keys.Alt | Keys.Prior, false };
-        yield return new object[] { Keys.Alt | Keys.Delete, false };
-        yield return new object[] { Keys.Alt | Keys.D0, false };
-        yield return new object[] { Keys.Alt | Keys.NumPad0, false };
-        yield return new object[] { Keys.Alt | Keys.F1, false };
-        yield return new object[] { Keys.Alt | Keys.F2, false };
-        yield return new object[] { Keys.Alt | Keys.F3, false };
-        yield return new object[] { Keys.Alt | Keys.F4, false };
-        yield return new object[] { Keys.Alt | Keys.F10, false };
-        yield return new object[] { Keys.Alt | Keys.RButton, false };
-        yield return new object[] { Keys.Alt | Keys.PageUp, false };
-        yield return new object[] { Keys.Alt | Keys.PageDown, false };
-        yield return new object[] { Keys.Alt | Keys.Menu, false };
-        yield return new object[] { Keys.Alt | Keys.None, false };
+        yield return new(Keys.Alt | Keys.Tab, false);
+        yield return new(Keys.Alt | Keys.Up, false);
+        yield return new(Keys.Alt | Keys.Down, false);
+        yield return new(Keys.Alt | Keys.Left, false);
+        yield return new(Keys.Alt | Keys.Right, false);
+        yield return new(Keys.Alt | Keys.Return, false);
+        yield return new(Keys.Alt | Keys.Escape, false);
+        yield return new(Keys.Alt | Keys.A, false);
+        yield return new(Keys.Alt | Keys.C, false);
+        yield return new(Keys.Alt | Keys.Insert, false);
+        yield return new(Keys.Alt | Keys.Space, false);
+        yield return new(Keys.Alt | Keys.Home, false);
+        yield return new(Keys.Alt | Keys.End, false);
+        yield return new(Keys.Alt | Keys.Back, false);
+        yield return new(Keys.Alt | Keys.Next, false);
+        yield return new(Keys.Alt | Keys.Prior, false);
+        yield return new(Keys.Alt | Keys.Delete, false);
+        yield return new(Keys.Alt | Keys.D0, false);
+        yield return new(Keys.Alt | Keys.NumPad0, false);
+        yield return new(Keys.Alt | Keys.F1, false);
+        yield return new(Keys.Alt | Keys.F2, false);
+        yield return new(Keys.Alt | Keys.F3, false);
+        yield return new(Keys.Alt | Keys.F4, false);
+        yield return new(Keys.Alt | Keys.F10, false);
+        yield return new(Keys.Alt | Keys.RButton, false);
+        yield return new(Keys.Alt | Keys.PageUp, false);
+        yield return new(Keys.Alt | Keys.PageDown, false);
+        yield return new(Keys.Alt | Keys.Menu, false);
+        yield return new(Keys.Alt | Keys.None, false);
     }
 
     [WinFormsTheory]
@@ -4923,26 +5743,26 @@ public partial class ControlTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> IsMnemonic_TestData()
+    public static IEnumerable<TheoryDataRow<char, string, bool>> IsMnemonic_TestData()
     {
-        yield return new object[] { '&', null, false };
-        yield return new object[] { '&', "", false };
-        yield return new object[] { '&', "text", false };
-        yield return new object[] { '&', "&", false };
-        yield return new object[] { 'a', null, false };
-        yield return new object[] { 'a', "", false };
-        yield return new object[] { 'a', "text", false };
-        yield return new object[] { 'a', "a", false };
-        yield return new object[] { 'a', "&", false };
-        yield return new object[] { 'a', "&a", true };
-        yield return new object[] { 'A', "&a", true };
-        yield return new object[] { 'a', "&A", true };
-        yield return new object[] { 'A', "&A", true };
-        yield return new object[] { 'a', "&&a", false };
-        yield return new object[] { 'a', "a&a", true };
-        yield return new object[] { 'a', "a&ab", true };
-        yield return new object[] { 'a', "a&b", false };
-        yield return new object[] { 'a', "a&ba", false };
+        yield return new('&', null, false);
+        yield return new('&', "", false);
+        yield return new('&', "text", false);
+        yield return new('&', "&", false);
+        yield return new('a', null, false);
+        yield return new('a', "", false);
+        yield return new('a', "text", false);
+        yield return new('a', "a", false);
+        yield return new('a', "&", false);
+        yield return new('a', "&a", true);
+        yield return new('A', "&a", true);
+        yield return new('a', "&A", true);
+        yield return new('A', "&A", true);
+        yield return new('a', "&&a", false);
+        yield return new('a', "a&a", true);
+        yield return new('a', "a&ab", true);
+        yield return new('a', "a&b", false);
+        yield return new('a', "a&ba", false);
     }
 
     [WinFormsTheory]
@@ -4952,10 +5772,10 @@ public partial class ControlTests
         Assert.Equal(expected, Control.IsMnemonic(charCode, text));
     }
 
-    public static IEnumerable<object[]> NotifyInvalidated_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle>> NotifyInvalidated_TestData()
     {
-        yield return new object[] { Rectangle.Empty };
-        yield return new object[] { new Rectangle(1, 2, 3, 4) };
+        yield return new(Rectangle.Empty);
+        yield return new(new Rectangle(1, 2, 3, 4));
     }
 
     [WinFormsTheory]
@@ -4984,35 +5804,36 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> NotifyInvalidate_WithChildren_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Color, Rectangle?>> NotifyInvalidate_WithChildren_TestData()
     {
-        yield return new object[] { true, Color.Empty, null };
-        yield return new object[] { true, Color.Empty, Rectangle.Empty };
-        yield return new object[] { true, Color.Empty, new Rectangle(100, 200, 300, 400) };
-        yield return new object[] { true, Color.Empty, new Rectangle(1, 2, 300, 400) };
-        yield return new object[] { true, Color.Red, null };
-        yield return new object[] { true, Color.Red, Rectangle.Empty };
-        yield return new object[] { true, Color.Red, new Rectangle(100, 200, 300, 400) };
-        yield return new object[] { true, Color.Red, new Rectangle(1, 2, 300, 400) };
-        yield return new object[] { true, Color.FromArgb(200, 50, 100, 150), null };
-        yield return new object[] { true, Color.FromArgb(200, 50, 100, 150), Rectangle.Empty };
-        yield return new object[] { true, Color.FromArgb(200, 50, 100, 150), new Rectangle(100, 200, 300, 400) };
-        yield return new object[] { true, Color.FromArgb(200, 50, 100, 150), new Rectangle(1, 2, 300, 400) };
+        yield return new(true, Color.Empty, null);
+        yield return new(true, Color.Empty, Rectangle.Empty);
+        yield return new(true, Color.Empty, new Rectangle(100, 200, 300, 400));
+        yield return new(true, Color.Empty, new Rectangle(1, 2, 300, 400));
+        yield return new(true, Color.Red, null);
+        yield return new(true, Color.Red, Rectangle.Empty);
+        yield return new(true, Color.Red, new Rectangle(100, 200, 300, 400));
+        yield return new(true, Color.Red, new Rectangle(1, 2, 300, 400));
+        yield return new(true, Color.FromArgb(200, 50, 100, 150), null);
+        yield return new(true, Color.FromArgb(200, 50, 100, 150), Rectangle.Empty);
+        yield return new(true, Color.FromArgb(200, 50, 100, 150), new Rectangle(100, 200, 300, 400));
+        yield return new(true, Color.FromArgb(200, 50, 100, 150), new Rectangle(1, 2, 300, 400));
 
-        yield return new object[] { false, Color.Empty, null };
-        yield return new object[] { false, Color.Empty, Rectangle.Empty };
-        yield return new object[] { false, Color.Empty, new Rectangle(100, 200, 300, 400) };
-        yield return new object[] { false, Color.Empty, new Rectangle(1, 2, 300, 400) };
-        yield return new object[] { false, Color.Red, null };
-        yield return new object[] { false, Color.Red, Rectangle.Empty };
-        yield return new object[] { false, Color.Red, new Rectangle(100, 200, 300, 400) };
-        yield return new object[] { false, Color.Red, new Rectangle(1, 2, 300, 400) };
+        yield return new(false, Color.Empty, null);
+        yield return new(false, Color.Empty, Rectangle.Empty);
+        yield return new(false, Color.Empty, new Rectangle(100, 200, 300, 400));
+        yield return new(false, Color.Empty, new Rectangle(1, 2, 300, 400));
+        yield return new(false, Color.Red, null);
+        yield return new(false, Color.Red, Rectangle.Empty);
+        yield return new(false, Color.Red, new Rectangle(100, 200, 300, 400));
+        yield return new(false, Color.Red, new Rectangle(1, 2, 300, 400));
     }
 
     [WinFormsTheory]
     [MemberData(nameof(NotifyInvalidate_WithChildren_TestData))]
-    public void Control_NotifyInvalidate_InvokeWithChildren_CallsInvalidated(bool supportsTransparentBackgroundColor, Color backColor, Rectangle invalidatedArea)
+    public void Control_NotifyInvalidate_InvokeWithChildren_CallsInvalidated(bool supportsTransparentBackgroundColor, Color backColor, Rectangle? invalidatedArea)
     {
+        Rectangle normalizedInvalidatedArea = invalidatedArea.GetValueOrDefault();
         using SubControl child1 = new()
         {
             ClientSize = new Size(10, 20)
@@ -5033,13 +5854,13 @@ public partial class ControlTests
         InvalidateEventHandler handler = (sender, e) =>
         {
             Assert.Same(control, sender);
-            Assert.Equal(invalidatedArea, e.InvalidRect);
+            Assert.Equal(normalizedInvalidatedArea, e.InvalidRect);
             callCount++;
         };
 
         // Call with handler.
         control.Invalidated += handler;
-        control.NotifyInvalidate(invalidatedArea);
+        control.NotifyInvalidate(normalizedInvalidatedArea);
         Assert.Equal(1, callCount);
         Assert.False(control.IsHandleCreated);
         Assert.False(child1.IsHandleCreated);
@@ -5047,7 +5868,7 @@ public partial class ControlTests
 
         // Remove handler.
         control.Invalidated -= handler;
-        control.NotifyInvalidate(invalidatedArea);
+        control.NotifyInvalidate(normalizedInvalidatedArea);
         Assert.Equal(1, callCount);
         Assert.False(control.IsHandleCreated);
         Assert.False(child1.IsHandleCreated);
@@ -5089,24 +5910,24 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> NotifyInvalidate_WithChildrenWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Color, Rectangle, int>> NotifyInvalidate_WithChildrenWithHandle_TestData()
     {
-        yield return new object[] { true, Color.Empty, Rectangle.Empty, 0 };
-        yield return new object[] { true, Color.Empty, new Rectangle(100, 200, 300, 400), 0 };
-        yield return new object[] { true, Color.Empty, new Rectangle(1, 2, 300, 400), 0 };
-        yield return new object[] { true, Color.Red, Rectangle.Empty, 0 };
-        yield return new object[] { true, Color.Red, new Rectangle(100, 200, 300, 400), 0 };
-        yield return new object[] { true, Color.Red, new Rectangle(1, 2, 300, 400), 0 };
-        yield return new object[] { true, Color.FromArgb(200, 50, 100, 150), Rectangle.Empty, 0 };
-        yield return new object[] { true, Color.FromArgb(200, 50, 100, 150), new Rectangle(100, 200, 300, 400), 0 };
-        yield return new object[] { true, Color.FromArgb(200, 50, 100, 150), new Rectangle(1, 2, 300, 400), 1 };
+        yield return new(true, Color.Empty, Rectangle.Empty, 0);
+        yield return new(true, Color.Empty, new Rectangle(100, 200, 300, 400), 0);
+        yield return new(true, Color.Empty, new Rectangle(1, 2, 300, 400), 0);
+        yield return new(true, Color.Red, Rectangle.Empty, 0);
+        yield return new(true, Color.Red, new Rectangle(100, 200, 300, 400), 0);
+        yield return new(true, Color.Red, new Rectangle(1, 2, 300, 400), 0);
+        yield return new(true, Color.FromArgb(200, 50, 100, 150), Rectangle.Empty, 0);
+        yield return new(true, Color.FromArgb(200, 50, 100, 150), new Rectangle(100, 200, 300, 400), 0);
+        yield return new(true, Color.FromArgb(200, 50, 100, 150), new Rectangle(1, 2, 300, 400), 1);
 
-        yield return new object[] { false, Color.Empty, Rectangle.Empty, 0 };
-        yield return new object[] { false, Color.Empty, new Rectangle(100, 200, 300, 400), 0 };
-        yield return new object[] { false, Color.Empty, new Rectangle(1, 2, 300, 400), 0 };
-        yield return new object[] { false, Color.Red, Rectangle.Empty, 0 };
-        yield return new object[] { false, Color.Red, new Rectangle(100, 200, 300, 400), 0 };
-        yield return new object[] { false, Color.Red, new Rectangle(1, 2, 300, 400), 0 };
+        yield return new(false, Color.Empty, Rectangle.Empty, 0);
+        yield return new(false, Color.Empty, new Rectangle(100, 200, 300, 400), 0);
+        yield return new(false, Color.Empty, new Rectangle(1, 2, 300, 400), 0);
+        yield return new(false, Color.Red, Rectangle.Empty, 0);
+        yield return new(false, Color.Red, new Rectangle(100, 200, 300, 400), 0);
+        yield return new(false, Color.Red, new Rectangle(1, 2, 300, 400), 0);
     }
 
     [WinFormsTheory]
@@ -5432,11 +6253,11 @@ public partial class ControlTests
         Assert.Equal(1, disposedCallCount);
     }
 
-    public static IEnumerable<object[]> PerformLayout_Control_String_TestData()
+    public static IEnumerable<TheoryDataRow<Control, string>> PerformLayout_Control_String_TestData()
     {
-        yield return new object[] { null, null };
-        yield return new object[] { new Control(), string.Empty };
-        yield return new object[] { new Control(), "AffectedProperty" };
+        yield return new(null, null);
+        yield return new(new Control(), string.Empty);
+        yield return new(new Control(), "AffectedProperty");
     }
 
     [WinFormsTheory]
@@ -5529,15 +6350,15 @@ public partial class ControlTests
         Assert.False(parent.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> PerformLayout_Control_String_WithParent_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Control, string, int>> PerformLayout_Control_String_WithParent_TestData()
     {
-        yield return new object[] { true, null, null, 1 };
-        yield return new object[] { true, new Control(), string.Empty, 1 };
-        yield return new object[] { true, new Control(), "AffectedProperty", 1 };
+        yield return new(true, null, null, 1);
+        yield return new(true, new Control(), string.Empty, 1);
+        yield return new(true, new Control(), "AffectedProperty", 1);
 
-        yield return new object[] { false, null, null, 0 };
-        yield return new object[] { false, new Control(), string.Empty, 0 };
-        yield return new object[] { false, new Control(), "AffectedProperty", 0 };
+        yield return new(false, null, null, 0);
+        yield return new(false, new Control(), string.Empty, 0);
+        yield return new(false, new Control(), "AffectedProperty", 0);
     }
 
     [WinFormsTheory]
@@ -5592,15 +6413,15 @@ public partial class ControlTests
         parent.Layout -= parentHandler;
     }
 
-    public static IEnumerable<object[]> PerformLayout_Control_String_Suspended_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Control, string, int>> PerformLayout_Control_String_Suspended_TestData()
     {
-        yield return new object[] { true, null, null, 1 };
-        yield return new object[] { true, new Control(), string.Empty, 1 };
-        yield return new object[] { true, new Control(), "AffectedProperty", 1 };
+        yield return new(true, null, null, 1);
+        yield return new(true, new Control(), string.Empty, 1);
+        yield return new(true, new Control(), "AffectedProperty", 1);
 
-        yield return new object[] { false, null, null, 0 };
-        yield return new object[] { false, new Control(), string.Empty, 0 };
-        yield return new object[] { false, new Control(), "AffectedProperty", 0 };
+        yield return new(false, null, null, 0);
+        yield return new(false, new Control(), string.Empty, 0);
+        yield return new(false, new Control(), "AffectedProperty", 0);
     }
 
     [WinFormsTheory]
@@ -5715,61 +6536,61 @@ public partial class ControlTests
         Assert.Throws<NullReferenceException>(() => control.PerformLayout(new Control(), "AffectedProperty"));
     }
 
-    public static IEnumerable<object[]> PreProcessMessage_TestData()
+    public static IEnumerable<TheoryDataRow<int, Keys, bool>> PreProcessMessage_TestData()
     {
-        yield return new object[] { 0, Keys.None, false };
-        yield return new object[] { 0, Keys.A, false };
-        yield return new object[] { 0, Keys.Tab, false };
-        yield return new object[] { 0, Keys.Menu, false };
-        yield return new object[] { 0, Keys.F10, false };
+        yield return new(0, Keys.None, false);
+        yield return new(0, Keys.A, false);
+        yield return new(0, Keys.Tab, false);
+        yield return new(0, Keys.Menu, false);
+        yield return new(0, Keys.F10, false);
 
-        yield return new object[] { (int)PInvokeCore.WM_KEYDOWN, Keys.None, false };
-        yield return new object[] { (int)PInvokeCore.WM_KEYDOWN, Keys.A, false };
-        yield return new object[] { (int)PInvokeCore.WM_KEYDOWN, Keys.Tab, true };
-        yield return new object[] { (int)PInvokeCore.WM_KEYDOWN, Keys.Menu, true };
-        yield return new object[] { (int)PInvokeCore.WM_KEYDOWN, Keys.F10, true };
+        yield return new((int)PInvokeCore.WM_KEYDOWN, Keys.None, false);
+        yield return new((int)PInvokeCore.WM_KEYDOWN, Keys.A, false);
+        yield return new((int)PInvokeCore.WM_KEYDOWN, Keys.Tab, true);
+        yield return new((int)PInvokeCore.WM_KEYDOWN, Keys.Menu, true);
+        yield return new((int)PInvokeCore.WM_KEYDOWN, Keys.F10, true);
 
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYDOWN, Keys.None, false };
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYDOWN, Keys.A, false };
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYDOWN, Keys.Tab, true };
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYDOWN, Keys.Menu, true };
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYDOWN, Keys.F10, true };
+        yield return new((int)PInvokeCore.WM_SYSKEYDOWN, Keys.None, false);
+        yield return new((int)PInvokeCore.WM_SYSKEYDOWN, Keys.A, false);
+        yield return new((int)PInvokeCore.WM_SYSKEYDOWN, Keys.Tab, true);
+        yield return new((int)PInvokeCore.WM_SYSKEYDOWN, Keys.Menu, true);
+        yield return new((int)PInvokeCore.WM_SYSKEYDOWN, Keys.F10, true);
 
-        yield return new object[] { (int)PInvokeCore.WM_KEYUP, Keys.None, false };
-        yield return new object[] { (int)PInvokeCore.WM_KEYUP, Keys.A, false };
-        yield return new object[] { (int)PInvokeCore.WM_KEYUP, Keys.Tab, false };
-        yield return new object[] { (int)PInvokeCore.WM_KEYUP, Keys.Menu, false };
-        yield return new object[] { (int)PInvokeCore.WM_KEYUP, Keys.F10, false };
+        yield return new((int)PInvokeCore.WM_KEYUP, Keys.None, false);
+        yield return new((int)PInvokeCore.WM_KEYUP, Keys.A, false);
+        yield return new((int)PInvokeCore.WM_KEYUP, Keys.Tab, false);
+        yield return new((int)PInvokeCore.WM_KEYUP, Keys.Menu, false);
+        yield return new((int)PInvokeCore.WM_KEYUP, Keys.F10, false);
 
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYUP, Keys.None, false };
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYUP, Keys.A, false };
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYUP, Keys.Tab, false };
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYUP, Keys.Menu, false };
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYUP, Keys.F10, false };
+        yield return new((int)PInvokeCore.WM_SYSKEYUP, Keys.None, false);
+        yield return new((int)PInvokeCore.WM_SYSKEYUP, Keys.A, false);
+        yield return new((int)PInvokeCore.WM_SYSKEYUP, Keys.Tab, false);
+        yield return new((int)PInvokeCore.WM_SYSKEYUP, Keys.Menu, false);
+        yield return new((int)PInvokeCore.WM_SYSKEYUP, Keys.F10, false);
 
-        yield return new object[] { (int)PInvokeCore.WM_CHAR, Keys.None, true };
-        yield return new object[] { (int)PInvokeCore.WM_CHAR, Keys.A, true };
-        yield return new object[] { (int)PInvokeCore.WM_CHAR, Keys.Tab, true };
-        yield return new object[] { (int)PInvokeCore.WM_CHAR, Keys.Menu, true };
-        yield return new object[] { (int)PInvokeCore.WM_CHAR, Keys.F10, true };
+        yield return new((int)PInvokeCore.WM_CHAR, Keys.None, true);
+        yield return new((int)PInvokeCore.WM_CHAR, Keys.A, true);
+        yield return new((int)PInvokeCore.WM_CHAR, Keys.Tab, true);
+        yield return new((int)PInvokeCore.WM_CHAR, Keys.Menu, true);
+        yield return new((int)PInvokeCore.WM_CHAR, Keys.F10, true);
 
-        yield return new object[] { (int)PInvokeCore.WM_SYSCHAR, Keys.None, false };
-        yield return new object[] { (int)PInvokeCore.WM_SYSCHAR, Keys.A, false };
-        yield return new object[] { (int)PInvokeCore.WM_SYSCHAR, Keys.Tab, false };
-        yield return new object[] { (int)PInvokeCore.WM_SYSCHAR, Keys.Menu, false };
-        yield return new object[] { (int)PInvokeCore.WM_SYSCHAR, Keys.F10, false };
+        yield return new((int)PInvokeCore.WM_SYSCHAR, Keys.None, false);
+        yield return new((int)PInvokeCore.WM_SYSCHAR, Keys.A, false);
+        yield return new((int)PInvokeCore.WM_SYSCHAR, Keys.Tab, false);
+        yield return new((int)PInvokeCore.WM_SYSCHAR, Keys.Menu, false);
+        yield return new((int)PInvokeCore.WM_SYSCHAR, Keys.F10, false);
 
-        yield return new object[] { (int)PInvokeCore.WM_KEYUP, Keys.None, false };
-        yield return new object[] { (int)PInvokeCore.WM_KEYUP, Keys.A, false };
-        yield return new object[] { (int)PInvokeCore.WM_KEYUP, Keys.Tab, false };
-        yield return new object[] { (int)PInvokeCore.WM_KEYUP, Keys.Menu, false };
-        yield return new object[] { (int)PInvokeCore.WM_KEYUP, Keys.F10, false };
+        yield return new((int)PInvokeCore.WM_KEYUP, Keys.None, false);
+        yield return new((int)PInvokeCore.WM_KEYUP, Keys.A, false);
+        yield return new((int)PInvokeCore.WM_KEYUP, Keys.Tab, false);
+        yield return new((int)PInvokeCore.WM_KEYUP, Keys.Menu, false);
+        yield return new((int)PInvokeCore.WM_KEYUP, Keys.F10, false);
 
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYUP, Keys.None, false };
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYUP, Keys.A, false };
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYUP, Keys.Tab, false };
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYUP, Keys.Menu, false };
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYUP, Keys.F10, false };
+        yield return new((int)PInvokeCore.WM_SYSKEYUP, Keys.None, false);
+        yield return new((int)PInvokeCore.WM_SYSKEYUP, Keys.A, false);
+        yield return new((int)PInvokeCore.WM_SYSKEYUP, Keys.Tab, false);
+        yield return new((int)PInvokeCore.WM_SYSKEYUP, Keys.Menu, false);
+        yield return new((int)PInvokeCore.WM_SYSKEYUP, Keys.F10, false);
     }
 
     [WinFormsTheory]
@@ -5804,52 +6625,52 @@ public partial class ControlTests
         Assert.Equal(expectedIsHandleCreated, control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> PreProcessMessage_CustomProcessCmdKeyParent_TestData()
+    public static IEnumerable<TheoryDataRow<int, Keys, bool, bool, bool, bool, bool, bool, int, int, int, int, int>> PreProcessMessage_CustomProcessCmdKeyParent_TestData()
     {
-        yield return new object[] { 0, Keys.None, false, false, false, false, false, false, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, Keys.A, false, false, false, false, false, false, 0, 0, 0, 0, 0 };
+        yield return new(0, Keys.None, false, false, false, false, false, false, 0, 0, 0, 0, 0);
+        yield return new(0, Keys.A, false, false, false, false, false, false, 0, 0, 0, 0, 0);
 
-        yield return new object[] { (int)PInvokeCore.WM_KEYDOWN, Keys.None, true, false, false, false, false, true, 1, 0, 0, 0, 0 };
-        yield return new object[] { (int)PInvokeCore.WM_KEYDOWN, Keys.None, false, true, false, false, false, false, 1, 1, 0, 0, 0 };
-        yield return new object[] { (int)PInvokeCore.WM_KEYDOWN, Keys.None, false, false, true, false, false, true, 1, 1, 1, 0, 0 };
-        yield return new object[] { (int)PInvokeCore.WM_KEYDOWN, Keys.None, false, false, false, false, false, false, 1, 1, 1, 0, 0 };
-        yield return new object[] { (int)PInvokeCore.WM_KEYDOWN, Keys.A, true, false, false, false, false, true, 1, 0, 0, 0, 0 };
-        yield return new object[] { (int)PInvokeCore.WM_KEYDOWN, Keys.A, false, true, false, false, false, false, 1, 1, 0, 0, 0 };
-        yield return new object[] { (int)PInvokeCore.WM_KEYDOWN, Keys.A, false, false, true, false, false, true, 1, 1, 1, 0, 0 };
-        yield return new object[] { (int)PInvokeCore.WM_KEYDOWN, Keys.A, false, false, false, false, false, false, 1, 1, 1, 0, 0 };
+        yield return new((int)PInvokeCore.WM_KEYDOWN, Keys.None, true, false, false, false, false, true, 1, 0, 0, 0, 0);
+        yield return new((int)PInvokeCore.WM_KEYDOWN, Keys.None, false, true, false, false, false, false, 1, 1, 0, 0, 0);
+        yield return new((int)PInvokeCore.WM_KEYDOWN, Keys.None, false, false, true, false, false, true, 1, 1, 1, 0, 0);
+        yield return new((int)PInvokeCore.WM_KEYDOWN, Keys.None, false, false, false, false, false, false, 1, 1, 1, 0, 0);
+        yield return new((int)PInvokeCore.WM_KEYDOWN, Keys.A, true, false, false, false, false, true, 1, 0, 0, 0, 0);
+        yield return new((int)PInvokeCore.WM_KEYDOWN, Keys.A, false, true, false, false, false, false, 1, 1, 0, 0, 0);
+        yield return new((int)PInvokeCore.WM_KEYDOWN, Keys.A, false, false, true, false, false, true, 1, 1, 1, 0, 0);
+        yield return new((int)PInvokeCore.WM_KEYDOWN, Keys.A, false, false, false, false, false, false, 1, 1, 1, 0, 0);
 
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYDOWN, Keys.None, true, false, false, false, false, true, 1, 0, 0, 0, 0 };
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYDOWN, Keys.None, false, true, false, false, false, false, 1, 1, 0, 0, 0 };
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYDOWN, Keys.None, false, false, true, false, false, true, 1, 1, 1, 0, 0 };
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYDOWN, Keys.None, false, false, false, false, false, false, 1, 1, 1, 0, 0 };
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYDOWN, Keys.A, true, false, false, false, false, true, 1, 0, 0, 0, 0 };
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYDOWN, Keys.A, false, true, false, false, false, false, 1, 1, 0, 0, 0 };
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYDOWN, Keys.A, false, false, true, false, false, true, 1, 1, 1, 0, 0 };
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYDOWN, Keys.A, false, false, false, false, false, false, 1, 1, 1, 0, 0 };
+        yield return new((int)PInvokeCore.WM_SYSKEYDOWN, Keys.None, true, false, false, false, false, true, 1, 0, 0, 0, 0);
+        yield return new((int)PInvokeCore.WM_SYSKEYDOWN, Keys.None, false, true, false, false, false, false, 1, 1, 0, 0, 0);
+        yield return new((int)PInvokeCore.WM_SYSKEYDOWN, Keys.None, false, false, true, false, false, true, 1, 1, 1, 0, 0);
+        yield return new((int)PInvokeCore.WM_SYSKEYDOWN, Keys.None, false, false, false, false, false, false, 1, 1, 1, 0, 0);
+        yield return new((int)PInvokeCore.WM_SYSKEYDOWN, Keys.A, true, false, false, false, false, true, 1, 0, 0, 0, 0);
+        yield return new((int)PInvokeCore.WM_SYSKEYDOWN, Keys.A, false, true, false, false, false, false, 1, 1, 0, 0, 0);
+        yield return new((int)PInvokeCore.WM_SYSKEYDOWN, Keys.A, false, false, true, false, false, true, 1, 1, 1, 0, 0);
+        yield return new((int)PInvokeCore.WM_SYSKEYDOWN, Keys.A, false, false, false, false, false, false, 1, 1, 1, 0, 0);
 
-        yield return new object[] { (int)PInvokeCore.WM_CHAR, Keys.None, false, false, false, true, false, false, 0, 0, 0, 1, 0 };
-        yield return new object[] { (int)PInvokeCore.WM_CHAR, Keys.None, false, false, false, true, true, false, 0, 0, 0, 1, 0 };
-        yield return new object[] { (int)PInvokeCore.WM_CHAR, Keys.None, false, false, false, false, true, true, 0, 0, 0, 1, 1 };
-        yield return new object[] { (int)PInvokeCore.WM_CHAR, Keys.None, false, false, false, false, false, false, 0, 0, 0, 1, 1 };
-        yield return new object[] { (int)PInvokeCore.WM_CHAR, Keys.A, false, false, false, true, false, false, 0, 0, 0, 1, 0 };
-        yield return new object[] { (int)PInvokeCore.WM_CHAR, Keys.A, false, false, false, true, true, false, 0, 0, 0, 1, 0 };
-        yield return new object[] { (int)PInvokeCore.WM_CHAR, Keys.A, false, false, false, false, true, true, 0, 0, 0, 1, 1 };
-        yield return new object[] { (int)PInvokeCore.WM_CHAR, Keys.A, false, false, false, false, false, false, 0, 0, 0, 1, 1 };
+        yield return new((int)PInvokeCore.WM_CHAR, Keys.None, false, false, false, true, false, false, 0, 0, 0, 1, 0);
+        yield return new((int)PInvokeCore.WM_CHAR, Keys.None, false, false, false, true, true, false, 0, 0, 0, 1, 0);
+        yield return new((int)PInvokeCore.WM_CHAR, Keys.None, false, false, false, false, true, true, 0, 0, 0, 1, 1);
+        yield return new((int)PInvokeCore.WM_CHAR, Keys.None, false, false, false, false, false, false, 0, 0, 0, 1, 1);
+        yield return new((int)PInvokeCore.WM_CHAR, Keys.A, false, false, false, true, false, false, 0, 0, 0, 1, 0);
+        yield return new((int)PInvokeCore.WM_CHAR, Keys.A, false, false, false, true, true, false, 0, 0, 0, 1, 0);
+        yield return new((int)PInvokeCore.WM_CHAR, Keys.A, false, false, false, false, true, true, 0, 0, 0, 1, 1);
+        yield return new((int)PInvokeCore.WM_CHAR, Keys.A, false, false, false, false, false, false, 0, 0, 0, 1, 1);
 
-        yield return new object[] { (int)PInvokeCore.WM_SYSCHAR, Keys.None, false, false, false, true, false, false, 0, 0, 0, 0, 1 };
-        yield return new object[] { (int)PInvokeCore.WM_SYSCHAR, Keys.None, false, false, false, true, true, true, 0, 0, 0, 0, 1 };
-        yield return new object[] { (int)PInvokeCore.WM_SYSCHAR, Keys.None, false, false, false, false, true, true, 0, 0, 0, 0, 1 };
-        yield return new object[] { (int)PInvokeCore.WM_SYSCHAR, Keys.None, false, false, false, false, false, false, 0, 0, 0, 0, 1 };
-        yield return new object[] { (int)PInvokeCore.WM_SYSCHAR, Keys.A, false, false, false, true, false, false, 0, 0, 0, 0, 1 };
-        yield return new object[] { (int)PInvokeCore.WM_SYSCHAR, Keys.A, false, false, false, true, true, true, 0, 0, 0, 0, 1 };
-        yield return new object[] { (int)PInvokeCore.WM_SYSCHAR, Keys.A, false, false, false, false, true, true, 0, 0, 0, 0, 1 };
-        yield return new object[] { (int)PInvokeCore.WM_SYSCHAR, Keys.A, false, false, false, false, false, false, 0, 0, 0, 0, 1 };
+        yield return new((int)PInvokeCore.WM_SYSCHAR, Keys.None, false, false, false, true, false, false, 0, 0, 0, 0, 1);
+        yield return new((int)PInvokeCore.WM_SYSCHAR, Keys.None, false, false, false, true, true, true, 0, 0, 0, 0, 1);
+        yield return new((int)PInvokeCore.WM_SYSCHAR, Keys.None, false, false, false, false, true, true, 0, 0, 0, 0, 1);
+        yield return new((int)PInvokeCore.WM_SYSCHAR, Keys.None, false, false, false, false, false, false, 0, 0, 0, 0, 1);
+        yield return new((int)PInvokeCore.WM_SYSCHAR, Keys.A, false, false, false, true, false, false, 0, 0, 0, 0, 1);
+        yield return new((int)PInvokeCore.WM_SYSCHAR, Keys.A, false, false, false, true, true, true, 0, 0, 0, 0, 1);
+        yield return new((int)PInvokeCore.WM_SYSCHAR, Keys.A, false, false, false, false, true, true, 0, 0, 0, 0, 1);
+        yield return new((int)PInvokeCore.WM_SYSCHAR, Keys.A, false, false, false, false, false, false, 0, 0, 0, 0, 1);
 
-        yield return new object[] { (int)PInvokeCore.WM_KEYUP, Keys.None, false, false, false, false, false, false, 0, 0, 0, 0, 0 };
-        yield return new object[] { (int)PInvokeCore.WM_KEYUP, Keys.A, false, false, false, false, false, false, 0, 0, 0, 0, 0 };
+        yield return new((int)PInvokeCore.WM_KEYUP, Keys.None, false, false, false, false, false, false, 0, 0, 0, 0, 0);
+        yield return new((int)PInvokeCore.WM_KEYUP, Keys.A, false, false, false, false, false, false, 0, 0, 0, 0, 0);
 
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYUP, Keys.None, false, false, false, false, false, false, 0, 0, 0, 0, 0 };
-        yield return new object[] { (int)PInvokeCore.WM_SYSKEYUP, Keys.A, false, false, false, false, false, false, 0, 0, 0, 0, 0 };
+        yield return new((int)PInvokeCore.WM_SYSKEYUP, Keys.None, false, false, false, false, false, false, 0, 0, 0, 0, 0);
+        yield return new((int)PInvokeCore.WM_SYSKEYUP, Keys.A, false, false, false, false, false, false, 0, 0, 0, 0, 0);
     }
 
     [WinFormsTheory]
@@ -6103,21 +6924,21 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ProcessKeyEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<int, char, bool, int, int, int, IntPtr>> ProcessKeyEventArgs_TestData()
     {
         foreach (bool handled in new bool[] { true, false })
         {
-            yield return new object[] { (int)PInvokeCore.WM_CHAR, '2', handled, 1, 0, 0, (IntPtr)50 };
-            yield return new object[] { (int)PInvokeCore.WM_CHAR, '1', handled, 1, 0, 0, (IntPtr)49 };
-            yield return new object[] { (int)PInvokeCore.WM_SYSCHAR, '2', handled, 1, 0, 0, (IntPtr)50 };
-            yield return new object[] { (int)PInvokeCore.WM_SYSCHAR, '1', handled, 1, 0, 0, (IntPtr)49 };
-            yield return new object[] { (int)PInvokeCore.WM_IME_CHAR, '2', handled, 1, 0, 0, (IntPtr)50 };
-            yield return new object[] { (int)PInvokeCore.WM_IME_CHAR, '1', handled, 1, 0, 0, (IntPtr)49 };
-            yield return new object[] { (int)PInvokeCore.WM_KEYDOWN, '2', handled, 0, 1, 0, (IntPtr)2 };
-            yield return new object[] { (int)PInvokeCore.WM_SYSKEYDOWN, '2', handled, 0, 1, 0, (IntPtr)2 };
-            yield return new object[] { (int)PInvokeCore.WM_KEYUP, '2', handled, 0, 0, 1, (IntPtr)2 };
-            yield return new object[] { (int)PInvokeCore.WM_SYSKEYUP, '2', handled, 0, 0, 1, (IntPtr)2 };
-            yield return new object[] { 0, '2', handled, 0, 0, 1, (IntPtr)2 };
+            yield return new((int)PInvokeCore.WM_CHAR, '2', handled, 1, 0, 0, (IntPtr)50);
+            yield return new((int)PInvokeCore.WM_CHAR, '1', handled, 1, 0, 0, (IntPtr)49);
+            yield return new((int)PInvokeCore.WM_SYSCHAR, '2', handled, 1, 0, 0, (IntPtr)50);
+            yield return new((int)PInvokeCore.WM_SYSCHAR, '1', handled, 1, 0, 0, (IntPtr)49);
+            yield return new((int)PInvokeCore.WM_IME_CHAR, '2', handled, 1, 0, 0, (IntPtr)50);
+            yield return new((int)PInvokeCore.WM_IME_CHAR, '1', handled, 1, 0, 0, (IntPtr)49);
+            yield return new((int)PInvokeCore.WM_KEYDOWN, '2', handled, 0, 1, 0, (IntPtr)2);
+            yield return new((int)PInvokeCore.WM_SYSKEYDOWN, '2', handled, 0, 1, 0, (IntPtr)2);
+            yield return new((int)PInvokeCore.WM_KEYUP, '2', handled, 0, 0, 1, (IntPtr)2);
+            yield return new((int)PInvokeCore.WM_SYSKEYUP, '2', handled, 0, 0, 1, (IntPtr)2);
+            yield return new(0, '2', handled, 0, 0, 1, (IntPtr)2);
         }
     }
 
@@ -6995,15 +7816,15 @@ public partial class ControlTests
         Assert.Empty(control.Text);
     }
 
-    public static IEnumerable<object[]> ResumeLayout_TestData()
+    public static IEnumerable<TheoryDataRow<Control, string, bool, int>> ResumeLayout_TestData()
     {
-        yield return new object[] { null, null, true, 1 };
-        yield return new object[] { new Control(), string.Empty, true, 1 };
-        yield return new object[] { new Control(), "AffectedProperty", true, 1 };
+        yield return new(null, null, true, 1);
+        yield return new(new Control(), string.Empty, true, 1);
+        yield return new(new Control(), "AffectedProperty", true, 1);
 
-        yield return new object[] { null, null, false, 0 };
-        yield return new object[] { new Control(), string.Empty, false, 0 };
-        yield return new object[] { new Control(), "AffectedProperty", false, 0 };
+        yield return new(null, null, false, 0);
+        yield return new(new Control(), string.Empty, false, 0);
+        yield return new(new Control(), "AffectedProperty", false, 0);
     }
 
     [WinFormsTheory]
@@ -7332,23 +8153,23 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> RtlTranslateContent_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, ContentAlignment, ContentAlignment>> RtlTranslateContent_TestData()
     {
         foreach (ContentAlignment align in Enum.GetValues(typeof(ContentAlignment)))
         {
-            yield return new object[] { RightToLeft.No, align, align };
-            yield return new object[] { RightToLeft.Inherit, align, align };
+            yield return new(RightToLeft.No, align, align);
+            yield return new(RightToLeft.Inherit, align, align);
         }
 
-        yield return new object[] { RightToLeft.Yes, ContentAlignment.BottomCenter, ContentAlignment.BottomCenter };
-        yield return new object[] { RightToLeft.Yes, ContentAlignment.BottomLeft, ContentAlignment.BottomRight };
-        yield return new object[] { RightToLeft.Yes, ContentAlignment.BottomRight, ContentAlignment.BottomLeft };
-        yield return new object[] { RightToLeft.Yes, ContentAlignment.MiddleCenter, ContentAlignment.MiddleCenter };
-        yield return new object[] { RightToLeft.Yes, ContentAlignment.MiddleLeft, ContentAlignment.MiddleRight };
-        yield return new object[] { RightToLeft.Yes, ContentAlignment.MiddleRight, ContentAlignment.MiddleLeft };
-        yield return new object[] { RightToLeft.Yes, ContentAlignment.TopCenter, ContentAlignment.TopCenter };
-        yield return new object[] { RightToLeft.Yes, ContentAlignment.TopLeft, ContentAlignment.TopRight };
-        yield return new object[] { RightToLeft.Yes, ContentAlignment.TopRight, ContentAlignment.TopLeft };
+        yield return new(RightToLeft.Yes, ContentAlignment.BottomCenter, ContentAlignment.BottomCenter);
+        yield return new(RightToLeft.Yes, ContentAlignment.BottomLeft, ContentAlignment.BottomRight);
+        yield return new(RightToLeft.Yes, ContentAlignment.BottomRight, ContentAlignment.BottomLeft);
+        yield return new(RightToLeft.Yes, ContentAlignment.MiddleCenter, ContentAlignment.MiddleCenter);
+        yield return new(RightToLeft.Yes, ContentAlignment.MiddleLeft, ContentAlignment.MiddleRight);
+        yield return new(RightToLeft.Yes, ContentAlignment.MiddleRight, ContentAlignment.MiddleLeft);
+        yield return new(RightToLeft.Yes, ContentAlignment.TopCenter, ContentAlignment.TopCenter);
+        yield return new(RightToLeft.Yes, ContentAlignment.TopLeft, ContentAlignment.TopRight);
+        yield return new(RightToLeft.Yes, ContentAlignment.TopRight, ContentAlignment.TopLeft);
     }
 
     [WinFormsTheory]
@@ -7367,16 +8188,16 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> RtlTranslateLeftRight_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, LeftRightAlignment, LeftRightAlignment>> RtlTranslateLeftRight_TestData()
     {
         foreach (LeftRightAlignment align in Enum.GetValues(typeof(LeftRightAlignment)))
         {
-            yield return new object[] { RightToLeft.No, align, align };
-            yield return new object[] { RightToLeft.Inherit, align, align };
+            yield return new(RightToLeft.No, align, align);
+            yield return new(RightToLeft.Inherit, align, align);
         }
 
-        yield return new object[] { RightToLeft.Yes, LeftRightAlignment.Left, LeftRightAlignment.Right };
-        yield return new object[] { RightToLeft.Yes, LeftRightAlignment.Right, LeftRightAlignment.Left };
+        yield return new(RightToLeft.Yes, LeftRightAlignment.Left, LeftRightAlignment.Right);
+        yield return new(RightToLeft.Yes, LeftRightAlignment.Right, LeftRightAlignment.Left);
     }
 
     [WinFormsTheory]
@@ -7395,17 +8216,17 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> RtlTranslateHorizontal_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, HorizontalAlignment, HorizontalAlignment>> RtlTranslateHorizontal_TestData()
     {
         foreach (HorizontalAlignment align in Enum.GetValues(typeof(HorizontalAlignment)))
         {
-            yield return new object[] { RightToLeft.No, align, align };
-            yield return new object[] { RightToLeft.Inherit, align, align };
+            yield return new(RightToLeft.No, align, align);
+            yield return new(RightToLeft.Inherit, align, align);
         }
 
-        yield return new object[] { RightToLeft.Yes, HorizontalAlignment.Center, HorizontalAlignment.Center };
-        yield return new object[] { RightToLeft.Yes, HorizontalAlignment.Left, HorizontalAlignment.Right };
-        yield return new object[] { RightToLeft.Yes, HorizontalAlignment.Right, HorizontalAlignment.Left };
+        yield return new(RightToLeft.Yes, HorizontalAlignment.Center, HorizontalAlignment.Center);
+        yield return new(RightToLeft.Yes, HorizontalAlignment.Left, HorizontalAlignment.Right);
+        yield return new(RightToLeft.Yes, HorizontalAlignment.Right, HorizontalAlignment.Left);
     }
 
     [WinFormsTheory]
@@ -7706,12 +8527,12 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SetAutoSizeMode_TestData()
+    public static IEnumerable<TheoryDataRow<AutoSizeMode, AutoSizeMode>> SetAutoSizeMode_TestData()
     {
-        yield return new object[] { AutoSizeMode.GrowOnly, AutoSizeMode.GrowOnly };
-        yield return new object[] { AutoSizeMode.GrowAndShrink, AutoSizeMode.GrowAndShrink };
-        yield return new object[] { AutoSizeMode.GrowAndShrink - 1, AutoSizeMode.GrowOnly };
-        yield return new object[] { AutoSizeMode.GrowOnly + 1, AutoSizeMode.GrowOnly };
+        yield return new(AutoSizeMode.GrowOnly, AutoSizeMode.GrowOnly);
+        yield return new(AutoSizeMode.GrowAndShrink, AutoSizeMode.GrowAndShrink);
+        yield return new(AutoSizeMode.GrowAndShrink - 1, AutoSizeMode.GrowOnly);
+        yield return new(AutoSizeMode.GrowOnly + 1, AutoSizeMode.GrowOnly);
     }
 
     [WinFormsTheory]
@@ -7782,17 +8603,17 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SetBounds_Int_Int_Int_Int_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int, int, int>> SetBounds_Int_Int_Int_Int_TestData()
     {
-        yield return new object[] { 0, 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4, 1 };
-        yield return new object[] { 1, 0, 0, 0, 0 };
-        yield return new object[] { 0, 2, 0, 0, 0 };
-        yield return new object[] { 1, 2, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 0, 1 };
-        yield return new object[] { 0, 0, 0, 2, 1 };
-        yield return new object[] { 0, 0, 1, 2, 1 };
-        yield return new object[] { 1, 2, 30, 40, 1 };
+        yield return new(0, 0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4, 1);
+        yield return new(1, 0, 0, 0, 0);
+        yield return new(0, 2, 0, 0, 0);
+        yield return new(1, 2, 0, 0, 0);
+        yield return new(0, 0, 1, 0, 1);
+        yield return new(0, 0, 0, 2, 1);
+        yield return new(0, 0, 1, 2, 1);
+        yield return new(1, 2, 30, 40, 1);
     }
 
     [WinFormsTheory]
@@ -7880,26 +8701,26 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SetBounds_Int_Int_Int_Int_WithConstrainedSize_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size, int, int, int, int, int, int, int>> SetBounds_Int_Int_Int_Int_WithConstrainedSize_TestData()
     {
-        yield return new object[] { Size.Empty, Size.Empty, 1, 2, 30, 40, 30, 40, 1 };
-        yield return new object[] { new Size(10, 20), Size.Empty, 1, 2, 30, 40, 30, 40, 1 };
-        yield return new object[] { new Size(30, 40), Size.Empty, 1, 2, 30, 40, 30, 40, 0 };
-        yield return new object[] { new Size(31, 40), Size.Empty, 1, 2, 30, 40, 31, 40, 0 };
-        yield return new object[] { new Size(30, 41), Size.Empty, 1, 2, 30, 40, 30, 41, 0 };
-        yield return new object[] { new Size(40, 50), Size.Empty, 1, 2, 30, 40, 40, 50, 0 };
-        yield return new object[] { Size.Empty, new Size(20, 10), 1, 2, 30, 40, 20, 10, 1 };
-        yield return new object[] { Size.Empty, new Size(30, 40), 1, 2, 30, 40, 30, 40, 1 };
-        yield return new object[] { Size.Empty, new Size(31, 40), 1, 2, 30, 40, 30, 40, 1 };
-        yield return new object[] { Size.Empty, new Size(30, 41), 1, 2, 30, 40, 30, 40, 1 };
-        yield return new object[] { Size.Empty, new Size(40, 50), 1, 2, 30, 40, 30, 40, 1 };
-        yield return new object[] { new Size(10, 20), new Size(40, 50), 1, 2, 30, 40, 30, 40, 1 };
-        yield return new object[] { new Size(10, 20), new Size(20, 30), 1, 2, 30, 40, 20, 30, 1 };
-        yield return new object[] { new Size(10, 20), new Size(20, 30), 1, 2, 30, 40, 20, 30, 1 };
-        yield return new object[] { new Size(30, 40), new Size(20, 30), 1, 2, 30, 40, 30, 40, 0 };
-        yield return new object[] { new Size(30, 40), new Size(40, 50), 1, 2, 30, 40, 30, 40, 0 };
-        yield return new object[] { new Size(40, 50), new Size(20, 30), 1, 2, 30, 40, 40, 50, 0 };
-        yield return new object[] { new Size(40, 50), new Size(40, 50), 1, 2, 30, 40, 40, 50, 0 };
+        yield return new(Size.Empty, Size.Empty, 1, 2, 30, 40, 30, 40, 1);
+        yield return new(new Size(10, 20), Size.Empty, 1, 2, 30, 40, 30, 40, 1);
+        yield return new(new Size(30, 40), Size.Empty, 1, 2, 30, 40, 30, 40, 0);
+        yield return new(new Size(31, 40), Size.Empty, 1, 2, 30, 40, 31, 40, 0);
+        yield return new(new Size(30, 41), Size.Empty, 1, 2, 30, 40, 30, 41, 0);
+        yield return new(new Size(40, 50), Size.Empty, 1, 2, 30, 40, 40, 50, 0);
+        yield return new(Size.Empty, new Size(20, 10), 1, 2, 30, 40, 20, 10, 1);
+        yield return new(Size.Empty, new Size(30, 40), 1, 2, 30, 40, 30, 40, 1);
+        yield return new(Size.Empty, new Size(31, 40), 1, 2, 30, 40, 30, 40, 1);
+        yield return new(Size.Empty, new Size(30, 41), 1, 2, 30, 40, 30, 40, 1);
+        yield return new(Size.Empty, new Size(40, 50), 1, 2, 30, 40, 30, 40, 1);
+        yield return new(new Size(10, 20), new Size(40, 50), 1, 2, 30, 40, 30, 40, 1);
+        yield return new(new Size(10, 20), new Size(20, 30), 1, 2, 30, 40, 20, 30, 1);
+        yield return new(new Size(10, 20), new Size(20, 30), 1, 2, 30, 40, 20, 30, 1);
+        yield return new(new Size(30, 40), new Size(20, 30), 1, 2, 30, 40, 30, 40, 0);
+        yield return new(new Size(30, 40), new Size(40, 50), 1, 2, 30, 40, 30, 40, 0);
+        yield return new(new Size(40, 50), new Size(20, 30), 1, 2, 30, 40, 40, 50, 0);
+        yield return new(new Size(40, 50), new Size(40, 50), 1, 2, 30, 40, 40, 50, 0);
     }
 
     [WinFormsTheory]
@@ -7991,17 +8812,17 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SetBounds_Int_Int_Int_Int_WithCustomStyle_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int, int, int, int, int>> SetBounds_Int_Int_Int_Int_WithCustomStyle_TestData()
     {
-        yield return new object[] { 0, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4, -7, -8, 1 };
-        yield return new object[] { 1, 0, 0, 0, -4, -4, 1 };
-        yield return new object[] { 0, 2, 0, 0, -4, -4, 1 };
-        yield return new object[] { 1, 2, 0, 0, -4, -4, 1 };
-        yield return new object[] { 0, 0, 1, 0, -3, -4, 1 };
-        yield return new object[] { 0, 0, 0, 2, -4, -2, 1 };
-        yield return new object[] { 0, 0, 1, 2, -3, -2, 1 };
-        yield return new object[] { 1, 2, 30, 40, 26, 36, 1 };
+        yield return new(0, 0, 0, 0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4, -7, -8, 1);
+        yield return new(1, 0, 0, 0, -4, -4, 1);
+        yield return new(0, 2, 0, 0, -4, -4, 1);
+        yield return new(1, 2, 0, 0, -4, -4, 1);
+        yield return new(0, 0, 1, 0, -3, -4, 1);
+        yield return new(0, 0, 0, 2, -4, -2, 1);
+        yield return new(0, 0, 1, 2, -3, -2, 1);
+        yield return new(1, 2, 30, 40, 26, 36, 1);
     }
 
     [WinFormsTheory]
@@ -8089,17 +8910,17 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SetBounds_Int_Int_Int_Int_WithParent_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int, int, int, int>> SetBounds_Int_Int_Int_Int_WithParent_TestData()
     {
-        yield return new object[] { 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4, 1, 2 };
-        yield return new object[] { 1, 0, 0, 0, 0, 1 };
-        yield return new object[] { 0, 2, 0, 0, 0, 1 };
-        yield return new object[] { 1, 2, 0, 0, 0, 1 };
-        yield return new object[] { 0, 0, 1, 0, 1, 2 };
-        yield return new object[] { 0, 0, 0, 2, 1, 2 };
-        yield return new object[] { 0, 0, 1, 2, 1, 2 };
-        yield return new object[] { 1, 2, 30, 40, 1, 2 };
+        yield return new(0, 0, 0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4, 1, 2);
+        yield return new(1, 0, 0, 0, 0, 1);
+        yield return new(0, 2, 0, 0, 0, 1);
+        yield return new(1, 2, 0, 0, 0, 1);
+        yield return new(0, 0, 1, 0, 1, 2);
+        yield return new(0, 0, 0, 2, 1, 2);
+        yield return new(0, 0, 1, 2, 1, 2);
+        yield return new(1, 2, 30, 40, 1, 2);
     }
 
     [WinFormsTheory]
@@ -8214,27 +9035,27 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> SetBounds_Int_Int_Int_Int_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int, int, int, int, int, int, int>> SetBounds_Int_Int_Int_Int_WithHandle_TestData()
     {
-        yield return new object[] { true, 0, 0, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { true, -1, -2, -3, -4, 0, 0, 0, 0 };
-        yield return new object[] { true, 1, 0, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { true, 0, 2, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { true, 1, 2, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { true, 0, 0, 1, 0, 1, 0, 1, 1 };
-        yield return new object[] { true, 0, 0, 0, 2, 0, 2, 1, 1 };
-        yield return new object[] { true, 0, 0, 1, 2, 1, 2, 1, 1 };
-        yield return new object[] { true, 1, 2, 30, 40, 30, 40, 1, 1 };
+        yield return new(true, 0, 0, 0, 0, 0, 0, 0, 0);
+        yield return new(true, -1, -2, -3, -4, 0, 0, 0, 0);
+        yield return new(true, 1, 0, 0, 0, 0, 0, 0, 0);
+        yield return new(true, 0, 2, 0, 0, 0, 0, 0, 0);
+        yield return new(true, 1, 2, 0, 0, 0, 0, 0, 0);
+        yield return new(true, 0, 0, 1, 0, 1, 0, 1, 1);
+        yield return new(true, 0, 0, 0, 2, 0, 2, 1, 1);
+        yield return new(true, 0, 0, 1, 2, 1, 2, 1, 1);
+        yield return new(true, 1, 2, 30, 40, 30, 40, 1, 1);
 
-        yield return new object[] { false, 0, 0, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { false, -1, -2, -3, -4, 0, 0, 0, 0 };
-        yield return new object[] { false, 1, 0, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { false, 0, 2, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { false, 1, 2, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { false, 0, 0, 1, 0, 1, 0, 1, 0 };
-        yield return new object[] { false, 0, 0, 0, 2, 0, 2, 1, 0 };
-        yield return new object[] { false, 0, 0, 1, 2, 1, 2, 1, 0 };
-        yield return new object[] { false, 1, 2, 30, 40, 30, 40, 1, 0 };
+        yield return new(false, 0, 0, 0, 0, 0, 0, 0, 0);
+        yield return new(false, -1, -2, -3, -4, 0, 0, 0, 0);
+        yield return new(false, 1, 0, 0, 0, 0, 0, 0, 0);
+        yield return new(false, 0, 2, 0, 0, 0, 0, 0, 0);
+        yield return new(false, 1, 2, 0, 0, 0, 0, 0, 0);
+        yield return new(false, 0, 0, 1, 0, 1, 0, 1, 0);
+        yield return new(false, 0, 0, 0, 2, 0, 2, 1, 0);
+        yield return new(false, 0, 0, 1, 2, 1, 2, 1, 0);
+        yield return new(false, 1, 2, 30, 40, 30, 40, 1, 0);
     }
 
     [WinFormsTheory]
@@ -8336,27 +9157,27 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SetBounds_Int_Int_Int_Int_WithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int, int, int, int, int, int, int, int, int>> SetBounds_Int_Int_Int_Int_WithParentWithHandle_TestData()
     {
-        yield return new object[] { true, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { true, -1, -2, -3, -4, 0, 0, 0, 0, 1, 2 };
-        yield return new object[] { true, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1 };
-        yield return new object[] { true, 0, 2, 0, 0, 0, 0, 0, 0, 1, 1 };
-        yield return new object[] { true, 1, 2, 0, 0, 0, 0, 0, 0, 1, 1 };
-        yield return new object[] { true, 0, 0, 1, 0, 1, 0, 1, 1, 2, 2 };
-        yield return new object[] { true, 0, 0, 0, 2, 0, 2, 1, 1, 2, 2 };
-        yield return new object[] { true, 0, 0, 1, 2, 1, 2, 1, 1, 2, 2 };
-        yield return new object[] { true, 1, 2, 30, 40, 30, 40, 1, 1, 2, 2 };
+        yield return new(true, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        yield return new(true, -1, -2, -3, -4, 0, 0, 0, 0, 1, 2);
+        yield return new(true, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+        yield return new(true, 0, 2, 0, 0, 0, 0, 0, 0, 1, 1);
+        yield return new(true, 1, 2, 0, 0, 0, 0, 0, 0, 1, 1);
+        yield return new(true, 0, 0, 1, 0, 1, 0, 1, 1, 2, 2);
+        yield return new(true, 0, 0, 0, 2, 0, 2, 1, 1, 2, 2);
+        yield return new(true, 0, 0, 1, 2, 1, 2, 1, 1, 2, 2);
+        yield return new(true, 1, 2, 30, 40, 30, 40, 1, 1, 2, 2);
 
-        yield return new object[] { false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { false, -1, -2, -3, -4, 0, 0, 0, 0, 1, 2 };
-        yield return new object[] { false, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1 };
-        yield return new object[] { false, 0, 2, 0, 0, 0, 0, 0, 0, 1, 1 };
-        yield return new object[] { false, 1, 2, 0, 0, 0, 0, 0, 0, 1, 1 };
-        yield return new object[] { false, 0, 0, 1, 0, 1, 0, 1, 0, 2, 2 };
-        yield return new object[] { false, 0, 0, 0, 2, 0, 2, 1, 0, 2, 2 };
-        yield return new object[] { false, 0, 0, 1, 2, 1, 2, 1, 0, 2, 2 };
-        yield return new object[] { false, 1, 2, 30, 40, 30, 40, 1, 0, 2, 2 };
+        yield return new(false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        yield return new(false, -1, -2, -3, -4, 0, 0, 0, 0, 1, 2);
+        yield return new(false, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1);
+        yield return new(false, 0, 2, 0, 0, 0, 0, 0, 0, 1, 1);
+        yield return new(false, 1, 2, 0, 0, 0, 0, 0, 0, 1, 1);
+        yield return new(false, 0, 0, 1, 0, 1, 0, 1, 0, 2, 2);
+        yield return new(false, 0, 0, 0, 2, 0, 2, 1, 0, 2, 2);
+        yield return new(false, 0, 0, 1, 2, 1, 2, 1, 0, 2, 2);
+        yield return new(false, 1, 2, 30, 40, 30, 40, 1, 0, 2, 2);
     }
 
     [WinFormsTheory]
@@ -8499,87 +9320,87 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> SetBounds_Int_Int_Int_Int_BoundsSpecified_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int, int, BoundsSpecified, int, int, int, int, int>> SetBounds_Int_Int_Int_Int_BoundsSpecified_TestData()
     {
-        yield return new object[] { 0, 0, 0, 0, BoundsSpecified.All, 0, 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4, BoundsSpecified.All, -1, -2, -3, -4, 1 };
-        yield return new object[] { 1, 0, 0, 0, BoundsSpecified.All, 1, 0, 0, 0, 0 };
-        yield return new object[] { 0, 2, 0, 0, BoundsSpecified.All, 0, 2, 0, 0, 0 };
-        yield return new object[] { 1, 2, 0, 0, BoundsSpecified.All, 1, 2, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 0, BoundsSpecified.All, 0, 0, 1, 0, 1 };
-        yield return new object[] { 0, 0, 0, 2, BoundsSpecified.All, 0, 0, 0, 2, 1 };
-        yield return new object[] { 0, 0, 1, 2, BoundsSpecified.All, 0, 0, 1, 2, 1 };
-        yield return new object[] { 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1 };
+        yield return new(0, 0, 0, 0, BoundsSpecified.All, 0, 0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4, BoundsSpecified.All, -1, -2, -3, -4, 1);
+        yield return new(1, 0, 0, 0, BoundsSpecified.All, 1, 0, 0, 0, 0);
+        yield return new(0, 2, 0, 0, BoundsSpecified.All, 0, 2, 0, 0, 0);
+        yield return new(1, 2, 0, 0, BoundsSpecified.All, 1, 2, 0, 0, 0);
+        yield return new(0, 0, 1, 0, BoundsSpecified.All, 0, 0, 1, 0, 1);
+        yield return new(0, 0, 0, 2, BoundsSpecified.All, 0, 0, 0, 2, 1);
+        yield return new(0, 0, 1, 2, BoundsSpecified.All, 0, 0, 1, 2, 1);
+        yield return new(1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1);
 
-        yield return new object[] { 0, 0, 0, 0, BoundsSpecified.X, 0, 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4, BoundsSpecified.X, -1, 0, 0, 0, 0 };
-        yield return new object[] { 1, 0, 0, 0, BoundsSpecified.X, 1, 0, 0, 0, 0 };
-        yield return new object[] { 0, 2, 0, 0, BoundsSpecified.X, 0, 0, 0, 0, 0 };
-        yield return new object[] { 1, 2, 0, 0, BoundsSpecified.X, 1, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 0, BoundsSpecified.X, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 0, 2, BoundsSpecified.X, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 2, BoundsSpecified.X, 0, 0, 0, 0, 0 };
-        yield return new object[] { 1, 2, 30, 40, BoundsSpecified.X, 1, 0, 0, 0, 0 };
+        yield return new(0, 0, 0, 0, BoundsSpecified.X, 0, 0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4, BoundsSpecified.X, -1, 0, 0, 0, 0);
+        yield return new(1, 0, 0, 0, BoundsSpecified.X, 1, 0, 0, 0, 0);
+        yield return new(0, 2, 0, 0, BoundsSpecified.X, 0, 0, 0, 0, 0);
+        yield return new(1, 2, 0, 0, BoundsSpecified.X, 1, 0, 0, 0, 0);
+        yield return new(0, 0, 1, 0, BoundsSpecified.X, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 0, 2, BoundsSpecified.X, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 1, 2, BoundsSpecified.X, 0, 0, 0, 0, 0);
+        yield return new(1, 2, 30, 40, BoundsSpecified.X, 1, 0, 0, 0, 0);
 
-        yield return new object[] { 0, 0, 0, 0, BoundsSpecified.Y, 0, 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4, BoundsSpecified.Y, 0, -2, 0, 0, 0 };
-        yield return new object[] { 1, 0, 0, 0, BoundsSpecified.Y, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 2, 0, 0, BoundsSpecified.Y, 0, 2, 0, 0, 0 };
-        yield return new object[] { 1, 2, 0, 0, BoundsSpecified.Y, 0, 2, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 0, BoundsSpecified.Y, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 0, 2, BoundsSpecified.Y, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 2, BoundsSpecified.Y, 0, 0, 0, 0, 0 };
-        yield return new object[] { 1, 2, 30, 40, BoundsSpecified.Y, 0, 2, 0, 0, 0 };
+        yield return new(0, 0, 0, 0, BoundsSpecified.Y, 0, 0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4, BoundsSpecified.Y, 0, -2, 0, 0, 0);
+        yield return new(1, 0, 0, 0, BoundsSpecified.Y, 0, 0, 0, 0, 0);
+        yield return new(0, 2, 0, 0, BoundsSpecified.Y, 0, 2, 0, 0, 0);
+        yield return new(1, 2, 0, 0, BoundsSpecified.Y, 0, 2, 0, 0, 0);
+        yield return new(0, 0, 1, 0, BoundsSpecified.Y, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 0, 2, BoundsSpecified.Y, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 1, 2, BoundsSpecified.Y, 0, 0, 0, 0, 0);
+        yield return new(1, 2, 30, 40, BoundsSpecified.Y, 0, 2, 0, 0, 0);
 
-        yield return new object[] { 0, 0, 0, 0, BoundsSpecified.Location, 0, 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4, BoundsSpecified.Location, -1, -2, 0, 0, 0 };
-        yield return new object[] { 1, 0, 0, 0, BoundsSpecified.Location, 1, 0, 0, 0, 0 };
-        yield return new object[] { 0, 2, 0, 0, BoundsSpecified.Location, 0, 2, 0, 0, 0 };
-        yield return new object[] { 1, 2, 0, 0, BoundsSpecified.Location, 1, 2, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 0, BoundsSpecified.Location, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 0, 2, BoundsSpecified.Location, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 2, BoundsSpecified.Location, 0, 0, 0, 0, 0 };
-        yield return new object[] { 1, 2, 30, 40, BoundsSpecified.Location, 1, 2, 0, 0, 0 };
+        yield return new(0, 0, 0, 0, BoundsSpecified.Location, 0, 0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4, BoundsSpecified.Location, -1, -2, 0, 0, 0);
+        yield return new(1, 0, 0, 0, BoundsSpecified.Location, 1, 0, 0, 0, 0);
+        yield return new(0, 2, 0, 0, BoundsSpecified.Location, 0, 2, 0, 0, 0);
+        yield return new(1, 2, 0, 0, BoundsSpecified.Location, 1, 2, 0, 0, 0);
+        yield return new(0, 0, 1, 0, BoundsSpecified.Location, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 0, 2, BoundsSpecified.Location, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 1, 2, BoundsSpecified.Location, 0, 0, 0, 0, 0);
+        yield return new(1, 2, 30, 40, BoundsSpecified.Location, 1, 2, 0, 0, 0);
 
-        yield return new object[] { 0, 0, 0, 0, BoundsSpecified.Width, 0, 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4, BoundsSpecified.Width, 0, 0, -3, 0, 1 };
-        yield return new object[] { 1, 0, 0, 0, BoundsSpecified.Width, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 2, 0, 0, BoundsSpecified.Width, 0, 0, 0, 0, 0 };
-        yield return new object[] { 1, 2, 0, 0, BoundsSpecified.Width, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 0, BoundsSpecified.Width, 0, 0, 1, 0, 1 };
-        yield return new object[] { 0, 0, 0, 2, BoundsSpecified.Width, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 2, BoundsSpecified.Width, 0, 0, 1, 0, 1 };
-        yield return new object[] { 1, 2, 30, 40, BoundsSpecified.Width, 0, 0, 30, 0, 1 };
+        yield return new(0, 0, 0, 0, BoundsSpecified.Width, 0, 0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4, BoundsSpecified.Width, 0, 0, -3, 0, 1);
+        yield return new(1, 0, 0, 0, BoundsSpecified.Width, 0, 0, 0, 0, 0);
+        yield return new(0, 2, 0, 0, BoundsSpecified.Width, 0, 0, 0, 0, 0);
+        yield return new(1, 2, 0, 0, BoundsSpecified.Width, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 1, 0, BoundsSpecified.Width, 0, 0, 1, 0, 1);
+        yield return new(0, 0, 0, 2, BoundsSpecified.Width, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 1, 2, BoundsSpecified.Width, 0, 0, 1, 0, 1);
+        yield return new(1, 2, 30, 40, BoundsSpecified.Width, 0, 0, 30, 0, 1);
 
-        yield return new object[] { 0, 0, 0, 0, BoundsSpecified.Height, 0, 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4, BoundsSpecified.Height, 0, 0, 0, -4, 1 };
-        yield return new object[] { 1, 0, 0, 0, BoundsSpecified.Height, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 2, 0, 0, BoundsSpecified.Height, 0, 0, 0, 0, 0 };
-        yield return new object[] { 1, 2, 0, 0, BoundsSpecified.Height, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 0, BoundsSpecified.Height, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 0, 2, BoundsSpecified.Height, 0, 0, 0, 2, 1 };
-        yield return new object[] { 0, 0, 1, 2, BoundsSpecified.Height, 0, 0, 0, 2, 1 };
-        yield return new object[] { 1, 2, 30, 40, BoundsSpecified.Height, 0, 0, 0, 40, 1 };
+        yield return new(0, 0, 0, 0, BoundsSpecified.Height, 0, 0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4, BoundsSpecified.Height, 0, 0, 0, -4, 1);
+        yield return new(1, 0, 0, 0, BoundsSpecified.Height, 0, 0, 0, 0, 0);
+        yield return new(0, 2, 0, 0, BoundsSpecified.Height, 0, 0, 0, 0, 0);
+        yield return new(1, 2, 0, 0, BoundsSpecified.Height, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 1, 0, BoundsSpecified.Height, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 0, 2, BoundsSpecified.Height, 0, 0, 0, 2, 1);
+        yield return new(0, 0, 1, 2, BoundsSpecified.Height, 0, 0, 0, 2, 1);
+        yield return new(1, 2, 30, 40, BoundsSpecified.Height, 0, 0, 0, 40, 1);
 
-        yield return new object[] { 0, 0, 0, 0, BoundsSpecified.Size, 0, 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4, BoundsSpecified.Size, 0, 0, -3, -4, 1 };
-        yield return new object[] { 1, 0, 0, 0, BoundsSpecified.Size, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 2, 0, 0, BoundsSpecified.Size, 0, 0, 0, 0, 0 };
-        yield return new object[] { 1, 2, 0, 0, BoundsSpecified.Size, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 0, BoundsSpecified.Size, 0, 0, 1, 0, 1 };
-        yield return new object[] { 0, 0, 0, 2, BoundsSpecified.Size, 0, 0, 0, 2, 1 };
-        yield return new object[] { 0, 0, 1, 2, BoundsSpecified.Size, 0, 0, 1, 2, 1 };
-        yield return new object[] { 1, 2, 30, 40, BoundsSpecified.Size, 0, 0, 30, 40, 1 };
+        yield return new(0, 0, 0, 0, BoundsSpecified.Size, 0, 0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4, BoundsSpecified.Size, 0, 0, -3, -4, 1);
+        yield return new(1, 0, 0, 0, BoundsSpecified.Size, 0, 0, 0, 0, 0);
+        yield return new(0, 2, 0, 0, BoundsSpecified.Size, 0, 0, 0, 0, 0);
+        yield return new(1, 2, 0, 0, BoundsSpecified.Size, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 1, 0, BoundsSpecified.Size, 0, 0, 1, 0, 1);
+        yield return new(0, 0, 0, 2, BoundsSpecified.Size, 0, 0, 0, 2, 1);
+        yield return new(0, 0, 1, 2, BoundsSpecified.Size, 0, 0, 1, 2, 1);
+        yield return new(1, 2, 30, 40, BoundsSpecified.Size, 0, 0, 30, 40, 1);
 
-        yield return new object[] { 0, 0, 0, 0, BoundsSpecified.None, 0, 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4, BoundsSpecified.None, 0, 0, 0, 0, 0 };
-        yield return new object[] { 1, 0, 0, 0, BoundsSpecified.None, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 2, 0, 0, BoundsSpecified.None, 0, 0, 0, 0, 0 };
-        yield return new object[] { 1, 2, 0, 0, BoundsSpecified.None, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 0, BoundsSpecified.None, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 0, 2, BoundsSpecified.None, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 2, BoundsSpecified.None, 0, 0, 0, 0, 0 };
-        yield return new object[] { 1, 2, 30, 40, BoundsSpecified.None, 0, 0, 0, 0, 0 };
+        yield return new(0, 0, 0, 0, BoundsSpecified.None, 0, 0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4, BoundsSpecified.None, 0, 0, 0, 0, 0);
+        yield return new(1, 0, 0, 0, BoundsSpecified.None, 0, 0, 0, 0, 0);
+        yield return new(0, 2, 0, 0, BoundsSpecified.None, 0, 0, 0, 0, 0);
+        yield return new(1, 2, 0, 0, BoundsSpecified.None, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 1, 0, BoundsSpecified.None, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 0, 2, BoundsSpecified.None, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 1, 2, BoundsSpecified.None, 0, 0, 0, 0, 0);
+        yield return new(1, 2, 30, 40, BoundsSpecified.None, 0, 0, 0, 0, 0);
     }
 
     [WinFormsTheory]
@@ -8667,26 +9488,26 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SetBounds_Int_Int_Int_Int_BoundsSpecified_WithConstrainedSize_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size, int, int, int, int, BoundsSpecified, int, int, int, int, int>> SetBounds_Int_Int_Int_Int_BoundsSpecified_WithConstrainedSize_TestData()
     {
-        yield return new object[] { Size.Empty, Size.Empty, 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1 };
-        yield return new object[] { new Size(10, 20), Size.Empty, 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1 };
-        yield return new object[] { new Size(30, 40), Size.Empty, 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 0 };
-        yield return new object[] { new Size(31, 40), Size.Empty, 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 31, 40, 0 };
-        yield return new object[] { new Size(30, 41), Size.Empty, 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 41, 0 };
-        yield return new object[] { new Size(40, 50), Size.Empty, 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 40, 50, 0 };
-        yield return new object[] { Size.Empty, new Size(20, 10), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 20, 10, 1 };
-        yield return new object[] { Size.Empty, new Size(30, 40), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1 };
-        yield return new object[] { Size.Empty, new Size(31, 40), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1 };
-        yield return new object[] { Size.Empty, new Size(30, 41), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1 };
-        yield return new object[] { Size.Empty, new Size(40, 50), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1 };
-        yield return new object[] { new Size(10, 20), new Size(40, 50), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1 };
-        yield return new object[] { new Size(10, 20), new Size(20, 30), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 20, 30, 1 };
-        yield return new object[] { new Size(10, 20), new Size(20, 30), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 20, 30, 1 };
-        yield return new object[] { new Size(30, 40), new Size(20, 30), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 0 };
-        yield return new object[] { new Size(30, 40), new Size(40, 50), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 0 };
-        yield return new object[] { new Size(40, 50), new Size(20, 30), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 40, 50, 0 };
-        yield return new object[] { new Size(40, 50), new Size(40, 50), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 40, 50, 0 };
+        yield return new(Size.Empty, Size.Empty, 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1);
+        yield return new(new Size(10, 20), Size.Empty, 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1);
+        yield return new(new Size(30, 40), Size.Empty, 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 0);
+        yield return new(new Size(31, 40), Size.Empty, 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 31, 40, 0);
+        yield return new(new Size(30, 41), Size.Empty, 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 41, 0);
+        yield return new(new Size(40, 50), Size.Empty, 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 40, 50, 0);
+        yield return new(Size.Empty, new Size(20, 10), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 20, 10, 1);
+        yield return new(Size.Empty, new Size(30, 40), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1);
+        yield return new(Size.Empty, new Size(31, 40), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1);
+        yield return new(Size.Empty, new Size(30, 41), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1);
+        yield return new(Size.Empty, new Size(40, 50), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1);
+        yield return new(new Size(10, 20), new Size(40, 50), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1);
+        yield return new(new Size(10, 20), new Size(20, 30), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 20, 30, 1);
+        yield return new(new Size(10, 20), new Size(20, 30), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 20, 30, 1);
+        yield return new(new Size(30, 40), new Size(20, 30), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 0);
+        yield return new(new Size(30, 40), new Size(40, 50), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 0);
+        yield return new(new Size(40, 50), new Size(20, 30), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 40, 50, 0);
+        yield return new(new Size(40, 50), new Size(40, 50), 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 40, 50, 0);
     }
 
     [WinFormsTheory]
@@ -8778,17 +9599,17 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SetBounds_Int_Int_Int_Int_BoundsSpecified_WithCustomStyle_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int, int, BoundsSpecified, int, int, int, int, int, int, int>> SetBounds_Int_Int_Int_Int_BoundsSpecified_WithCustomStyle_TestData()
     {
-        yield return new object[] { 0, 0, 0, 0, BoundsSpecified.All, 0, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4, BoundsSpecified.All, -1, -2, -3, -4, -7, -8, 1 };
-        yield return new object[] { 1, 0, 0, 0, BoundsSpecified.All, 1, 0, 0, 0, -4, -4, 1 };
-        yield return new object[] { 0, 2, 0, 0, BoundsSpecified.All, 0, 2, 0, 0, -4, -4, 1 };
-        yield return new object[] { 1, 2, 0, 0, BoundsSpecified.All, 1, 2, 0, 0, -4, -4, 1 };
-        yield return new object[] { 0, 0, 1, 0, BoundsSpecified.All, 0, 0, 1, 0, -3, -4, 1 };
-        yield return new object[] { 0, 0, 0, 2, BoundsSpecified.All, 0, 0, 0, 2, -4, -2, 1 };
-        yield return new object[] { 0, 0, 1, 2, BoundsSpecified.All, 0, 0, 1, 2, -3, -2, 1 };
-        yield return new object[] { 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 26, 36, 1 };
+        yield return new(0, 0, 0, 0, BoundsSpecified.All, 0, 0, 0, 0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4, BoundsSpecified.All, -1, -2, -3, -4, -7, -8, 1);
+        yield return new(1, 0, 0, 0, BoundsSpecified.All, 1, 0, 0, 0, -4, -4, 1);
+        yield return new(0, 2, 0, 0, BoundsSpecified.All, 0, 2, 0, 0, -4, -4, 1);
+        yield return new(1, 2, 0, 0, BoundsSpecified.All, 1, 2, 0, 0, -4, -4, 1);
+        yield return new(0, 0, 1, 0, BoundsSpecified.All, 0, 0, 1, 0, -3, -4, 1);
+        yield return new(0, 0, 0, 2, BoundsSpecified.All, 0, 0, 0, 2, -4, -2, 1);
+        yield return new(0, 0, 1, 2, BoundsSpecified.All, 0, 0, 1, 2, -3, -2, 1);
+        yield return new(1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 26, 36, 1);
     }
 
     [WinFormsTheory]
@@ -8876,87 +9697,87 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SetBounds_Int_Int_Int_Int_BoundsSpecified_WithParent_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int, int, BoundsSpecified, int, int, int, int, int, int>> SetBounds_Int_Int_Int_Int_BoundsSpecified_WithParent_TestData()
     {
-        yield return new object[] { 0, 0, 0, 0, BoundsSpecified.All, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4, BoundsSpecified.All, -1, -2, -3, -4, 1, 2 };
-        yield return new object[] { 1, 0, 0, 0, BoundsSpecified.All, 1, 0, 0, 0, 0, 1 };
-        yield return new object[] { 0, 2, 0, 0, BoundsSpecified.All, 0, 2, 0, 0, 0, 1 };
-        yield return new object[] { 1, 2, 0, 0, BoundsSpecified.All, 1, 2, 0, 0, 0, 1 };
-        yield return new object[] { 0, 0, 1, 0, BoundsSpecified.All, 0, 0, 1, 0, 1, 2 };
-        yield return new object[] { 0, 0, 0, 2, BoundsSpecified.All, 0, 0, 0, 2, 1, 2 };
-        yield return new object[] { 0, 0, 1, 2, BoundsSpecified.All, 0, 0, 1, 2, 1, 2 };
-        yield return new object[] { 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1, 2 };
+        yield return new(0, 0, 0, 0, BoundsSpecified.All, 0, 0, 0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4, BoundsSpecified.All, -1, -2, -3, -4, 1, 2);
+        yield return new(1, 0, 0, 0, BoundsSpecified.All, 1, 0, 0, 0, 0, 1);
+        yield return new(0, 2, 0, 0, BoundsSpecified.All, 0, 2, 0, 0, 0, 1);
+        yield return new(1, 2, 0, 0, BoundsSpecified.All, 1, 2, 0, 0, 0, 1);
+        yield return new(0, 0, 1, 0, BoundsSpecified.All, 0, 0, 1, 0, 1, 2);
+        yield return new(0, 0, 0, 2, BoundsSpecified.All, 0, 0, 0, 2, 1, 2);
+        yield return new(0, 0, 1, 2, BoundsSpecified.All, 0, 0, 1, 2, 1, 2);
+        yield return new(1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1, 2);
 
-        yield return new object[] { 0, 0, 0, 0, BoundsSpecified.X, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4, BoundsSpecified.X, -1, 0, 0, 0, 0, 1 };
-        yield return new object[] { 1, 0, 0, 0, BoundsSpecified.X, 1, 0, 0, 0, 0, 1 };
-        yield return new object[] { 0, 2, 0, 0, BoundsSpecified.X, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 1, 2, 0, 0, BoundsSpecified.X, 1, 0, 0, 0, 0, 1 };
-        yield return new object[] { 0, 0, 1, 0, BoundsSpecified.X, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 0, 2, BoundsSpecified.X, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 2, BoundsSpecified.X, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 1, 2, 30, 40, BoundsSpecified.X, 1, 0, 0, 0, 0, 1 };
+        yield return new(0, 0, 0, 0, BoundsSpecified.X, 0, 0, 0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4, BoundsSpecified.X, -1, 0, 0, 0, 0, 1);
+        yield return new(1, 0, 0, 0, BoundsSpecified.X, 1, 0, 0, 0, 0, 1);
+        yield return new(0, 2, 0, 0, BoundsSpecified.X, 0, 0, 0, 0, 0, 0);
+        yield return new(1, 2, 0, 0, BoundsSpecified.X, 1, 0, 0, 0, 0, 1);
+        yield return new(0, 0, 1, 0, BoundsSpecified.X, 0, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 0, 2, BoundsSpecified.X, 0, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 1, 2, BoundsSpecified.X, 0, 0, 0, 0, 0, 0);
+        yield return new(1, 2, 30, 40, BoundsSpecified.X, 1, 0, 0, 0, 0, 1);
 
-        yield return new object[] { 0, 0, 0, 0, BoundsSpecified.Y, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4, BoundsSpecified.Y, 0, -2, 0, 0, 0, 1 };
-        yield return new object[] { 1, 0, 0, 0, BoundsSpecified.Y, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 2, 0, 0, BoundsSpecified.Y, 0, 2, 0, 0, 0, 1 };
-        yield return new object[] { 1, 2, 0, 0, BoundsSpecified.Y, 0, 2, 0, 0, 0, 1 };
-        yield return new object[] { 0, 0, 1, 0, BoundsSpecified.Y, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 0, 2, BoundsSpecified.Y, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 2, BoundsSpecified.Y, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 1, 2, 30, 40, BoundsSpecified.Y, 0, 2, 0, 0, 0, 1 };
+        yield return new(0, 0, 0, 0, BoundsSpecified.Y, 0, 0, 0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4, BoundsSpecified.Y, 0, -2, 0, 0, 0, 1);
+        yield return new(1, 0, 0, 0, BoundsSpecified.Y, 0, 0, 0, 0, 0, 0);
+        yield return new(0, 2, 0, 0, BoundsSpecified.Y, 0, 2, 0, 0, 0, 1);
+        yield return new(1, 2, 0, 0, BoundsSpecified.Y, 0, 2, 0, 0, 0, 1);
+        yield return new(0, 0, 1, 0, BoundsSpecified.Y, 0, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 0, 2, BoundsSpecified.Y, 0, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 1, 2, BoundsSpecified.Y, 0, 0, 0, 0, 0, 0);
+        yield return new(1, 2, 30, 40, BoundsSpecified.Y, 0, 2, 0, 0, 0, 1);
 
-        yield return new object[] { 0, 0, 0, 0, BoundsSpecified.Location, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4, BoundsSpecified.Location, -1, -2, 0, 0, 0, 1 };
-        yield return new object[] { 1, 0, 0, 0, BoundsSpecified.Location, 1, 0, 0, 0, 0, 1 };
-        yield return new object[] { 0, 2, 0, 0, BoundsSpecified.Location, 0, 2, 0, 0, 0, 1 };
-        yield return new object[] { 1, 2, 0, 0, BoundsSpecified.Location, 1, 2, 0, 0, 0, 1 };
-        yield return new object[] { 0, 0, 1, 0, BoundsSpecified.Location, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 0, 2, BoundsSpecified.Location, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 2, BoundsSpecified.Location, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 1, 2, 30, 40, BoundsSpecified.Location, 1, 2, 0, 0, 0, 1 };
+        yield return new(0, 0, 0, 0, BoundsSpecified.Location, 0, 0, 0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4, BoundsSpecified.Location, -1, -2, 0, 0, 0, 1);
+        yield return new(1, 0, 0, 0, BoundsSpecified.Location, 1, 0, 0, 0, 0, 1);
+        yield return new(0, 2, 0, 0, BoundsSpecified.Location, 0, 2, 0, 0, 0, 1);
+        yield return new(1, 2, 0, 0, BoundsSpecified.Location, 1, 2, 0, 0, 0, 1);
+        yield return new(0, 0, 1, 0, BoundsSpecified.Location, 0, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 0, 2, BoundsSpecified.Location, 0, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 1, 2, BoundsSpecified.Location, 0, 0, 0, 0, 0, 0);
+        yield return new(1, 2, 30, 40, BoundsSpecified.Location, 1, 2, 0, 0, 0, 1);
 
-        yield return new object[] { 0, 0, 0, 0, BoundsSpecified.Width, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4, BoundsSpecified.Width, 0, 0, -3, 0, 1, 2 };
-        yield return new object[] { 1, 0, 0, 0, BoundsSpecified.Width, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 2, 0, 0, BoundsSpecified.Width, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 1, 2, 0, 0, BoundsSpecified.Width, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 0, BoundsSpecified.Width, 0, 0, 1, 0, 1, 2 };
-        yield return new object[] { 0, 0, 0, 2, BoundsSpecified.Width, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 2, BoundsSpecified.Width, 0, 0, 1, 0, 1, 2 };
-        yield return new object[] { 1, 2, 30, 40, BoundsSpecified.Width, 0, 0, 30, 0, 1, 2 };
+        yield return new(0, 0, 0, 0, BoundsSpecified.Width, 0, 0, 0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4, BoundsSpecified.Width, 0, 0, -3, 0, 1, 2);
+        yield return new(1, 0, 0, 0, BoundsSpecified.Width, 0, 0, 0, 0, 0, 0);
+        yield return new(0, 2, 0, 0, BoundsSpecified.Width, 0, 0, 0, 0, 0, 0);
+        yield return new(1, 2, 0, 0, BoundsSpecified.Width, 0, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 1, 0, BoundsSpecified.Width, 0, 0, 1, 0, 1, 2);
+        yield return new(0, 0, 0, 2, BoundsSpecified.Width, 0, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 1, 2, BoundsSpecified.Width, 0, 0, 1, 0, 1, 2);
+        yield return new(1, 2, 30, 40, BoundsSpecified.Width, 0, 0, 30, 0, 1, 2);
 
-        yield return new object[] { 0, 0, 0, 0, BoundsSpecified.Height, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4, BoundsSpecified.Height, 0, 0, 0, -4, 1, 2 };
-        yield return new object[] { 1, 0, 0, 0, BoundsSpecified.Height, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 2, 0, 0, BoundsSpecified.Height, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 1, 2, 0, 0, BoundsSpecified.Height, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 0, BoundsSpecified.Height, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 0, 2, BoundsSpecified.Height, 0, 0, 0, 2, 1, 2 };
-        yield return new object[] { 0, 0, 1, 2, BoundsSpecified.Height, 0, 0, 0, 2, 1, 2 };
-        yield return new object[] { 1, 2, 30, 40, BoundsSpecified.Height, 0, 0, 0, 40, 1, 2 };
+        yield return new(0, 0, 0, 0, BoundsSpecified.Height, 0, 0, 0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4, BoundsSpecified.Height, 0, 0, 0, -4, 1, 2);
+        yield return new(1, 0, 0, 0, BoundsSpecified.Height, 0, 0, 0, 0, 0, 0);
+        yield return new(0, 2, 0, 0, BoundsSpecified.Height, 0, 0, 0, 0, 0, 0);
+        yield return new(1, 2, 0, 0, BoundsSpecified.Height, 0, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 1, 0, BoundsSpecified.Height, 0, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 0, 2, BoundsSpecified.Height, 0, 0, 0, 2, 1, 2);
+        yield return new(0, 0, 1, 2, BoundsSpecified.Height, 0, 0, 0, 2, 1, 2);
+        yield return new(1, 2, 30, 40, BoundsSpecified.Height, 0, 0, 0, 40, 1, 2);
 
-        yield return new object[] { 0, 0, 0, 0, BoundsSpecified.Size, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4, BoundsSpecified.Size, 0, 0, -3, -4, 1, 2 };
-        yield return new object[] { 1, 0, 0, 0, BoundsSpecified.Size, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 2, 0, 0, BoundsSpecified.Size, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 1, 2, 0, 0, BoundsSpecified.Size, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 0, BoundsSpecified.Size, 0, 0, 1, 0, 1, 2 };
-        yield return new object[] { 0, 0, 0, 2, BoundsSpecified.Size, 0, 0, 0, 2, 1, 2 };
-        yield return new object[] { 0, 0, 1, 2, BoundsSpecified.Size, 0, 0, 1, 2, 1, 2 };
-        yield return new object[] { 1, 2, 30, 40, BoundsSpecified.Size, 0, 0, 30, 40, 1, 2 };
+        yield return new(0, 0, 0, 0, BoundsSpecified.Size, 0, 0, 0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4, BoundsSpecified.Size, 0, 0, -3, -4, 1, 2);
+        yield return new(1, 0, 0, 0, BoundsSpecified.Size, 0, 0, 0, 0, 0, 0);
+        yield return new(0, 2, 0, 0, BoundsSpecified.Size, 0, 0, 0, 0, 0, 0);
+        yield return new(1, 2, 0, 0, BoundsSpecified.Size, 0, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 1, 0, BoundsSpecified.Size, 0, 0, 1, 0, 1, 2);
+        yield return new(0, 0, 0, 2, BoundsSpecified.Size, 0, 0, 0, 2, 1, 2);
+        yield return new(0, 0, 1, 2, BoundsSpecified.Size, 0, 0, 1, 2, 1, 2);
+        yield return new(1, 2, 30, 40, BoundsSpecified.Size, 0, 0, 30, 40, 1, 2);
 
-        yield return new object[] { 0, 0, 0, 0, BoundsSpecified.None, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4, BoundsSpecified.None, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 1, 0, 0, 0, BoundsSpecified.None, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 2, 0, 0, BoundsSpecified.None, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 1, 2, 0, 0, BoundsSpecified.None, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 0, BoundsSpecified.None, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 0, 2, BoundsSpecified.None, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 2, BoundsSpecified.None, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 1, 2, 30, 40, BoundsSpecified.None, 0, 0, 0, 0, 0, 0 };
+        yield return new(0, 0, 0, 0, BoundsSpecified.None, 0, 0, 0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4, BoundsSpecified.None, 0, 0, 0, 0, 0, 0);
+        yield return new(1, 0, 0, 0, BoundsSpecified.None, 0, 0, 0, 0, 0, 0);
+        yield return new(0, 2, 0, 0, BoundsSpecified.None, 0, 0, 0, 0, 0, 0);
+        yield return new(1, 2, 0, 0, BoundsSpecified.None, 0, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 1, 0, BoundsSpecified.None, 0, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 0, 2, BoundsSpecified.None, 0, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 1, 2, BoundsSpecified.None, 0, 0, 0, 0, 0, 0);
+        yield return new(1, 2, 30, 40, BoundsSpecified.None, 0, 0, 0, 0, 0, 0);
     }
 
     [WinFormsTheory]
@@ -9071,27 +9892,27 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> SetBounds_Int_Int_Int_Int_BoundsSpecified_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int, int, int, BoundsSpecified, int, int, int, int, int, int>> SetBounds_Int_Int_Int_Int_BoundsSpecified_WithHandle_TestData()
     {
-        yield return new object[] { true, 0, 0, 0, 0, BoundsSpecified.All, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { true, -1, -2, -3, -4, BoundsSpecified.All, -1, -2, 0, 0, 0, 0 };
-        yield return new object[] { true, 1, 0, 0, 0, BoundsSpecified.All, 1, 0, 0, 0, 0, 0 };
-        yield return new object[] { true, 0, 2, 0, 0, BoundsSpecified.All, 0, 2, 0, 0, 0, 0 };
-        yield return new object[] { true, 1, 2, 0, 0, BoundsSpecified.All, 1, 2, 0, 0, 0, 0 };
-        yield return new object[] { true, 0, 0, 1, 0, BoundsSpecified.All, 0, 0, 1, 0, 1, 1 };
-        yield return new object[] { true, 0, 0, 0, 2, BoundsSpecified.All, 0, 0, 0, 2, 1, 1 };
-        yield return new object[] { true, 0, 0, 1, 2, BoundsSpecified.All, 0, 0, 1, 2, 1, 1 };
-        yield return new object[] { true, 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1, 1 };
+        yield return new(true, 0, 0, 0, 0, BoundsSpecified.All, 0, 0, 0, 0, 0, 0);
+        yield return new(true, -1, -2, -3, -4, BoundsSpecified.All, -1, -2, 0, 0, 0, 0);
+        yield return new(true, 1, 0, 0, 0, BoundsSpecified.All, 1, 0, 0, 0, 0, 0);
+        yield return new(true, 0, 2, 0, 0, BoundsSpecified.All, 0, 2, 0, 0, 0, 0);
+        yield return new(true, 1, 2, 0, 0, BoundsSpecified.All, 1, 2, 0, 0, 0, 0);
+        yield return new(true, 0, 0, 1, 0, BoundsSpecified.All, 0, 0, 1, 0, 1, 1);
+        yield return new(true, 0, 0, 0, 2, BoundsSpecified.All, 0, 0, 0, 2, 1, 1);
+        yield return new(true, 0, 0, 1, 2, BoundsSpecified.All, 0, 0, 1, 2, 1, 1);
+        yield return new(true, 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1, 1);
 
-        yield return new object[] { false, 0, 0, 0, 0, BoundsSpecified.All, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { false, -1, -2, -3, -4, BoundsSpecified.All, -1, -2, 0, 0, 0, 0 };
-        yield return new object[] { false, 1, 0, 0, 0, BoundsSpecified.All, 1, 0, 0, 0, 0, 0 };
-        yield return new object[] { false, 0, 2, 0, 0, BoundsSpecified.All, 0, 2, 0, 0, 0, 0 };
-        yield return new object[] { false, 1, 2, 0, 0, BoundsSpecified.All, 1, 2, 0, 0, 0, 0 };
-        yield return new object[] { false, 0, 0, 1, 0, BoundsSpecified.All, 0, 0, 1, 0, 1, 0 };
-        yield return new object[] { false, 0, 0, 0, 2, BoundsSpecified.All, 0, 0, 0, 2, 1, 0 };
-        yield return new object[] { false, 0, 0, 1, 2, BoundsSpecified.All, 0, 0, 1, 2, 1, 0 };
-        yield return new object[] { false, 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1, 0 };
+        yield return new(false, 0, 0, 0, 0, BoundsSpecified.All, 0, 0, 0, 0, 0, 0);
+        yield return new(false, -1, -2, -3, -4, BoundsSpecified.All, -1, -2, 0, 0, 0, 0);
+        yield return new(false, 1, 0, 0, 0, BoundsSpecified.All, 1, 0, 0, 0, 0, 0);
+        yield return new(false, 0, 2, 0, 0, BoundsSpecified.All, 0, 2, 0, 0, 0, 0);
+        yield return new(false, 1, 2, 0, 0, BoundsSpecified.All, 1, 2, 0, 0, 0, 0);
+        yield return new(false, 0, 0, 1, 0, BoundsSpecified.All, 0, 0, 1, 0, 1, 0);
+        yield return new(false, 0, 0, 0, 2, BoundsSpecified.All, 0, 0, 0, 2, 1, 0);
+        yield return new(false, 0, 0, 1, 2, BoundsSpecified.All, 0, 0, 1, 2, 1, 0);
+        yield return new(false, 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1, 0);
     }
 
     [WinFormsTheory]
@@ -9193,27 +10014,27 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SetBounds_Int_Int_Int_Int_BoundsSpecified_WithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int, int, int, BoundsSpecified, int, int, int, int, int, int, int, int>> SetBounds_Int_Int_Int_Int_BoundsSpecified_WithParentWithHandle_TestData()
     {
-        yield return new object[] { true, 0, 0, 0, 0, BoundsSpecified.All, 0, 0, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { true, -1, -2, -3, -4, BoundsSpecified.All, -1, -2, 0, 0, 0, 0, 1, 2 };
-        yield return new object[] { true, 1, 0, 0, 0, BoundsSpecified.All, 1, 0, 0, 0, 0, 0, 1, 1 };
-        yield return new object[] { true, 0, 2, 0, 0, BoundsSpecified.All, 0, 2, 0, 0, 0, 0, 1, 1 };
-        yield return new object[] { true, 1, 2, 0, 0, BoundsSpecified.All, 1, 2, 0, 0, 0, 0, 1, 1 };
-        yield return new object[] { true, 0, 0, 1, 0, BoundsSpecified.All, 0, 0, 1, 0, 1, 1, 2, 2 };
-        yield return new object[] { true, 0, 0, 0, 2, BoundsSpecified.All, 0, 0, 0, 2, 1, 1, 2, 2 };
-        yield return new object[] { true, 0, 0, 1, 2, BoundsSpecified.All, 0, 0, 1, 2, 1, 1, 2, 2 };
-        yield return new object[] { true, 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1, 1, 2, 2 };
+        yield return new(true, 0, 0, 0, 0, BoundsSpecified.All, 0, 0, 0, 0, 0, 0, 0, 0);
+        yield return new(true, -1, -2, -3, -4, BoundsSpecified.All, -1, -2, 0, 0, 0, 0, 1, 2);
+        yield return new(true, 1, 0, 0, 0, BoundsSpecified.All, 1, 0, 0, 0, 0, 0, 1, 1);
+        yield return new(true, 0, 2, 0, 0, BoundsSpecified.All, 0, 2, 0, 0, 0, 0, 1, 1);
+        yield return new(true, 1, 2, 0, 0, BoundsSpecified.All, 1, 2, 0, 0, 0, 0, 1, 1);
+        yield return new(true, 0, 0, 1, 0, BoundsSpecified.All, 0, 0, 1, 0, 1, 1, 2, 2);
+        yield return new(true, 0, 0, 0, 2, BoundsSpecified.All, 0, 0, 0, 2, 1, 1, 2, 2);
+        yield return new(true, 0, 0, 1, 2, BoundsSpecified.All, 0, 0, 1, 2, 1, 1, 2, 2);
+        yield return new(true, 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1, 1, 2, 2);
 
-        yield return new object[] { false, 0, 0, 0, 0, BoundsSpecified.All, 0, 0, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { false, -1, -2, -3, -4, BoundsSpecified.All, -1, -2, 0, 0, 0, 0, 1, 2 };
-        yield return new object[] { false, 1, 0, 0, 0, BoundsSpecified.All, 1, 0, 0, 0, 0, 0, 1, 1 };
-        yield return new object[] { false, 0, 2, 0, 0, BoundsSpecified.All, 0, 2, 0, 0, 0, 0, 1, 1 };
-        yield return new object[] { false, 1, 2, 0, 0, BoundsSpecified.All, 1, 2, 0, 0, 0, 0, 1, 1 };
-        yield return new object[] { false, 0, 0, 1, 0, BoundsSpecified.All, 0, 0, 1, 0, 1, 0, 2, 2 };
-        yield return new object[] { false, 0, 0, 0, 2, BoundsSpecified.All, 0, 0, 0, 2, 1, 0, 2, 2 };
-        yield return new object[] { false, 0, 0, 1, 2, BoundsSpecified.All, 0, 0, 1, 2, 1, 0, 2, 2 };
-        yield return new object[] { false, 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1, 0, 2, 2 };
+        yield return new(false, 0, 0, 0, 0, BoundsSpecified.All, 0, 0, 0, 0, 0, 0, 0, 0);
+        yield return new(false, -1, -2, -3, -4, BoundsSpecified.All, -1, -2, 0, 0, 0, 0, 1, 2);
+        yield return new(false, 1, 0, 0, 0, BoundsSpecified.All, 1, 0, 0, 0, 0, 0, 1, 1);
+        yield return new(false, 0, 2, 0, 0, BoundsSpecified.All, 0, 2, 0, 0, 0, 0, 1, 1);
+        yield return new(false, 1, 2, 0, 0, BoundsSpecified.All, 1, 2, 0, 0, 0, 0, 1, 1);
+        yield return new(false, 0, 0, 1, 0, BoundsSpecified.All, 0, 0, 1, 0, 1, 0, 2, 2);
+        yield return new(false, 0, 0, 0, 2, BoundsSpecified.All, 0, 0, 0, 2, 1, 0, 2, 2);
+        yield return new(false, 0, 0, 1, 2, BoundsSpecified.All, 0, 0, 1, 2, 1, 0, 2, 2);
+        yield return new(false, 1, 2, 30, 40, BoundsSpecified.All, 1, 2, 30, 40, 1, 0, 2, 2);
     }
 
     [WinFormsTheory]
@@ -9356,19 +10177,19 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> SetBoundsCore_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int, int, BoundsSpecified, int, int>> SetBoundsCore_TestData()
     {
         foreach (BoundsSpecified specified in Enum.GetValues(typeof(BoundsSpecified)))
         {
-            yield return new object[] { 0, 0, 0, 0, specified, 0, 0 };
-            yield return new object[] { -1, -2, -3, -4, specified, 1, 1 };
-            yield return new object[] { 1, 0, 0, 0, specified, 1, 0 };
-            yield return new object[] { 0, 2, 0, 0, specified, 1, 0 };
-            yield return new object[] { 1, 2, 0, 0, specified, 1, 0 };
-            yield return new object[] { 0, 0, 1, 0, specified, 0, 1 };
-            yield return new object[] { 0, 0, 0, 2, specified, 0, 1 };
-            yield return new object[] { 0, 0, 1, 2, specified, 0, 1 };
-            yield return new object[] { 1, 2, 30, 40, specified, 1, 1 };
+            yield return new(0, 0, 0, 0, specified, 0, 0);
+            yield return new(-1, -2, -3, -4, specified, 1, 1);
+            yield return new(1, 0, 0, 0, specified, 1, 0);
+            yield return new(0, 2, 0, 0, specified, 1, 0);
+            yield return new(1, 2, 0, 0, specified, 1, 0);
+            yield return new(0, 0, 1, 0, specified, 0, 1);
+            yield return new(0, 0, 0, 2, specified, 0, 1);
+            yield return new(0, 0, 1, 2, specified, 0, 1);
+            yield return new(1, 2, 30, 40, specified, 1, 1);
         }
     }
 
@@ -9485,28 +10306,28 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SetBoundsCore_WithConstrainedSize_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size, int, int, int, int, BoundsSpecified, int, int, int, int>> SetBoundsCore_WithConstrainedSize_TestData()
     {
         foreach (BoundsSpecified specified in Enum.GetValues(typeof(BoundsSpecified)))
         {
-            yield return new object[] { Size.Empty, Size.Empty, 1, 2, 30, 40, specified, 30, 40, 1, 1 };
-            yield return new object[] { new Size(10, 20), Size.Empty, 1, 2, 30, 40, specified, 30, 40, 1, 1 };
-            yield return new object[] { new Size(30, 40), Size.Empty, 1, 2, 30, 40, specified, 30, 40, 1, 0 };
-            yield return new object[] { new Size(31, 40), Size.Empty, 1, 2, 30, 40, specified, 31, 40, 1, 0 };
-            yield return new object[] { new Size(30, 41), Size.Empty, 1, 2, 30, 40, specified, 30, 41, 1, 0 };
-            yield return new object[] { new Size(40, 50), Size.Empty, 1, 2, 30, 40, specified, 40, 50, 1, 0 };
-            yield return new object[] { Size.Empty, new Size(20, 10), 1, 2, 30, 40, specified, 20, 10, 1, 1 };
-            yield return new object[] { Size.Empty, new Size(30, 40), 1, 2, 30, 40, specified, 30, 40, 1, 1 };
-            yield return new object[] { Size.Empty, new Size(31, 40), 1, 2, 30, 40, specified, 30, 40, 1, 1 };
-            yield return new object[] { Size.Empty, new Size(30, 41), 1, 2, 30, 40, specified, 30, 40, 1, 1 };
-            yield return new object[] { Size.Empty, new Size(40, 50), 1, 2, 30, 40, specified, 30, 40, 1, 1 };
-            yield return new object[] { new Size(10, 20), new Size(40, 50), 1, 2, 30, 40, specified, 30, 40, 1, 1 };
-            yield return new object[] { new Size(10, 20), new Size(20, 30), 1, 2, 30, 40, specified, 20, 30, 1, 1 };
-            yield return new object[] { new Size(10, 20), new Size(20, 30), 1, 2, 30, 40, specified, 20, 30, 1, 1 };
-            yield return new object[] { new Size(30, 40), new Size(20, 30), 1, 2, 30, 40, specified, 30, 40, 1, 0 };
-            yield return new object[] { new Size(30, 40), new Size(40, 50), 1, 2, 30, 40, specified, 30, 40, 1, 0 };
-            yield return new object[] { new Size(40, 50), new Size(20, 30), 1, 2, 30, 40, specified, 40, 50, 1, 0 };
-            yield return new object[] { new Size(40, 50), new Size(40, 50), 1, 2, 30, 40, specified, 40, 50, 1, 0 };
+            yield return new(Size.Empty, Size.Empty, 1, 2, 30, 40, specified, 30, 40, 1, 1);
+            yield return new(new Size(10, 20), Size.Empty, 1, 2, 30, 40, specified, 30, 40, 1, 1);
+            yield return new(new Size(30, 40), Size.Empty, 1, 2, 30, 40, specified, 30, 40, 1, 0);
+            yield return new(new Size(31, 40), Size.Empty, 1, 2, 30, 40, specified, 31, 40, 1, 0);
+            yield return new(new Size(30, 41), Size.Empty, 1, 2, 30, 40, specified, 30, 41, 1, 0);
+            yield return new(new Size(40, 50), Size.Empty, 1, 2, 30, 40, specified, 40, 50, 1, 0);
+            yield return new(Size.Empty, new Size(20, 10), 1, 2, 30, 40, specified, 20, 10, 1, 1);
+            yield return new(Size.Empty, new Size(30, 40), 1, 2, 30, 40, specified, 30, 40, 1, 1);
+            yield return new(Size.Empty, new Size(31, 40), 1, 2, 30, 40, specified, 30, 40, 1, 1);
+            yield return new(Size.Empty, new Size(30, 41), 1, 2, 30, 40, specified, 30, 40, 1, 1);
+            yield return new(Size.Empty, new Size(40, 50), 1, 2, 30, 40, specified, 30, 40, 1, 1);
+            yield return new(new Size(10, 20), new Size(40, 50), 1, 2, 30, 40, specified, 30, 40, 1, 1);
+            yield return new(new Size(10, 20), new Size(20, 30), 1, 2, 30, 40, specified, 20, 30, 1, 1);
+            yield return new(new Size(10, 20), new Size(20, 30), 1, 2, 30, 40, specified, 20, 30, 1, 1);
+            yield return new(new Size(30, 40), new Size(20, 30), 1, 2, 30, 40, specified, 30, 40, 1, 0);
+            yield return new(new Size(30, 40), new Size(40, 50), 1, 2, 30, 40, specified, 30, 40, 1, 0);
+            yield return new(new Size(40, 50), new Size(20, 30), 1, 2, 30, 40, specified, 40, 50, 1, 0);
+            yield return new(new Size(40, 50), new Size(40, 50), 1, 2, 30, 40, specified, 40, 50, 1, 0);
         }
     }
 
@@ -9627,19 +10448,19 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SetBoundsCore_WithCustomStyle_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int, int, BoundsSpecified, int, int, int, int>> SetBoundsCore_WithCustomStyle_TestData()
     {
         foreach (BoundsSpecified specified in Enum.GetValues(typeof(BoundsSpecified)))
         {
-            yield return new object[] { 0, 0, 0, 0, specified, 0, 0, 0, 0 };
-            yield return new object[] { -1, -2, -3, -4, specified, -7, -8, 1, 1 };
-            yield return new object[] { 1, 0, 0, 0, specified, -4, -4, 1, 1 };
-            yield return new object[] { 0, 2, 0, 0, specified, -4, -4, 1, 1 };
-            yield return new object[] { 1, 2, 0, 0, specified, -4, -4, 1, 1 };
-            yield return new object[] { 0, 0, 1, 0, specified, -3, -4, 0, 1 };
-            yield return new object[] { 0, 0, 0, 2, specified, -4, -2, 0, 1 };
-            yield return new object[] { 0, 0, 1, 2, specified, -3, -2, 0, 1 };
-            yield return new object[] { 1, 2, 30, 40, specified, 26, 36, 1, 1 };
+            yield return new(0, 0, 0, 0, specified, 0, 0, 0, 0);
+            yield return new(-1, -2, -3, -4, specified, -7, -8, 1, 1);
+            yield return new(1, 0, 0, 0, specified, -4, -4, 1, 1);
+            yield return new(0, 2, 0, 0, specified, -4, -4, 1, 1);
+            yield return new(1, 2, 0, 0, specified, -4, -4, 1, 1);
+            yield return new(0, 0, 1, 0, specified, -3, -4, 0, 1);
+            yield return new(0, 0, 0, 2, specified, -4, -2, 0, 1);
+            yield return new(0, 0, 1, 2, specified, -3, -2, 0, 1);
+            yield return new(1, 2, 30, 40, specified, 26, 36, 1, 1);
         }
     }
 
@@ -9900,29 +10721,29 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> SetBoundsCore_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int, int, int, BoundsSpecified, int, int, int, int, int>> SetBoundsCore_WithHandle_TestData()
     {
         foreach (BoundsSpecified specified in Enum.GetValues(typeof(BoundsSpecified)))
         {
-            yield return new object[] { true, 0, 0, 0, 0, specified, 0, 0, 0, 0, 0 };
-            yield return new object[] { true, -1, -2, -3, -4, specified, 0, 0, 1, 0, 0 };
-            yield return new object[] { true, 1, 0, 0, 0, specified, 0, 0, 1, 0, 0 };
-            yield return new object[] { true, 0, 2, 0, 0, specified, 0, 0, 1, 0, 0 };
-            yield return new object[] { true, 1, 2, 0, 0, specified, 0, 0, 1, 0, 0 };
-            yield return new object[] { true, 0, 0, 1, 0, specified, 1, 0, 0, 1, 1 };
-            yield return new object[] { true, 0, 0, 0, 2, specified, 0, 2, 0, 1, 1 };
-            yield return new object[] { true, 0, 0, 1, 2, specified, 1, 2, 0, 1, 1 };
-            yield return new object[] { true, 1, 2, 30, 40, specified, 30, 40, 1, 1, 1 };
+            yield return new(true, 0, 0, 0, 0, specified, 0, 0, 0, 0, 0);
+            yield return new(true, -1, -2, -3, -4, specified, 0, 0, 1, 0, 0);
+            yield return new(true, 1, 0, 0, 0, specified, 0, 0, 1, 0, 0);
+            yield return new(true, 0, 2, 0, 0, specified, 0, 0, 1, 0, 0);
+            yield return new(true, 1, 2, 0, 0, specified, 0, 0, 1, 0, 0);
+            yield return new(true, 0, 0, 1, 0, specified, 1, 0, 0, 1, 1);
+            yield return new(true, 0, 0, 0, 2, specified, 0, 2, 0, 1, 1);
+            yield return new(true, 0, 0, 1, 2, specified, 1, 2, 0, 1, 1);
+            yield return new(true, 1, 2, 30, 40, specified, 30, 40, 1, 1, 1);
 
-            yield return new object[] { false, 0, 0, 0, 0, specified, 0, 0, 0, 0, 0 };
-            yield return new object[] { false, -1, -2, -3, -4, specified, 0, 0, 1, 0, 0 };
-            yield return new object[] { false, 1, 0, 0, 0, specified, 0, 0, 1, 0, 0 };
-            yield return new object[] { false, 0, 2, 0, 0, specified, 0, 0, 1, 0, 0 };
-            yield return new object[] { false, 1, 2, 0, 0, specified, 0, 0, 1, 0, 0 };
-            yield return new object[] { false, 0, 0, 1, 0, specified, 1, 0, 0, 1, 0 };
-            yield return new object[] { false, 0, 0, 0, 2, specified, 0, 2, 0, 1, 0 };
-            yield return new object[] { false, 0, 0, 1, 2, specified, 1, 2, 0, 1, 0 };
-            yield return new object[] { false, 1, 2, 30, 40, specified, 30, 40, 1, 1, 0 };
+            yield return new(false, 0, 0, 0, 0, specified, 0, 0, 0, 0, 0);
+            yield return new(false, -1, -2, -3, -4, specified, 0, 0, 1, 0, 0);
+            yield return new(false, 1, 0, 0, 0, specified, 0, 0, 1, 0, 0);
+            yield return new(false, 0, 2, 0, 0, specified, 0, 0, 1, 0, 0);
+            yield return new(false, 1, 2, 0, 0, specified, 0, 0, 1, 0, 0);
+            yield return new(false, 0, 0, 1, 0, specified, 1, 0, 0, 1, 0);
+            yield return new(false, 0, 0, 0, 2, specified, 0, 2, 0, 1, 0);
+            yield return new(false, 0, 0, 1, 2, specified, 1, 2, 0, 1, 0);
+            yield return new(false, 1, 2, 30, 40, specified, 30, 40, 1, 1, 0);
         }
     }
 
@@ -10408,12 +11229,12 @@ public partial class ControlTests
         Assert.Equal(2, sizeChangedCallCount);
     }
 
-    public static IEnumerable<object[]> SetStyle_TestData()
+    public static IEnumerable<TheoryDataRow<ControlStyles, bool, bool>> SetStyle_TestData()
     {
-        yield return new object[] { ControlStyles.UserPaint, true, true };
-        yield return new object[] { ControlStyles.UserPaint, false, false };
-        yield return new object[] { (ControlStyles)0, true, true };
-        yield return new object[] { (ControlStyles)0, false, true };
+        yield return new(ControlStyles.UserPaint, true, true);
+        yield return new(ControlStyles.UserPaint, false, false);
+        yield return new((ControlStyles)0, true, true);
+        yield return new((ControlStyles)0, false, true);
     }
 
     [WinFormsTheory]
@@ -10554,11 +11375,11 @@ public partial class ControlTests
         Assert.False(control.GetTopLevel());
     }
 
-    public static IEnumerable<object[]> SizeFromClientSize_TestData()
+    public static IEnumerable<TheoryDataRow<Size>> SizeFromClientSize_TestData()
     {
-        yield return new object[] { Size.Empty };
-        yield return new object[] { new Size(1, 2) };
-        yield return new object[] { new Size(-1, -2) };
+        yield return new(Size.Empty);
+        yield return new(new Size(1, 2));
+        yield return new(new Size(-1, -2));
     }
 
     [WinFormsTheory]
@@ -11352,17 +12173,17 @@ public partial class ControlTests
         Assert.Equal(0, parentCreatedCallCount);
     }
 
-    public static IEnumerable<object[]> UpdateBounds_Int_Int_Int_Int_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int, int, int>> UpdateBounds_Int_Int_Int_Int_TestData()
     {
-        yield return new object[] { 0, 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4, 1 };
-        yield return new object[] { 1, 0, 0, 0, 0 };
-        yield return new object[] { 0, 2, 0, 0, 0 };
-        yield return new object[] { 1, 2, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 0, 1 };
-        yield return new object[] { 0, 0, 0, 2, 1 };
-        yield return new object[] { 0, 0, 1, 2, 1 };
-        yield return new object[] { 1, 2, 30, 40, 1 };
+        yield return new(0, 0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4, 1);
+        yield return new(1, 0, 0, 0, 0);
+        yield return new(0, 2, 0, 0, 0);
+        yield return new(1, 2, 0, 0, 0);
+        yield return new(0, 0, 1, 0, 1);
+        yield return new(0, 0, 0, 2, 1);
+        yield return new(0, 0, 1, 2, 1);
+        yield return new(1, 2, 30, 40, 1);
     }
 
     [WinFormsTheory]
@@ -11450,26 +12271,26 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> UpdateBounds_Int_Int_Int_Int_WithConstrainedSize_TestData()
+    public static IEnumerable<TheoryDataRow<Size, Size, int, int, int, int, int>> UpdateBounds_Int_Int_Int_Int_WithConstrainedSize_TestData()
     {
-        yield return new object[] { Size.Empty, Size.Empty, 1, 2, 30, 40, 1 };
-        yield return new object[] { new Size(10, 20), Size.Empty, 1, 2, 30, 40, 1 };
-        yield return new object[] { new Size(30, 40), Size.Empty, 1, 2, 30, 40, 0 };
-        yield return new object[] { new Size(31, 40), Size.Empty, 1, 2, 30, 40, 1 };
-        yield return new object[] { new Size(30, 41), Size.Empty, 1, 2, 30, 40, 1 };
-        yield return new object[] { new Size(40, 50), Size.Empty, 1, 2, 30, 40, 1 };
-        yield return new object[] { Size.Empty, new Size(20, 10), 1, 2, 30, 40, 1 };
-        yield return new object[] { Size.Empty, new Size(30, 40), 1, 2, 30, 40, 1 };
-        yield return new object[] { Size.Empty, new Size(31, 40), 1, 2, 30, 40, 1 };
-        yield return new object[] { Size.Empty, new Size(30, 41), 1, 2, 30, 40, 1 };
-        yield return new object[] { Size.Empty, new Size(40, 50), 1, 2, 30, 40, 1 };
-        yield return new object[] { new Size(10, 20), new Size(40, 50), 1, 2, 30, 40, 1 };
-        yield return new object[] { new Size(10, 20), new Size(20, 30), 1, 2, 30, 40, 1 };
-        yield return new object[] { new Size(10, 20), new Size(20, 30), 1, 2, 30, 40, 1 };
-        yield return new object[] { new Size(30, 40), new Size(20, 30), 1, 2, 30, 40, 0 };
-        yield return new object[] { new Size(30, 40), new Size(40, 50), 1, 2, 30, 40, 0 };
-        yield return new object[] { new Size(40, 50), new Size(20, 30), 1, 2, 30, 40, 1 };
-        yield return new object[] { new Size(40, 50), new Size(40, 50), 1, 2, 30, 40, 1 };
+        yield return new(Size.Empty, Size.Empty, 1, 2, 30, 40, 1);
+        yield return new(new Size(10, 20), Size.Empty, 1, 2, 30, 40, 1);
+        yield return new(new Size(30, 40), Size.Empty, 1, 2, 30, 40, 0);
+        yield return new(new Size(31, 40), Size.Empty, 1, 2, 30, 40, 1);
+        yield return new(new Size(30, 41), Size.Empty, 1, 2, 30, 40, 1);
+        yield return new(new Size(40, 50), Size.Empty, 1, 2, 30, 40, 1);
+        yield return new(Size.Empty, new Size(20, 10), 1, 2, 30, 40, 1);
+        yield return new(Size.Empty, new Size(30, 40), 1, 2, 30, 40, 1);
+        yield return new(Size.Empty, new Size(31, 40), 1, 2, 30, 40, 1);
+        yield return new(Size.Empty, new Size(30, 41), 1, 2, 30, 40, 1);
+        yield return new(Size.Empty, new Size(40, 50), 1, 2, 30, 40, 1);
+        yield return new(new Size(10, 20), new Size(40, 50), 1, 2, 30, 40, 1);
+        yield return new(new Size(10, 20), new Size(20, 30), 1, 2, 30, 40, 1);
+        yield return new(new Size(10, 20), new Size(20, 30), 1, 2, 30, 40, 1);
+        yield return new(new Size(30, 40), new Size(20, 30), 1, 2, 30, 40, 0);
+        yield return new(new Size(30, 40), new Size(40, 50), 1, 2, 30, 40, 0);
+        yield return new(new Size(40, 50), new Size(20, 30), 1, 2, 30, 40, 1);
+        yield return new(new Size(40, 50), new Size(40, 50), 1, 2, 30, 40, 1);
     }
 
     [WinFormsTheory]
@@ -11561,17 +12382,17 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> UpdateBounds_Int_Int_Int_Int_WithCustomStyle_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int, int, int, int>> UpdateBounds_Int_Int_Int_Int_WithCustomStyle_TestData()
     {
-        yield return new object[] { 0, 0, 0, 0, -4, -4 };
-        yield return new object[] { -1, -2, -3, -4, -7, -8 };
-        yield return new object[] { 1, 0, 0, 0, -4, -4 };
-        yield return new object[] { 0, 2, 0, 0, -4, -4 };
-        yield return new object[] { 1, 2, 0, 0, -4, -4 };
-        yield return new object[] { 0, 0, 1, 0, -3, -4 };
-        yield return new object[] { 0, 0, 0, 2, -4, -2 };
-        yield return new object[] { 0, 0, 1, 2, -3, -2 };
-        yield return new object[] { 1, 2, 30, 40, 26, 36 };
+        yield return new(0, 0, 0, 0, -4, -4);
+        yield return new(-1, -2, -3, -4, -7, -8);
+        yield return new(1, 0, 0, 0, -4, -4);
+        yield return new(0, 2, 0, 0, -4, -4);
+        yield return new(1, 2, 0, 0, -4, -4);
+        yield return new(0, 0, 1, 0, -3, -4);
+        yield return new(0, 0, 0, 2, -4, -2);
+        yield return new(0, 0, 1, 2, -3, -2);
+        yield return new(1, 2, 30, 40, 26, 36);
     }
 
     [WinFormsTheory]
@@ -11775,27 +12596,27 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> UpdateBounds_Int_Int_Int_Int_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int, int, int, int, int>> UpdateBounds_Int_Int_Int_Int_WithHandle_TestData()
     {
-        yield return new object[] { true, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { true, -1, -2, -3, -4, 1, 1 };
-        yield return new object[] { true, 1, 0, 0, 0, 0, 0 };
-        yield return new object[] { true, 0, 2, 0, 0, 0, 0 };
-        yield return new object[] { true, 1, 2, 0, 0, 0, 0 };
-        yield return new object[] { true, 0, 0, 1, 0, 1, 1 };
-        yield return new object[] { true, 0, 0, 0, 2, 1, 1 };
-        yield return new object[] { true, 0, 0, 1, 2, 1, 1 };
-        yield return new object[] { true, 1, 2, 30, 40, 1, 1 };
+        yield return new(true, 0, 0, 0, 0, 0, 0);
+        yield return new(true, -1, -2, -3, -4, 1, 1);
+        yield return new(true, 1, 0, 0, 0, 0, 0);
+        yield return new(true, 0, 2, 0, 0, 0, 0);
+        yield return new(true, 1, 2, 0, 0, 0, 0);
+        yield return new(true, 0, 0, 1, 0, 1, 1);
+        yield return new(true, 0, 0, 0, 2, 1, 1);
+        yield return new(true, 0, 0, 1, 2, 1, 1);
+        yield return new(true, 1, 2, 30, 40, 1, 1);
 
-        yield return new object[] { false, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { false, -1, -2, -3, -4, 1, 0 };
-        yield return new object[] { false, 1, 0, 0, 0, 0, 0 };
-        yield return new object[] { false, 0, 2, 0, 0, 0, 0 };
-        yield return new object[] { false, 1, 2, 0, 0, 0, 0 };
-        yield return new object[] { false, 0, 0, 1, 0, 1, 0 };
-        yield return new object[] { false, 0, 0, 0, 2, 1, 0 };
-        yield return new object[] { false, 0, 0, 1, 2, 1, 0 };
-        yield return new object[] { false, 1, 2, 30, 40, 1, 0 };
+        yield return new(false, 0, 0, 0, 0, 0, 0);
+        yield return new(false, -1, -2, -3, -4, 1, 0);
+        yield return new(false, 1, 0, 0, 0, 0, 0);
+        yield return new(false, 0, 2, 0, 0, 0, 0);
+        yield return new(false, 1, 2, 0, 0, 0, 0);
+        yield return new(false, 0, 0, 1, 0, 1, 0);
+        yield return new(false, 0, 0, 0, 2, 1, 0);
+        yield return new(false, 0, 0, 1, 2, 1, 0);
+        yield return new(false, 1, 2, 30, 40, 1, 0);
     }
 
     [WinFormsTheory]
@@ -12041,23 +12862,23 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> UpdateBounds_Int_Int_Int_Int_Int_Int_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int, int, int, int, int>> UpdateBounds_Int_Int_Int_Int_Int_Int_TestData()
     {
-        yield return new object[] { 0, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4, -5, -6, 1 };
-        yield return new object[] { 1, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 2, 0, 0, 0, 0, 0 };
-        yield return new object[] { 1, 2, 0, 0, 0, 0, 0 };
-        yield return new object[] { 0, 0, 1, 0, 0, 0, 1 };
-        yield return new object[] { 0, 0, 0, 2, 0, 0, 1 };
-        yield return new object[] { 0, 0, 1, 2, 0, 0, 1 };
-        yield return new object[] { 0, 0, 0, 0, 1, 0, 1 };
-        yield return new object[] { 0, 0, 0, 0, 0, 2, 1 };
-        yield return new object[] { 0, 0, 0, 0, 1, 2, 1 };
-        yield return new object[] { 1, 2, 0, 0, 3, 4, 1 };
-        yield return new object[] { 1, 2, 30, 40, 30, 40, 1 };
-        yield return new object[] { 1, 2, 30, 40, 20, 30, 1 };
-        yield return new object[] { 1, 2, 30, 40, 50, 60, 1 };
+        yield return new(0, 0, 0, 0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4, -5, -6, 1);
+        yield return new(1, 0, 0, 0, 0, 0, 0);
+        yield return new(0, 2, 0, 0, 0, 0, 0);
+        yield return new(1, 2, 0, 0, 0, 0, 0);
+        yield return new(0, 0, 1, 0, 0, 0, 1);
+        yield return new(0, 0, 0, 2, 0, 0, 1);
+        yield return new(0, 0, 1, 2, 0, 0, 1);
+        yield return new(0, 0, 0, 0, 1, 0, 1);
+        yield return new(0, 0, 0, 0, 0, 2, 1);
+        yield return new(0, 0, 0, 0, 1, 2, 1);
+        yield return new(1, 2, 0, 0, 3, 4, 1);
+        yield return new(1, 2, 30, 40, 30, 40, 1);
+        yield return new(1, 2, 30, 40, 20, 30, 1);
+        yield return new(1, 2, 30, 40, 50, 60, 1);
     }
 
     [WinFormsTheory]
@@ -12261,39 +13082,39 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> UpdateBounds_Int_Int_Int_Int_Int_Int_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int, int, int, int, int, int, int>> UpdateBounds_Int_Int_Int_Int_Int_Int_WithHandle_TestData()
     {
-        yield return new object[] { true, 0, 0, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { true, -1, -2, -3, -4, -5, -6, 1, 1 };
-        yield return new object[] { true, 1, 0, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { true, 0, 2, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { true, 1, 2, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { true, 0, 0, 1, 0, 0, 0, 1, 1 };
-        yield return new object[] { true, 0, 0, 0, 2, 0, 0, 1, 1 };
-        yield return new object[] { true, 0, 0, 1, 2, 0, 0, 1, 1 };
-        yield return new object[] { true, 0, 0, 0, 0, 1, 0, 1, 1 };
-        yield return new object[] { true, 0, 0, 0, 0, 0, 2, 1, 1 };
-        yield return new object[] { true, 0, 0, 0, 0, 1, 2, 1, 1 };
-        yield return new object[] { true, 1, 2, 0, 0, 30, 40, 1, 1 };
-        yield return new object[] { true, 1, 2, 30, 40, 30, 40, 1, 1 };
-        yield return new object[] { true, 1, 2, 30, 40, 20, 30, 1, 1 };
-        yield return new object[] { true, 1, 2, 30, 40, 50, 60, 1, 1 };
+        yield return new(true, 0, 0, 0, 0, 0, 0, 0, 0);
+        yield return new(true, -1, -2, -3, -4, -5, -6, 1, 1);
+        yield return new(true, 1, 0, 0, 0, 0, 0, 0, 0);
+        yield return new(true, 0, 2, 0, 0, 0, 0, 0, 0);
+        yield return new(true, 1, 2, 0, 0, 0, 0, 0, 0);
+        yield return new(true, 0, 0, 1, 0, 0, 0, 1, 1);
+        yield return new(true, 0, 0, 0, 2, 0, 0, 1, 1);
+        yield return new(true, 0, 0, 1, 2, 0, 0, 1, 1);
+        yield return new(true, 0, 0, 0, 0, 1, 0, 1, 1);
+        yield return new(true, 0, 0, 0, 0, 0, 2, 1, 1);
+        yield return new(true, 0, 0, 0, 0, 1, 2, 1, 1);
+        yield return new(true, 1, 2, 0, 0, 30, 40, 1, 1);
+        yield return new(true, 1, 2, 30, 40, 30, 40, 1, 1);
+        yield return new(true, 1, 2, 30, 40, 20, 30, 1, 1);
+        yield return new(true, 1, 2, 30, 40, 50, 60, 1, 1);
 
-        yield return new object[] { false, 0, 0, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { false, -1, -2, -3, -4, -5, -6, 1, 0 };
-        yield return new object[] { false, 1, 0, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { false, 0, 2, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { false, 1, 2, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { false, 0, 0, 1, 0, 0, 0, 1, 0 };
-        yield return new object[] { false, 0, 0, 0, 2, 0, 0, 1, 0 };
-        yield return new object[] { false, 0, 0, 1, 2, 0, 0, 1, 0 };
-        yield return new object[] { false, 0, 0, 0, 0, 1, 0, 1, 0 };
-        yield return new object[] { false, 0, 0, 0, 0, 0, 2, 1, 0 };
-        yield return new object[] { false, 0, 0, 0, 0, 1, 2, 1, 0 };
-        yield return new object[] { false, 1, 2, 0, 0, 30, 40, 1, 0 };
-        yield return new object[] { false, 1, 2, 30, 40, 30, 40, 1, 0 };
-        yield return new object[] { false, 1, 2, 30, 40, 20, 30, 1, 0 };
-        yield return new object[] { false, 1, 2, 30, 40, 50, 60, 1, 0 };
+        yield return new(false, 0, 0, 0, 0, 0, 0, 0, 0);
+        yield return new(false, -1, -2, -3, -4, -5, -6, 1, 0);
+        yield return new(false, 1, 0, 0, 0, 0, 0, 0, 0);
+        yield return new(false, 0, 2, 0, 0, 0, 0, 0, 0);
+        yield return new(false, 1, 2, 0, 0, 0, 0, 0, 0);
+        yield return new(false, 0, 0, 1, 0, 0, 0, 1, 0);
+        yield return new(false, 0, 0, 0, 2, 0, 0, 1, 0);
+        yield return new(false, 0, 0, 1, 2, 0, 0, 1, 0);
+        yield return new(false, 0, 0, 0, 0, 1, 0, 1, 0);
+        yield return new(false, 0, 0, 0, 0, 0, 2, 1, 0);
+        yield return new(false, 0, 0, 0, 0, 1, 2, 1, 0);
+        yield return new(false, 1, 2, 0, 0, 30, 40, 1, 0);
+        yield return new(false, 1, 2, 30, 40, 30, 40, 1, 0);
+        yield return new(false, 1, 2, 30, 40, 20, 30, 1, 0);
+        yield return new(false, 1, 2, 30, 40, 50, 60, 1, 0);
     }
 
     [WinFormsTheory]
@@ -12935,17 +13756,17 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> WndProc_ContextMenuWithoutContextMenuStrip_TestData()
+    public static IEnumerable<TheoryDataRow<Size, IntPtr>> WndProc_ContextMenuWithoutContextMenuStrip_TestData()
     {
-        yield return new object[] { new Size(10, 20), (IntPtr)(-1) };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(0, 0) };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(1, 2) };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(-1, -2) };
+        yield return new(new Size(10, 20), (IntPtr)(-1));
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(0, 0));
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(1, 2));
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(-1, -2));
 
-        yield return new object[] { Size.Empty, (IntPtr)(-1) };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(0, 0) };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(1, 2) };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(-1, -2) };
+        yield return new(Size.Empty, (IntPtr)(-1));
+        yield return new(Size.Empty, PARAM.FromLowHigh(0, 0));
+        yield return new(Size.Empty, PARAM.FromLowHigh(1, 2));
+        yield return new(Size.Empty, PARAM.FromLowHigh(-1, -2));
     }
 
     [WinFormsTheory]
@@ -12970,22 +13791,22 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> WndProc_ContextMenuWithContextMenuStripWithoutHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Size, IntPtr, IntPtr, bool>> WndProc_ContextMenuWithContextMenuStripWithoutHandle_TestData()
     {
         using Control control = new();
         Point p = control.PointToScreen(new Point(5, 5));
 
-        yield return new object[] { new Size(10, 20), (IntPtr)(-1), (IntPtr)250, true };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(0, 0), IntPtr.Zero, true };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(1, 2), IntPtr.Zero, true };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(p.X, p.Y), (IntPtr)250, true };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(-1, -2), IntPtr.Zero, true };
+        yield return new(new Size(10, 20), (IntPtr)(-1), (IntPtr)250, true);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(0, 0), IntPtr.Zero, true);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(1, 2), IntPtr.Zero, true);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(p.X, p.Y), (IntPtr)250, true);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(-1, -2), IntPtr.Zero, true);
 
-        yield return new object[] { Size.Empty, (IntPtr)(-1), IntPtr.Zero, false };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(0, 0), IntPtr.Zero, true };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(1, 2), IntPtr.Zero, true };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(p.X, p.Y), IntPtr.Zero, true };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, true };
+        yield return new(Size.Empty, (IntPtr)(-1), IntPtr.Zero, false);
+        yield return new(Size.Empty, PARAM.FromLowHigh(0, 0), IntPtr.Zero, true);
+        yield return new(Size.Empty, PARAM.FromLowHigh(1, 2), IntPtr.Zero, true);
+        yield return new(Size.Empty, PARAM.FromLowHigh(p.X, p.Y), IntPtr.Zero, true);
+        yield return new(Size.Empty, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, true);
     }
 
     [WinFormsTheory]
@@ -13044,22 +13865,22 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> WndProc_ContextMenuWithContextMenuStripWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Size, IntPtr, IntPtr>> WndProc_ContextMenuWithContextMenuStripWithHandle_TestData()
     {
         using Control control = new();
         Point p = control.PointToScreen(new Point(5, 5));
 
-        yield return new object[] { new Size(10, 20), (IntPtr)(-1), (IntPtr)250 };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(0, 0), IntPtr.Zero };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(1, 2), IntPtr.Zero };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(p.X, p.Y), (IntPtr)250 };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(-1, -2), IntPtr.Zero };
+        yield return new(new Size(10, 20), (IntPtr)(-1), (IntPtr)250);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(0, 0), IntPtr.Zero);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(1, 2), IntPtr.Zero);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(p.X, p.Y), (IntPtr)250);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(-1, -2), IntPtr.Zero);
 
-        yield return new object[] { Size.Empty, (IntPtr)(-1), IntPtr.Zero };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(0, 0), IntPtr.Zero };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(1, 2), IntPtr.Zero };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(p.X, p.Y), IntPtr.Zero };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(-1, -2), IntPtr.Zero };
+        yield return new(Size.Empty, (IntPtr)(-1), IntPtr.Zero);
+        yield return new(Size.Empty, PARAM.FromLowHigh(0, 0), IntPtr.Zero);
+        yield return new(Size.Empty, PARAM.FromLowHigh(1, 2), IntPtr.Zero);
+        yield return new(Size.Empty, PARAM.FromLowHigh(p.X, p.Y), IntPtr.Zero);
+        yield return new(Size.Empty, PARAM.FromLowHigh(-1, -2), IntPtr.Zero);
     }
 
     [WinFormsTheory]
@@ -13260,14 +14081,14 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> WndProc_EraseBkgndWithoutHandleWithoutWParam_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool, IntPtr, bool>> WndProc_EraseBkgndWithoutHandleWithoutWParam_TestData()
     {
         foreach (bool opaque in new bool[] { true, false })
         {
-            yield return new object[] { true, true, opaque, (IntPtr)1, false };
-            yield return new object[] { true, false, opaque, IntPtr.Zero, false };
-            yield return new object[] { false, true, opaque, IntPtr.Zero, false };
-            yield return new object[] { false, false, opaque, IntPtr.Zero, false };
+            yield return new(true, true, opaque, (IntPtr)1, false);
+            yield return new(true, false, opaque, IntPtr.Zero, false);
+            yield return new(false, true, opaque, IntPtr.Zero, false);
+            yield return new(false, false, opaque, IntPtr.Zero, false);
         }
     }
 
@@ -13296,14 +14117,14 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> WndProc_EraseBkgndWithoutHandleWithWParam_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool, IntPtr, bool>> WndProc_EraseBkgndWithoutHandleWithWParam_TestData()
     {
         foreach (bool opaque in new bool[] { true, false })
         {
-            yield return new object[] { true, true, opaque, (IntPtr)1, false };
-            yield return new object[] { true, false, opaque, (IntPtr)1, true };
-            yield return new object[] { false, true, opaque, IntPtr.Zero, false };
-            yield return new object[] { false, false, opaque, IntPtr.Zero, false };
+            yield return new(true, true, opaque, (IntPtr)1, false);
+            yield return new(true, false, opaque, (IntPtr)1, true);
+            yield return new(false, true, opaque, IntPtr.Zero, false);
+            yield return new(false, false, opaque, IntPtr.Zero, false);
         }
     }
 
@@ -13343,14 +14164,14 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> WndProc_EraseBkgndWithHandleWithoutWParam_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool, IntPtr>> WndProc_EraseBkgndWithHandleWithoutWParam_TestData()
     {
         foreach (bool opaque in new bool[] { true, false })
         {
-            yield return new object[] { true, true, opaque, (IntPtr)1 };
-            yield return new object[] { true, false, opaque, IntPtr.Zero };
-            yield return new object[] { false, true, opaque, IntPtr.Zero };
-            yield return new object[] { false, false, opaque, IntPtr.Zero };
+            yield return new(true, true, opaque, (IntPtr)1);
+            yield return new(true, false, opaque, IntPtr.Zero);
+            yield return new(false, true, opaque, IntPtr.Zero);
+            yield return new(false, false, opaque, IntPtr.Zero);
         }
     }
 
@@ -13386,14 +14207,14 @@ public partial class ControlTests
         Assert.Equal(0, paintCallCount);
     }
 
-    public static IEnumerable<object[]> WndProc_EraseBkgndWithHandleWithWParam_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool, IntPtr>> WndProc_EraseBkgndWithHandleWithWParam_TestData()
     {
         foreach (bool opaque in new bool[] { true, false })
         {
-            yield return new object[] { true, true, opaque, (IntPtr)1 };
-            yield return new object[] { true, false, opaque, (IntPtr)1 };
-            yield return new object[] { false, true, opaque, IntPtr.Zero };
-            yield return new object[] { false, false, opaque, IntPtr.Zero };
+            yield return new(true, true, opaque, (IntPtr)1);
+            yield return new(true, false, opaque, (IntPtr)1);
+            yield return new(false, true, opaque, IntPtr.Zero);
+            yield return new(false, false, opaque, IntPtr.Zero);
         }
     }
 
@@ -13588,11 +14409,11 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> WndProc_PrintClientWithoutHandleWithoutWParam_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, IntPtr, int>> WndProc_PrintClientWithoutHandleWithoutWParam_TestData()
     {
-        yield return new object[] { true, true, (IntPtr)250, 0 };
-        yield return new object[] { false, true, IntPtr.Zero, 0 };
-        yield return new object[] { false, false, IntPtr.Zero, 0 };
+        yield return new(true, true, (IntPtr)250, 0);
+        yield return new(false, true, IntPtr.Zero, 0);
+        yield return new(false, false, IntPtr.Zero, 0);
     }
 
     [WinFormsTheory]
@@ -13642,12 +14463,12 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> WndProc_PrintClientWithoutHandleWithWParam_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, IntPtr, int>> WndProc_PrintClientWithoutHandleWithWParam_TestData()
     {
-        yield return new object[] { true, true, (IntPtr)250, 1 };
-        yield return new object[] { true, false, (IntPtr)250, 1 };
-        yield return new object[] { false, true, IntPtr.Zero, 0 };
-        yield return new object[] { false, false, IntPtr.Zero, 0 };
+        yield return new(true, true, (IntPtr)250, 1);
+        yield return new(true, false, (IntPtr)250, 1);
+        yield return new(false, true, IntPtr.Zero, 0);
+        yield return new(false, false, IntPtr.Zero, 0);
     }
 
     [WinFormsTheory]
@@ -13685,11 +14506,11 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> WndProc_PrintClientWithHandleWithoutWParam_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, IntPtr, int>> WndProc_PrintClientWithHandleWithoutWParam_TestData()
     {
-        yield return new object[] { true, true, (IntPtr)250, 0 };
-        yield return new object[] { false, true, IntPtr.Zero, 0 };
-        yield return new object[] { false, false, IntPtr.Zero, 0 };
+        yield return new(true, true, (IntPtr)250, 0);
+        yield return new(false, true, IntPtr.Zero, 0);
+        yield return new(false, false, IntPtr.Zero, 0);
     }
 
     [WinFormsTheory]
@@ -13754,12 +14575,12 @@ public partial class ControlTests
         Assert.Equal(0, paintCallCount);
     }
 
-    public static IEnumerable<object[]> WndProc_PrintClientWithHandleWithWParam_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, IntPtr, int>> WndProc_PrintClientWithHandleWithWParam_TestData()
     {
-        yield return new object[] { true, true, (IntPtr)250, 1 };
-        yield return new object[] { true, false, (IntPtr)250, 1 };
-        yield return new object[] { false, true, IntPtr.Zero, 0 };
-        yield return new object[] { false, false, IntPtr.Zero, 0 };
+        yield return new(true, true, (IntPtr)250, 1);
+        yield return new(true, false, (IntPtr)250, 1);
+        yield return new(false, true, IntPtr.Zero, 0);
+        yield return new(false, false, IntPtr.Zero, 0);
     }
 
     [WinFormsTheory]
@@ -13804,91 +14625,91 @@ public partial class ControlTests
         }
     }
 
-    public static IEnumerable<object[]> WndProc_MouseDown_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, IntPtr, IntPtr, IntPtr, MouseButtons, int, int, int>> WndProc_MouseDown_TestData()
     {
-        yield return new object[] { true, (int)PInvokeCore.WM_LBUTTONDOWN, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 1, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_LBUTTONDOWN, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 1, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_LBUTTONDOWN, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 1, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_LBUTTONDOWN, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 1, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_LBUTTONDOWN, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 1, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_LBUTTONDOWN, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 1, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_LBUTTONDOWN, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 1, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_LBUTTONDOWN, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 1, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_LBUTTONDOWN, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 1, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_LBUTTONDOWN, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 1, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_LBUTTONDOWN, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 1, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_LBUTTONDOWN, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 1, -1, -2);
 
-        yield return new object[] { true, (int)PInvokeCore.WM_LBUTTONDBLCLK, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 2, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_LBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 2, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_LBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 2, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_LBUTTONDBLCLK, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 2, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_LBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 2, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_LBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 2, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_LBUTTONDBLCLK, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 2, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_LBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 2, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_LBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 2, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_LBUTTONDBLCLK, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 2, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_LBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 2, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_LBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 2, -1, -2);
 
-        yield return new object[] { true, (int)PInvokeCore.WM_MBUTTONDOWN, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 1, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_MBUTTONDOWN, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 1, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_MBUTTONDOWN, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 1, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_MBUTTONDOWN, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 1, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_MBUTTONDOWN, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 1, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_MBUTTONDOWN, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 1, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_MBUTTONDOWN, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 1, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_MBUTTONDOWN, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 1, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_MBUTTONDOWN, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 1, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_MBUTTONDOWN, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 1, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_MBUTTONDOWN, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 1, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_MBUTTONDOWN, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 1, -1, -2);
 
-        yield return new object[] { true, (int)PInvokeCore.WM_MBUTTONDBLCLK, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 2, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_MBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 2, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_MBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 2, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_MBUTTONDBLCLK, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 2, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_MBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 2, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_MBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 2, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_MBUTTONDBLCLK, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 2, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_MBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 2, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_MBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 2, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_MBUTTONDBLCLK, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 2, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_MBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 2, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_MBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 2, -1, -2);
 
-        yield return new object[] { true, (int)PInvokeCore.WM_RBUTTONDOWN, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 1, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_RBUTTONDOWN, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 1, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_RBUTTONDOWN, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 1, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_RBUTTONDOWN, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 1, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_RBUTTONDOWN, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 1, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_RBUTTONDOWN, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 1, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_RBUTTONDOWN, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 1, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_RBUTTONDOWN, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 1, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_RBUTTONDOWN, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 1, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_RBUTTONDOWN, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 1, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_RBUTTONDOWN, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 1, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_RBUTTONDOWN, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 1, -1, -2);
 
-        yield return new object[] { true, (int)PInvokeCore.WM_RBUTTONDBLCLK, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 2, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_RBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 2, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_RBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 2, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_RBUTTONDBLCLK, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 2, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_RBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 2, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_RBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 2, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_RBUTTONDBLCLK, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 2, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_RBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 2, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_RBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 2, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_RBUTTONDBLCLK, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 2, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_RBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 2, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_RBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 2, -1, -2);
 
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONDOWN, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.None, 1, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.None, 1, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.None, 1, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONDOWN, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 1, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 1, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 1, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONDOWN, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.None, 1, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.None, 1, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.None, 1, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONDOWN, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 1, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 1, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 1, -1, -2);
 
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONDOWN, IntPtr.Zero, PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 1, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 1, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 1, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONDOWN, IntPtr.Zero, PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 1, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 1, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 1, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONDOWN, IntPtr.Zero, PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 1, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 1, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 1, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONDOWN, IntPtr.Zero, PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 1, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 1, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 1, -1, -2);
 
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONDOWN, IntPtr.Zero, PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 1, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 1, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 1, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONDOWN, IntPtr.Zero, PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 1, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 1, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 1, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONDOWN, IntPtr.Zero, PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 1, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 1, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 1, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONDOWN, IntPtr.Zero, PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 1, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 1, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONDOWN, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 1, -1, -2);
 
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONDBLCLK, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.None, 2, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.None, 2, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.None, 2, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONDBLCLK, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 2, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 2, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 2, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONDBLCLK, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.None, 2, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.None, 2, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.None, 2, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONDBLCLK, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 2, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 2, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 2, -1, -2);
 
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONDBLCLK, IntPtr.Zero, PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 2, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 2, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 2, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONDBLCLK, IntPtr.Zero, PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 2, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 2, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 2, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONDBLCLK, IntPtr.Zero, PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 2, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 2, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 2, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONDBLCLK, IntPtr.Zero, PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 2, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 2, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 2, -1, -2);
 
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONDBLCLK, IntPtr.Zero, PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 2, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 2, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 2, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONDBLCLK, IntPtr.Zero, PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 2, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 2, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 2, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONDBLCLK, IntPtr.Zero, PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 2, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 2, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 2, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONDBLCLK, IntPtr.Zero, PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 2, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 2, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONDBLCLK, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 2, -1, -2);
     }
 
     [WinFormsTheory]
@@ -14181,49 +15002,49 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> WndProc_MouseUp_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, IntPtr, IntPtr, IntPtr, MouseButtons, int, int, int>> WndProc_MouseUp_TestData()
     {
-        yield return new object[] { true, (int)PInvokeCore.WM_LBUTTONUP, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 1, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_LBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 1, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_LBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 1, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_LBUTTONUP, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 1, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_LBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 1, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_LBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 1, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_LBUTTONUP, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 1, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_LBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 1, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_LBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Left, 1, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_LBUTTONUP, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 1, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_LBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 1, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_LBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Left, 1, -1, -2);
 
-        yield return new object[] { true, (int)PInvokeCore.WM_MBUTTONUP, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 1, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_MBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 1, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_MBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 1, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_MBUTTONUP, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 1, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_MBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 1, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_MBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 1, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_MBUTTONUP, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 1, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_MBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 1, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_MBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Middle, 1, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_MBUTTONUP, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 1, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_MBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 1, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_MBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Middle, 1, -1, -2);
 
-        yield return new object[] { true, (int)PInvokeCore.WM_RBUTTONUP, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 1, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_RBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 1, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_RBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 1, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_RBUTTONUP, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 1, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_RBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 1, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_RBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 1, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_RBUTTONUP, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 1, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_RBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 1, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_RBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.Right, 1, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_RBUTTONUP, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 1, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_RBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 1, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_RBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.Right, 1, -1, -2);
 
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.None, 1, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.None, 1, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.None, 1, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 1, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 1, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 1, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, IntPtr.Zero, (IntPtr)250, MouseButtons.None, 1, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, (IntPtr)250, MouseButtons.None, 1, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, (IntPtr)250, MouseButtons.None, 1, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 1, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 1, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, IntPtr.Zero, MouseButtons.None, 1, -1, -2);
 
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 1, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 1, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 1, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 1, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 1, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 1, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 1, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 1, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(2, 1), (IntPtr)250, MouseButtons.XButton1, 1, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 1, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 1, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(2, 1), IntPtr.Zero, MouseButtons.XButton1, 1, -1, -2);
 
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 1, 0, 0 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 1, 1, 2 };
-        yield return new object[] { true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 1, -1, -2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 1, 0, 0 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 1, 1, 2 };
-        yield return new object[] { false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 1, -1, -2 };
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 1, 0, 0);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 1, 1, 2);
+        yield return new(true, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(1, 2), (IntPtr)250, MouseButtons.XButton2, 1, -1, -2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONUP, IntPtr.Zero, PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 1, 0, 0);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(1, 2), PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 1, 1, 2);
+        yield return new(false, (int)PInvokeCore.WM_XBUTTONUP, PARAM.FromLowHigh(-1, -2), PARAM.FromLowHigh(1, 2), IntPtr.Zero, MouseButtons.XButton2, 1, -1, -2);
     }
 
     [WinFormsTheory]
@@ -14547,12 +15368,12 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> WndProc_SetFocusWithParentIContainer_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, IntPtr, int, int>> WndProc_SetFocusWithParentIContainer_TestData()
     {
-        yield return new object[] { true, true, IntPtr.Zero, 1, 1 };
-        yield return new object[] { true, false, (IntPtr)250, 1, 0 };
-        yield return new object[] { false, true, IntPtr.Zero, 0, 1 };
-        yield return new object[] { false, false, IntPtr.Zero, 0, 1 };
+        yield return new(true, true, IntPtr.Zero, 1, 1);
+        yield return new(true, false, (IntPtr)250, 1, 0);
+        yield return new(false, true, IntPtr.Zero, 0, 1);
+        yield return new(false, false, IntPtr.Zero, 0, 1);
     }
 
     [WinFormsTheory]

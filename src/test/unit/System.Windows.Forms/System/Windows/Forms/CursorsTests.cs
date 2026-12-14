@@ -11,39 +11,39 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class CursorsTests
 {
-    public static IEnumerable<object[]> Cursors_TestData()
+    public static IEnumerable<TheoryDataRow<Func<Cursor>>> Cursors_TestData()
     {
         // Identity function to avoid constant casting
         static Func<Cursor> I(Func<Cursor> factory) => factory;
 
-        yield return new object[] { I(() => Cursors.AppStarting) };
-        yield return new object[] { I(() => Cursors.Arrow) };
-        yield return new object[] { I(() => Cursors.Cross) };
-        yield return new object[] { I(() => Cursors.Default) };
-        yield return new object[] { I(() => Cursors.Hand) };
-        yield return new object[] { I(() => Cursors.Help) };
-        yield return new object[] { I(() => Cursors.HSplit) };
-        yield return new object[] { I(() => Cursors.IBeam) };
-        yield return new object[] { I(() => Cursors.No) };
-        yield return new object[] { I(() => Cursors.NoMove2D) };
-        yield return new object[] { I(() => Cursors.NoMoveHoriz) };
-        yield return new object[] { I(() => Cursors.NoMoveVert) };
-        yield return new object[] { I(() => Cursors.PanEast) };
-        yield return new object[] { I(() => Cursors.PanNE) };
-        yield return new object[] { I(() => Cursors.PanNorth) };
-        yield return new object[] { I(() => Cursors.PanNW) };
-        yield return new object[] { I(() => Cursors.PanSE) };
-        yield return new object[] { I(() => Cursors.PanSouth) };
-        yield return new object[] { I(() => Cursors.PanSW) };
-        yield return new object[] { I(() => Cursors.PanWest) };
-        yield return new object[] { I(() => Cursors.SizeAll) };
-        yield return new object[] { I(() => Cursors.SizeNESW) };
-        yield return new object[] { I(() => Cursors.SizeNS) };
-        yield return new object[] { I(() => Cursors.SizeNWSE) };
-        yield return new object[] { I(() => Cursors.SizeWE) };
-        yield return new object[] { I(() => Cursors.UpArrow) };
-        yield return new object[] { I(() => Cursors.VSplit) };
-        yield return new object[] { I(() => Cursors.WaitCursor) };
+        yield return new(I(() => Cursors.AppStarting));
+        yield return new(I(() => Cursors.Arrow));
+        yield return new(I(() => Cursors.Cross));
+        yield return new(I(() => Cursors.Default));
+        yield return new(I(() => Cursors.Hand));
+        yield return new(I(() => Cursors.Help));
+        yield return new(I(() => Cursors.HSplit));
+        yield return new(I(() => Cursors.IBeam));
+        yield return new(I(() => Cursors.No));
+        yield return new(I(() => Cursors.NoMove2D));
+        yield return new(I(() => Cursors.NoMoveHoriz));
+        yield return new(I(() => Cursors.NoMoveVert));
+        yield return new(I(() => Cursors.PanEast));
+        yield return new(I(() => Cursors.PanNE));
+        yield return new(I(() => Cursors.PanNorth));
+        yield return new(I(() => Cursors.PanNW));
+        yield return new(I(() => Cursors.PanSE));
+        yield return new(I(() => Cursors.PanSouth));
+        yield return new(I(() => Cursors.PanSW));
+        yield return new(I(() => Cursors.PanWest));
+        yield return new(I(() => Cursors.SizeAll));
+        yield return new(I(() => Cursors.SizeNESW));
+        yield return new(I(() => Cursors.SizeNS));
+        yield return new(I(() => Cursors.SizeNWSE));
+        yield return new(I(() => Cursors.SizeWE));
+        yield return new(I(() => Cursors.UpArrow));
+        yield return new(I(() => Cursors.VSplit));
+        yield return new(I(() => Cursors.WaitCursor));
     }
 
     [Theory]

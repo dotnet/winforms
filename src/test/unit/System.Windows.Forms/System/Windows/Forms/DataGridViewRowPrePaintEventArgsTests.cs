@@ -9,14 +9,14 @@ namespace System.Windows.Forms.Tests;
 
 public class DataGridViewRowPrePaintEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_DataGridView_Graphics_Rectangle_Rectangle_Int_DataGridViewElementStates_String_DataGridViewCellStyle_Bool_Bool_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridView, Graphics, Rectangle, Rectangle, int, DataGridViewElementStates, string, DataGridViewCellStyle, bool, bool>> Ctor_DataGridView_Graphics_Rectangle_Rectangle_Int_DataGridViewElementStates_String_DataGridViewCellStyle_Bool_Bool_TestData()
     {
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
 
-        yield return new object[] { new DataGridView(), graphics, Rectangle.Empty, Rectangle.Empty, -2, DataGridViewElementStates.Displayed, null, new DataGridViewCellStyle(), false, false };
-        yield return new object[] { new DataGridView(), graphics, new Rectangle(-1, -2, -3, -4), new Rectangle(-1, -2, -3, -4), -1, DataGridViewElementStates.Displayed, "", new DataGridViewCellStyle(), true, false };
-        yield return new object[] { new DataGridView(), graphics, new Rectangle(1, 2, 3, 4), new Rectangle(2, 3, 4, 5), 0, (DataGridViewElementStates)7, "errorText", new DataGridViewCellStyle(), true, true };
+        yield return new(new DataGridView(), graphics, Rectangle.Empty, Rectangle.Empty, -2, DataGridViewElementStates.Displayed, null, new DataGridViewCellStyle(), false, false);
+        yield return new(new DataGridView(), graphics, new Rectangle(-1, -2, -3, -4), new Rectangle(-1, -2, -3, -4), -1, DataGridViewElementStates.Displayed, "", new DataGridViewCellStyle(), true, false);
+        yield return new(new DataGridView(), graphics, new Rectangle(1, 2, 3, 4), new Rectangle(2, 3, 4, 5), 0, (DataGridViewElementStates)7, "errorText", new DataGridViewCellStyle(), true, true);
     }
 
     [WinFormsTheory]
@@ -61,11 +61,11 @@ public class DataGridViewRowPrePaintEventArgsTests
         Assert.Throws<ArgumentNullException>("inheritedRowStyle", () => new DataGridViewRowPrePaintEventArgs(dataGridView, graphics, Rectangle.Empty, Rectangle.Empty, -2, DataGridViewElementStates.Displayed, null, null, false, false));
     }
 
-    public static IEnumerable<object[]> ClipBounds_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle>> ClipBounds_TestData()
     {
-        yield return new object[] { Rectangle.Empty };
-        yield return new object[] { new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(-1, -2, -3, -4) };
+        yield return new(Rectangle.Empty);
+        yield return new(new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(-1, -2, -3, -4));
     }
 
     [WinFormsTheory]

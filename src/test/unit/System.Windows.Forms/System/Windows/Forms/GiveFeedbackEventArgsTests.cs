@@ -31,10 +31,10 @@ public class GiveFeedbackEventArgsTests
         Assert.Equal(value, e.CursorOffset);
     }
 
-    public static IEnumerable<object[]> CursorOffset_TestData()
+    public static IEnumerable<TheoryDataRow<Point>> CursorOffset_TestData()
     {
-        yield return new object[] { new Point(1, 1) };
-        yield return new object[] { new Point(-1, -1) };
+        yield return new(new Point(1, 1));
+        yield return new(new Point(-1, -1));
     }
 
     [Theory]
@@ -48,10 +48,10 @@ public class GiveFeedbackEventArgsTests
         Assert.Equal(value, e.DragImage);
     }
 
-    public static IEnumerable<object[]> DragImage_TestData()
+    public static IEnumerable<TheoryDataRow<Bitmap>> DragImage_TestData()
     {
-        yield return new object[] { new Bitmap(1, 1) };
-        yield return new object[] { null };
+        yield return new(new Bitmap(1, 1));
+        yield return new(null);
     }
 
     [Theory]

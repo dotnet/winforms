@@ -55,10 +55,10 @@ public class CursorTests
         Assert.Throws<ArgumentException>("handle", () => new Cursor(IntPtr.Zero));
     }
 
-    public static IEnumerable<object[]> Ctor_ValidFile_TestData()
+    public static IEnumerable<TheoryDataRow<string, Point>> Ctor_ValidFile_TestData()
     {
-        yield return new object[] { Path.Join("bitmaps", "cursor.cur"), Point.Empty };
-        yield return new object[] { Path.Join("bitmaps", "10x16_one_entry_32bit.ico"), new Point(5, 8) };
+        yield return new(Path.Join("bitmaps", "cursor.cur"), Point.Empty);
+        yield return new(Path.Join("bitmaps", "10x16_one_entry_32bit.ico"), new Point(5, 8));
     }
 
     [Theory]
@@ -94,15 +94,15 @@ public class CursorTests
         Assert.Throws<ArgumentNullException>("stream", () => new Cursor((Stream)null));
     }
 
-    public static IEnumerable<object[]> Ctor_InvalidFile_TestData()
+    public static IEnumerable<TheoryDataRow<string>> Ctor_InvalidFile_TestData()
     {
-        yield return new object[] { Path.Join("bitmaps", "nature24bits.jpg") };
-        yield return new object[] { Path.Join("bitmaps", "nature24bits.gif") };
-        yield return new object[] { Path.Join("bitmaps", "1bit.png") };
-        yield return new object[] { Path.Join("bitmaps", "almogaver24bits.bmp") };
-        yield return new object[] { Path.Join("bitmaps", "telescope_01.wmf") };
-        yield return new object[] { Path.Join("bitmaps", "milkmateya01.emf") };
-        yield return new object[] { Path.Join("bitmaps", "EmptyFile") };
+        yield return new(Path.Join("bitmaps", "nature24bits.jpg"));
+        yield return new(Path.Join("bitmaps", "nature24bits.gif"));
+        yield return new(Path.Join("bitmaps", "1bit.png"));
+        yield return new(Path.Join("bitmaps", "almogaver24bits.bmp"));
+        yield return new(Path.Join("bitmaps", "telescope_01.wmf"));
+        yield return new(Path.Join("bitmaps", "milkmateya01.emf"));
+        yield return new(Path.Join("bitmaps", "EmptyFile"));
     }
 
     [Theory]
@@ -361,16 +361,16 @@ public class CursorTests
         Assert.NotEqual(IntPtr.Zero, cursor.Handle);
     }
 
-    public static IEnumerable<object[]> Draw_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle>> Draw_TestData()
     {
-        yield return new object[] { Rectangle.Empty };
-        yield return new object[] { new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(-1, -2, 3, 4) };
-        yield return new object[] { new Rectangle(-1, -2, -3, -4) };
-        yield return new object[] { new Rectangle(0, 0, Cursors.Default.Size.Width, Cursors.Default.Size.Height) };
-        yield return new object[] { new Rectangle(1, 0, Cursors.Default.Size.Width, Cursors.Default.Size.Height) };
-        yield return new object[] { new Rectangle(0, 2, 3, Cursors.Default.Size.Height) };
-        yield return new object[] { new Rectangle(0, 0, Cursors.Default.Size.Width, 4) };
+        yield return new(Rectangle.Empty);
+        yield return new(new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(-1, -2, 3, 4));
+        yield return new(new Rectangle(-1, -2, -3, -4));
+        yield return new(new Rectangle(0, 0, Cursors.Default.Size.Width, Cursors.Default.Size.Height));
+        yield return new(new Rectangle(1, 0, Cursors.Default.Size.Width, Cursors.Default.Size.Height));
+        yield return new(new Rectangle(0, 2, 3, Cursors.Default.Size.Height));
+        yield return new(new Rectangle(0, 0, Cursors.Default.Size.Width, 4));
     }
 
     [Theory]
@@ -447,15 +447,15 @@ public class CursorTests
         Assert.Throws<ArgumentException>(() => cursor.DrawStretched(graphics, new Rectangle(Point.Empty, cursor.Size)));
     }
 
-    public static IEnumerable<object[]> Equals_Object_TestData()
+    public static IEnumerable<TheoryDataRow<Cursor, object, bool>> Equals_Object_TestData()
     {
         Cursor cursor = new(Cursors.AppStarting.Handle);
-        yield return new object[] { cursor, cursor, true };
-        yield return new object[] { cursor, new Cursor(Cursors.AppStarting.Handle), true };
-        yield return new object[] { cursor, new Cursor(Cursors.Arrow.Handle), false };
+        yield return new(cursor, cursor, true);
+        yield return new(cursor, new Cursor(Cursors.AppStarting.Handle), true);
+        yield return new(cursor, new Cursor(Cursors.Arrow.Handle), false);
 
-        yield return new object[] { cursor, new(), false };
-        yield return new object[] { cursor, null, false };
+        yield return new(cursor, new(), false);
+        yield return new(cursor, null, false);
     }
 
     [Theory]
@@ -469,16 +469,16 @@ public class CursorTests
         }
     }
 
-    public static IEnumerable<object[]> Equals_Cursor_TestData()
+    public static IEnumerable<TheoryDataRow<Cursor, Cursor, bool>> Equals_Cursor_TestData()
     {
         Cursor cursor = new(2);
-        yield return new object[] { cursor, cursor, true };
-        yield return new object[] { cursor, new Cursor(2), true };
-        yield return new object[] { cursor, new Cursor(1), false };
+        yield return new(cursor, cursor, true);
+        yield return new(cursor, new Cursor(2), true);
+        yield return new(cursor, new Cursor(1), false);
 
-        yield return new object[] { null, null, true };
-        yield return new object[] { null, cursor, false };
-        yield return new object[] { cursor, null, false };
+        yield return new(null, null, true);
+        yield return new(null, cursor, false);
+        yield return new(cursor, null, false);
     }
 
     [Theory]

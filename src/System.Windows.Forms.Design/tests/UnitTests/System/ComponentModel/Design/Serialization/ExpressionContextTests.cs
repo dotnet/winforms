@@ -9,10 +9,10 @@ namespace System.ComponentModel.Design.Serialization.Tests;
 
 public class ExpressionContextTests
 {
-    public static IEnumerable<object[]> Ctor_CodeExpression_Type_Object_Object_TestData()
+    public static IEnumerable<TheoryDataRow<CodeExpression, Type, object, object>> Ctor_CodeExpression_Type_Object_Object_TestData()
     {
-        yield return new object[] { new CodeExpression(), typeof(int), new(), new() };
-        yield return new object[] { new CodeExpression(), typeof(int), new(), null };
+        yield return new(new CodeExpression(), typeof(int), new object(), new object());
+        yield return new(new CodeExpression(), typeof(int), new object(), null);
     }
 
     [Theory]
@@ -26,9 +26,9 @@ public class ExpressionContextTests
         Assert.Same(presetValue, context.PresetValue);
     }
 
-    public static IEnumerable<object[]> Ctor_CodeExpression_Type_Object_TestData()
+    public static IEnumerable<TheoryDataRow<CodeExpression, Type, object>> Ctor_CodeExpression_Type_Object_TestData()
     {
-        yield return new object[] { new CodeExpression(), typeof(int), new() };
+        yield return new(new CodeExpression(), typeof(int), new object());
     }
 
     [Theory]

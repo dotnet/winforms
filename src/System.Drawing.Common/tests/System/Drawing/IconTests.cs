@@ -43,24 +43,24 @@ public class IconTests
         Assert.Equal(new Size(32, 32), icon.Size);
     }
 
-    public static IEnumerable<object[]> Size_TestData()
+    public static IEnumerable<TheoryDataRow<string, Size, Size>> Size_TestData()
     {
         // Normal size
-        yield return new object[] { "48x48_multiple_entries_4bit.ico", new Size(16, 16), new Size(16, 16) };
-        yield return new object[] { "48x48_multiple_entries_4bit.ico", new Size(-32, -32), new Size(16, 16) };
-        yield return new object[] { "48x48_multiple_entries_4bit.ico", new Size(32, 16), new Size(32, 32) };
-        yield return new object[] { "256x256_seven_entries_multiple_bits.ico", new Size(48, 48), new Size(48, 48) };
-        yield return new object[] { "256x256_seven_entries_multiple_bits.ico", new Size(0, 0), new Size(32, 32) };
-        yield return new object[] { "256x256_seven_entries_multiple_bits.ico", new Size(1, 1), new Size(256, 256) };
+        yield return new("48x48_multiple_entries_4bit.ico", new Size(16, 16), new Size(16, 16));
+        yield return new("48x48_multiple_entries_4bit.ico", new Size(-32, -32), new Size(16, 16));
+        yield return new("48x48_multiple_entries_4bit.ico", new Size(32, 16), new Size(32, 32));
+        yield return new("256x256_seven_entries_multiple_bits.ico", new Size(48, 48), new Size(48, 48));
+        yield return new("256x256_seven_entries_multiple_bits.ico", new Size(0, 0), new Size(32, 32));
+        yield return new("256x256_seven_entries_multiple_bits.ico", new Size(1, 1), new Size(256, 256));
 
         // Unusual size
-        yield return new object[] { "10x16_one_entry_32bit.ico", new Size(16, 16), new Size(10, 16) };
-        yield return new object[] { "10x16_one_entry_32bit.ico", new Size(32, 32), new Size(11, 22) };
+        yield return new("10x16_one_entry_32bit.ico", new Size(16, 16), new Size(10, 16));
+        yield return new("10x16_one_entry_32bit.ico", new Size(32, 32), new Size(11, 22));
 
         // Only 256
-        yield return new object[] { "256x256_one_entry_32bit.ico", new Size(0, 0), new Size(256, 256) };
+        yield return new("256x256_one_entry_32bit.ico", new Size(0, 0), new Size(256, 256));
 
-        yield return new object[] { "256x256_one_entry_32bit.ico", new Size(int.MaxValue, int.MaxValue), new Size(256, 256) };
+        yield return new("256x256_one_entry_32bit.ico", new Size(int.MaxValue, int.MaxValue), new Size(256, 256));
     }
 
     [Theory]
@@ -147,61 +147,57 @@ public class IconTests
         AssertExtensions.Throws<ArgumentNullException, ArgumentException>("stream", null, () => new Icon((Stream)null, new Size(32, 32)));
     }
 
-    public static IEnumerable<object[]> Ctor_InvalidBytesInStream_TestData()
+    public static IEnumerable<TheoryDataRow<byte[], Type>> Ctor_InvalidBytesInStream_TestData()
     {
         // No start entry.
-        yield return new object[] { Array.Empty<byte>(), typeof(ArgumentException) };
-        yield return new object[] { new byte[6], typeof(ArgumentException) };
-        yield return new object[] { new byte[21], typeof(ArgumentException) };
+        yield return new(Array.Empty<byte>(), typeof(ArgumentException));
+        yield return new(new byte[6], typeof(ArgumentException));
+        yield return new(new byte[21], typeof(ArgumentException));
 
         // First two reserved bits are not zero.
-        yield return new object[] { new byte[] { 10, 0, 1, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, typeof(ArgumentException) };
-        yield return new object[] { new byte[] { 0, 10, 1, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, typeof(ArgumentException) };
+        yield return new(new byte[] { 10, 0, 1, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, typeof(ArgumentException));
+        yield return new(new byte[] { 0, 10, 1, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, typeof(ArgumentException));
 
         // The type is not one.
-        yield return new object[] { new byte[] { 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, typeof(ArgumentException) };
-        yield return new object[] { new byte[] { 0, 0, 2, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, typeof(ArgumentException) };
-        yield return new object[] { new byte[] { 0, 0, 1, 2, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, typeof(ArgumentException) };
+        yield return new(new byte[] { 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, typeof(ArgumentException));
+        yield return new(new byte[] { 0, 0, 2, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, typeof(ArgumentException));
+        yield return new(new byte[] { 0, 0, 1, 2, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, typeof(ArgumentException));
 
         // The count is zero.
-        yield return new object[] { new byte[] { 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, typeof(ArgumentException) };
+        yield return new(new byte[] { 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, typeof(ArgumentException));
 
         // No space for the number of entries specified.
-        yield return new object[] { new byte[] { 0, 0, 1, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, typeof(ArgumentException) };
+        yield return new(new byte[] { 0, 0, 1, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, typeof(ArgumentException));
 
         // The number of entries specified is negative.
-        yield return new object[]
-        {
+        yield return new(
             new byte[] { 0, 0, 1, 0, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
 
             // There is no such thing as a negative number in the native struct, we're throwing ArgumentException
             // here now as the data size doesn't match what is expected (as other inputs above).
-            PlatformDetection.IsNetFramework ? typeof(Win32Exception) : typeof(ArgumentException)
-        };
+            PlatformDetection.IsNetFramework ? typeof(Win32Exception) : typeof(ArgumentException));
 
         // The size of an entry is negative.
-        yield return new object[] { new byte[] { 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 0 }, typeof(Win32Exception) };
+        yield return new(new byte[] { 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 0 }, typeof(Win32Exception));
 
         // The offset of an entry is negative.
-        yield return new object[] { new byte[] { 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255 }, typeof(ArgumentException) };
+        yield return new(new byte[] { 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255 }, typeof(ArgumentException));
 
         // The size and offset of an entry refers to an invalid position in the list of entries.
-        yield return new object[] { new byte[] { 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 12, 0, 0, 0 }, typeof(ArgumentException) };
+        yield return new(new byte[] { 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 12, 0, 0, 0 }, typeof(ArgumentException));
 
         // The size and offset of an entry overflows.
-        yield return new object[]
-        {
+        yield return new(
             new byte[] { 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 127, 255, 255, 255, 127 },
 
             // Another case where we weren't checking data integrity before invoking.
-            PlatformDetection.IsNetFramework ? typeof(Win32Exception) : typeof(ArgumentException)
-        };
+            PlatformDetection.IsNetFramework ? typeof(Win32Exception) : typeof(ArgumentException));
 
         // The offset and the size of the list of entries overflows.
-        yield return new object[] { new byte[] { 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 127 }, typeof(ArgumentException) };
+        yield return new(new byte[] { 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 127 }, typeof(ArgumentException));
 
         // No handle can be created from this.
-        yield return new object[] { new byte[] { 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, typeof(Win32Exception) };
+        yield return new(new byte[] { 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, typeof(Win32Exception));
     }
 
     [Theory]
@@ -502,16 +498,16 @@ public class IconTests
         Assert.Throws<ObjectDisposedException>(() => icon.Save(new MemoryStream()));
     }
 
-    public static IEnumerable<object[]> ToBitmap_TestData()
+    public static IEnumerable<TheoryDataRow<Icon>> ToBitmap_TestData()
     {
-        yield return new object[] { new Icon(Helpers.GetTestBitmapPath("16x16_one_entry_4bit.ico")) };
-        yield return new object[] { new Icon(Helpers.GetTestBitmapPath("32x32_one_entry_4bit.ico")) };
-        yield return new object[] { new Icon(Helpers.GetTestBitmapPath("48x48_one_entry_1bit.ico")) };
-        yield return new object[] { new Icon(Helpers.GetTestBitmapPath("64x64_one_entry_8bit.ico")) };
-        yield return new object[] { new Icon(Helpers.GetTestBitmapPath("96x96_one_entry_8bit.ico")) };
-        yield return new object[] { new Icon(Helpers.GetTestBitmapPath("256x256_two_entries_multiple_bits.ico"), 48, 48) };
-        yield return new object[] { new Icon(Helpers.GetTestBitmapPath("256x256_two_entries_multiple_bits.ico"), 256, 256) };
-        yield return new object[] { new Icon(Helpers.GetTestBitmapPath("256x256_two_entries_multiple_bits.ico"), 0, 0) };
+        yield return new(new Icon(Helpers.GetTestBitmapPath("16x16_one_entry_4bit.ico")));
+        yield return new(new Icon(Helpers.GetTestBitmapPath("32x32_one_entry_4bit.ico")));
+        yield return new(new Icon(Helpers.GetTestBitmapPath("48x48_one_entry_1bit.ico")));
+        yield return new(new Icon(Helpers.GetTestBitmapPath("64x64_one_entry_8bit.ico")));
+        yield return new(new Icon(Helpers.GetTestBitmapPath("96x96_one_entry_8bit.ico")));
+        yield return new(new Icon(Helpers.GetTestBitmapPath("256x256_two_entries_multiple_bits.ico"), 48, 48));
+        yield return new(new Icon(Helpers.GetTestBitmapPath("256x256_two_entries_multiple_bits.ico"), 256, 256));
+        yield return new(new Icon(Helpers.GetTestBitmapPath("256x256_two_entries_multiple_bits.ico"), 0, 0));
     }
 
     [Theory]

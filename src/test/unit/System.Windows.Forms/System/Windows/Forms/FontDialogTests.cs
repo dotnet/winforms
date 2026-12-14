@@ -161,13 +161,13 @@ public class FontDialogTests
         Assert.Equal(expectedOptionsAfter, dialog.Options);
     }
 
-    public static IEnumerable<object[]> Color_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> Color_Set_TestData()
     {
-        yield return new object[] { Color.Empty, Color.Black };
-        yield return new object[] { Color.Black, Color.Black };
-        yield return new object[] { Color.Red, Color.Red };
-        yield return new object[] { Color.FromArgb(1, 2, 3, 4), Color.FromArgb(1, 2, 3, 4) };
-        yield return new object[] { SystemColors.ControlText, SystemColors.ControlText };
+        yield return new(Color.Empty, Color.Black);
+        yield return new(Color.Black, Color.Black);
+        yield return new(Color.Red, Color.Red);
+        yield return new(Color.FromArgb(1, 2, 3, 4), Color.FromArgb(1, 2, 3, 4));
+        yield return new(SystemColors.ControlText, SystemColors.ControlText);
     }
 
     [WinFormsTheory]
@@ -285,13 +285,13 @@ public class FontDialogTests
         Assert.Same(font, dialog.Font);
     }
 
-    public static IEnumerable<object[]> Font_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Font>> Font_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { SystemFonts.MenuFont };
+        yield return new(null);
+        yield return new(SystemFonts.MenuFont);
 
         Font font = new("Arial", 8.25f);
-        yield return new object[] { font };
+        yield return new(font);
     }
 
     [WinFormsTheory]
@@ -628,19 +628,19 @@ public class FontDialogTests
         Assert.Equal("Tag", dialog.Tag);
     }
 
-    public static IEnumerable<object[]> HookProc_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, IntPtr>> HookProc_TestData()
     {
         foreach (bool showColor in new bool[] { true, false })
         {
-            yield return new object[] { showColor, (int)PInvokeCore.WM_INITDIALOG, IntPtr.Zero };
-            yield return new object[] { showColor, (int)PInvokeCore.WM_SETFOCUS, IntPtr.Zero };
-            yield return new object[] { showColor, (int)PInvokeCore.WM_COMMAND, IntPtr.Zero };
+            yield return new(showColor, (int)PInvokeCore.WM_INITDIALOG, IntPtr.Zero);
+            yield return new(showColor, (int)PInvokeCore.WM_SETFOCUS, IntPtr.Zero);
+            yield return new(showColor, (int)PInvokeCore.WM_COMMAND, IntPtr.Zero);
 
             const uint CDM_SETDEFAULTFOCUS = (int)PInvokeCore.WM_USER + 0x51;
-            yield return new object[] { showColor, (int)CDM_SETDEFAULTFOCUS, IntPtr.Zero };
+            yield return new(showColor, (int)CDM_SETDEFAULTFOCUS, IntPtr.Zero);
 
-            yield return new object[] { showColor, 0, IntPtr.Zero };
-            yield return new object[] { showColor, -1, IntPtr.Zero };
+            yield return new(showColor, 0, IntPtr.Zero);
+            yield return new(showColor, -1, IntPtr.Zero);
         }
     }
 
@@ -658,20 +658,20 @@ public class FontDialogTests
         Assert.Equal(0, applyCallCount);
     }
 
-    public static IEnumerable<object[]> HookProc_WithHWnd_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, IntPtr, int>> HookProc_WithHWnd_TestData()
     {
         foreach (bool showColor in new bool[] { true, false })
         {
-            yield return new object[] { showColor, (int)PInvokeCore.WM_INITDIALOG, IntPtr.Zero, 0 };
-            yield return new object[] { showColor, (int)PInvokeCore.WM_SETFOCUS, IntPtr.Zero, 0 };
-            yield return new object[] { showColor, (int)PInvokeCore.WM_COMMAND, IntPtr.Zero, 0 };
-            yield return new object[] { showColor, (int)PInvokeCore.WM_COMMAND, (IntPtr)0x402, 1 };
+            yield return new(showColor, (int)PInvokeCore.WM_INITDIALOG, IntPtr.Zero, 0);
+            yield return new(showColor, (int)PInvokeCore.WM_SETFOCUS, IntPtr.Zero, 0);
+            yield return new(showColor, (int)PInvokeCore.WM_COMMAND, IntPtr.Zero, 0);
+            yield return new(showColor, (int)PInvokeCore.WM_COMMAND, (IntPtr)0x402, 1);
 
             const uint CDM_SETDEFAULTFOCUS = (int)PInvokeCore.WM_USER + 0x51;
-            yield return new object[] { showColor, (int)CDM_SETDEFAULTFOCUS, IntPtr.Zero, 0 };
+            yield return new(showColor, (int)CDM_SETDEFAULTFOCUS, IntPtr.Zero, 0);
 
-            yield return new object[] { showColor, 0, IntPtr.Zero, 0 };
-            yield return new object[] { showColor, -1, IntPtr.Zero, 0 };
+            yield return new(showColor, 0, IntPtr.Zero, 0);
+            yield return new(showColor, -1, IntPtr.Zero, 0);
         }
     }
 

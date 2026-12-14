@@ -49,10 +49,10 @@ public partial class WindowsFormsSynchronizationContextTests
         Assert.Equal(0, callCount);
     }
 
-    public static IEnumerable<object[]> Send_TestData()
+    public static IEnumerable<TheoryDataRow<object>> Send_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new(new object());
     }
 
     [WinFormsTheory]
@@ -108,10 +108,10 @@ public partial class WindowsFormsSynchronizationContextTests
         Assert.Equal(0, callCount);
     }
 
-    public static IEnumerable<object[]> Post_TestData()
+    public static IEnumerable<TheoryDataRow<object>> Post_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new(new object());
     }
 
     [WinFormsTheory]

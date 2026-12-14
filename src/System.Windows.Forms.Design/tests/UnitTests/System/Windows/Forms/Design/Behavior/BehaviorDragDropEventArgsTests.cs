@@ -9,11 +9,11 @@ namespace System.Windows.Forms.Design.Behavior.Tests;
 
 public class BehaviorDragDropEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_ICollection_TestData()
+    public static IEnumerable<TheoryDataRow<ICollection>> Ctor_ICollection_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { Array.Empty<object>() };
-        yield return new object[] { new object[] { null } };
+        yield return new(null);
+        yield return new(Array.Empty<object>());
+        yield return new(new object[] { null });
     }
 
     [Theory]

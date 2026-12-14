@@ -3519,6 +3519,26 @@ public sealed unsafe partial class Graphics : MarshalByRefObject, IDisposable, I
         }
     }
 
+    /// <summary>
+    ///  Gets a handle to the current Windows halftone palette.
+    /// </summary>
+    /// <returns>
+    ///  A handle to the shared halftone palette (HPALETTE), or <see cref="IntPtr.Zero"/> if the palette could not be
+    ///  created.
+    /// </returns>
+    /// <remarks>
+    ///  <para>
+    ///   The palette is created on first use. Once it has been created successfully, every later call returns the
+    ///   same handle; if creation fails, a later call tries again. The handle is owned by System.Drawing and shared
+    ///   across the process; it is not tied to any <see cref="Graphics"/> instance.
+    ///  </para>
+    ///  <para>
+    ///   Callers borrow the handle: they may select, realize, or read the palette, but must not delete it (for example
+    ///   with DeleteObject), modify its entries, or wrap it in an owning handle. Unlike the native GDI+
+    ///   Graphics::GetHalftonePalette, which returns a new palette that the caller must delete, deleting this handle
+    ///   invalidates it for every other caller in the process.
+    ///  </para>
+    /// </remarks>
     public static IntPtr GetHalftonePalette()
     {
         if (s_halftonePalette.IsNull)
@@ -3642,6 +3662,7 @@ public sealed unsafe partial class Graphics : MarshalByRefObject, IDisposable, I
             (Unit)srcUnit).ThrowIfFailed();
 
         GC.KeepAlive(effect);
+        GC.KeepAlive(transform);
         GC.KeepAlive(imageAttr);
         GC.KeepAlive(image);
         GC.KeepAlive(this);
