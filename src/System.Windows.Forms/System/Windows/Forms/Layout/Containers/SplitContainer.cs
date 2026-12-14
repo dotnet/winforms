@@ -357,11 +357,11 @@ public partial class SplitContainer : ContainerControl, ISupportInitialize
                     case FixedPanel.Panel2:
                         if (Orientation == Orientation.Vertical)
                         {
-                            _panelSize = Width - SplitterDistanceInternal - SplitterWidth;
+                            _panelSize = Math.Max(Width - SplitterDistanceInternal - SplitterWidth, Panel2MinSize);
                         }
                         else
                         {
-                            _panelSize = Height - SplitterDistanceInternal - SplitterWidth;
+                            _panelSize = Math.Max(Height - SplitterDistanceInternal - SplitterWidth, Panel2MinSize);
                         }
 
                         break;
@@ -698,11 +698,11 @@ public partial class SplitContainer : ContainerControl, ISupportInitialize
                         case FixedPanel.Panel2:
                             if (Orientation == Orientation.Vertical)
                             {
-                                _panelSize = Width - SplitterDistance - SplitterWidth;
+                                _panelSize = Math.Max(Width - SplitterDistance - SplitterWidth, Panel2MinSize);
                             }
                             else
                             {
-                                _panelSize = Height - SplitterDistance - SplitterWidth;
+                                _panelSize = Math.Max(Height - SplitterDistance - SplitterWidth, Panel2MinSize);
                             }
 
                             break;
