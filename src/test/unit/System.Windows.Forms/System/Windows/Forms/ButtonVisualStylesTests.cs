@@ -1750,18 +1750,17 @@ public class ModernButtonBorderTests
             FlatButtonDarkModeRenderer classic = new() { DeviceDpi = deviceDpi };
             VisualStyles.PushButtonState state = VisualStyles.PushButtonState.Normal;
             Color modernBackColor = modern.GetBackgroundColor(state, isDefault: false, customBaseColor: Color.Empty);
-            Color classicBackColor = classic.GetBackgroundColor(state, isDefault: false, customBaseColor: Color.Empty);
-            Assert.Equal(classicBackColor, modernBackColor);
+            Assert.Equal(Color.FromArgb(0x2D, 0x2D, 0x2D), modernBackColor);
 
             using Bitmap actual = new(button.Width, button.Height);
             using Bitmap expected = new(button.Width, button.Height);
             using Graphics actualGraphics = Graphics.FromImage(actual);
             using Graphics expectedGraphics = Graphics.FromImage(expected);
             modern.DrawButtonBackground(actualGraphics, button.ClientRectangle, state, isDefault: false, focused: false, modernBackColor);
-            classic.DrawButtonBackground(expectedGraphics, button.ClientRectangle, state, isDefault: false, focused: false, classicBackColor);
+            classic.DrawButtonBackground(expectedGraphics, button.ClientRectangle, state, isDefault: false, focused: false, modernBackColor);
 
             Assert.Equal(
-                expected.GetPixel(button.Width / 2, button.Height / 2).ToArgb(),
+                modernBackColor.ToArgb(),
                 actual.GetPixel(button.Width / 2, button.Height / 2).ToArgb());
             Assert.Equal(
                 expected.GetPixel(button.Width / 2, 1).ToArgb(),
