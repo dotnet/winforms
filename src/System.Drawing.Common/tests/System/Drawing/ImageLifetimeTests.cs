@@ -42,11 +42,13 @@ public unsafe class ImageLifetimeTests
     [InlineData("Bitmap")]
     [InlineData("BitmapUseIcm")]
     [InlineData("ImageFromStream")]
+    [InlineData("ImageFromStreamUseIcm")]
+    [InlineData("ImageFromStreamWithoutValidation")]
     [InlineData("Metafile")]
     public void Dispose_ImageLoadedFromStream_DoesNotCloseCallerStream(string kind)
     {
-        // The caller owns the stream passed to an image constructor; disposing the image must release
-        // the native image without disposing the caller's stream.
+        // The caller owns the stream passed to an image constructor or Image.FromStream overload; disposing the
+        // image must release the native image without disposing the caller's stream.
         byte[] data = kind == "Metafile" ? GetEnhancedMetafileBytes() : CreatePngBytes();
         using TrackingMemoryStream stream = new(data);
 
@@ -55,6 +57,8 @@ public unsafe class ImageLifetimeTests
             "Bitmap" => new Bitmap(stream),
             "BitmapUseIcm" => new Bitmap(stream, useIcm: true),
             "ImageFromStream" => Image.FromStream(stream),
+            "ImageFromStreamUseIcm" => Image.FromStream(stream, useEmbeddedColorManagement: true),
+            "ImageFromStreamWithoutValidation" => Image.FromStream(stream, useEmbeddedColorManagement: false, validateImageData: false),
             _ => new Metafile(stream)
         };
 
@@ -305,6 +309,34 @@ public unsafe class ImageLifetimeTests
         }
         finally
         {
+            File.Delete(path);
+        }
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FromFile_Dispose_UnlocksSourceFile(bool? useEmbeddedColorManagement)
+    {
+        // An image returned by Image.FromFile keeps its source file locked against exclusive access while it is
+        // alive, with or without embedded color management; disposing the image must release the file.
+        string path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.png");
+        File.WriteAllBytes(path, CreatePngBytes());
+
+        Image? image = null;
+        try
+        {
+            image = useEmbeddedColorManagement is { } useIcm ? Image.FromFile(path, useIcm) : Image.FromFile(path);
+            image.Should().BeOfType<Bitmap>().Which.GetPixel(1, 1).Should().Be(s_markerColor);
+            AssertFileLocked(path);
+
+            image.Dispose();
+            AssertFileUnlocked(path);
+        }
+        finally
+        {
+            image?.Dispose();
             File.Delete(path);
         }
     }

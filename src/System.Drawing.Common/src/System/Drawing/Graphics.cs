@@ -3412,9 +3412,14 @@ public sealed unsafe partial class Graphics : MarshalByRefObject, IDisposable, I
     /// <summary>
     ///  Pops all contexts from the specified one included. The specified context is becoming the current context.
     /// </summary>
+    /// <remarks>
+    ///  <para>
+    ///   States that are not on the stack (already restored or ended, or obtained from another
+    ///   <see cref="Graphics"/>) are ignored, matching GDI+, which succeeds without changing the state.
+    ///  </para>
+    /// </remarks>
     private void PopContext(int currentContextState)
     {
-        Debug.Assert(_previousContext is not null, "Trying to restore a context when the stack is empty");
         GraphicsContext? context = _previousContext;
 
         // Pop all contexts up the stack.
@@ -3431,8 +3436,6 @@ public sealed unsafe partial class Graphics : MarshalByRefObject, IDisposable, I
 
             context = context.Previous;
         }
-
-        Debug.Fail("Warning: context state not found!");
     }
 
     public GraphicsState Save()

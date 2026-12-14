@@ -508,14 +508,63 @@ public class BitmapTests : FileCleanupTestBase
         yield return new(new Bitmap(3, 3, PixelFormat.Format32bppArgb), new Rectangle(0, 0, 3, 3), PixelFormat.Format24bppRgb);
         yield return new(new Bitmap(3, 3, PixelFormat.Format1bppIndexed), new Rectangle(1, 1, 1, 1), PixelFormat.Format64bppArgb);
         yield return new(new Bitmap(3, 3, PixelFormat.Format64bppPArgb), new Rectangle(1, 1, 1, 1), PixelFormat.Format16bppRgb565);
+        yield return new(CreateCloneSource(), new Rectangle(1, 2, 3, 2), PixelFormat.Format32bppArgb);
+        yield return new(CreateCloneSource(), new Rectangle(2, 1, 3, 2), PixelFormat.Format24bppRgb);
+    }
+
+    private static Bitmap CreateCloneSource()
+    {
+        Bitmap bitmap = new(5, 4, PixelFormat.Format32bppArgb);
+        for (int x = 0; x < bitmap.Width; x++)
+        {
+            for (int y = 0; y < bitmap.Height; y++)
+            {
+                bitmap.SetPixel(x, y, Color.FromArgb((x + y) % 2 == 0 ? 128 : 255, 16 + x * 40, 8 + y * 50, (x + y) * 24));
+            }
+        }
+
+        return bitmap;
+    }
+
+    private static Color[,] GetCloneSourcePixels(Bitmap bitmap)
+    {
+        Color[,] pixels = new Color[bitmap.Width, bitmap.Height];
+        for (int x = 0; x < bitmap.Width; x++)
+        {
+            for (int y = 0; y < bitmap.Height; y++)
+            {
+                pixels[x, y] = bitmap.GetPixel(x, y);
+            }
+        }
+
+        return pixels;
+    }
+
+    private static void AssertClonePixels(Color[,] sourcePixels, Bitmap clone, Rectangle rectangle, PixelFormat targetFormat)
+    {
+        for (int x = 0; x < rectangle.Width; x++)
+        {
+            for (int y = 0; y < rectangle.Height; y++)
+            {
+                Color sourceColor = sourcePixels[rectangle.X + x, rectangle.Y + y];
+                Color expectedColor = Image.IsAlphaPixelFormat(targetFormat)
+                    ? sourceColor
+                    : Color.FromArgb(255, sourceColor.R, sourceColor.G, sourceColor.B);
+                Assert.Equal(expectedColor, clone.GetPixel(x, y));
+            }
+        }
     }
 
     [Theory]
     [MemberData(nameof(Clone_TestData))]
     public void Clone_Rectangle_ReturnsExpected(Bitmap bitmap, Rectangle rectangle, PixelFormat targetFormat)
     {
+        // An offset, asymmetric crop preserves each pixel and applies the requested alpha conversion.
         try
         {
+            Color[,] sourcePixels = GetCloneSourcePixels(bitmap);
+            PixelFormat sourceFormat = bitmap.PixelFormat;
+            Size sourceSize = bitmap.Size;
             using Bitmap clone = bitmap.Clone(rectangle, targetFormat);
             Assert.NotSame(bitmap, clone);
 
@@ -524,21 +573,10 @@ public class BitmapTests : FileCleanupTestBase
             Assert.Equal(targetFormat, clone.PixelFormat);
             Assert.Equal(bitmap.RawFormat, clone.RawFormat);
 
-            for (int x = 0; x < rectangle.Width; x++)
-            {
-                for (int y = 0; y < rectangle.Height; y++)
-                {
-                    Color expectedColor = bitmap.GetPixel(rectangle.X + x, rectangle.Y + y);
-                    if (Image.IsAlphaPixelFormat(targetFormat))
-                    {
-                        Assert.Equal(expectedColor, clone.GetPixel(x, y));
-                    }
-                    else
-                    {
-                        Assert.Equal(Color.FromArgb(255, expectedColor.R, expectedColor.G, expectedColor.B), clone.GetPixel(x, y));
-                    }
-                }
-            }
+            AssertClonePixels(sourcePixels, clone, rectangle, targetFormat);
+            Assert.Equal(sourceFormat, bitmap.PixelFormat);
+            Assert.Equal(sourceSize, bitmap.Size);
+            AssertClonePixels(sourcePixels, bitmap, new Rectangle(Point.Empty, sourceSize), sourceFormat);
         }
         finally
         {
@@ -550,19 +588,79 @@ public class BitmapTests : FileCleanupTestBase
     [MemberData(nameof(Clone_TestData))]
     public void Clone_RectangleF_ReturnsExpected(Bitmap bitmap, Rectangle rectangle, PixelFormat format)
     {
+        // Integral floating-point bounds select the same pixels without relying on fractional rounding.
         try
         {
+            Color[,] sourcePixels = GetCloneSourcePixels(bitmap);
+            PixelFormat sourceFormat = bitmap.PixelFormat;
+            Size sourceSize = bitmap.Size;
             using Bitmap clone = bitmap.Clone((RectangleF)rectangle, format);
             Assert.NotSame(bitmap, clone);
 
             Assert.Equal(rectangle.Width, clone.Width);
             Assert.Equal(rectangle.Height, clone.Height);
             Assert.Equal(format, clone.PixelFormat);
+            Assert.Equal(bitmap.RawFormat, clone.RawFormat);
+            AssertClonePixels(sourcePixels, clone, rectangle, format);
+            Assert.Equal(sourceFormat, bitmap.PixelFormat);
+            Assert.Equal(sourceSize, bitmap.Size);
+            AssertClonePixels(sourcePixels, bitmap, new Rectangle(Point.Empty, sourceSize), sourceFormat);
         }
         finally
         {
             bitmap.Dispose();
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Clone_Rectangle_MutationsAndCloneDisposalAreIndependent(bool useRectangleF)
+    {
+        // Editing either image does not change the other, and disposing the clone leaves its source usable.
+        using Bitmap bitmap = CreateCloneSource();
+        Rectangle rectangle = new(1, 1, 3, 2);
+        using Bitmap clone = useRectangleF
+            ? bitmap.Clone((RectangleF)rectangle, bitmap.PixelFormat)
+            : bitmap.Clone(rectangle, bitmap.PixelFormat);
+        Color originalClonePixel = clone.GetPixel(0, 0);
+        Color originalSourcePixel = bitmap.GetPixel(rectangle.Right - 1, rectangle.Bottom - 1);
+
+        Color sourceEdit = Color.FromArgb(255, 1, 2, 3);
+        bitmap.SetPixel(rectangle.X, rectangle.Y, sourceEdit);
+        Assert.Equal(sourceEdit, bitmap.GetPixel(rectangle.X, rectangle.Y));
+        Assert.Equal(originalClonePixel, clone.GetPixel(0, 0));
+
+        Color cloneEdit = Color.FromArgb(255, 4, 5, 6);
+        clone.SetPixel(clone.Width - 1, clone.Height - 1, cloneEdit);
+        Assert.Equal(cloneEdit, clone.GetPixel(clone.Width - 1, clone.Height - 1));
+        Assert.Equal(originalSourcePixel, bitmap.GetPixel(rectangle.Right - 1, rectangle.Bottom - 1));
+
+        clone.Dispose();
+        Color replacement = Color.FromArgb(128, 7, 8, 9);
+        bitmap.SetPixel(rectangle.X, rectangle.Y, replacement);
+        Assert.Equal(replacement, bitmap.GetPixel(rectangle.X, rectangle.Y));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Clone_Rectangle_SourceDisposalLeavesCloneUsable(bool useRectangleF)
+    {
+        // A rectangular clone retains its pixels and remains writable after its source is disposed.
+        using Bitmap bitmap = CreateCloneSource();
+        Rectangle rectangle = new(1, 1, 3, 2);
+        Color expected = bitmap.GetPixel(rectangle.X, rectangle.Y);
+        using Bitmap clone = useRectangleF
+            ? bitmap.Clone((RectangleF)rectangle, bitmap.PixelFormat)
+            : bitmap.Clone(rectangle, bitmap.PixelFormat);
+
+        bitmap.Dispose();
+        Assert.Equal(expected, clone.GetPixel(0, 0));
+
+        Color replacement = Color.FromArgb(128, 7, 8, 9);
+        clone.SetPixel(clone.Width - 1, clone.Height - 1, replacement);
+        Assert.Equal(replacement, clone.GetPixel(clone.Width - 1, clone.Height - 1));
     }
 
     [Theory]
@@ -2355,6 +2453,9 @@ public class BitmapTests : FileCleanupTestBase
         { PixelFormat.Format32bppPArgb, DitherType.None, PaletteType.FixedHalftone256 },
         { PixelFormat.Format32bppRgb, DitherType.None, PaletteType.FixedHalftone256 },
         { PixelFormat.Format16bppRgb565, DitherType.None, (PaletteType)(-1) },
+        { PixelFormat.Format48bppRgb, DitherType.None, PaletteType.Custom },
+        { PixelFormat.Format64bppArgb, DitherType.None, PaletteType.Custom },
+        { PixelFormat.Format64bppPArgb, DitherType.None, PaletteType.Custom },
     };
 
     public static TheoryData<PixelFormat, DitherType, PaletteType> Convert_InvalidArgument { get; } = new()
@@ -2379,21 +2480,321 @@ public class BitmapTests : FileCleanupTestBase
         { PixelFormat.Format16bppRgb565, (DitherType)(-1), (PaletteType)(-1) },
     };
 
+    // Scenario: Explicit non-indexed conversions preserve saturated colors while replacing the pixel format.
     [Theory]
     [MemberData(nameof(Convert_Valid))]
     public void Bitmap_Convert_BasicPixelFormat(PixelFormat format, DitherType dither, PaletteType palette)
     {
-        using Bitmap bitmap = new(1, 1);
+        using Bitmap bitmap = new(3, 2);
+        Color[] colors = [Color.Black, Color.White, Color.Red, Color.Lime, Color.Blue, Color.Magenta];
+        for (int i = 0; i < colors.Length; i++)
+        {
+            bitmap.SetPixel(i % 3, i / 3, colors[i]);
+        }
+
         bitmap.ConvertFormat(format, dither, palette);
+
         bitmap.PixelFormat.Should().Be(format);
+        bitmap.Size.Should().Be(new Size(3, 2));
+        for (int i = 0; i < colors.Length; i++)
+        {
+            bitmap.GetPixel(i % 3, i / 3).ToArgb().Should().Be(colors[i].ToArgb());
+        }
     }
 
+    // Scenario: Rejected conversions leave the original format and pixel data intact.
     [Theory]
     [MemberData(nameof(Convert_InvalidArgument))]
     public void Bitmap_Convert_ArgumentException(PixelFormat format, DitherType dither, PaletteType palette)
     {
         using Bitmap bitmap = new(1, 1);
+        bitmap.SetPixel(0, 0, Color.CornflowerBlue);
+
         bitmap.Invoking(b => b.ConvertFormat(format, dither, palette)).Should().Throw<ArgumentException>();
+
+        bitmap.PixelFormat.Should().Be(PixelFormat.Format32bppArgb);
+        bitmap.GetPixel(0, 0).ToArgb().Should().Be(Color.CornflowerBlue.ToArgb());
+    }
+
+    // Scenario: Reducing channel precision quantizes a color, and increasing depth preserves that quantized value.
+    [Theory]
+    [InlineData(PixelFormat.Format16bppRgb555, 0)]
+    [InlineData(PixelFormat.Format16bppRgb565, 4)]
+    [InlineData(PixelFormat.Format16bppArgb1555, 0)]
+    public void Bitmap_Convert_ExplicitDepthRoundTrip(PixelFormat format, int expectedGreen)
+    {
+        using Bitmap bitmap = new(1, 1);
+        Color source = Color.FromArgb(123, 4, 39);
+        bitmap.SetPixel(0, 0, source);
+
+        bitmap.ConvertFormat(format, DitherType.None);
+
+        bitmap.PixelFormat.Should().Be(format);
+        Color quantized = bitmap.GetPixel(0, 0);
+        quantized.A.Should().Be(255);
+        quantized.ToArgb().Should().NotBe(source.ToArgb());
+        Math.Abs(quantized.R - source.R).Should().BeLessThanOrEqualTo(8);
+        quantized.G.Should().Be((byte)expectedGreen);
+        Math.Abs(quantized.B - source.B).Should().BeLessThanOrEqualTo(8);
+
+        bitmap.ConvertFormat(PixelFormat.Format32bppArgb, DitherType.None);
+
+        bitmap.PixelFormat.Should().Be(PixelFormat.Format32bppArgb);
+        bitmap.GetPixel(0, 0).ToArgb().Should().Be(quantized.ToArgb());
+    }
+
+    // Scenario: Each fixed palette maps dark and light pixels to their nearest palette entries.
+    [Theory]
+    [InlineData(PaletteType.FixedBlackAndWhite, PixelFormat.Format1bppIndexed, DitherType.Solid)]
+    [InlineData(PaletteType.FixedBlackAndWhite, PixelFormat.Format1bppIndexed, DitherType.ErrorDiffusion)]
+    [InlineData(PaletteType.FixedHalftone8, PixelFormat.Format4bppIndexed, DitherType.Solid)]
+    [InlineData(PaletteType.FixedHalftone27, PixelFormat.Format8bppIndexed, DitherType.Solid)]
+    [InlineData(PaletteType.FixedHalftone64, PixelFormat.Format8bppIndexed, DitherType.Solid)]
+    [InlineData(PaletteType.FixedHalftone125, PixelFormat.Format8bppIndexed, DitherType.Solid)]
+    [InlineData(PaletteType.FixedHalftone216, PixelFormat.Format8bppIndexed, DitherType.Solid)]
+    [InlineData(PaletteType.FixedHalftone252, PixelFormat.Format8bppIndexed, DitherType.Solid)]
+    [InlineData(PaletteType.FixedHalftone256, PixelFormat.Format8bppIndexed, DitherType.Solid)]
+    public void Bitmap_Convert_ExplicitFixedPalette(PaletteType paletteType, PixelFormat format, DitherType dither)
+    {
+        using Bitmap bitmap = new(4, 1);
+        ColorPalette palette = new(paletteType);
+        Color[] source = [Color.Black, Color.FromArgb(10, 10, 10), Color.FromArgb(245, 245, 245), Color.White];
+        for (int x = 0; x < source.Length; x++)
+        {
+            bitmap.SetPixel(x, 0, source[x]);
+        }
+
+        bitmap.ConvertFormat(format, dither, paletteType, palette);
+
+        bitmap.PixelFormat.Should().Be(format);
+        bitmap.Palette.Entries.Select(c => c.ToArgb()).Should().Equal(palette.Entries.Select(c => c.ToArgb()));
+        for (int x = 0; x < source.Length; x++)
+        {
+            Color input = source[x];
+            // The input is grayscale, but the palette entry nearest to white need not be.
+            Color expected = palette.Entries.MinBy(color =>
+            {
+                int red = color.R - input.R;
+                int green = color.G - input.G;
+                int blue = color.B - input.B;
+                return red * red + green * green + blue * blue;
+            });
+
+            bitmap.GetPixel(x, 0).ToArgb().Should().Be(expected.ToArgb(), "source gray level is {0}", input.R);
+        }
+    }
+
+    // Scenario: Ordered, spiral, and error-diffusion dithers distribute a flat tone across fixed-palette colors.
+    [Theory]
+    [InlineData(DitherType.None)]
+    [InlineData(DitherType.Solid)]
+    [InlineData(DitherType.Ordered4x4)]
+    [InlineData(DitherType.Ordered8x8)]
+    [InlineData(DitherType.Ordered16x16)]
+    [InlineData(DitherType.Spiral4x4)]
+    [InlineData(DitherType.Spiral8x8)]
+    [InlineData(DitherType.DualSpiral4x4)]
+    [InlineData(DitherType.DualSpiral8x8)]
+    [InlineData(DitherType.ErrorDiffusion)]
+    public void Bitmap_Convert_ExplicitDitherPixels(DitherType dither)
+    {
+        using Bitmap bitmap = new(16, 16);
+        Color tone = Color.FromArgb(60, 60, 60);
+        ColorPalette palette = new(PaletteType.FixedHalftone8);
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                bitmap.SetPixel(x, y, tone);
+            }
+        }
+
+        bitmap.ConvertFormat(PixelFormat.Format4bppIndexed, dither, PaletteType.FixedHalftone8, palette);
+
+        bitmap.PixelFormat.Should().Be(PixelFormat.Format4bppIndexed);
+        int[] paletteColors = palette.Entries.Select(c => c.ToArgb()).ToArray();
+        HashSet<int> interiorColors = [];
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                int actual = bitmap.GetPixel(x, y).ToArgb();
+                paletteColors.Should().Contain(actual);
+                actual.Should().NotBe(tone.ToArgb());
+                interiorColors.Add(actual);
+            }
+        }
+
+        if (dither is DitherType.None or DitherType.Solid)
+        {
+            interiorColors.Should().Equal(Color.Black.ToArgb());
+        }
+        else
+        {
+            interiorColors.Count.Should().BeGreaterThan(1);
+        }
+    }
+
+    // Scenario: Fixed-palette dithering remaps its standard colors to a different caller-supplied output palette.
+    [Theory]
+    [InlineData(DitherType.Ordered4x4)]
+    [InlineData(DitherType.Spiral8x8)]
+    public void Bitmap_Convert_ExplicitRemappedPalette(DitherType dither)
+    {
+        using Bitmap bitmap = new(16, 16);
+        using Bitmap standard = new(16, 16);
+        Color tone = Color.FromArgb(60, 60, 60);
+        Color dark = Color.FromArgb(8, 8, 8);
+        ColorPalette palette = new(tone, dark, Color.FromArgb(247, 247, 247));
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                bitmap.SetPixel(x, y, tone);
+                standard.SetPixel(x, y, tone);
+            }
+        }
+
+        ColorPalette standardPalette = new(PaletteType.FixedHalftone8);
+        standard.ConvertFormat(PixelFormat.Format8bppIndexed, dither, PaletteType.FixedHalftone8, standardPalette);
+        bitmap.ConvertFormat(PixelFormat.Format8bppIndexed, dither, PaletteType.FixedHalftone8, palette);
+
+        bitmap.PixelFormat.Should().Be(PixelFormat.Format8bppIndexed);
+        bitmap.Palette.Entries.Select(c => c.ToArgb()).Should().Equal(palette.Entries.Select(c => c.ToArgb()));
+        HashSet<int> convertedColors = [];
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                Color standardColor = standard.GetPixel(x, y);
+                int channelSum = standardColor.R + standardColor.G + standardColor.B;
+                // The nearest grayscale entry is the one closest to the average of the RGB channels.
+                Color expected = palette.Entries.MinBy(c => Math.Abs(3 * c.R - channelSum));
+                int actual = bitmap.GetPixel(x, y).ToArgb();
+                actual.Should().Be(expected.ToArgb());
+                convertedColors.Add(actual);
+            }
+        }
+
+        convertedColors.Count.Should().BeGreaterThan(1);
+        convertedColors.Should().Contain(dark.ToArgb());
+    }
+
+    // Scenario: Custom palettes quantize to caller-supplied colors at every indexed depth with either supported dither.
+    [Theory]
+    [InlineData(PixelFormat.Format1bppIndexed, DitherType.Solid)]
+    [InlineData(PixelFormat.Format1bppIndexed, DitherType.ErrorDiffusion)]
+    [InlineData(PixelFormat.Format4bppIndexed, DitherType.Solid)]
+    [InlineData(PixelFormat.Format4bppIndexed, DitherType.ErrorDiffusion)]
+    [InlineData(PixelFormat.Format8bppIndexed, DitherType.Solid)]
+    [InlineData(PixelFormat.Format8bppIndexed, DitherType.ErrorDiffusion)]
+    public void Bitmap_Convert_ExplicitCustomPalette(PixelFormat format, DitherType dither)
+    {
+        using Bitmap bitmap = new(2, 1);
+        bitmap.SetPixel(0, 0, Color.FromArgb(250, 0, 0));
+        bitmap.SetPixel(1, 0, Color.FromArgb(0, 0, 250));
+        ColorPalette palette = new(Color.Red, Color.Blue);
+
+        bitmap.ConvertFormat(format, dither, PaletteType.Custom, palette);
+
+        bitmap.PixelFormat.Should().Be(format);
+        bitmap.GetPixel(0, 0).ToArgb().Should().Be(Color.Red.ToArgb());
+        bitmap.GetPixel(1, 0).ToArgb().Should().Be(Color.Blue.ToArgb());
+        bitmap.Palette.Entries.Select(c => c.ToArgb()).Should().Equal(palette.Entries.Select(c => c.ToArgb()));
+    }
+
+    // Scenario: An optimal palette supplied explicitly quantizes more source colors than its capacity.
+    [Theory]
+    [InlineData(DitherType.Solid)]
+    [InlineData(DitherType.ErrorDiffusion)]
+    public void Bitmap_Convert_ExplicitOptimalPalette(DitherType dither)
+    {
+        using Bitmap bitmap = new(4, 1);
+        Color[] colors = [Color.Red, Color.Blue, Color.FromArgb(250, 0, 0), Color.FromArgb(0, 0, 250)];
+        for (int x = 0; x < colors.Length; x++)
+        {
+            bitmap.SetPixel(x, 0, colors[x]);
+        }
+
+        ColorPalette palette = ColorPalette.CreateOptimalPalette(2, useTransparentColor: false, bitmap);
+        palette.Entries.Should().HaveCount(2).And.OnlyContain(c => c.A == 255);
+        Color red = palette.Entries.Single(c => c.R > c.B);
+        Color blue = palette.Entries.Single(c => c.B > c.R);
+        bitmap.ConvertFormat(PixelFormat.Format1bppIndexed, dither, PaletteType.Custom, palette);
+
+        bitmap.PixelFormat.Should().Be(PixelFormat.Format1bppIndexed);
+        bitmap.Palette.Entries.Select(c => c.ToArgb()).Should().Equal(palette.Entries.Select(c => c.ToArgb()));
+        bool changed = false;
+        for (int x = 0; x < colors.Length; x++)
+        {
+            Color actual = bitmap.GetPixel(x, 0);
+            actual.ToArgb().Should().Be(x % 2 == 0 ? red.ToArgb() : blue.ToArgb());
+            changed |= actual.ToArgb() != colors[x].ToArgb();
+        }
+
+        changed.Should().BeTrue();
+    }
+
+    public static IEnumerable<TheoryDataRow<float, DitherType, bool>> Convert_ExplicitAlphaThresholdData()
+    {
+        foreach (float threshold in new float[] { 0, 1.5f, 20, 40, 100 })
+        {
+            foreach (DitherType dither in new[] { DitherType.Solid, DitherType.ErrorDiffusion })
+            {
+                yield return new(threshold, dither, false);
+                yield return new(threshold, dither, true);
+            }
+        }
+    }
+
+    // Scenario: Alpha thresholds use percentage boundaries, mapping below-threshold pixels to transparent or black.
+    [Theory]
+    [MemberData(nameof(Convert_ExplicitAlphaThresholdData))]
+    public void Bitmap_Convert_ExplicitAlphaThreshold(float threshold, DitherType dither, bool transparentPalette)
+    {
+        // 20% and 40% are exact byte cutoffs. Alphas 2 and 4 straddle 1.5% without assuming how GDI+ rounds the cutoff.
+        int[] alphas = [0, 1, 2, 4, 50, 51, 101, 102, 254, 255];
+        using Bitmap bitmap = new(alphas.Length, 1);
+        for (int x = 0; x < alphas.Length; x++)
+        {
+            bitmap.SetPixel(x, 0, Color.FromArgb(alphas[x], Color.Red));
+        }
+
+        ColorPalette palette = transparentPalette
+            ? new(Color.FromArgb(0, 0, 0, 0), Color.Black, Color.Red)
+            : new(Color.Black, Color.Red);
+
+        bitmap.ConvertFormat(PixelFormat.Format8bppIndexed, dither, PaletteType.Custom, palette, threshold);
+
+        bitmap.PixelFormat.Should().Be(PixelFormat.Format8bppIndexed);
+        Color thresholdColor = transparentPalette ? Color.FromArgb(0, 0, 0, 0) : Color.Black;
+        for (int x = 0; x < alphas.Length; x++)
+        {
+            Color expected = alphas[x] < threshold * 255 / 100 ? thresholdColor : Color.Red;
+            bitmap.GetPixel(x, 0).ToArgb().Should().Be(expected.ToArgb(), "source alpha is {0}", alphas[x]);
+        }
+    }
+
+    // Scenario: Supplying a custom palette does not make ordered or spiral dithering valid for the custom palette type.
+    [Theory]
+    [InlineData(DitherType.Ordered4x4)]
+    [InlineData(DitherType.Ordered8x8)]
+    [InlineData(DitherType.Ordered16x16)]
+    [InlineData(DitherType.Spiral4x4)]
+    [InlineData(DitherType.Spiral8x8)]
+    [InlineData(DitherType.DualSpiral4x4)]
+    [InlineData(DitherType.DualSpiral8x8)]
+    public void Bitmap_Convert_ExplicitInvalidDither(DitherType dither)
+    {
+        using Bitmap bitmap = new(1, 1);
+        bitmap.SetPixel(0, 0, Color.Red);
+        ColorPalette palette = new(Color.Black, Color.White);
+
+        bitmap.Invoking(b => b.ConvertFormat(PixelFormat.Format1bppIndexed, dither, PaletteType.Custom, palette))
+            .Should().Throw<ArgumentException>();
+
+        bitmap.PixelFormat.Should().Be(PixelFormat.Format32bppArgb);
+        bitmap.GetPixel(0, 0).ToArgb().Should().Be(Color.Red.ToArgb());
     }
 
     public static TheoryData<PixelFormat> AllValidPixelFormats { get; } = new()
