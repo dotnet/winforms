@@ -109,7 +109,7 @@ public class MenuStrip_MenuStripAccessibleObjectTests
         Assert.False(menuStrip.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> MenuStripAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> MenuStripAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -120,7 +120,7 @@ public class MenuStrip_MenuStripAccessibleObjectTests
                 continue; // The test checks custom roles
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 
@@ -149,7 +149,9 @@ public class MenuStrip_MenuStripAccessibleObjectTests
     }
 
     [WinFormsTheory]
+#pragma warning disable xUnit1042 // NavigateDirection is internal; preserving boxed enum values prevents a strongly typed public provider.
     [MemberData(nameof(MenuStripAccessibleObject_FragmentNavigate_ReturnsNull_IfHandleNotCreated_TestData))]
+#pragma warning restore xUnit1042
     public void MenuStripAccessibleObject_FragmentNavigate_ReturnsNull_IfHandleNotCreated(int navigateDirection)
     {
         using MenuStrip menuStrip = CreateMenuStrip(itemCount: 1, createControl: false);
@@ -179,7 +181,7 @@ public class MenuStrip_MenuStripAccessibleObjectTests
         Assert.Null(accessibleObject.FragmentNavigate(NavigateDirection.NavigateDirection_PreviousSibling));
     }
 
-    public static IEnumerable<object[]> MenuStripAccessibleObject_FragmentNavigate_IfNoGripAndStackLayout_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripGripStyle, ToolStripLayoutStyle, DockStyle?, Size, bool>> MenuStripAccessibleObject_FragmentNavigate_IfNoGripAndStackLayout_TestData()
     {
         Size horizontalSize = new(300, 30);
         Size verticalSize = new(30, 300);
@@ -188,14 +190,14 @@ public class MenuStrip_MenuStripAccessibleObjectTests
 
         foreach (bool canOverflow in canOverflowValues)
         {
-            yield return new object[] { ToolStripGripStyle.Hidden, ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalSize, canOverflow };
-            yield return new object[] { ToolStripGripStyle.Hidden, ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalSize, canOverflow };
-            yield return new object[] { ToolStripGripStyle.Hidden, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalSize, canOverflow };
-            yield return new object[] { ToolStripGripStyle.Hidden, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalSize, canOverflow };
+            yield return new(ToolStripGripStyle.Hidden, ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalSize, canOverflow);
+            yield return new(ToolStripGripStyle.Hidden, ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalSize, canOverflow);
+            yield return new(ToolStripGripStyle.Hidden, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalSize, canOverflow);
+            yield return new(ToolStripGripStyle.Hidden, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalSize, canOverflow);
         }
     }
 
-    public static IEnumerable<object[]> MenuStripAccessibleObject_FragmentNavigate_IfNoGripAndNonStackLayout_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripGripStyle, ToolStripLayoutStyle, DockStyle?, Size, bool>> MenuStripAccessibleObject_FragmentNavigate_IfNoGripAndNonStackLayout_TestData()
     {
         Size horizontalSize = new(300, 30);
         Size verticalSize = new(30, 300);
@@ -204,22 +206,22 @@ public class MenuStrip_MenuStripAccessibleObjectTests
 
         foreach (bool canOverflow in canOverflowValues)
         {
-            yield return new object[] { ToolStripGripStyle.Hidden, ToolStripLayoutStyle.Table, null, verticalSize, canOverflow };
-            yield return new object[] { ToolStripGripStyle.Visible, ToolStripLayoutStyle.Table, null, verticalSize, canOverflow };
+            yield return new(ToolStripGripStyle.Hidden, ToolStripLayoutStyle.Table, null, verticalSize, canOverflow);
+            yield return new(ToolStripGripStyle.Visible, ToolStripLayoutStyle.Table, null, verticalSize, canOverflow);
 
-            yield return new object[] { ToolStripGripStyle.Hidden, ToolStripLayoutStyle.Flow, null, horizontalSize, canOverflow };
-            yield return new object[] { ToolStripGripStyle.Visible, ToolStripLayoutStyle.Flow, null, horizontalSize, canOverflow };
+            yield return new(ToolStripGripStyle.Hidden, ToolStripLayoutStyle.Flow, null, horizontalSize, canOverflow);
+            yield return new(ToolStripGripStyle.Visible, ToolStripLayoutStyle.Flow, null, horizontalSize, canOverflow);
         }
     }
 
-    public static IEnumerable<object[]> MenuStripAccessibleObject_FragmentNavigate_IfNoGrip_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripGripStyle, ToolStripLayoutStyle, DockStyle?, Size, bool>> MenuStripAccessibleObject_FragmentNavigate_IfNoGrip_TestData()
     {
-        foreach (object[] data in MenuStripAccessibleObject_FragmentNavigate_IfNoGripAndStackLayout_TestData())
+        foreach (var data in MenuStripAccessibleObject_FragmentNavigate_IfNoGripAndStackLayout_TestData())
         {
             yield return data;
         }
 
-        foreach (object[] data in MenuStripAccessibleObject_FragmentNavigate_IfNoGripAndNonStackLayout_TestData())
+        foreach (var data in MenuStripAccessibleObject_FragmentNavigate_IfNoGripAndNonStackLayout_TestData())
         {
             yield return data;
         }
@@ -248,7 +250,7 @@ public class MenuStrip_MenuStripAccessibleObjectTests
         Assert.Null(accessibleObject.FragmentNavigate(NavigateDirection.NavigateDirection_FirstChild));
     }
 
-    public static IEnumerable<object[]> MenuStripAccessibleObject_FragmentNavigate_IfGripVisible_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripGripStyle, ToolStripLayoutStyle, DockStyle?, Size, bool>> MenuStripAccessibleObject_FragmentNavigate_IfGripVisible_TestData()
     {
         Size horizontalSize = new(300, 30);
         Size verticalSize = new(30, 300);
@@ -257,10 +259,10 @@ public class MenuStrip_MenuStripAccessibleObjectTests
 
         foreach (bool canOverflow in canOverflowValues)
         {
-            yield return new object[] { ToolStripGripStyle.Visible, ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalSize, canOverflow };
-            yield return new object[] { ToolStripGripStyle.Visible, ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalSize, canOverflow };
-            yield return new object[] { ToolStripGripStyle.Visible, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalSize, canOverflow };
-            yield return new object[] { ToolStripGripStyle.Visible, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalSize, canOverflow };
+            yield return new(ToolStripGripStyle.Visible, ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalSize, canOverflow);
+            yield return new(ToolStripGripStyle.Visible, ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalSize, canOverflow);
+            yield return new(ToolStripGripStyle.Visible, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalSize, canOverflow);
+            yield return new(ToolStripGripStyle.Visible, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalSize, canOverflow);
         }
     }
 
@@ -288,15 +290,15 @@ public class MenuStrip_MenuStripAccessibleObjectTests
         Assert.Equal(expected, accessibleObject.FragmentNavigate(NavigateDirection.NavigateDirection_FirstChild));
     }
 
-    public static IEnumerable<object[]> MenuStripAccessibleObject_FragmentNavigate_IfNoGripAndOverflow_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripLayoutStyle, DockStyle?, Size>> MenuStripAccessibleObject_FragmentNavigate_IfNoGripAndOverflow_TestData()
     {
         Size horizontalOverflowSize = new(10, 25);
         Size verticalOverflowSize = new(25, 10);
 
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalOverflowSize };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalOverflowSize };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalOverflowSize };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalOverflowSize };
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalOverflowSize);
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalOverflowSize);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalOverflowSize);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalOverflowSize);
     }
 
     [WinFormsTheory]
@@ -311,15 +313,15 @@ public class MenuStrip_MenuStripAccessibleObjectTests
         Assert.Equal(expected, accessibleObject.FragmentNavigate(NavigateDirection.NavigateDirection_FirstChild));
     }
 
-    public static IEnumerable<object[]> MenuStripAccessibleObject_FragmentNavigate_IfNoGripAndCannotOverflowAndStackLayout_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripLayoutStyle, DockStyle?, Size>> MenuStripAccessibleObject_FragmentNavigate_IfNoGripAndCannotOverflowAndStackLayout_TestData()
     {
         Size horizontalOverflowSize = new(10, 25);
         Size verticalOverflowSize = new(25, 10);
 
-        yield return new object[] { ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalOverflowSize };
-        yield return new object[] { ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalOverflowSize };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalOverflowSize };
-        yield return new object[] { ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalOverflowSize };
+        yield return new(ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalOverflowSize);
+        yield return new(ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalOverflowSize);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalOverflowSize);
+        yield return new(ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalOverflowSize);
     }
 
     [WinFormsTheory]
@@ -333,14 +335,14 @@ public class MenuStrip_MenuStripAccessibleObjectTests
         Assert.Null(accessibleObject.FragmentNavigate(NavigateDirection.NavigateDirection_FirstChild));
     }
 
-    public static IEnumerable<object[]> MenuStripAccessibleObject_FragmentNavigate_IfNoGripAndCannotOverflowAndNonStackLayout_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripGripStyle, ToolStripLayoutStyle, Size>> MenuStripAccessibleObject_FragmentNavigate_IfNoGripAndCannotOverflowAndNonStackLayout_TestData()
     {
         Size overflowSize = new(10, 10);
 
-        yield return new object[] { ToolStripGripStyle.Hidden, ToolStripLayoutStyle.Table, overflowSize };
-        yield return new object[] { ToolStripGripStyle.Visible, ToolStripLayoutStyle.Table, overflowSize };
-        yield return new object[] { ToolStripGripStyle.Hidden, ToolStripLayoutStyle.Flow, overflowSize };
-        yield return new object[] { ToolStripGripStyle.Visible, ToolStripLayoutStyle.Flow, overflowSize };
+        yield return new(ToolStripGripStyle.Hidden, ToolStripLayoutStyle.Table, overflowSize);
+        yield return new(ToolStripGripStyle.Visible, ToolStripLayoutStyle.Table, overflowSize);
+        yield return new(ToolStripGripStyle.Hidden, ToolStripLayoutStyle.Flow, overflowSize);
+        yield return new(ToolStripGripStyle.Visible, ToolStripLayoutStyle.Flow, overflowSize);
     }
 
     [WinFormsTheory]
@@ -489,7 +491,7 @@ public class MenuStrip_MenuStripAccessibleObjectTests
         Assert.Equal(expected, accessibleObject.FragmentNavigate(NavigateDirection.NavigateDirection_FirstChild));
     }
 
-    public static IEnumerable<object[]> MenuStripAccessibleObject_FragmentNavigate_IfStackLayout_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripGripStyle, ToolStripLayoutStyle, DockStyle?, Size, bool>> MenuStripAccessibleObject_FragmentNavigate_IfStackLayout_TestData()
     {
         Size horizontalSize = new(300, 30);
         Size verticalSize = new(30, 300);
@@ -499,14 +501,14 @@ public class MenuStrip_MenuStripAccessibleObjectTests
         foreach (ToolStripGripStyle grip in Enum.GetValues<ToolStripGripStyle>())
             foreach (bool canOverflow in canOverflowValues)
             {
-                yield return new object[] { grip, ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalSize, canOverflow };
-                yield return new object[] { grip, ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalSize, canOverflow };
-                yield return new object[] { grip, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalSize, canOverflow };
-                yield return new object[] { grip, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalSize, canOverflow };
+                yield return new(grip, ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalSize, canOverflow);
+                yield return new(grip, ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalSize, canOverflow);
+                yield return new(grip, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalSize, canOverflow);
+                yield return new(grip, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalSize, canOverflow);
             }
     }
 
-    public static IEnumerable<object[]> MenuStripAccessibleObject_FragmentNavigate_IfNonStackLayout_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripGripStyle, ToolStripLayoutStyle, DockStyle?, Size, bool>> MenuStripAccessibleObject_FragmentNavigate_IfNonStackLayout_TestData()
     {
         Size horizontalSize = new(300, 30);
         Size verticalSize = new(30, 300);
@@ -516,19 +518,19 @@ public class MenuStrip_MenuStripAccessibleObjectTests
         foreach (ToolStripGripStyle grip in Enum.GetValues<ToolStripGripStyle>())
             foreach (bool canOverflow in canOverflowValues)
             {
-                yield return new object[] { grip, ToolStripLayoutStyle.Table, null, verticalSize, canOverflow };
-                yield return new object[] { grip, ToolStripLayoutStyle.Flow, null, horizontalSize, canOverflow };
+                yield return new(grip, ToolStripLayoutStyle.Table, null, verticalSize, canOverflow);
+                yield return new(grip, ToolStripLayoutStyle.Flow, null, horizontalSize, canOverflow);
             }
     }
 
-    public static IEnumerable<object[]> MenuStripAccessibleObject_FragmentNavigate_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripGripStyle, ToolStripLayoutStyle, DockStyle?, Size, bool>> MenuStripAccessibleObject_FragmentNavigate_TestData()
     {
-        foreach (object[] data in MenuStripAccessibleObject_FragmentNavigate_IfStackLayout_TestData())
+        foreach (var data in MenuStripAccessibleObject_FragmentNavigate_IfStackLayout_TestData())
         {
             yield return data;
         }
 
-        foreach (object[] data in MenuStripAccessibleObject_FragmentNavigate_IfNonStackLayout_TestData())
+        foreach (var data in MenuStripAccessibleObject_FragmentNavigate_IfNonStackLayout_TestData())
         {
             yield return data;
         }
@@ -728,17 +730,17 @@ public class MenuStrip_MenuStripAccessibleObjectTests
         Assert.Equal(expected, accessibleObject.FragmentNavigate(NavigateDirection.NavigateDirection_LastChild));
     }
 
-    public static IEnumerable<object[]> MenuStripAccessibleObject_FragmentNavigate_IfOverflow_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripGripStyle, ToolStripLayoutStyle, DockStyle?, Size>> MenuStripAccessibleObject_FragmentNavigate_IfOverflow_TestData()
     {
         Size horizontalOverflowSize = new(10, 25);
         Size verticalOverflowSize = new(25, 10);
 
         foreach (ToolStripGripStyle grip in Enum.GetValues<ToolStripGripStyle>())
         {
-            yield return new object[] { grip, ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalOverflowSize };
-            yield return new object[] { grip, ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalOverflowSize };
-            yield return new object[] { grip, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalOverflowSize };
-            yield return new object[] { grip, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalOverflowSize };
+            yield return new(grip, ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalOverflowSize);
+            yield return new(grip, ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalOverflowSize);
+            yield return new(grip, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalOverflowSize);
+            yield return new(grip, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalOverflowSize);
         }
     }
 
@@ -754,7 +756,7 @@ public class MenuStrip_MenuStripAccessibleObjectTests
         Assert.Equal(expected, accessibleObject.FragmentNavigate(NavigateDirection.NavigateDirection_LastChild));
     }
 
-    public static IEnumerable<object[]> MenuStripAccessibleObject_FragmentNavigate_IfCannotOverflow_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripGripStyle, ToolStripLayoutStyle, DockStyle?, Size>> MenuStripAccessibleObject_FragmentNavigate_IfCannotOverflow_TestData()
     {
         Size horizontalOverflowSize = new(60, 30);
         Size horizontalOverflowGripSize = new(70, 30);
@@ -762,22 +764,22 @@ public class MenuStrip_MenuStripAccessibleObjectTests
         Size verticalOverflowGripSize = new(30, 40);
         Size bothOverflowSize = new(25, 25);
 
-        yield return new object[] { ToolStripGripStyle.Visible, ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalOverflowGripSize };
-        yield return new object[] { ToolStripGripStyle.Hidden, ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalOverflowSize };
+        yield return new(ToolStripGripStyle.Visible, ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalOverflowGripSize);
+        yield return new(ToolStripGripStyle.Hidden, ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalOverflowSize);
 
-        yield return new object[] { ToolStripGripStyle.Visible, ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalOverflowGripSize };
-        yield return new object[] { ToolStripGripStyle.Hidden, ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalOverflowSize };
+        yield return new(ToolStripGripStyle.Visible, ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalOverflowGripSize);
+        yield return new(ToolStripGripStyle.Hidden, ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalOverflowSize);
 
-        yield return new object[] { ToolStripGripStyle.Visible, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalOverflowGripSize };
-        yield return new object[] { ToolStripGripStyle.Hidden, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalOverflowSize };
+        yield return new(ToolStripGripStyle.Visible, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalOverflowGripSize);
+        yield return new(ToolStripGripStyle.Hidden, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalOverflowSize);
 
-        yield return new object[] { ToolStripGripStyle.Visible, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalOverflowGripSize };
-        yield return new object[] { ToolStripGripStyle.Hidden, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalOverflowSize };
+        yield return new(ToolStripGripStyle.Visible, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalOverflowGripSize);
+        yield return new(ToolStripGripStyle.Hidden, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalOverflowSize);
 
         foreach (ToolStripGripStyle grip in Enum.GetValues<ToolStripGripStyle>())
         {
-            yield return new object[] { grip, ToolStripLayoutStyle.Table, null, bothOverflowSize };
-            yield return new object[] { grip, ToolStripLayoutStyle.Flow, null, bothOverflowSize };
+            yield return new(grip, ToolStripLayoutStyle.Table, null, bothOverflowSize);
+            yield return new(grip, ToolStripLayoutStyle.Flow, null, bothOverflowSize);
         }
     }
 
@@ -793,7 +795,7 @@ public class MenuStrip_MenuStripAccessibleObjectTests
         Assert.Equal(expected, accessibleObject.FragmentNavigate(NavigateDirection.NavigateDirection_LastChild));
     }
 
-    public static IEnumerable<object[]> MenuStripAccessibleObject_FragmentNavigate_IfCannotOverflowAndItemSkipped_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripGripStyle, ToolStripLayoutStyle, DockStyle?, Size>> MenuStripAccessibleObject_FragmentNavigate_IfCannotOverflowAndItemSkipped_TestData()
     {
         Size horizontalOverflowSize = new(60, 30);
         Size horizontalOverflowGripSize = new(70, 30);
@@ -801,23 +803,23 @@ public class MenuStrip_MenuStripAccessibleObjectTests
         Size verticalOverflowGripSize = new(30, 65);
         Size bothOverflowSize = new(28, 28);
 
-        yield return new object[] { ToolStripGripStyle.Visible, ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalOverflowGripSize };
-        yield return new object[] { ToolStripGripStyle.Hidden, ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalOverflowSize };
+        yield return new(ToolStripGripStyle.Visible, ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalOverflowGripSize);
+        yield return new(ToolStripGripStyle.Hidden, ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalOverflowSize);
 
-        yield return new object[] { ToolStripGripStyle.Visible, ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalOverflowGripSize };
-        yield return new object[] { ToolStripGripStyle.Hidden, ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalOverflowSize };
+        yield return new(ToolStripGripStyle.Visible, ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalOverflowGripSize);
+        yield return new(ToolStripGripStyle.Hidden, ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalOverflowSize);
 
-        yield return new object[] { ToolStripGripStyle.Visible, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalOverflowGripSize };
-        yield return new object[] { ToolStripGripStyle.Hidden, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalOverflowSize };
+        yield return new(ToolStripGripStyle.Visible, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalOverflowGripSize);
+        yield return new(ToolStripGripStyle.Hidden, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalOverflowSize);
 
-        yield return new object[] { ToolStripGripStyle.Visible, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalOverflowGripSize };
-        yield return new object[] { ToolStripGripStyle.Hidden, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalOverflowSize };
+        yield return new(ToolStripGripStyle.Visible, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalOverflowGripSize);
+        yield return new(ToolStripGripStyle.Hidden, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalOverflowSize);
 
-        yield return new object[] { ToolStripGripStyle.Visible, ToolStripLayoutStyle.Table, null, bothOverflowSize };
-        yield return new object[] { ToolStripGripStyle.Hidden, ToolStripLayoutStyle.Table, null, bothOverflowSize };
+        yield return new(ToolStripGripStyle.Visible, ToolStripLayoutStyle.Table, null, bothOverflowSize);
+        yield return new(ToolStripGripStyle.Hidden, ToolStripLayoutStyle.Table, null, bothOverflowSize);
 
-        yield return new object[] { ToolStripGripStyle.Visible, ToolStripLayoutStyle.Flow, null, bothOverflowSize };
-        yield return new object[] { ToolStripGripStyle.Hidden, ToolStripLayoutStyle.Flow, null, bothOverflowSize };
+        yield return new(ToolStripGripStyle.Visible, ToolStripLayoutStyle.Flow, null, bothOverflowSize);
+        yield return new(ToolStripGripStyle.Hidden, ToolStripLayoutStyle.Flow, null, bothOverflowSize);
     }
 
     [WinFormsTheory]
@@ -836,24 +838,24 @@ public class MenuStrip_MenuStripAccessibleObjectTests
         Assert.Equal(expected, accessibleObject.FragmentNavigate(NavigateDirection.NavigateDirection_LastChild));
     }
 
-    public static IEnumerable<object[]> MenuStripAccessibleObject_FragmentNavigate_IfCannotOverflowAndItemAlignedAndStackLayout_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripGripStyle, ToolStripLayoutStyle, DockStyle?, Size>> MenuStripAccessibleObject_FragmentNavigate_IfCannotOverflowAndItemAlignedAndStackLayout_TestData()
     {
         Size horizontalOverflowSize = new(60, 30);
         Size horizontalOverflowGripSize = new(70, 30);
         Size verticalOverflowSize = new(30, 70);
         Size verticalOverflowGripSize = new(30, 60);
 
-        yield return new object[] { ToolStripGripStyle.Visible, ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalOverflowGripSize };
-        yield return new object[] { ToolStripGripStyle.Hidden, ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalOverflowSize };
+        yield return new(ToolStripGripStyle.Visible, ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalOverflowGripSize);
+        yield return new(ToolStripGripStyle.Hidden, ToolStripLayoutStyle.HorizontalStackWithOverflow, null, horizontalOverflowSize);
 
-        yield return new object[] { ToolStripGripStyle.Visible, ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalOverflowGripSize };
-        yield return new object[] { ToolStripGripStyle.Hidden, ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalOverflowSize };
+        yield return new(ToolStripGripStyle.Visible, ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalOverflowGripSize);
+        yield return new(ToolStripGripStyle.Hidden, ToolStripLayoutStyle.VerticalStackWithOverflow, null, verticalOverflowSize);
 
-        yield return new object[] { ToolStripGripStyle.Visible, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalOverflowGripSize };
-        yield return new object[] { ToolStripGripStyle.Hidden, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalOverflowSize };
+        yield return new(ToolStripGripStyle.Visible, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalOverflowGripSize);
+        yield return new(ToolStripGripStyle.Hidden, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Top, horizontalOverflowSize);
 
-        yield return new object[] { ToolStripGripStyle.Visible, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalOverflowGripSize };
-        yield return new object[] { ToolStripGripStyle.Hidden, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalOverflowSize };
+        yield return new(ToolStripGripStyle.Visible, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalOverflowGripSize);
+        yield return new(ToolStripGripStyle.Hidden, ToolStripLayoutStyle.StackWithOverflow, DockStyle.Left, verticalOverflowSize);
     }
 
     [WinFormsTheory]
@@ -870,14 +872,14 @@ public class MenuStrip_MenuStripAccessibleObjectTests
         Assert.Equal(expected, accessibleObject.FragmentNavigate(NavigateDirection.NavigateDirection_LastChild));
     }
 
-    public static IEnumerable<object[]> MenuStripAccessibleObject_FragmentNavigate_IfCannotOverflowAndItemAlignedAndNonStackLayout_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripGripStyle, ToolStripLayoutStyle, DockStyle?, Size>> MenuStripAccessibleObject_FragmentNavigate_IfCannotOverflowAndItemAlignedAndNonStackLayout_TestData()
     {
         Size overflowSize = new(30, 40);
 
         foreach (ToolStripGripStyle grip in Enum.GetValues<ToolStripGripStyle>())
         {
-            yield return new object[] { grip, ToolStripLayoutStyle.Table, null, overflowSize };
-            yield return new object[] { grip, ToolStripLayoutStyle.Flow, null, overflowSize };
+            yield return new(grip, ToolStripLayoutStyle.Table, null, overflowSize);
+            yield return new(grip, ToolStripLayoutStyle.Flow, null, overflowSize);
         }
     }
 

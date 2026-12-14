@@ -10,10 +10,10 @@ namespace System.Drawing.Design.Tests;
 
 public class ToolboxComponentsCreatingEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_IDesignerHost_TestData()
+    public static IEnumerable<TheoryDataRow<IDesignerHost>> Ctor_IDesignerHost_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Mock<IDesignerHost>(MockBehavior.Strict).Object };
+        yield return new(null);
+        yield return new(new Mock<IDesignerHost>(MockBehavior.Strict).Object);
     }
 
     [Theory]

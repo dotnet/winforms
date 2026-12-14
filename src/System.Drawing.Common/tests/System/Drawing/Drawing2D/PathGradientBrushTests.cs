@@ -44,13 +44,13 @@ public class PathGradientBrushTests
         Assert.Equal(WrapMode.Clamp, bf.WrapMode);
     }
 
-    public static IEnumerable<object[]> WrapMode_TestData()
+    public static IEnumerable<TheoryDataRow<WrapMode>> WrapMode_TestData()
     {
-        yield return new object[] { WrapMode.Clamp };
-        yield return new object[] { WrapMode.Tile };
-        yield return new object[] { WrapMode.TileFlipX };
-        yield return new object[] { WrapMode.TileFlipXY };
-        yield return new object[] { WrapMode.TileFlipY };
+        yield return new(WrapMode.Clamp);
+        yield return new(WrapMode.Tile);
+        yield return new(WrapMode.TileFlipX);
+        yield return new(WrapMode.TileFlipXY);
+        yield return new(WrapMode.TileFlipY);
     }
 
     [Theory]
@@ -194,10 +194,10 @@ public class PathGradientBrushTests
         AssertExtensions.Throws<ArgumentException>(null, () => brush.SurroundColors = colors);
     }
 
-    public static IEnumerable<object[]> SurroundColors_InvalidColorsLength_TestData()
+    public static IEnumerable<TheoryDataRow<Point[], Color[]>> SurroundColors_InvalidColorsLength_TestData()
     {
-        yield return new object[] { new Point[2] { new(1, 1), new(2, 2) }, Array.Empty<Color>() };
-        yield return new object[] { new Point[2] { new(1, 1), new(2, 2) }, new Color[3] };
+        yield return new(new Point[2] { new(1, 1), new(2, 2) }, Array.Empty<Color>());
+        yield return new(new Point[2] { new(1, 1), new(2, 2) }, new Color[3]);
     }
 
     [Theory]
@@ -242,11 +242,11 @@ public class PathGradientBrushTests
         AssertExtensions.Throws<ArgumentException>(null, () => brush.CenterPoint);
     }
 
-    public static IEnumerable<object[]> Blend_FactorsPositions_TestData()
+    public static IEnumerable<TheoryDataRow<float[], float[]>> Blend_FactorsPositions_TestData()
     {
-        yield return new object[] { new float[1] { 1 }, new float[1] { 0 } };
-        yield return new object[] { new float[2] { 1, 1 }, new float[2] { 0, 1 } };
-        yield return new object[] { new float[3] { 1, 0, 1 }, new float[3] { 0, 3, 1 } };
+        yield return new(new float[1] { 1 }, new float[1] { 0 });
+        yield return new(new float[2] { 1, 1 }, new float[2] { 0, 1 });
+        yield return new(new float[3] { 1, 0, 1 }, new float[3] { 0, 3, 1 });
     }
 
     [Theory]
@@ -294,13 +294,13 @@ public class PathGradientBrushTests
         AssertExtensions.Throws<ArgumentException>(null, () => brush.Blend);
     }
 
-    public static IEnumerable<object[]> Blend_InvalidFactorsPositions_TestData()
+    public static IEnumerable<TheoryDataRow<Blend>> Blend_InvalidFactorsPositions_TestData()
     {
-        yield return new object[] { new Blend() { Factors = [], Positions = [] } };
-        yield return new object[] { new Blend() { Factors = new float[2], Positions = [1, 1] } };
-        yield return new object[] { new Blend() { Factors = new float[2], Positions = [0, 5] } };
-        yield return new object[] { new Blend() { Factors = new float[3], Positions = [0, 1, 5] } };
-        yield return new object[] { new Blend() { Factors = new float[3], Positions = [1, 1, 1] } };
+        yield return new(new Blend() { Factors = [], Positions = [] });
+        yield return new(new Blend() { Factors = new float[2], Positions = [1, 1] });
+        yield return new(new Blend() { Factors = new float[2], Positions = [0, 5] });
+        yield return new(new Blend() { Factors = new float[3], Positions = [0, 1, 5] });
+        yield return new(new Blend() { Factors = new float[3], Positions = [1, 1, 1] });
     }
 
     [Theory]

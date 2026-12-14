@@ -26,19 +26,19 @@ public class DataGridViewElementTests
         element.OnDataGridViewChanged();
     }
 
-    public static IEnumerable<object[]> DataGridViewCellEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewCellEventArgs>> DataGridViewCellEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new DataGridViewCellEventArgs(1, 2) };
+        yield return new((DataGridViewCellEventArgs)null);
+        yield return new(new DataGridViewCellEventArgs(1, 2));
     }
 
-    public static IEnumerable<object[]> DataGridViewElement_Subclasses_SuppressFinalizeCall_TestData()
+    public static IEnumerable<TheoryDataRow<Type>> DataGridViewElement_Subclasses_SuppressFinalizeCall_TestData()
     {
         foreach (var type in typeof(DataGridViewElement).Assembly.GetTypes().Where(type =>
             type == typeof(DataGridViewBand) || type == typeof(DataGridViewCell) ||
             type.IsSubclassOf(typeof(DataGridViewBand)) || type.IsSubclassOf(typeof(DataGridViewCell))))
         {
-            yield return new object[] { type };
+            yield return new(type);
         }
     }
 
@@ -250,10 +250,10 @@ public class DataGridViewElementTests
         Assert.Throws<NullReferenceException>(() => element.RaiseCellValueChanged(null));
     }
 
-    public static IEnumerable<object[]> DataGridViewDataErrorEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewDataErrorEventArgs>> DataGridViewDataErrorEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new DataGridViewDataErrorEventArgs(new InvalidOperationException(), 1, 2, DataGridViewDataErrorContexts.Formatting) };
+        yield return new((DataGridViewDataErrorEventArgs)null);
+        yield return new(new DataGridViewDataErrorEventArgs(new InvalidOperationException(), 1, 2, DataGridViewDataErrorContexts.Formatting));
     }
 
     [WinFormsTheory]

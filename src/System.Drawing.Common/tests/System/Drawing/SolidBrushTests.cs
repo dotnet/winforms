@@ -5,10 +5,10 @@ namespace System.Drawing.Tests;
 
 public class SolidBrushTests
 {
-    public static IEnumerable<object[]> Colors_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> Colors_TestData()
     {
-        yield return new object[] { default(Color), Color.FromArgb(0) };
-        yield return new object[] { Color.PapayaWhip, Color.PapayaWhip };
+        yield return new(default, Color.FromArgb(0));
+        yield return new(Color.PapayaWhip, Color.PapayaWhip);
     }
 
     [Theory]

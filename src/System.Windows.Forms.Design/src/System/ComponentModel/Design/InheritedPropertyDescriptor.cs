@@ -295,7 +295,7 @@ internal sealed class InheritedPropertyDescriptor : PropertyDescriptor
         {
             if (destinationType == typeof(string))
             {
-                return SR.GetResourceString(SR.InheritanceServiceReadOnlyCollection);
+                return SR.InheritanceServiceReadOnlyCollection;
             }
 
             return base.ConvertTo(context, culture, value, destinationType);

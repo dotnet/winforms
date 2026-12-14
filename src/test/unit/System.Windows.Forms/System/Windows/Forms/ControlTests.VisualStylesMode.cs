@@ -42,14 +42,166 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
+    // Scenario: invalid requests leave inherited and explicit modes, effective modes, and notifications unchanged.
     [WinFormsTheory]
+    [InlineData((VisualStylesMode)short.MinValue)]
     [InlineData((VisualStylesMode)(-2))]
     [InlineData((VisualStylesMode)3)]
     [InlineData((VisualStylesMode)999)]
+    [InlineData((VisualStylesMode)(short.MaxValue - 1))]
     public void Control_VisualStylesMode_SetInvalid_ThrowsInvalidEnumArgumentException(VisualStylesMode value)
     {
+        using SubControlWithVisualStyles parent = new() { VisualStylesMode = VisualStylesMode.Net11 };
         using SubControlWithVisualStyles control = new();
-        Assert.Throws<InvalidEnumArgumentException>(() => control.VisualStylesMode = value);
+        parent.Controls.Add(control);
+        int changedCount = 0;
+        control.VisualStylesModeChanged += (sender, e) => changedCount++;
+
+        foreach (VisualStylesMode original in new[] { VisualStylesMode.Inherit, VisualStylesMode.Disabled })
+        {
+            control.VisualStylesMode = original;
+            VisualStylesMode effective = control.EffectiveVisualStylesModeAccessor;
+            int previousChangedCount = changedCount;
+
+            InvalidEnumArgumentException exception =
+                Assert.Throws<InvalidEnumArgumentException>(() => control.VisualStylesMode = value);
+
+            Assert.Equal(nameof(value), exception.ParamName);
+            Assert.Equal(original, control.VisualStylesMode);
+            Assert.Equal(effective, control.EffectiveVisualStylesModeAccessor);
+            Assert.Equal(previousChangedCount, changedCount);
+            Assert.False(control.IsHandleCreated);
+        }
+    }
+
+    // Scenario: a control's custom default is restored when it is detached from a differently configured parent.
+    [WinFormsFact]
+    public void Control_VisualStylesMode_CustomDefaultRestoredAfterDetachment()
+    {
+        using SubControlWithVisualStyles parent = new() { VisualStylesMode = VisualStylesMode.Disabled };
+        using CustomDefaultVisualStylesControl control = new();
+        int changedCount = 0;
+        control.VisualStylesModeChanged += (sender, e) => changedCount++;
+
+        Assert.Equal(VisualStylesMode.Inherit, control.VisualStylesMode);
+        Assert.Equal(VisualStylesMode.Latest, control.EffectiveVisualStylesModeAccessor);
+
+        parent.Controls.Add(control);
+        Assert.Equal(VisualStylesMode.Inherit, control.VisualStylesMode);
+        Assert.Equal(VisualStylesMode.Disabled, control.EffectiveVisualStylesModeAccessor);
+        Assert.Equal(1, changedCount);
+
+        parent.Controls.Remove(control);
+        Assert.Equal(VisualStylesMode.Inherit, control.VisualStylesMode);
+        Assert.Equal(VisualStylesMode.Latest, control.EffectiveVisualStylesModeAccessor);
+        Assert.Equal(2, changedCount);
+        Assert.False(control.IsHandleCreated);
+    }
+
+    // Scenario: requested modes remain unchanged while inherited, disabled, and high-contrast modes are resolved.
+    [WinFormsTheory]
+    [InlineData(VisualStylesMode.Inherit, false, VisualStylesMode.Net11)]
+    [InlineData(VisualStylesMode.Classic, false, VisualStylesMode.Classic)]
+    [InlineData(VisualStylesMode.Disabled, false, VisualStylesMode.Disabled)]
+    [InlineData(VisualStylesMode.Net11, false, VisualStylesMode.Net11)]
+    [InlineData(VisualStylesMode.Latest, false, VisualStylesMode.Latest)]
+    [InlineData(VisualStylesMode.Inherit, true, VisualStylesMode.Classic)]
+    [InlineData(VisualStylesMode.Classic, true, VisualStylesMode.Classic)]
+    [InlineData(VisualStylesMode.Disabled, true, VisualStylesMode.Disabled)]
+    [InlineData(VisualStylesMode.Net11, true, VisualStylesMode.Classic)]
+    [InlineData(VisualStylesMode.Latest, true, VisualStylesMode.Classic)]
+    public void Control_VisualStylesMode_RequestedAndEffectiveModes(
+        VisualStylesMode requested,
+        bool highContrast,
+        VisualStylesMode expected)
+    {
+        using SubControlWithVisualStyles parent = new() { VisualStylesMode = VisualStylesMode.Net11 };
+        using SubControlWithVisualStyles control = new()
+        {
+            HighContrast = highContrast,
+            VisualStylesMode = requested
+        };
+        parent.Controls.Add(control);
+
+        Assert.Equal(requested, control.VisualStylesMode);
+        Assert.Equal(expected, control.EffectiveVisualStylesModeAccessor);
+        Assert.False(control.IsHandleCreated);
+    }
+
+    // Scenario: a raw mode change with the same effective mode performs no work on live inherited controls.
+    [WinFormsFact]
+    public void Control_VisualStylesMode_UnchangedEffectiveModeDoesNoWorkWithHandles()
+    {
+        using ImpactControl parent = new()
+        {
+            HighContrast = true,
+            Impact = VisualStylesModeChangeImpactForTest.Metrics,
+            VisualStylesMode = VisualStylesMode.Classic
+        };
+        using ImpactControl child = new()
+        {
+            HighContrast = true,
+            Impact = VisualStylesModeChangeImpactForTest.Metrics
+        };
+        parent.Controls.Add(child);
+        parent.CreateControl();
+        child.CreateControl();
+        Assert.True(parent.IsHandleCreated);
+        Assert.True(child.IsHandleCreated);
+        Assert.False(PInvoke.IsWindowVisible(parent));
+        Assert.False(PInvoke.IsWindowVisible(child));
+
+        int parentChanged = 0;
+        int childChanged = 0;
+        int parentInvalidated = 0;
+        int childInvalidated = 0;
+        int parentLayout = 0;
+        int childLayout = 0;
+        int parentStyleChanged = 0;
+        int childStyleChanged = 0;
+        int handleEvents = 0;
+        parent.VisualStylesModeChanged += (sender, e) => parentChanged++;
+        child.VisualStylesModeChanged += (sender, e) => childChanged++;
+        parent.Invalidated += (sender, e) => parentInvalidated++;
+        child.Invalidated += (sender, e) => childInvalidated++;
+        parent.Layout += (sender, e) => parentLayout++;
+        child.Layout += (sender, e) => childLayout++;
+        parent.StyleChanged += (sender, e) => parentStyleChanged++;
+        child.StyleChanged += (sender, e) => childStyleChanged++;
+        parent.HandleCreated += (sender, e) => handleEvents++;
+        parent.HandleDestroyed += (sender, e) => handleEvents++;
+        child.HandleCreated += (sender, e) => handleEvents++;
+        child.HandleDestroyed += (sender, e) => handleEvents++;
+
+        parent.VisualStylesMode = VisualStylesMode.Net11;
+
+        Assert.Equal(VisualStylesMode.Net11, parent.VisualStylesMode);
+        Assert.Equal(VisualStylesMode.Inherit, child.VisualStylesMode);
+        Assert.Equal(VisualStylesMode.Classic, parent.EffectiveVisualStylesModeAccessor);
+        Assert.Equal(VisualStylesMode.Classic, child.EffectiveVisualStylesModeAccessor);
+        Assert.Equal(0, parentChanged);
+        Assert.Equal(0, childChanged);
+        Assert.Equal(0, parentInvalidated);
+        Assert.Equal(0, childInvalidated);
+        Assert.Equal(0, parentLayout);
+        Assert.Equal(0, childLayout);
+        Assert.Equal(0, parentStyleChanged);
+        Assert.Equal(0, childStyleChanged);
+        Assert.Equal(0, handleEvents);
+
+        parent.VisualStylesMode = VisualStylesMode.Disabled;
+
+        Assert.Equal(VisualStylesMode.Disabled, parent.EffectiveVisualStylesModeAccessor);
+        Assert.Equal(VisualStylesMode.Disabled, child.EffectiveVisualStylesModeAccessor);
+        Assert.Equal(1, parentChanged);
+        Assert.Equal(1, childChanged);
+        Assert.True(parentInvalidated > 0);
+        Assert.True(childInvalidated > 0);
+        Assert.True(parentLayout > 0);
+        Assert.True(childLayout > 0);
+        Assert.True(parentStyleChanged > 0);
+        Assert.True(childStyleChanged > 0);
+        Assert.Equal(0, handleEvents);
     }
 
     [WinFormsFact]
@@ -181,15 +333,38 @@ public partial class ControlTests
         Assert.Equal(VisualStylesMode.Disabled, child.VisualStylesMode);
         Assert.Equal(VisualStylesMode.Net11, parent.VisualStylesMode);
 
-        // Setting the child back to the parent's value makes it ambient again, so a later
-        // change on the parent flows through to the child once more.
+        // Setting the child to the parent's value preserves the explicit override.
         child.VisualStylesMode = VisualStylesMode.Net11;
-        Assert.Equal(VisualStylesMode.Inherit, child.VisualStylesMode);
+        Assert.Equal(VisualStylesMode.Net11, child.VisualStylesMode);
         Assert.Equal(VisualStylesMode.Net11, child.EffectiveVisualStylesModeAccessor);
 
         parent.VisualStylesMode = VisualStylesMode.Classic;
         Assert.Equal(VisualStylesMode.Classic, parent.VisualStylesMode);
+        Assert.Equal(VisualStylesMode.Net11, child.VisualStylesMode);
+        Assert.Equal(VisualStylesMode.Net11, child.EffectiveVisualStylesModeAccessor);
+
+        // Explicitly setting Inherit makes the child ambient again.
+        child.VisualStylesMode = VisualStylesMode.Inherit;
         Assert.Equal(VisualStylesMode.Inherit, child.VisualStylesMode);
+        Assert.Equal(VisualStylesMode.Classic, child.EffectiveVisualStylesModeAccessor);
+    }
+
+    [WinFormsFact]
+    public void Control_VisualStylesMode_FirstSetToAmbientValue_PreservesLocalOverride()
+    {
+        using SubControlWithVisualStyles parent = new()
+        {
+            VisualStylesMode = VisualStylesMode.Classic
+        };
+        using SubControlWithVisualStyles child = new();
+        parent.Controls.Add(child);
+
+        child.VisualStylesMode = VisualStylesMode.Classic;
+        Assert.Equal(VisualStylesMode.Classic, child.VisualStylesMode);
+
+        parent.VisualStylesMode = VisualStylesMode.Net11;
+
+        Assert.Equal(VisualStylesMode.Classic, child.VisualStylesMode);
         Assert.Equal(VisualStylesMode.Classic, child.EffectiveVisualStylesModeAccessor);
     }
 
@@ -264,6 +439,23 @@ public partial class ControlTests
     }
 
     [WinFormsFact]
+    public void Control_VisualStylesMode_SetValueMatchingParent_PreservesLocalOverride()
+    {
+        using SubControlWithVisualStyles parent = new()
+        {
+            VisualStylesMode = VisualStylesMode.Classic
+        };
+        using SubControlWithVisualStyles child = new();
+        parent.Controls.Add(child);
+        PropertyDescriptor property = TypeDescriptor.GetProperties(child)[nameof(Control.VisualStylesMode)];
+
+        property.SetValue(child, VisualStylesMode.Classic);
+
+        Assert.Equal(VisualStylesMode.Classic, child.VisualStylesMode);
+        Assert.True(property.ShouldSerializeValue(child));
+    }
+
+    [WinFormsFact]
     public void Control_VisualStylesMode_ParentChangeWithLocalValue_DoesNotRaiseChanged()
     {
         using SubControlWithVisualStyles parent = new()
@@ -282,6 +474,33 @@ public partial class ControlTests
 
         Assert.Equal(VisualStylesMode.Disabled, child.VisualStylesMode);
         Assert.Equal(0, callCount);
+    }
+
+    [WinFormsFact]
+    public void Control_VisualStylesMode_ParentChangeMatchingLocalValue_PreservesLocalOverride()
+    {
+        using SubControlWithVisualStyles parent = new()
+        {
+            VisualStylesMode = VisualStylesMode.Classic
+        };
+
+        using SubControlWithVisualStyles child = new()
+        {
+            VisualStylesMode = VisualStylesMode.Disabled
+        };
+
+        parent.Controls.Add(child);
+        PropertyDescriptor property = TypeDescriptor.GetProperties(child)[nameof(Control.VisualStylesMode)];
+
+        parent.VisualStylesMode = VisualStylesMode.Disabled;
+
+        Assert.Equal(VisualStylesMode.Disabled, child.VisualStylesMode);
+        Assert.True(property.ShouldSerializeValue(child));
+
+        parent.VisualStylesMode = VisualStylesMode.Net11;
+
+        Assert.Equal(VisualStylesMode.Disabled, child.VisualStylesMode);
+        Assert.Equal(VisualStylesMode.Disabled, child.EffectiveVisualStylesModeAccessor);
     }
 
     [WinFormsFact]
@@ -497,6 +716,33 @@ public partial class ControlTests
     }
 
     [WinFormsFact]
+    public void Control_VisualStylesMode_LocalOverrideRemovedByCoercedParent_RaisesChangedAndCascades()
+    {
+        using DataGridView parent = new() { VisualStylesMode = VisualStylesMode.Disabled };
+        using SubControlWithVisualStyles child = new()
+        {
+            HighContrast = false,
+            VisualStylesMode = VisualStylesMode.Latest
+        };
+        using SubControlWithVisualStyles grandchild = new() { HighContrast = false };
+        child.Controls.Add(grandchild);
+        parent.Controls.Add(child);
+
+        int childChangedCallCount = 0;
+        child.VisualStylesModeChanged += (sender, e) => childChangedCallCount++;
+        int grandchildChangedCallCount = 0;
+        grandchild.VisualStylesModeChanged += (sender, e) => grandchildChangedCallCount++;
+
+        parent.VisualStylesMode = VisualStylesMode.Latest;
+
+        Assert.Equal(VisualStylesMode.Inherit, child.VisualStylesMode);
+        Assert.Equal(VisualStylesMode.Classic, child.EffectiveVisualStylesModeAccessor);
+        Assert.Equal(VisualStylesMode.Classic, grandchild.EffectiveVisualStylesModeAccessor);
+        Assert.Equal(1, childChangedCallCount);
+        Assert.Equal(1, grandchildChangedCallCount);
+    }
+
+    [WinFormsFact]
     public void Appearance_ToggleSwitch_HasExpectedValue()
     {
         Assert.Equal(2, (int)Appearance.ToggleSwitch);
@@ -534,6 +780,14 @@ public partial class ControlTests
                 VisualStylesModeChangeImpactForTest.Metrics => VisualStylesModeChangeImpact.Metrics,
                 _ => throw new InvalidOperationException($"Unexpected impact: {Impact}"),
             };
+    }
+
+    /// <summary>
+    ///  Supplies a control-specific default visual-styles mode.
+    /// </summary>
+    private sealed class CustomDefaultVisualStylesControl : SubControlWithVisualStyles
+    {
+        protected override VisualStylesMode DefaultVisualStylesMode => VisualStylesMode.Latest;
     }
 
     private enum VisualStylesModeChangeImpactForTest

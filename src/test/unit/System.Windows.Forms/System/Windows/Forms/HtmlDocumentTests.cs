@@ -6,6 +6,7 @@
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Text;
+using Windows.Win32.System.Com;
 using Windows.Win32.System.Variant;
 using Windows.Win32.Web.MsHtml;
 
@@ -28,21 +29,21 @@ public class HtmlDocumentTests
         Assert.Equal(Color.FromArgb(0xFF, 0x00, 0x00, 0xFF), document.ActiveLinkColor);
     }
 
-    public static IEnumerable<object[]> ActiveLinkColor_GetCustomValueOnBody_TestData()
+    public static IEnumerable<TheoryDataRow<object, Color>> ActiveLinkColor_GetCustomValueOnBody_TestData()
     {
-        yield return new object[] { null, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF) };
-        yield return new object[] { "", Color.FromArgb(0xFF, 0x00, 0x00, 0xFF) };
-        yield return new object[] { "NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E) };
-        yield return new object[] { "Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0) };
-        yield return new object[] { "Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00) };
-        yield return new object[] { 0x123456, Color.FromArgb(0xFF, 0x11, 0x30, 0x60) };
-        yield return new object[] { 0x12345678, Color.FromArgb(0xFF, 0x30, 0x41, 0x89) };
-        yield return new object[] { "#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00) };
-        yield return new object[] { "#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { "#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78) };
-        yield return new object[] { "abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56) };
-        yield return new object[] { "#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
+        yield return new(null, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF));
+        yield return new("", Color.FromArgb(0xFF, 0x00, 0x00, 0xFF));
+        yield return new("NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E));
+        yield return new("Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0));
+        yield return new("Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00));
+        yield return new(0x123456, Color.FromArgb(0xFF, 0x11, 0x30, 0x60));
+        yield return new(0x12345678, Color.FromArgb(0xFF, 0x30, 0x41, 0x89));
+        yield return new("#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00));
+        yield return new("#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new("#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78));
+        yield return new("abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56));
+        yield return new("#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
     }
 
     [WinFormsTheory]
@@ -60,21 +61,21 @@ public class HtmlDocumentTests
         Assert.Equal(expected, document.ActiveLinkColor);
     }
 
-    public static IEnumerable<object[]> ActiveLinkColor_GetCustomValueSet_TestData()
+    public static IEnumerable<TheoryDataRow<object, Color>> ActiveLinkColor_GetCustomValueSet_TestData()
     {
-        yield return new object[] { null, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF) };
-        yield return new object[] { "", Color.FromArgb(0xFF, 0x00, 0x00, 0xFF) };
-        yield return new object[] { "NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E) };
-        yield return new object[] { "Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0) };
-        yield return new object[] { "Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00) };
-        yield return new object[] { 0x123456, Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { 0x12345678, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF) };
-        yield return new object[] { "#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00) };
-        yield return new object[] { "#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { "#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78) };
-        yield return new object[] { "abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56) };
-        yield return new object[] { "#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
+        yield return new(null, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF));
+        yield return new("", Color.FromArgb(0xFF, 0x00, 0x00, 0xFF));
+        yield return new("NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E));
+        yield return new("Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0));
+        yield return new("Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00));
+        yield return new(0x123456, Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new(0x12345678, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF));
+        yield return new("#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00));
+        yield return new("#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new("#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78));
+        yield return new("abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56));
+        yield return new("#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
     }
 
     [WinFormsTheory]
@@ -245,21 +246,21 @@ public class HtmlDocumentTests
         Assert.Equal(Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF), document.BackColor);
     }
 
-    public static IEnumerable<object[]> BackColor_GetCustomValueOnBody_TestData()
+    public static IEnumerable<TheoryDataRow<object, Color>> BackColor_GetCustomValueOnBody_TestData()
     {
-        yield return new object[] { null, Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF) };
-        yield return new object[] { "", Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF) };
-        yield return new object[] { "NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E) };
-        yield return new object[] { "Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0) };
-        yield return new object[] { "Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00) };
-        yield return new object[] { 0x123456, Color.FromArgb(0xFF, 0x11, 0x30, 0x60) };
-        yield return new object[] { 0x12345678, Color.FromArgb(0xFF, 0x30, 0x41, 0x89) };
-        yield return new object[] { "#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00) };
-        yield return new object[] { "#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { "#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78) };
-        yield return new object[] { "abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56) };
-        yield return new object[] { "#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
+        yield return new(null, Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
+        yield return new("", Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
+        yield return new("NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E));
+        yield return new("Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0));
+        yield return new("Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00));
+        yield return new(0x123456, Color.FromArgb(0xFF, 0x11, 0x30, 0x60));
+        yield return new(0x12345678, Color.FromArgb(0xFF, 0x30, 0x41, 0x89));
+        yield return new("#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00));
+        yield return new("#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new("#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78));
+        yield return new("abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56));
+        yield return new("#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
     }
 
     [WinFormsTheory]
@@ -277,21 +278,21 @@ public class HtmlDocumentTests
         Assert.Equal(expected, document.BackColor);
     }
 
-    public static IEnumerable<object[]> BackColor_GetCustomValueSet_TestData()
+    public static IEnumerable<TheoryDataRow<object, Color>> BackColor_GetCustomValueSet_TestData()
     {
-        yield return new object[] { null, Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF) };
-        yield return new object[] { "", Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF) };
-        yield return new object[] { "NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E) };
-        yield return new object[] { "Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0) };
-        yield return new object[] { "Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00) };
-        yield return new object[] { 0x123456, Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { 0x12345678, Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF) };
-        yield return new object[] { "#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00) };
-        yield return new object[] { "#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { "#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78) };
-        yield return new object[] { "abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56) };
-        yield return new object[] { "#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
+        yield return new(null, Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
+        yield return new("", Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
+        yield return new("NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E));
+        yield return new("Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0));
+        yield return new("Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00));
+        yield return new(0x123456, Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new(0x12345678, Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
+        yield return new("#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00));
+        yield return new("#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new("#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78));
+        yield return new("abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56));
+        yield return new("#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
     }
 
     [WinFormsTheory]
@@ -316,12 +317,12 @@ public class HtmlDocumentTests
         }
     }
 
-    public static IEnumerable<object[]> Color_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, string>> Color_Set_TestData()
     {
-        yield return new object[] { Color.Empty, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), "#000000" };
-        yield return new object[] { Color.Red, Color.FromArgb(0xFF, 0xFF, 0x00, 0x00), "#ff0000" };
-        yield return new object[] { Color.White, Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF), "#ffffff" };
-        yield return new object[] { Color.FromArgb(0x12, 0x34, 0x56, 0x78), Color.FromArgb(0xFF, 0x34, 0x56, 0x78), "#345678" };
+        yield return new(Color.Empty, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), "#000000");
+        yield return new(Color.Red, Color.FromArgb(0xFF, 0xFF, 0x00, 0x00), "#ff0000");
+        yield return new(Color.White, Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF), "#ffffff");
+        yield return new(Color.FromArgb(0x12, 0x34, 0x56, 0x78), Color.FromArgb(0xFF, 0x34, 0x56, 0x78), "#345678");
     }
 
     [WinFormsTheory]
@@ -571,6 +572,81 @@ public class HtmlDocumentTests
         Assert.True(domDocument is IHTMLDocument4.Interface);
     }
 
+    [WinFormsTheory]
+    [InlineData("Document", false)]
+    [InlineData("Document", true)]
+    [InlineData("Element", false)]
+    [InlineData("Element", true)]
+    [InlineData("Window", false)]
+    [InlineData("Window", true)]
+    [InlineData("History", false)]
+    [InlineData("History", true)]
+    public async Task HtmlDocument_DomGetter_Get_Ownership_Dom(string getterName, bool usePublicGetter)
+    {
+        using Control parent = new();
+        using WebBrowser control = new()
+        {
+            Parent = parent
+        };
+
+        const string Html = "<html><head><title>C4 Ownership</title></head>"
+            + "<body><div id=\"ownership-target\">C4 element</div></body></html>";
+        HtmlDocument document = await GetDocument(control, Html, TimeSpan.FromSeconds(15));
+
+        validate();
+
+        unsafe void validate()
+        {
+            switch (getterName)
+            {
+                case "Document":
+                    AssertDomGetterOwnership(
+                        document.NativeHtmlDocument2,
+                        () => document.DomDocument,
+                        () => Assert.Equal("C4 Ownership", document.Title),
+                        usePublicGetter);
+                    break;
+                case "Element":
+                    HtmlElement element = document.GetElementById("ownership-target");
+                    AssertDomGetterOwnership(
+                        element.NativeHtmlElement,
+                        () => element.DomElement,
+                        () =>
+                        {
+                            Assert.Equal("ownership-target", element.Id);
+                            Assert.Equal("C4 element", element.InnerText);
+                        },
+                        usePublicGetter);
+                    break;
+                case "Window":
+                    HtmlWindow window = document.Window;
+                    HtmlDocument windowDocument = window.Document;
+                    AssertDomGetterOwnership(
+                        window.NativeHtmlWindow,
+                        () => window.DomWindow,
+                        () => Assert.Equal("C4 Ownership", windowDocument.Title),
+                        usePublicGetter);
+                    break;
+                case "History":
+                    HtmlWindow historyWindow = document.Window;
+                    using (HtmlHistory history = historyWindow.History)
+                    {
+                        int historyLength = history.Length;
+                        AgileComPointer<IOmHistory> nativeHistory = history.TestAccessor.Dynamic._htmlHistory;
+                        AssertDomGetterOwnership(
+                            nativeHistory,
+                            () => history.DomHistory,
+                            () => Assert.Equal(historyLength, history.Length),
+                            usePublicGetter);
+                    }
+
+                    break;
+                default:
+                    throw new InvalidOperationException($"Unknown DOM getter '{getterName}'.");
+            }
+        }
+    }
+
     [WinFormsFact]
     public async Task HtmlDocument_Encoding_Get_ReturnsExpected()
     {
@@ -725,21 +801,21 @@ public class HtmlDocumentTests
         Assert.Equal(Color.FromArgb(0xFF, 0x00, 0x00, 0x00), document.ForeColor);
     }
 
-    public static IEnumerable<object[]> ForeColor_GetCustomValueOnBody_TestData()
+    public static IEnumerable<TheoryDataRow<object, Color>> ForeColor_GetCustomValueOnBody_TestData()
     {
-        yield return new object[] { null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E) };
-        yield return new object[] { "Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0) };
-        yield return new object[] { "Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00) };
-        yield return new object[] { 0x123456, Color.FromArgb(0xFF, 0x11, 0x30, 0x60) };
-        yield return new object[] { 0x12345678, Color.FromArgb(0xFF, 0x30, 0x41, 0x89) };
-        yield return new object[] { "#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00) };
-        yield return new object[] { "#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { "#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78) };
-        yield return new object[] { "abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56) };
-        yield return new object[] { "#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
+        yield return new(null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E));
+        yield return new("Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0));
+        yield return new("Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00));
+        yield return new(0x123456, Color.FromArgb(0xFF, 0x11, 0x30, 0x60));
+        yield return new(0x12345678, Color.FromArgb(0xFF, 0x30, 0x41, 0x89));
+        yield return new("#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00));
+        yield return new("#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new("#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78));
+        yield return new("abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56));
+        yield return new("#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
     }
 
     [WinFormsTheory]
@@ -757,21 +833,21 @@ public class HtmlDocumentTests
         Assert.Equal(expected, document.ForeColor);
     }
 
-    public static IEnumerable<object[]> ForeColor_GetCustomValueSet_TestData()
+    public static IEnumerable<TheoryDataRow<object, Color>> ForeColor_GetCustomValueSet_TestData()
     {
-        yield return new object[] { null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E) };
-        yield return new object[] { "Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0) };
-        yield return new object[] { "Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00) };
-        yield return new object[] { 0x123456, Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { 0x12345678, Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00) };
-        yield return new object[] { "#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { "#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78) };
-        yield return new object[] { "abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56) };
-        yield return new object[] { "#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
+        yield return new(null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E));
+        yield return new("Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0));
+        yield return new("Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00));
+        yield return new(0x123456, Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new(0x12345678, Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00));
+        yield return new("#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new("#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78));
+        yield return new("abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56));
+        yield return new("#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
     }
 
     [WinFormsTheory]
@@ -914,21 +990,21 @@ public class HtmlDocumentTests
         Assert.Equal(Color.FromArgb(0xFF, 0x00, 0x00, 0xFF), document.LinkColor);
     }
 
-    public static IEnumerable<object[]> LinkColor_GetCustomValueOnBody_TestData()
+    public static IEnumerable<TheoryDataRow<object, Color>> LinkColor_GetCustomValueOnBody_TestData()
     {
-        yield return new object[] { null, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF) };
-        yield return new object[] { "", Color.FromArgb(0xFF, 0x00, 0x00, 0xFF) };
-        yield return new object[] { "NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E) };
-        yield return new object[] { "Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0) };
-        yield return new object[] { "Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00) };
-        yield return new object[] { 0x123456, Color.FromArgb(0xFF, 0x11, 0x30, 0x60) };
-        yield return new object[] { 0x12345678, Color.FromArgb(0xFF, 0x30, 0x41, 0x89) };
-        yield return new object[] { "#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00) };
-        yield return new object[] { "#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { "#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78) };
-        yield return new object[] { "abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56) };
-        yield return new object[] { "#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
+        yield return new(null, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF));
+        yield return new("", Color.FromArgb(0xFF, 0x00, 0x00, 0xFF));
+        yield return new("NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E));
+        yield return new("Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0));
+        yield return new("Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00));
+        yield return new(0x123456, Color.FromArgb(0xFF, 0x11, 0x30, 0x60));
+        yield return new(0x12345678, Color.FromArgb(0xFF, 0x30, 0x41, 0x89));
+        yield return new("#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00));
+        yield return new("#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new("#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78));
+        yield return new("abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56));
+        yield return new("#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
     }
 
     [WinFormsTheory]
@@ -946,21 +1022,21 @@ public class HtmlDocumentTests
         Assert.Equal(expected, document.LinkColor);
     }
 
-    public static IEnumerable<object[]> LinkColor_GetCustomValueSet_TestData()
+    public static IEnumerable<TheoryDataRow<object, Color>> LinkColor_GetCustomValueSet_TestData()
     {
-        yield return new object[] { null, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF) };
-        yield return new object[] { "", Color.FromArgb(0xFF, 0x00, 0x00, 0xFF) };
-        yield return new object[] { "NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E) };
-        yield return new object[] { "Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0) };
-        yield return new object[] { "Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00) };
-        yield return new object[] { 0x123456, Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { 0x12345678, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF) };
-        yield return new object[] { "#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00) };
-        yield return new object[] { "#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { "#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78) };
-        yield return new object[] { "abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56) };
-        yield return new object[] { "#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
+        yield return new(null, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF));
+        yield return new("", Color.FromArgb(0xFF, 0x00, 0x00, 0xFF));
+        yield return new("NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E));
+        yield return new("Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0));
+        yield return new("Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00));
+        yield return new(0x123456, Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new(0x12345678, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF));
+        yield return new("#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00));
+        yield return new("#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new("#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78));
+        yield return new("abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56));
+        yield return new("#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
     }
 
     [WinFormsTheory]
@@ -1066,14 +1142,14 @@ public class HtmlDocumentTests
         Assert.False(document.RightToLeft);
     }
 
-    public static IEnumerable<object[]> RightToLeft_CustomValueOnHtml_TestData()
+    public static IEnumerable<TheoryDataRow<string, bool>> RightToLeft_CustomValueOnHtml_TestData()
     {
-        yield return new object[] { "rtl", true };
-        yield return new object[] { "RTL", true };
-        yield return new object[] { "ltr", false };
-        yield return new object[] { "abc", false };
-        yield return new object[] { "", false };
-        yield return new object[] { "123", false };
+        yield return new("rtl", true);
+        yield return new("RTL", true);
+        yield return new("ltr", false);
+        yield return new("abc", false);
+        yield return new("", false);
+        yield return new("123", false);
     }
 
     [WinFormsTheory]
@@ -1091,12 +1167,12 @@ public class HtmlDocumentTests
         Assert.Equal(expected, document.RightToLeft);
     }
 
-    public static IEnumerable<object[]> RightToLeft_CustomValueSet_TestData()
+    public static IEnumerable<TheoryDataRow<string, bool>> RightToLeft_CustomValueSet_TestData()
     {
-        yield return new object[] { "rtl", true };
-        yield return new object[] { "RTL", true };
-        yield return new object[] { "ltr", false };
-        yield return new object[] { "", false };
+        yield return new("rtl", true);
+        yield return new("RTL", true);
+        yield return new("ltr", false);
+        yield return new("", false);
     }
 
     [WinFormsTheory]
@@ -1277,21 +1353,21 @@ public class HtmlDocumentTests
         Assert.Equal(Color.FromArgb(0xFF, 0x80, 0x00, 0x80), document.VisitedLinkColor);
     }
 
-    public static IEnumerable<object[]> VisitedLinkColor_GetCustomValueOnBody_TestData()
+    public static IEnumerable<TheoryDataRow<object, Color>> VisitedLinkColor_GetCustomValueOnBody_TestData()
     {
-        yield return new object[] { null, Color.FromArgb(0xFF, 0x80, 0x00, 0x80) };
-        yield return new object[] { "", Color.FromArgb(0xFF, 0x80, 0x00, 0x80) };
-        yield return new object[] { "NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E) };
-        yield return new object[] { "Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0) };
-        yield return new object[] { "Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00) };
-        yield return new object[] { 0x123456, Color.FromArgb(0xFF, 0x11, 0x30, 0x60) };
-        yield return new object[] { 0x12345678, Color.FromArgb(0xFF, 0x30, 0x41, 0x89) };
-        yield return new object[] { "#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00) };
-        yield return new object[] { "#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { "#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78) };
-        yield return new object[] { "abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56) };
-        yield return new object[] { "#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
+        yield return new(null, Color.FromArgb(0xFF, 0x80, 0x00, 0x80));
+        yield return new("", Color.FromArgb(0xFF, 0x80, 0x00, 0x80));
+        yield return new("NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E));
+        yield return new("Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0));
+        yield return new("Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00));
+        yield return new(0x123456, Color.FromArgb(0xFF, 0x11, 0x30, 0x60));
+        yield return new(0x12345678, Color.FromArgb(0xFF, 0x30, 0x41, 0x89));
+        yield return new("#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00));
+        yield return new("#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new("#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78));
+        yield return new("abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56));
+        yield return new("#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
     }
 
     [WinFormsTheory]
@@ -1309,21 +1385,21 @@ public class HtmlDocumentTests
         Assert.Equal(expected, document.VisitedLinkColor);
     }
 
-    public static IEnumerable<object[]> VisitedLinkColor_GetCustomValueSet_TestData()
+    public static IEnumerable<TheoryDataRow<object, Color>> VisitedLinkColor_GetCustomValueSet_TestData()
     {
-        yield return new object[] { null, Color.FromArgb(0xFF, 0x80, 0x00, 0x80) };
-        yield return new object[] { "", Color.FromArgb(0xFF, 0x80, 0x00, 0x80) };
-        yield return new object[] { "NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E) };
-        yield return new object[] { "Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0) };
-        yield return new object[] { "Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00) };
-        yield return new object[] { 0x123456, Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { 0x12345678, Color.FromArgb(0xFF, 0x80, 0x00, 0x80) };
-        yield return new object[] { "#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00) };
-        yield return new object[] { "#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { "#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78) };
-        yield return new object[] { "abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56) };
-        yield return new object[] { "#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
+        yield return new(null, Color.FromArgb(0xFF, 0x80, 0x00, 0x80));
+        yield return new("", Color.FromArgb(0xFF, 0x80, 0x00, 0x80));
+        yield return new("NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E));
+        yield return new("Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0));
+        yield return new("Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00));
+        yield return new(0x123456, Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new(0x12345678, Color.FromArgb(0xFF, 0x80, 0x00, 0x80));
+        yield return new("#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00));
+        yield return new("#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new("#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78));
+        yield return new("abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56));
+        yield return new("#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
     }
 
     [WinFormsTheory]
@@ -1420,6 +1496,68 @@ public class HtmlDocumentTests
 
         document.DetachEventHandler(eventName, handler);
         Assert.Equal(0, callCount);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task HtmlDocument_AttachEventHandler_Ownership_AttachedEvents(bool disposeShim)
+    {
+        using Control parent = new();
+        using WebBrowser control = new() { Parent = parent };
+        HtmlDocument document = await GetDocument(
+            control,
+            "<html><body><p>Attached event lifetime</p></body></html>",
+            TimeSpan.FromSeconds(15));
+        int callbackCount = 0;
+        EventHandler attachedHandler = (sender, eventArgs) => callbackCount++;
+        document.AttachEventHandler("onclick", attachedHandler);
+        HtmlDocument.HtmlDocumentShim shim = document.TestAccessor.Dynamic.DocumentShim;
+        List<(EventHandler Handler, HtmlToClrEventProxy Proxy)> attachedEvents = shim.TestAccessor.Dynamic._attachedEventList;
+        Assert.Single(attachedEvents);
+        HtmlToClrEventProxy proxy = attachedEvents[0].Proxy;
+
+        Validate();
+
+        unsafe void Validate()
+        {
+            using var nativeDocument = document.NativeHtmlDocument2.GetInterface<IHTMLDocument4>();
+            using var observer = ComHelpers.GetComScope<IUnknown>(proxy);
+            HtmlElementEventHandler standardHandler = (sender, eventArgs) => { };
+            document.Click += standardHandler;
+            document.Click -= standardHandler;
+
+            using BSTR onClick = new("onclick");
+            VARIANT eventObject = default;
+            VARIANT_BOOL cancelled = default;
+            Assert.True(nativeDocument.Value->fireEvent(onClick, &eventObject, &cancelled).Succeeded);
+            Assert.Equal(1, callbackCount);
+
+            if (disposeShim)
+            {
+                shim.Dispose();
+            }
+            else
+            {
+                document.DetachEventHandler("onclick", attachedHandler);
+            }
+
+            Assert.True(nativeDocument.Value->fireEvent(onClick, &eventObject, &cancelled).Succeeded);
+            observer.Value->AddRef();
+            uint remainingReferences = observer.Value->Release();
+            Assert.Equal(1, callbackCount);
+            if (disposeShim)
+            {
+                Assert.Null(shim.TestAccessor.Dynamic._attachedEventList);
+            }
+            else
+            {
+                Assert.Empty(attachedEvents);
+            }
+
+            Assert.Equal(1u, remainingReferences);
+            GC.KeepAlive(proxy);
+        }
     }
 
     [WinFormsTheory]
@@ -1889,12 +2027,12 @@ public class HtmlDocumentTests
         Assert.Null(document.InvokeScript("NoSuchScript", [1]));
     }
 
-    public static IEnumerable<object[]> Write_TestData()
+    public static IEnumerable<TheoryDataRow<string, string>> Write_TestData()
     {
-        yield return new object[] { null, "undefined" };
-        yield return new object[] { "", null };
-        yield return new object[] { "InnerText", "InnerText" };
-        yield return new object[] { "<p>Hi</p>", "<P>Hi</P>" };
+        yield return new(null, "undefined");
+        yield return new("", null);
+        yield return new("InnerText", "InnerText");
+        yield return new("<p>Hi</p>", "<P>Hi</P>");
     }
 
     [WinFormsTheory]
@@ -2026,6 +2164,178 @@ public class HtmlDocumentTests
             document.Click -= handler;
             Assert.True(iHTMLDocument4.Value->fireEvent(onClick, &eventObj, &cancelled).Succeeded);
             Assert.Equal(1, callCount);
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task HtmlDocument_Click_ConnectDisconnect_Ownership_DomEvents_Document(bool useStandardEventApi)
+    {
+        using Control parent = new();
+        using WebBrowser control = new()
+        {
+            Parent = parent
+        };
+
+        const string Html = "<html><head><title>C6 Document Events</title></head>"
+            + "<body><p>Document Click</p></body></html>";
+        HtmlDocument document = await GetDocument(control, Html, TimeSpan.FromSeconds(15));
+        HtmlWindow associatedWindow = document.Window;
+        object nativeDocument = document.DomDocument;
+        object nativeWindow = associatedWindow.DomWindow;
+
+        validate();
+
+        unsafe void validate()
+        {
+            using var retainedDocument = document.NativeHtmlDocument2.GetInterface();
+            using var observer = retainedDocument.Query<IUnknown>();
+            using var document4 = retainedDocument.Query<IHTMLDocument4>();
+            using BSTR onClick = new("onclick");
+
+            Assert.Same(nativeDocument, ComHelpers.GetObjectForIUnknown(retainedDocument.AsUnknown));
+            Assert.Equal("C6 Document Events", document.Title);
+
+            HtmlDocument.HtmlDocumentShim documentShim = document.TestAccessor.Dynamic.DocumentShim;
+            int callbackCount = 0;
+            object callbackSender = null;
+            EventArgs callbackEventArgs = null;
+            HtmlElementEventHandler handler = (sender, eventArgs) =>
+            {
+                callbackCount++;
+                callbackSender = sender;
+                callbackEventArgs = eventArgs;
+            };
+
+            document.Click += handler;
+            AxHost.ConnectionPointCookie warmCookie = documentShim.TestAccessor.Dynamic._cookie;
+            Assert.NotNull(warmCookie);
+            Assert.True(warmCookie.Connected);
+            fireClick(document4.Value, onClick);
+            Assert.Equal(1, callbackCount);
+            Assert.Same(document, callbackSender);
+            Assert.IsType<HtmlElementEventArgs>(callbackEventArgs);
+
+            document.Click -= handler;
+            Assert.Null(documentShim.TestAccessor.Dynamic._cookie);
+            Assert.False(warmCookie.Connected);
+            callbackSender = null;
+            callbackEventArgs = null;
+            fireClick(document4.Value, onClick);
+            Assert.Equal(1, callbackCount);
+            Assert.Null(callbackSender);
+            Assert.Null(callbackEventArgs);
+
+            callbackCount = 0;
+            if (!useStandardEventApi)
+            {
+                document.Click += handler;
+                AxHost.ConnectionPointCookie registrationCookie = documentShim.TestAccessor.Dynamic._cookie;
+                Assert.NotNull(registrationCookie);
+                Assert.True(registrationCookie.Connected);
+                documentShim.DisconnectFromEvents();
+                Assert.Null(documentShim.TestAccessor.Dynamic._cookie);
+                Assert.False(registrationCookie.Connected);
+            }
+
+            Type eventSinkType = typeof(HtmlDocument).GetNestedType(
+                "HTMLDocumentEvents2",
+                global::System.Reflection.BindingFlags.NonPublic);
+            Assert.NotNull(eventSinkType);
+
+            uint baseline = getReferenceCount(observer.Value);
+            long[] deltas = new long[3];
+            object[] eventSources = new object[deltas.Length];
+            object[] eventSinks = new object[deltas.Length];
+            AxHost.ConnectionPointCookie[] disconnectedCookies = new AxHost.ConnectionPointCookie[deltas.Length];
+
+            for (int eventCycle = 0; eventCycle < deltas.Length; eventCycle++)
+            {
+                callbackSender = null;
+                callbackEventArgs = null;
+
+                AxHost.ConnectionPointCookie cookie;
+                if (useStandardEventApi)
+                {
+                    document.Click += handler;
+                    cookie = documentShim.TestAccessor.Dynamic._cookie;
+                }
+                else
+                {
+                    eventSources[eventCycle] = ComHelpers.GetObjectForIUnknown(retainedDocument.AsUnknown);
+                    Assert.Same(nativeDocument, eventSources[eventCycle]);
+
+                    eventSinks[eventCycle] = Activator.CreateInstance(eventSinkType, document);
+                    Assert.Equal(eventSinkType, eventSinks[eventCycle].GetType());
+                    Assert.True(typeof(Interop.Mshtml.DHTMLDocumentEvents2).IsInstanceOfType(eventSinks[eventCycle]));
+
+                    cookie = new AxHost.ConnectionPointCookie(
+                        eventSources[eventCycle],
+                        eventSinks[eventCycle],
+                        typeof(Interop.Mshtml.DHTMLDocumentEvents2),
+                        throwException: false);
+                }
+
+                Assert.NotNull(cookie);
+                Assert.True(cookie.Connected);
+                fireClick(document4.Value, onClick);
+
+                int expectedCallbackCount = eventCycle + 1;
+                Assert.Equal(expectedCallbackCount, callbackCount);
+                Assert.Same(document, callbackSender);
+                Assert.IsType<HtmlElementEventArgs>(callbackEventArgs);
+
+                if (useStandardEventApi)
+                {
+                    document.Click -= handler;
+                }
+                else
+                {
+                    cookie.Disconnect();
+                }
+
+                Assert.Null(documentShim.TestAccessor.Dynamic._cookie);
+                Assert.False(cookie.Connected);
+
+                callbackSender = null;
+                callbackEventArgs = null;
+                fireClick(document4.Value, onClick);
+                Assert.Equal(expectedCallbackCount, callbackCount);
+                Assert.Null(callbackSender);
+                Assert.Null(callbackEventArgs);
+
+                disconnectedCookies[eventCycle] = cookie;
+                deltas[eventCycle] = (long)getReferenceCount(observer.Value) - baseline;
+            }
+
+            if (!useStandardEventApi)
+            {
+                document.Click -= handler;
+            }
+
+            Assert.Null(documentShim.TestAccessor.Dynamic._cookie);
+            Assert.Equal([0L, 0L, 0L], deltas);
+
+            GC.KeepAlive(disconnectedCookies);
+            GC.KeepAlive(eventSinks);
+            GC.KeepAlive(eventSources);
+            GC.KeepAlive(nativeWindow);
+            GC.KeepAlive(nativeDocument);
+            GC.KeepAlive(associatedWindow);
+
+            static void fireClick(IHTMLDocument4* nativeDocument4, BSTR eventName)
+            {
+                VARIANT eventObject = default;
+                VARIANT_BOOL cancelled = default;
+                Assert.True(nativeDocument4->fireEvent(eventName, &eventObject, &cancelled).Succeeded);
+            }
+
+            static uint getReferenceCount(IUnknown* unknown)
+            {
+                unknown->AddRef();
+                return unknown->Release();
+            }
         }
     }
 
@@ -2371,14 +2681,55 @@ public class HtmlDocumentTests
         }
     }
 
-    private static async Task<HtmlDocument> GetDocument(WebBrowser control, string html)
+    private static unsafe void AssertDomGetterOwnership<TInterface>(
+        AgileComPointer<TInterface> nativePointer,
+        Func<object> getDomObject,
+        Action validateWrapper,
+        bool usePublicGetter)
+        where TInterface : unmanaged, IComIID
+    {
+        object expected = getDomObject();
+        using var retainedInterface = nativePointer.GetInterface();
+        using var observer = retainedInterface.Query<IUnknown>();
+
+        Assert.Same(expected, ComHelpers.GetObjectForIUnknown(retainedInterface.AsUnknown));
+        validateWrapper();
+
+        uint baseline = getReferenceCount(observer.Value);
+        object[] actual = new object[3];
+        long[] deltas = new long[actual.Length];
+        for (int retrievalIndex = 0; retrievalIndex < actual.Length; retrievalIndex++)
+        {
+            actual[retrievalIndex] = usePublicGetter
+                ? getDomObject()
+                : ComHelpers.GetObjectForIUnknown(retainedInterface.AsUnknown);
+            deltas[retrievalIndex] = (long)getReferenceCount(observer.Value) - baseline;
+        }
+
+        foreach (object retrieved in actual)
+        {
+            Assert.Same(expected, retrieved);
+        }
+
+        Assert.True(expected.GetType().IsCOMObject);
+        validateWrapper();
+        Assert.Equal([0L, 0L, 0L], deltas);
+
+        static uint getReferenceCount(IUnknown* unknown)
+        {
+            unknown->AddRef();
+            return unknown->Release();
+        }
+    }
+
+    private static async Task<HtmlDocument> GetDocument(WebBrowser control, string html, TimeSpan? timeout = null)
     {
         TaskCompletionSource<bool> source = new();
         control.DocumentCompleted += (sender, e) => source.SetResult(true);
 
         using var file = CreateTempFile(html);
         await Task.Run(() => control.Navigate(file.Path));
-        Assert.True(await source.Task);
+        Assert.True(await (timeout.HasValue ? source.Task.WaitAsync(timeout.Value) : source.Task));
 
         return control.Document;
     }

@@ -721,6 +721,338 @@ public partial class ApplicationTests
         }, childFormCountParam.ToString(), removedFormCountParam.ToString(), addFormCountParam.ToString(), cancelParam.ToString()).Dispose();
     }
 
+    [WinFormsFact]
+    public void Application_Run_Form_ShowsFormAndDispatchesPostedWorkUntilMainFormCloses()
+    {
+        // Running a message loop for a main form shows that form, dispatches work posted to the thread in order,
+        // keeps running when a secondary form closes, and ends only when the main form itself closes.
+        RemoteExecutor.Invoke(() =>
+        {
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+            using Form mainForm = new();
+            using Form secondaryForm = new();
+
+            // Work posted after a close goes through a different control, so it is queued behind any quit request
+            // that closing the form might wrongly post instead of being drained in the same callback batch.
+            using Control continuationMarshaler = new();
+            _ = continuationMarshaler.Handle;
+            List<string> dispatched = [];
+            bool visibleInLoop = false;
+            bool loopRunningInLoop = false;
+            bool openFormsContainedMainForm = false;
+            bool loopRunningAfterSecondaryClosed = false;
+
+            mainForm.Shown += (sender, e) =>
+            {
+                dispatched.Add("Shown");
+                visibleInLoop = mainForm.Visible;
+                loopRunningInLoop = Application.MessageLoop;
+                openFormsContainedMainForm = Application.OpenForms.Cast<Form>().Contains(mainForm);
+
+                mainForm.BeginInvoke(() =>
+                {
+                    dispatched.Add("First");
+                    secondaryForm.Show();
+                    mainForm.BeginInvoke(() =>
+                    {
+                        dispatched.Add("Second");
+                        secondaryForm.Close();
+                        continuationMarshaler.BeginInvoke(() =>
+                        {
+                            dispatched.Add("AfterSecondaryClosed");
+                            loopRunningAfterSecondaryClosed = Application.MessageLoop;
+                            mainForm.Close();
+                        });
+                    });
+                });
+            };
+
+            Application.Run(mainForm);
+
+            Assert.Equal(["Shown", "First", "Second", "AfterSecondaryClosed"], dispatched);
+            Assert.True(visibleInLoop);
+            Assert.True(loopRunningInLoop);
+            Assert.True(openFormsContainedMainForm);
+            Assert.True(loopRunningAfterSecondaryClosed);
+            Assert.True(secondaryForm.IsDisposed);
+            Assert.True(mainForm.IsDisposed);
+            Assert.False(Application.MessageLoop);
+            Assert.Empty(Application.OpenForms);
+        }).Dispose();
+    }
+
+    [WinFormsFact]
+    public void Application_Run_NoForm_KeepsRunningAfterFormsCloseUntilExitThread()
+    {
+        // A message loop started without a main form is not tied to any form: closing a form leaves the loop
+        // dispatching posted work, and only Application.ExitThread ends it.
+        RemoteExecutor.Invoke(() =>
+        {
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+            using Control marshaler = new();
+            _ = marshaler.Handle;
+
+            // Work posted after the close goes through a different control, so it is queued behind any quit request
+            // that closing the form might wrongly post instead of being drained in the same callback batch.
+            using Control continuationMarshaler = new();
+            _ = continuationMarshaler.Handle;
+            using Form form = new();
+            form.Show();
+            List<string> dispatched = [];
+            bool loopRunningInLoop = false;
+            bool formDisposedInLoop = false;
+            bool loopRunningAfterFormClosed = false;
+
+            marshaler.BeginInvoke(() =>
+            {
+                dispatched.Add("First");
+                loopRunningInLoop = Application.MessageLoop;
+                form.Close();
+                continuationMarshaler.BeginInvoke(() =>
+                {
+                    dispatched.Add("AfterFormClosed");
+                    formDisposedInLoop = form.IsDisposed;
+                    loopRunningAfterFormClosed = Application.MessageLoop;
+                    Application.ExitThread();
+                });
+            });
+
+            Application.Run();
+
+            Assert.Equal(["First", "AfterFormClosed"], dispatched);
+            Assert.True(loopRunningInLoop);
+            Assert.True(formDisposedInLoop);
+            Assert.True(loopRunningAfterFormClosed);
+            Assert.False(Application.MessageLoop);
+        }).Dispose();
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void Application_Run_ApplicationContext_ShowsMainFormAndRunsUntilContextExits(bool exitThroughApplication)
+    {
+        // A message loop driven by a caller-supplied context shows the context's main form and ends when that
+        // context exits, even though the main form was never closed. Afterwards the loop disposes the context,
+        // which in turn disposes its main form.
+        RemoteExecutor.Invoke((exitThroughApplicationString) =>
+        {
+            bool exitThroughApplication = bool.Parse(exitThroughApplicationString);
+
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+            using Form mainForm = new();
+            using TrackingApplicationContext context = new(mainForm);
+            List<object> threadExitSenders = [];
+            context.ThreadExit += (sender, e) => threadExitSenders.Add(sender);
+            bool visibleInLoop = false;
+            bool loopRunningInLoop = false;
+            int disposeCountInLoop = -1;
+            int threadExitCountAfterExit = -1;
+
+            mainForm.Shown += (sender, e) =>
+            {
+                visibleInLoop = mainForm.Visible;
+                loopRunningInLoop = Application.MessageLoop;
+                mainForm.BeginInvoke(() =>
+                {
+                    disposeCountInLoop = context.DisposingCount;
+                    if (exitThroughApplication)
+                    {
+                        Application.ExitThread();
+                    }
+                    else
+                    {
+                        context.ExitThread();
+                    }
+
+                    threadExitCountAfterExit = threadExitSenders.Count;
+                });
+            };
+
+            Application.Run(context);
+
+            Assert.True(visibleInLoop);
+            Assert.True(loopRunningInLoop);
+            Assert.Equal(0, disposeCountInLoop);
+            Assert.Equal(1, threadExitCountAfterExit);
+            Assert.All(threadExitSenders, sender => Assert.Same(context, sender));
+            Assert.Equal(1, context.DisposingCount);
+            Assert.Null(context.MainForm);
+            Assert.True(mainForm.IsDisposed);
+            Assert.False(Application.MessageLoop);
+        }, exitThroughApplication.ToString()).Dispose();
+    }
+
+    [WinFormsTheory]
+    [InlineData("Run")]
+    [InlineData("RunForm")]
+    [InlineData("RunContext")]
+    public void Application_Run_NestedMainLoop_ThrowsInvalidOperationExceptionAndLeavesThreadUsable(string nestedOverload)
+    {
+        // Starting a second main message loop on a thread that is already running one is rejected without showing
+        // the nested form; the original loop keeps dispatching work and ends normally, and the thread can run a
+        // new main loop afterwards.
+        RemoteExecutor.Invoke((nestedOverload) =>
+        {
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+            using Form mainForm = new();
+            using Form nestedForm = new();
+            using ApplicationContext nestedContext = new();
+            using Control failSafeMarshaler = new();
+            _ = failSafeMarshaler.Handle;
+            Exception nestedException = null;
+            bool dispatchedAfterRejection = false;
+            bool allowQuitAfterRejection = false;
+            bool nestedFormEverVisible = false;
+            bool nestedCallActive = false;
+            bool nestedLoopDispatched = false;
+            nestedForm.VisibleChanged += (sender, e) => nestedFormEverVisible |= nestedForm.Visible;
+
+            mainForm.Shown += (sender, e) =>
+            {
+                Action nestedRun = nestedOverload switch
+                {
+                    "Run" => Application.Run,
+                    "RunForm" => () => Application.Run(nestedForm),
+                    _ => () => Application.Run(nestedContext)
+                };
+
+                // If the nested loop were wrongly accepted, this work would be dispatched while the nested call is
+                // still active; end the thread's loops so the test fails on its assertions instead of hanging.
+                failSafeMarshaler.BeginInvoke(() =>
+                {
+                    if (nestedCallActive)
+                    {
+                        nestedLoopDispatched = true;
+                        Application.ExitThread();
+                    }
+                });
+
+                nestedCallActive = true;
+                nestedException = Record.Exception(nestedRun);
+                nestedCallActive = false;
+                if (nestedLoopDispatched)
+                {
+                    return;
+                }
+
+                mainForm.BeginInvoke(() =>
+                {
+                    dispatchedAfterRejection = Application.MessageLoop;
+                    allowQuitAfterRejection = Application.AllowQuit;
+                    mainForm.Close();
+                });
+            };
+
+            Application.Run(mainForm);
+
+            Assert.False(nestedLoopDispatched);
+            Assert.IsType<InvalidOperationException>(nestedException);
+            Assert.False(nestedFormEverVisible);
+            Assert.True(dispatchedAfterRejection);
+            Assert.True(allowQuitAfterRejection);
+            Assert.True(mainForm.IsDisposed);
+            Assert.False(Application.MessageLoop);
+            Assert.False(Application.AllowQuit);
+
+            AssertCanRunMainLoop();
+        }, nestedOverload).Dispose();
+    }
+
+    [WinFormsFact]
+    public void Application_Run_InsideModalDialog_ThrowsInvalidOperationExceptionAndLeavesThreadUsable()
+    {
+        // A modal dialog shown before any main message loop already owns the thread's message loop, so starting a
+        // main loop from inside it is rejected; the dialog still closes normally and the thread can run a main
+        // loop afterwards.
+        RemoteExecutor.Invoke(() =>
+        {
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+            using Form dialog = new();
+            using Control failSafeMarshaler = new();
+            _ = failSafeMarshaler.Handle;
+            Exception nestedException = null;
+            bool loopRunningAfterRejection = false;
+            bool nestedCallActive = false;
+            bool nestedLoopDispatched = false;
+
+            dialog.Shown += (sender, e) =>
+            {
+                // If the nested main loop were wrongly accepted, this work would be dispatched while the nested call
+                // is still active; end the thread's loops so the test fails on its assertions instead of hanging.
+                failSafeMarshaler.BeginInvoke(() =>
+                {
+                    if (nestedCallActive)
+                    {
+                        nestedLoopDispatched = true;
+                        Application.ExitThread();
+                    }
+                });
+
+                nestedCallActive = true;
+                nestedException = Record.Exception(Application.Run);
+                nestedCallActive = false;
+                if (nestedLoopDispatched)
+                {
+                    return;
+                }
+
+                dialog.BeginInvoke(() =>
+                {
+                    loopRunningAfterRejection = Application.MessageLoop;
+                    dialog.DialogResult = DialogResult.OK;
+                });
+            };
+
+            DialogResult result = dialog.ShowDialog();
+
+            Assert.False(nestedLoopDispatched);
+            Assert.Equal(DialogResult.OK, result);
+            Assert.IsType<InvalidOperationException>(nestedException);
+            Assert.True(loopRunningAfterRejection);
+            Assert.False(Application.MessageLoop);
+            Assert.False(Application.AllowQuit);
+
+            AssertCanRunMainLoop();
+        }).Dispose();
+    }
+
+    private static void AssertCanRunMainLoop()
+    {
+        using Form form = new();
+        bool shown = false;
+        form.Shown += (sender, e) =>
+        {
+            shown = true;
+            form.BeginInvoke(form.Close);
+        };
+
+        Application.Run(form);
+
+        Assert.True(shown);
+        Assert.True(form.IsDisposed);
+        Assert.False(Application.MessageLoop);
+        Assert.False(Application.AllowQuit);
+    }
+
+    private class TrackingApplicationContext : ApplicationContext
+    {
+        public TrackingApplicationContext(Form mainForm) : base(mainForm)
+        {
+        }
+
+        public int DisposingCount { get; private set; }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                DisposingCount++;
+            }
+
+            base.Dispose(disposing);
+        }
+    }
+
     private static void AreFontEqual(Font expected, Font actual)
     {
         Assert.Equal(expected.Name, actual.Name);

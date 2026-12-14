@@ -209,17 +209,24 @@ public class RadioButtonTests : AbstractButtonBaseTests
     [WinFormsTheory]
     [InlineData(false, false)]
     [InlineData(true, true)]
-    public void RadioButton_ModernGlyph_RendersAccentWhenChecked(bool isChecked, bool expectedAccent)
+    public void RadioButton_ModernGlyph_UsesExplicitBackColorWithoutTintingCheckedGlyph(bool isChecked, bool expectedAccent)
     {
         if (SystemInformation.HighContrast)
         {
             return;
         }
 
+        Color accentColor = Application.SystemVisualSettings.AccentColor;
+        Color backgroundColor = Color.FromArgb(
+            accentColor.R ^ 0xFF,
+            accentColor.G ^ 0xFF,
+            accentColor.B ^ 0xFF);
+
         using Panel parent = new() { BackColor = Color.White };
         using RadioButton control = new()
         {
-            BackColor = Color.Red,
+            BackColor = backgroundColor,
+            UseVisualStyleBackColor = true,
             Checked = isChecked,
             Size = new Size(40, 24),
             VisualStylesMode = VisualStylesMode.Net11
@@ -234,7 +241,125 @@ public class RadioButtonTests : AbstractButtonBaseTests
             e,
             isChecked ? CheckState.Checked : CheckState.Unchecked);
 
-        Assert.Equal(expectedAccent, CountPixels(bitmap, Color.Red) > 0);
+        Color backgroundPixel = bitmap.GetPixel(control.Width - 2, control.Height / 2);
+        Assert.Equal(backgroundColor.ToArgb(), backgroundPixel.ToArgb());
+        Assert.Equal(
+            expectedAccent,
+            CountPixels(bitmap, accentColor, channelTolerance: 24) > 0);
+    }
+
+    [WinFormsFact]
+    public void RadioButton_ModernGlyph_UsesExplicitBackColorWhenVisualStyleBackgroundDisabled()
+    {
+        using Panel parent = new() { BackColor = Color.White };
+        using RadioButton control = new()
+        {
+            BackColor = Color.Aqua,
+            Checked = false,
+            Text = string.Empty,
+            Size = new Size(40, 24),
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+
+        parent.Controls.Add(control);
+
+        using Bitmap bitmap = new(control.Width, control.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        PaintEventArgs e = new(graphics, control.ClientRectangle);
+
+        control.CreateStandardAdapter().PaintUp(e, CheckState.Unchecked);
+
+        Color backgroundPixel = bitmap.GetPixel(control.Width - 2, control.Height / 2);
+        Assert.Equal(Color.Aqua.ToArgb(), backgroundPixel.ToArgb());
+    }
+
+    [WinFormsFact]
+    public void RadioButton_ModernGlyph_InheritedOpaqueBackColor_DoesNotPaintParentBackgroundImage()
+    {
+        using Bitmap backgroundImage = new(1, 1);
+        backgroundImage.SetPixel(0, 0, Color.Blue);
+        using GroupBox parent = new()
+        {
+            BackgroundImage = backgroundImage,
+            Size = new Size(80, 50),
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        using RadioButton control = new()
+        {
+            Location = new Point(20, 20),
+            Size = new Size(40, 24),
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        parent.Controls.Add(control);
+
+        using Bitmap bitmap = new(control.Width, control.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        PaintEventArgs e = new(graphics, control.ClientRectangle);
+
+        control.CreateStandardAdapter().PaintUp(e, CheckState.Unchecked);
+
+        Assert.Equal(parent.BackColor.ToArgb(), bitmap.GetPixel(control.Width - 2, control.Height / 2).ToArgb());
+    }
+
+    [WinFormsFact]
+    public void RadioButton_ModernGlyph_UsesTranslucentBackColorWhenVisualStyleBackgroundEnabled()
+    {
+        Color parentBackColor = Color.White;
+        Color translucentBackColor = Color.FromArgb(128, Color.Aqua);
+
+        using Panel parent = new() { BackColor = parentBackColor };
+        using RadioButton control = new()
+        {
+            BackColor = translucentBackColor,
+            UseVisualStyleBackColor = true,
+            Checked = false,
+            Text = string.Empty,
+            Size = new Size(40, 24),
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+
+        parent.Controls.Add(control);
+
+        using Bitmap bitmap = new(control.Width, control.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.Clear(parentBackColor);
+        PaintEventArgs e = new(graphics, control.ClientRectangle);
+
+        control.CreateStandardAdapter().PaintUp(e, CheckState.Unchecked);
+
+        Color backgroundPixel = bitmap.GetPixel(control.Width - 2, control.Height / 2);
+        Color expected = BlendColors(parentBackColor, translucentBackColor);
+        Assert.InRange(Math.Abs(backgroundPixel.R - expected.R), 0, 1);
+        Assert.InRange(Math.Abs(backgroundPixel.G - expected.G), 0, 1);
+        Assert.InRange(Math.Abs(backgroundPixel.B - expected.B), 0, 1);
+    }
+
+    [WinFormsFact]
+    public void RadioButton_ModernGlyph_RightToLeftHovered_DoesNotClipAtRightEdge()
+    {
+        using Panel parent = new() { BackColor = Color.Magenta };
+        using RadioButton control = new()
+        {
+            RightToLeft = RightToLeft.Yes,
+            Size = new Size(40, 24),
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        control.FlatAppearance.BorderColor = Color.Black;
+        parent.Controls.Add(control);
+
+        control.TestAccessor.Dynamic.OnMouseEnter(EventArgs.Empty);
+        control.RadioGlyphRenderer.SetInteractionState(hovered: true, focused: false);
+        control.RadioGlyphRenderer.EndAnimation();
+        using Bitmap bitmap = new(control.Width, control.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        PaintEventArgs e = new(graphics, control.ClientRectangle);
+
+        control.CreateStandardAdapter().PaintOver(e, CheckState.Unchecked);
+
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            Assert.Equal(parent.BackColor.ToArgb(), bitmap.GetPixel(bitmap.Width - 1, y).ToArgb());
+        }
     }
 
     [WinFormsFact]
@@ -372,6 +497,18 @@ public class RadioButtonTests : AbstractButtonBaseTests
 
     private static int CountPixels(Bitmap bitmap, Color color)
         => CountPixels(bitmap, color, channelTolerance: 0);
+
+    private static Color BlendColors(Color background, Color overlay)
+    {
+        int alpha = overlay.A;
+        int inverseAlpha = byte.MaxValue - alpha;
+
+        int red = ((overlay.R * alpha) + (background.R * inverseAlpha) + 127) / 255;
+        int green = ((overlay.G * alpha) + (background.G * inverseAlpha) + 127) / 255;
+        int blue = ((overlay.B * alpha) + (background.B * inverseAlpha) + 127) / 255;
+
+        return Color.FromArgb(red, green, blue);
+    }
 
     private static int CountPixels(Bitmap bitmap, Color color, int channelTolerance)
     {
@@ -676,7 +813,7 @@ public class RadioButtonTests : AbstractButtonBaseTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> TextAlign_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, FlatStyle, ContentAlignment>> TextAlign_Set_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
@@ -684,7 +821,7 @@ public class RadioButtonTests : AbstractButtonBaseTests
             {
                 foreach (ContentAlignment value in Enum.GetValues(typeof(ContentAlignment)))
                 {
-                    yield return new object[] { autoSize, flatStyle, value };
+                    yield return new(autoSize, flatStyle, value);
                 }
             }
         }
@@ -714,17 +851,17 @@ public class RadioButtonTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> TextAlign_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, FlatStyle, ContentAlignment, int, int>> TextAlign_SetWithHandle_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
             foreach (ContentAlignment value in Enum.GetValues(typeof(ContentAlignment)))
             {
                 int expectedCallCount = value == ContentAlignment.MiddleLeft ? 0 : 1;
-                yield return new object[] { autoSize, FlatStyle.Flat, value, expectedCallCount, 0 };
-                yield return new object[] { autoSize, FlatStyle.Popup, value, expectedCallCount, 0 };
-                yield return new object[] { autoSize, FlatStyle.Standard, value, expectedCallCount, 0 };
-                yield return new object[] { autoSize, FlatStyle.System, value, expectedCallCount, expectedCallCount };
+                yield return new(autoSize, FlatStyle.Flat, value, expectedCallCount, 0);
+                yield return new(autoSize, FlatStyle.Popup, value, expectedCallCount, 0);
+                yield return new(autoSize, FlatStyle.Standard, value, expectedCallCount, 0);
+                yield return new(autoSize, FlatStyle.System, value, expectedCallCount, expectedCallCount);
             }
         }
     }
@@ -1103,12 +1240,12 @@ public class RadioButtonTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnClick_TestData()
+    public static IEnumerable<TheoryDataRow<bool, EventArgs>> OnClick_TestData()
     {
         foreach (bool autoCheck in new bool[] { true, false })
         {
-            yield return new object[] { autoCheck, null };
-            yield return new object[] { autoCheck, new EventArgs() };
+            yield return new(autoCheck, null);
+            yield return new(autoCheck, new EventArgs());
         }
     }
 
@@ -1144,12 +1281,12 @@ public class RadioButtonTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnClick_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, EventArgs, int>> OnClick_WithHandle_TestData()
     {
-        yield return new object[] { true, null, 1 };
-        yield return new object[] { true, new EventArgs(), 1 };
-        yield return new object[] { false, null, 0 };
-        yield return new object[] { false, new EventArgs(), 0 };
+        yield return new(true, null, 1);
+        yield return new(true, new EventArgs(), 1);
+        yield return new(false, null, 0);
+        yield return new(false, new EventArgs(), 0);
     }
 
     [WinFormsTheory]
@@ -1422,18 +1559,18 @@ public class RadioButtonTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnMouseUp_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, MouseEventArgs>> OnMouseUp_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.None, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.Left, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.Right, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.None, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.Left, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.Right, 1, 2, 3, 4) };
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.None, 1, 2, 3, 4));
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.Left, 1, 2, 3, 4));
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4));
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.Right, 1, 2, 3, 4));
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.None, 1, 2, 3, 4));
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.Left, 1, 2, 3, 4));
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4));
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.Right, 1, 2, 3, 4));
         }
     }
 
@@ -1474,19 +1611,19 @@ public class RadioButtonTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnMouseUp_MouseDown_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, MouseEventArgs, bool>> OnMouseUp_MouseDown_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
             bool expectedIsHandleCreated = flatStyle != FlatStyle.System;
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.None, 1, 2, 3, 4), false };
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.Left, 1, 2, 3, 4), expectedIsHandleCreated };
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4), false };
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.Right, 1, 2, 3, 4), false };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.None, 1, 2, 3, 4), false };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.Left, 1, 2, 3, 4), expectedIsHandleCreated };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4), false };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.Right, 1, 2, 3, 4), false };
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.None, 1, 2, 3, 4), false);
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.Left, 1, 2, 3, 4), expectedIsHandleCreated);
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4), false);
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.Right, 1, 2, 3, 4), false);
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.None, 1, 2, 3, 4), false);
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.Left, 1, 2, 3, 4), expectedIsHandleCreated);
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4), false);
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.Right, 1, 2, 3, 4), false);
         }
     }
 
@@ -1578,18 +1715,18 @@ public class RadioButtonTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnMouseUp_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, MouseEventArgs>> OnMouseUp_WithHandle_TestData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues(typeof(FlatStyle)))
         {
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.None, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.Left, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new MouseEventArgs(MouseButtons.Right, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.None, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.Left, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4) };
-            yield return new object[] { flatStyle, new HandledMouseEventArgs(MouseButtons.Right, 1, 2, 3, 4) };
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.None, 1, 2, 3, 4));
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.Left, 1, 2, 3, 4));
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4));
+            yield return new(flatStyle, new MouseEventArgs(MouseButtons.Right, 1, 2, 3, 4));
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.None, 1, 2, 3, 4));
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.Left, 1, 2, 3, 4));
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4));
+            yield return new(flatStyle, new HandledMouseEventArgs(MouseButtons.Right, 1, 2, 3, 4));
         }
     }
 

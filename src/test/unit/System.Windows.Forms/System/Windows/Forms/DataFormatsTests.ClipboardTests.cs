@@ -12,12 +12,12 @@ public partial class DataFormatsTests
     [UISettings(MaxAttempts = 3)] // Try up to 3 times before failing.
     public class ClipboardTests
     {
-        public static IEnumerable<object[]> GetFormat_Int_TestData()
+        public static IEnumerable<TheoryDataRow<int, string>> GetFormat_Int_TestData()
         {
             uint manuallyRegisteredFormatId = PInvokeCore.RegisterClipboardFormat("ManuallyRegisteredFormat");
             uint longManuallyRegisteredFormatId = PInvokeCore.RegisterClipboardFormat(new string('a', 255));
-            yield return new object[] { (int)manuallyRegisteredFormatId, "ManuallyRegisteredFormat" };
-            yield return new object[] { (int)longManuallyRegisteredFormatId, new string('a', 255) };
+            yield return new((int)manuallyRegisteredFormatId, "ManuallyRegisteredFormat");
+            yield return new((int)longManuallyRegisteredFormatId, new string('a', 255));
         }
 
         [Theory]

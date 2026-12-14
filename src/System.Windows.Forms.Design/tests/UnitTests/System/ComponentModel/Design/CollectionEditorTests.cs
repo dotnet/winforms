@@ -52,12 +52,12 @@ public class CollectionEditorTests
         editor.CancelChanges();
     }
 
-    public static IEnumerable<object[]> CanRemoveInstance_TestData()
+    public static IEnumerable<TheoryDataRow<object>> CanRemoveInstance_TestData()
     {
-        yield return new object[] { "some string" };
-        yield return new object[] { 123 };
-        yield return new object[] { null };
-        yield return new object[] { new Component() };
+        yield return new("some string");
+        yield return new(123);
+        yield return new(null);
+        yield return new(new Component());
     }
 
     [Theory]
@@ -68,13 +68,13 @@ public class CollectionEditorTests
         Assert.True(editor.CanRemoveInstance(value));
     }
 
-    public static IEnumerable<object[]> CanRemoveInstance_InheritanceAttribute_TestData()
+    public static IEnumerable<TheoryDataRow<InheritanceAttribute, bool>> CanRemoveInstance_InheritanceAttribute_TestData()
     {
-        yield return new object[] { new InheritanceAttribute(InheritanceLevel.Inherited - 1), false };
-        yield return new object[] { new InheritanceAttribute(InheritanceLevel.Inherited), false };
-        yield return new object[] { new InheritanceAttribute(InheritanceLevel.InheritedReadOnly), false };
-        yield return new object[] { new InheritanceAttribute(InheritanceLevel.NotInherited), true };
-        yield return new object[] { new InheritanceAttribute(InheritanceLevel.NotInherited + 1), false };
+        yield return new(new InheritanceAttribute(InheritanceLevel.Inherited - 1), false);
+        yield return new(new InheritanceAttribute(InheritanceLevel.Inherited), false);
+        yield return new(new InheritanceAttribute(InheritanceLevel.InheritedReadOnly), false);
+        yield return new(new InheritanceAttribute(InheritanceLevel.NotInherited), true);
+        yield return new(new InheritanceAttribute(InheritanceLevel.NotInherited + 1), false);
     }
 
     [Theory]
@@ -138,10 +138,10 @@ public class CollectionEditorTests
     {
     }
 
-    public static IEnumerable<object[]> InvalidDesignerHost_TestData()
+    public static IEnumerable<TheoryDataRow<object>> InvalidDesignerHost_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new(new object());
     }
 
     [Theory]
@@ -177,14 +177,14 @@ public class CollectionEditorTests
         Assert.IsType<Component>(editor.CreateInstance(typeof(Component)));
     }
 
-    public static IEnumerable<object[]> CreateInstance_HostDesigner_TestData()
+    public static IEnumerable<TheoryDataRow<IDesigner>> CreateInstance_HostDesigner_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Mock<IDesigner> mockDesigner = new(MockBehavior.Strict);
         mockDesigner
             .Setup(d => d.Dispose());
-        yield return new object[] { mockDesigner.Object };
+        yield return new(mockDesigner.Object);
     }
 
     [Theory]
@@ -340,10 +340,10 @@ public class CollectionEditorTests
         mockComponentInitializer.Verify(d => d.InitializeNewComponent(null), Times.Once());
     }
 
-    public static IEnumerable<object[]> CreateInstance_InvokeWithoutContext_TestData()
+    public static IEnumerable<TheoryDataRow<Type, object>> CreateInstance_InvokeWithoutContext_TestData()
     {
-        yield return new object[] { typeof(int), 0 };
-        yield return new object[] { typeof(string), string.Empty };
+        yield return new(typeof(int), 0);
+        yield return new(typeof(string), string.Empty);
     }
 
     [Theory]
@@ -379,10 +379,10 @@ public class CollectionEditorTests
         Assert.NotSame(itemTypes, editor.CreateNewItemTypes());
     }
 
-    public static IEnumerable<object[]> DestroyInstance_NormalObject_TestData()
+    public static IEnumerable<TheoryDataRow<object>> DestroyInstance_NormalObject_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new(new object());
     }
 
     [Theory]
@@ -742,21 +742,21 @@ public class CollectionEditorTests
         Assert.False(editor.GetPaintValueSupported(context));
     }
 
-    public static IEnumerable<object[]> GetDisplayText_TestData()
+    public static IEnumerable<TheoryDataRow<Type, object, string>> GetDisplayText_TestData()
     {
-        yield return new object[] { typeof(int), null, string.Empty };
-        yield return new object[] { typeof(int), "", "String" };
-        yield return new object[] { typeof(int), "value", "value" };
-        yield return new object[] { typeof(int), 1, "1" };
-        yield return new object[] { typeof(int), new ClassWithStringDefaultProperty { DefaultProperty = "CustomName" }, "ClassWithStringDefaultProperty" };
+        yield return new(typeof(int), null, string.Empty);
+        yield return new(typeof(int), "", "String");
+        yield return new(typeof(int), "value", "value");
+        yield return new(typeof(int), 1, "1");
+        yield return new(typeof(int), new ClassWithStringDefaultProperty { DefaultProperty = "CustomName" }, "ClassWithStringDefaultProperty");
 
-        yield return new object[] { typeof(ClassWithStringDefaultProperty), null, string.Empty };
-        yield return new object[] { typeof(ClassWithStringDefaultProperty), new ClassWithStringDefaultProperty { DefaultProperty = "CustomName" }, "CustomName" };
-        yield return new object[] { typeof(ClassWithStringDefaultProperty), new ClassWithStringDefaultProperty { DefaultProperty = string.Empty }, "ClassWithStringDefaultProperty" };
-        yield return new object[] { typeof(ClassWithStringDefaultProperty), new ClassWithStringDefaultProperty { DefaultProperty = null }, "ClassWithStringDefaultProperty" };
-        yield return new object[] { typeof(ClassWithNonStringDefaultProperty), new ClassWithNonStringDefaultProperty { DefaultProperty = 1 }, "ClassWithNonStringDefaultProperty" };
-        yield return new object[] { typeof(ClassWithNoSuchDefaultProperty), new ClassWithNoSuchDefaultProperty { DefaultProperty = "CustomName" }, "ClassWithNoSuchDefaultProperty" };
-        yield return new object[] { typeof(List<ClassWithStringDefaultProperty>), new ClassWithStringDefaultProperty { DefaultProperty = "CustomName" }, "ClassWithStringDefaultProperty" };
+        yield return new(typeof(ClassWithStringDefaultProperty), null, string.Empty);
+        yield return new(typeof(ClassWithStringDefaultProperty), new ClassWithStringDefaultProperty { DefaultProperty = "CustomName" }, "CustomName");
+        yield return new(typeof(ClassWithStringDefaultProperty), new ClassWithStringDefaultProperty { DefaultProperty = string.Empty }, "ClassWithStringDefaultProperty");
+        yield return new(typeof(ClassWithStringDefaultProperty), new ClassWithStringDefaultProperty { DefaultProperty = null }, "ClassWithStringDefaultProperty");
+        yield return new(typeof(ClassWithNonStringDefaultProperty), new ClassWithNonStringDefaultProperty { DefaultProperty = 1 }, "ClassWithNonStringDefaultProperty");
+        yield return new(typeof(ClassWithNoSuchDefaultProperty), new ClassWithNoSuchDefaultProperty { DefaultProperty = "CustomName" }, "ClassWithNoSuchDefaultProperty");
+        yield return new(typeof(List<ClassWithStringDefaultProperty>), new ClassWithStringDefaultProperty { DefaultProperty = "CustomName" }, "ClassWithStringDefaultProperty");
     }
 
     [Theory]
@@ -775,12 +775,12 @@ public class CollectionEditorTests
         Assert.IsType<TargetException>(ex.InnerException);
     }
 
-    public static IEnumerable<object[]> GetItems_TestData()
+    public static IEnumerable<TheoryDataRow<object, object[]>> GetItems_TestData()
     {
-        yield return new object[] { null, Array.Empty<object>() };
-        yield return new object[] { new(), Array.Empty<object>() };
-        yield return new object[] { new int[] { 1, 2, 3 }, new object[] { 1, 2, 3, } };
-        yield return new object[] { new ArrayList { 1, 2, 3 }, new object[] { 1, 2, 3, } };
+        yield return new(null, Array.Empty<object>());
+        yield return new(new object(), Array.Empty<object>());
+        yield return new(new int[] { 1, 2, 3 }, new object[] { 1, 2, 3, });
+        yield return new(new ArrayList { 1, 2, 3 }, new object[] { 1, 2, 3, });
     }
 
     [Theory]
@@ -838,10 +838,10 @@ public class CollectionEditorTests
         Assert.Null(editor.GetService(typeof(int)));
     }
 
-    public static IEnumerable<object[]> GetObjectsFromInstance_TestData()
+    public static IEnumerable<TheoryDataRow<object>> GetObjectsFromInstance_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new(new object());
     }
 
     [Theory]
@@ -855,23 +855,23 @@ public class CollectionEditorTests
         Assert.NotSame(objects, editor.GetObjectsFromInstance(instance));
     }
 
-    public static IEnumerable<object[]> SetItems_TestData()
+    public static IEnumerable<TheoryDataRow<object, object[], object>> SetItems_TestData()
     {
-        yield return new object[] { null, new object[] { 1, 2, 3 }, null };
-        yield return new object[] { null, Array.Empty<object>(), null };
-        yield return new object[] { null, null, null };
+        yield return new(null, new object[] { 1, 2, 3 }, null);
+        yield return new(null, Array.Empty<object>(), null);
+        yield return new(null, null, null);
 
         object o = new();
-        yield return new object[] { o, new object[] { 1, 2, 3 }, o };
-        yield return new object[] { o, Array.Empty<object>(), o };
-        yield return new object[] { o, null, o };
+        yield return new(o, new object[] { 1, 2, 3 }, o);
+        yield return new(o, Array.Empty<object>(), o);
+        yield return new(o, null, o);
 
-        yield return new object[] { new int[] { 1, 2, 3 }, Array.Empty<object>(), new object[] { 0, 0, 0 } };
-        yield return new object[] { new int[] { 1, 2, 3 }, null, new object[] { 0, 0, 0 } };
+        yield return new(new int[] { 1, 2, 3 }, Array.Empty<object>(), new object[] { 0, 0, 0 });
+        yield return new(new int[] { 1, 2, 3 }, null, new object[] { 0, 0, 0 });
 
-        yield return new object[] { new ArrayList { 1, 2, 3 }, new object[] { 1 }, new object[] { 1 } };
-        yield return new object[] { new ArrayList { 1, 2, 3 }, Array.Empty<object>(), Array.Empty<object>() };
-        yield return new object[] { new ArrayList { 1, 2, 3 }, null, Array.Empty<object>() };
+        yield return new(new ArrayList { 1, 2, 3 }, new object[] { 1 }, new object[] { 1 });
+        yield return new(new ArrayList { 1, 2, 3 }, Array.Empty<object>(), Array.Empty<object>());
+        yield return new(new ArrayList { 1, 2, 3 }, null, Array.Empty<object>());
     }
 
     [Theory]

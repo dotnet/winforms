@@ -545,10 +545,10 @@ public class FileDialogTests
         Assert.Equal(expectedOptionsAfter, dialog.Options);
     }
 
-    public static IEnumerable<object[]> CancelEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<CancelEventArgs>> CancelEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new CancelEventArgs() };
+        yield return new(null);
+        yield return new(new CancelEventArgs());
     }
 
     [WinFormsTheory]
@@ -777,10 +777,10 @@ public class FileDialogTests
         Assert.Equal(result, dialog.RunDialog(1));
     }
 
-    public static IEnumerable<object[]> ToString_TestData()
+    public static IEnumerable<TheoryDataRow<FileDialog, string>> ToString_TestData()
     {
-        yield return new object[] { new SubFileDialog(), "System.Windows.Forms.Tests.FileDialogTests+SubFileDialog: Title: , FileName: " };
-        yield return new object[] { new SubFileDialog { Title = "Title", FileName = "FileName" }, "System.Windows.Forms.Tests.FileDialogTests+SubFileDialog: Title: Title, FileName: FileName" };
+        yield return new(new SubFileDialog(), "System.Windows.Forms.Tests.FileDialogTests+SubFileDialog: Title: , FileName: ");
+        yield return new(new SubFileDialog { Title = "Title", FileName = "FileName" }, "System.Windows.Forms.Tests.FileDialogTests+SubFileDialog: Title: Title, FileName: FileName");
     }
 
     [WinFormsTheory]

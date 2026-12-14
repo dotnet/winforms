@@ -63,14 +63,19 @@ public class LinkAreaTests
         Assert.Equal(value, area.Length);
     }
 
-    public static IEnumerable<object[]> Equals_TestData()
+    public static IEnumerable<TheoryDataRow<LinkArea, object, bool>> Equals_TestData()
     {
-        yield return new object[] { new LinkArea(1, 2), new LinkArea(1, 2), true };
-        yield return new object[] { new LinkArea(1, 2), new LinkArea(2, 2), false };
-        yield return new object[] { new LinkArea(1, 2), new LinkArea(1, 3), false };
+        yield return new(new LinkArea(1, 2), new LinkArea(1, 2), true);
+        yield return new(new LinkArea(1, 2), new LinkArea(2, 2), false);
+        yield return new(new LinkArea(1, 2), new LinkArea(1, 3), false);
 
-        yield return new object[] { new LinkArea(1, 2), new(), false };
-        yield return new object[] { new LinkArea(1, 2), null, false };
+        // The default area equals an explicit empty area; negative values have no validation and compare by value.
+        yield return new(default, new LinkArea(0, 0), true);
+        yield return new(new LinkArea(-1, -2), new LinkArea(-1, -2), true);
+        yield return new(new LinkArea(-1, -2), new LinkArea(-1, 2), false);
+
+        yield return new(new LinkArea(1, 2), new(), false);
+        yield return new(new LinkArea(1, 2), null, false);
     }
 
     [Theory]
@@ -81,7 +86,11 @@ public class LinkAreaTests
         {
             Assert.Equal(expected, area == otherArea);
             Assert.Equal(!expected, area != otherArea);
-            Assert.Equal(expected, area.GetHashCode().Equals(otherArea.GetHashCode()));
+            if (expected)
+            {
+                // Only equal values are required to share a hash code; unequal values may collide.
+                Assert.Equal(area.GetHashCode(), otherArea.GetHashCode());
+            }
         }
 
         Assert.Equal(expected, area.Equals(other));

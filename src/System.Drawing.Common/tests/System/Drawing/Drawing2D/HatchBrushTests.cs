@@ -5,10 +5,10 @@ namespace System.Drawing.Drawing2D.Tests;
 
 public class HatchBrushTests
 {
-    public static IEnumerable<object[]> Ctor_HatchStyle_ForeColor_TestData()
+    public static IEnumerable<TheoryDataRow<HatchStyle, Color>> Ctor_HatchStyle_ForeColor_TestData()
     {
-        yield return new object[] { HatchStyle.Horizontal, default(Color) };
-        yield return new object[] { HatchStyle.SolidDiamond, Color.PapayaWhip };
+        yield return new(HatchStyle.Horizontal, default);
+        yield return new(HatchStyle.SolidDiamond, Color.PapayaWhip);
     }
 
     [Theory]
@@ -24,10 +24,10 @@ public class HatchBrushTests
         Assert.Equal(Color.FromArgb(255, 0, 0, 0), brush.BackgroundColor);
     }
 
-    public static IEnumerable<object[]> Ctor_HatchStyle_ForeColor_BackColor_TestData()
+    public static IEnumerable<TheoryDataRow<HatchStyle, Color, Color>> Ctor_HatchStyle_ForeColor_BackColor_TestData()
     {
-        yield return new object[] { HatchStyle.Horizontal, default(Color), default(Color) };
-        yield return new object[] { HatchStyle.SolidDiamond, Color.PapayaWhip, Color.Plum };
+        yield return new(HatchStyle.Horizontal, default, default);
+        yield return new(HatchStyle.SolidDiamond, Color.PapayaWhip, Color.Plum);
     }
 
     [Theory]

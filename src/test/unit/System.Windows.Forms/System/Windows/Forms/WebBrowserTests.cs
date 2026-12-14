@@ -8,6 +8,8 @@ using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms.TestUtilities;
+using Windows.Win32.System.Com;
+using Windows.Win32.System.Ole;
 using Point = System.Drawing.Point;
 using Size = System.Drawing.Size;
 
@@ -16,6 +18,70 @@ namespace System.Windows.Forms.Tests;
 [Collection("Sequential")] // workaround for WebBrowser control corrupting memory when run on multiple UI threads
 public class WebBrowserTests
 {
+    [WinFormsFact]
+    public unsafe void WebBrowser_OpenCloseView_ReleasesNativeAndSiteReferences()
+    {
+        for (int iteration = 0; iteration < 3; iteration++)
+        {
+            using Form form = new();
+            using WebBrowser browser = new() { Dock = DockStyle.Fill };
+            using var siteObserver = ComHelpers.GetComScope<IOleClientSite>(browser.ActiveXSite);
+            siteObserver.Value->AddRef();
+            uint siteReferencesBefore = siteObserver.Value->Release();
+            form.Controls.Add(browser);
+            form.Show();
+            browser.Focus();
+
+            HWND formWindow = (HWND)form.Handle;
+            HWND browserWindow = (HWND)browser.Handle;
+            using (var observer = ComHelpers.GetComScope<IUnknown>(browser.ActiveXInstance))
+            {
+                form.Close();
+                browser.Dispose();
+                Assert.False(PInvoke.IsWindow(formWindow));
+                Assert.False(PInvoke.IsWindow(browserWindow));
+                Assert.Null(browser.ActiveXInstance);
+
+                observer.Value->AddRef();
+                Assert.Equal(1u, observer.Value->Release());
+            }
+
+            // A leaked site reference can root the disposed browser even after native browser destruction.
+            // Observe its CCW separately, without assuming anything about the live browser RCW's count.
+            siteObserver.Value->AddRef();
+            Assert.Equal(siteReferencesBefore, siteObserver.Value->Release());
+            GC.KeepAlive(browser);
+        }
+    }
+
+    [WinFormsFact]
+    public async Task WebBrowser_LocalHtmlView_CloseDestroysWindows()
+    {
+        for (int iteration = 0; iteration < 3; iteration++)
+        {
+            using Form form = new();
+            using WebBrowser browser = new() { Dock = DockStyle.Fill };
+            form.Controls.Add(browser);
+            form.Show();
+            browser.Focus();
+
+            TaskCompletionSource<bool> loaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            browser.DocumentCompleted += (sender, args) => loaded.TrySetResult(true);
+            browser.DocumentText = "<html><head><title>Local report</title></head><body>Report content</body></html>";
+            await loaded.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            Assert.Equal("Local report", browser.DocumentTitle);
+
+            HWND formWindow = (HWND)form.Handle;
+            HWND browserWindow = (HWND)browser.Handle;
+            form.Close();
+            browser.Dispose();
+
+            Assert.False(PInvoke.IsWindow(formWindow));
+            Assert.False(PInvoke.IsWindow(browserWindow));
+            Assert.Null(browser.ActiveXInstance);
+        }
+    }
+
     [WinFormsFact]
     public void WebBrowser_Ctor_Default()
     {
@@ -1260,10 +1326,10 @@ public class WebBrowserTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ObjectForScripting_Set_TestData()
+    public static IEnumerable<TheoryDataRow<object>> ObjectForScripting_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new CustomScriptingObject() };
+        yield return new(null);
+        yield return new(new CustomScriptingObject());
     }
 
     [WinFormsTheory]
@@ -2052,10 +2118,10 @@ public class WebBrowserTests
         Assert.True(statusTextChangedCallCount > 0);
     }
 
-    public static IEnumerable<object[]> Url_Set_NullOrEmpty_TestData()
+    public static IEnumerable<TheoryDataRow<Uri>> Url_Set_NullOrEmpty_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Uri("", UriKind.Relative) };
+        yield return new(null);
+        yield return new(new Uri("", UriKind.Relative));
     }
 
     [WinFormsTheory]
@@ -3386,10 +3452,10 @@ public class WebBrowserTests
         Assert.True(statusTextChangedCallCount > 0);
     }
 
-    public static IEnumerable<object[]> Navigate_NullOrEmptyUri_TestData()
+    public static IEnumerable<TheoryDataRow<Uri>> Navigate_NullOrEmptyUri_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Uri("", UriKind.Relative) };
+        yield return new(null);
+        yield return new(new Uri("", UriKind.Relative));
     }
 
     [WinFormsTheory]
@@ -3552,11 +3618,11 @@ public class WebBrowserTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnDocumentCompleted_TestData()
+    public static IEnumerable<TheoryDataRow<WebBrowserDocumentCompletedEventArgs>> OnDocumentCompleted_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new WebBrowserDocumentCompletedEventArgs(null) };
-        yield return new object[] { new WebBrowserDocumentCompletedEventArgs(new Uri("http://microsoft.com")) };
+        yield return new(null);
+        yield return new(new WebBrowserDocumentCompletedEventArgs(null));
+        yield return new(new WebBrowserDocumentCompletedEventArgs(new Uri("http://microsoft.com")));
     }
 
     [WinFormsTheory]
@@ -3587,13 +3653,13 @@ public class WebBrowserTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnDocumentCompleted_WithInstance_TestData()
+    public static IEnumerable<TheoryDataRow<bool, WebBrowserDocumentCompletedEventArgs>> OnDocumentCompleted_WithInstance_TestData()
     {
         foreach (bool allowWebBrowserDrop in new bool[] { true, false })
         {
-            yield return new object[] { allowWebBrowserDrop, null };
-            yield return new object[] { allowWebBrowserDrop, new WebBrowserDocumentCompletedEventArgs(null) };
-            yield return new object[] { allowWebBrowserDrop, new WebBrowserDocumentCompletedEventArgs(new Uri("http://microsoft.com")) };
+            yield return new(allowWebBrowserDrop, null);
+            yield return new(allowWebBrowserDrop, new WebBrowserDocumentCompletedEventArgs(null));
+            yield return new(allowWebBrowserDrop, new WebBrowserDocumentCompletedEventArgs(new Uri("http://microsoft.com")));
         }
     }
 
@@ -3746,11 +3812,11 @@ public class WebBrowserTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnNavigated_TestData()
+    public static IEnumerable<TheoryDataRow<WebBrowserNavigatedEventArgs>> OnNavigated_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new WebBrowserNavigatedEventArgs(null) };
-        yield return new object[] { new WebBrowserNavigatedEventArgs(new Uri("http://microsoft.com")) };
+        yield return new(null);
+        yield return new(new WebBrowserNavigatedEventArgs(null));
+        yield return new(new WebBrowserNavigatedEventArgs(new Uri("http://microsoft.com")));
     }
 
     [WinFormsTheory]
@@ -3781,11 +3847,11 @@ public class WebBrowserTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnNavigating_TestData()
+    public static IEnumerable<TheoryDataRow<WebBrowserNavigatingEventArgs>> OnNavigating_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new WebBrowserNavigatingEventArgs(null, null) };
-        yield return new object[] { new WebBrowserNavigatingEventArgs(new Uri("http://microsoft.com"), "targetFrameName") };
+        yield return new(null);
+        yield return new(new WebBrowserNavigatingEventArgs(null, null));
+        yield return new(new WebBrowserNavigatingEventArgs(new Uri("http://microsoft.com"), "targetFrameName"));
     }
 
     [WinFormsTheory]
@@ -3816,11 +3882,11 @@ public class WebBrowserTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnNewWindow_TestData()
+    public static IEnumerable<TheoryDataRow<CancelEventArgs>> OnNewWindow_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new CancelEventArgs(false) };
-        yield return new object[] { new CancelEventArgs(true) };
+        yield return new(null);
+        yield return new(new CancelEventArgs(false));
+        yield return new(new CancelEventArgs(true));
     }
 
     [WinFormsTheory]
@@ -3851,12 +3917,12 @@ public class WebBrowserTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnProgressChanged_TestData()
+    public static IEnumerable<TheoryDataRow<WebBrowserProgressChangedEventArgs>> OnProgressChanged_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new WebBrowserProgressChangedEventArgs(-1, -2) };
-        yield return new object[] { new WebBrowserProgressChangedEventArgs(2, 1) };
-        yield return new object[] { new WebBrowserProgressChangedEventArgs(1, 100) };
+        yield return new(null);
+        yield return new(new WebBrowserProgressChangedEventArgs(-1, -2));
+        yield return new(new WebBrowserProgressChangedEventArgs(2, 1));
+        yield return new(new WebBrowserProgressChangedEventArgs(1, 100));
     }
 
     [WinFormsTheory]
@@ -4485,17 +4551,17 @@ public class WebBrowserTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> WndProc_ContextMenuWithoutContextMenuStrip_TestData()
+    public static IEnumerable<TheoryDataRow<Size, IntPtr>> WndProc_ContextMenuWithoutContextMenuStrip_TestData()
     {
-        yield return new object[] { new Size(10, 20), (IntPtr)(-1) };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(0, 0) };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(1, 2) };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(-1, -2) };
+        yield return new(new Size(10, 20), (IntPtr)(-1));
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(0, 0));
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(1, 2));
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(-1, -2));
 
-        yield return new object[] { Size.Empty, (IntPtr)(-1) };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(0, 0) };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(1, 2) };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(-1, -2) };
+        yield return new(Size.Empty, (IntPtr)(-1));
+        yield return new(Size.Empty, PARAM.FromLowHigh(0, 0));
+        yield return new(Size.Empty, PARAM.FromLowHigh(1, 2));
+        yield return new(Size.Empty, PARAM.FromLowHigh(-1, -2));
     }
 
     [WinFormsTheory]
@@ -4520,22 +4586,22 @@ public class WebBrowserTests
         }
     }
 
-    public static IEnumerable<object[]> WndProc_ContextMenuWithContextMenuStripWithoutHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Size, IntPtr, IntPtr, bool>> WndProc_ContextMenuWithContextMenuStripWithoutHandle_TestData()
     {
         using Control control = new();
         Point p = control.PointToScreen(new Point(5, 5));
 
-        yield return new object[] { new Size(10, 20), (IntPtr)(-1), (IntPtr)250, true };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(0, 0), IntPtr.Zero, true };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(1, 2), IntPtr.Zero, true };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(p.X, p.Y), (IntPtr)250, true };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(-1, -2), (IntPtr)250, true };
+        yield return new(new Size(10, 20), (IntPtr)(-1), (IntPtr)250, true);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(0, 0), IntPtr.Zero, true);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(1, 2), IntPtr.Zero, true);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(p.X, p.Y), (IntPtr)250, true);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(-1, -2), (IntPtr)250, true);
 
-        yield return new object[] { Size.Empty, (IntPtr)(-1), IntPtr.Zero, false };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(0, 0), IntPtr.Zero, true };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(1, 2), IntPtr.Zero, true };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(p.X, p.Y), IntPtr.Zero, true };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, false };
+        yield return new(Size.Empty, (IntPtr)(-1), IntPtr.Zero, false);
+        yield return new(Size.Empty, PARAM.FromLowHigh(0, 0), IntPtr.Zero, true);
+        yield return new(Size.Empty, PARAM.FromLowHigh(1, 2), IntPtr.Zero, true);
+        yield return new(Size.Empty, PARAM.FromLowHigh(p.X, p.Y), IntPtr.Zero, true);
+        yield return new(Size.Empty, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, false);
     }
 
     [WinFormsTheory]
@@ -4594,22 +4660,22 @@ public class WebBrowserTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> WndProc_ContextMenuWithContextMenuStripWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Size, IntPtr, IntPtr>> WndProc_ContextMenuWithContextMenuStripWithHandle_TestData()
     {
         using Control control = new();
         Point p = control.PointToScreen(new Point(5, 5));
 
-        yield return new object[] { new Size(10, 20), (IntPtr)(-1), (IntPtr)250 };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(0, 0), IntPtr.Zero };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(1, 2), IntPtr.Zero };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(p.X, p.Y), (IntPtr)250 };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(-1, -2), (IntPtr)250 };
+        yield return new(new Size(10, 20), (IntPtr)(-1), (IntPtr)250);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(0, 0), IntPtr.Zero);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(1, 2), IntPtr.Zero);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(p.X, p.Y), (IntPtr)250);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(-1, -2), (IntPtr)250);
 
-        yield return new object[] { Size.Empty, (IntPtr)(-1), IntPtr.Zero };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(0, 0), IntPtr.Zero };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(1, 2), IntPtr.Zero };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(p.X, p.Y), IntPtr.Zero };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(-1, -2), IntPtr.Zero };
+        yield return new(Size.Empty, (IntPtr)(-1), IntPtr.Zero);
+        yield return new(Size.Empty, PARAM.FromLowHigh(0, 0), IntPtr.Zero);
+        yield return new(Size.Empty, PARAM.FromLowHigh(1, 2), IntPtr.Zero);
+        yield return new(Size.Empty, PARAM.FromLowHigh(p.X, p.Y), IntPtr.Zero);
+        yield return new(Size.Empty, PARAM.FromLowHigh(-1, -2), IntPtr.Zero);
     }
 
     [WinFormsTheory]
