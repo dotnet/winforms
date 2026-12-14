@@ -3510,6 +3510,10 @@ public partial class GraphicsTests
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
         graphics.CompositingMode = CompositingMode.SourceCopy;
+
+        // GDI+ rejects ClearType text with SourceCopy composition. The hint is set explicitly because what the
+        // default hint resolves to can change once any text has been drawn with an explicit hint in the process.
+        graphics.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
         AssertExtensions.Throws<ArgumentException>(
             null,
             () => graphics.DrawString("Test text", SystemFonts.DefaultFont, Brushes.White, default(Point)));
