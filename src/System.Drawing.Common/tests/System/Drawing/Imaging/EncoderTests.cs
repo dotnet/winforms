@@ -1,6 +1,8 @@
 // Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.Reflection;
+
 namespace System.Drawing.Imaging.Tests;
 
 public class EncoderTests
@@ -27,6 +29,11 @@ public class EncoderTests
             yield return new(Encoder.LuminanceTable.Guid, new Guid(unchecked((int)0xedb33bce), unchecked(0x0266), unchecked(0x4a77), [0xb9, 0x04, 0x27, 0x21, 0x60, 0x99, 0xe7, 0x17]));
             yield return new(Encoder.ChrominanceTable.Guid, new Guid(unchecked((int)0xf2e455dc), unchecked(0x09b3), unchecked(0x4316), [0x82, 0x60, 0x67, 0x6a, 0xda, 0x32, 0x48, 0x1c]));
             yield return new(Encoder.SaveFlag.Guid, new Guid(unchecked(0x292266fc), unchecked((short)0xac40), unchecked(0x47bf), [0x8c, 0xfc, 0xa8, 0x5b, 0x89, 0xa6, 0x55, 0xde]));
+
+            // Categories added after .NET Framework must match the GDI+ EncoderColorSpace, EncoderImageItems and EncoderSaveAsCMYK identifiers.
+            yield return new(Encoder.ColorSpace.Guid, new Guid("ae7a62a0-ee2c-49d8-9d07-1ba8a927596e"));
+            yield return new(Encoder.ImageItems.Guid, new Guid("63875e13-1f1d-45ab-9195-a29b6066a650"));
+            yield return new(Encoder.SaveAsCmyk.Guid, new Guid("a219bbc9-0a9d-4005-a3ee-3a421b8bb06c"));
         }
     }
 
@@ -35,5 +42,53 @@ public class EncoderTests
     public void DefinedEncoders_ReturnsExpected(Guid defined, Guid expected)
     {
         Assert.Equal(expected, defined);
+    }
+
+    [Fact]
+    public void DefinedEncoders_InventoryIsStableAndDistinct()
+    {
+        // The public category inventory is exactly the known set of read-only static fields, and no two categories
+        // share an identifier or use Guid.Empty.
+        FieldInfo[] fields = typeof(Encoder).GetFields(BindingFlags.Public | BindingFlags.Static);
+
+        fields.Select(f => f.Name).Should().BeEquivalentTo(
+        [
+            nameof(Encoder.Compression),
+            nameof(Encoder.ColorDepth),
+            nameof(Encoder.ScanMethod),
+            nameof(Encoder.Version),
+            nameof(Encoder.RenderMethod),
+            nameof(Encoder.Quality),
+            nameof(Encoder.Transformation),
+            nameof(Encoder.LuminanceTable),
+            nameof(Encoder.ChrominanceTable),
+            nameof(Encoder.SaveFlag),
+            nameof(Encoder.ColorSpace),
+            nameof(Encoder.ImageItems),
+            nameof(Encoder.SaveAsCmyk)
+        ]);
+
+        foreach (FieldInfo field in fields)
+        {
+            field.FieldType.Should().Be<Encoder>();
+            field.IsInitOnly.Should().BeTrue();
+            ((Encoder)field.GetValue(null)!).Guid.Should().NotBe(Guid.Empty);
+        }
+
+        fields.Select(f => ((Encoder)f.GetValue(null)!).Guid).Should().OnlyHaveUniqueItems();
+    }
+
+    [Theory]
+    [InlineData("00000000-0000-0000-0000-000000000000")]
+    [InlineData("ffffffff-ffff-ffff-ffff-ffffffffffff")]
+    [InlineData("1d5be4b5-fa4a-452d-9cdd-5db35105e7eb")]
+    public void Ctor_Guid_PreservesArbitraryIdentifier(string identifier)
+    {
+        // Any identifier, including Guid.Empty, all bits set, and one that matches a predefined category, is stored
+        // verbatim without validation or normalization.
+        Guid guid = new(identifier);
+        Encoder encoder = new(guid);
+
+        encoder.Guid.Should().Be(guid);
     }
 }
