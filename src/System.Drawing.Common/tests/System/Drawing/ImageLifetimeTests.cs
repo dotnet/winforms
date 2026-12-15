@@ -369,15 +369,14 @@ public unsafe class ImageLifetimeTests
     [Fact]
     public void GetObjectData_Bitmap_DataRoundTripsThroughSerializationConstructor()
     {
-        // Binary serialization compatibility: the serialized "Data" payload must recreate an independent
-        // bitmap with the same pixels, even after the source bitmap is disposed.
+        // Legacy metadata contains only a byte-array payload that recreates the bitmap after the source is disposed.
         SerializationInfo info = CreateSerializationInfo();
         using (Bitmap source = CreateMarkedBitmap())
         {
             GetObjectData(source, info);
         }
 
-        byte[] data = (byte[])info.GetValue("Data", typeof(byte[]))!;
+        byte[] data = GetImageData(info);
         data.Should().NotBeEmpty();
 
         using Bitmap roundTripped = InvokeSerializationConstructor<Bitmap>(info);
@@ -415,6 +414,19 @@ public unsafe class ImageLifetimeTests
         bitmap.Dispose();
     }
 
+    [Fact]
+    public void SerializationConstructor_MissingData_ThrowsSerializationException()
+    {
+        // Missing metadata is rejected before the fallback for unreadable image bytes.
+        SerializationInfo info = CreateSerializationInfo();
+
+        var exception = Assert.Throws<TargetInvocationException>(() =>
+        {
+            using Bitmap bitmap = InvokeSerializationConstructor<Bitmap>(info);
+        });
+        Assert.IsType<SerializationException>(exception.InnerException);
+    }
+
     [Theory]
     [InlineData("bitmap_173x183_indexed_8bit.bmp")]
     [InlineData("16x16_nonindexed_24bit.png")]
@@ -440,16 +452,15 @@ public unsafe class ImageLifetimeTests
     [Fact]
     public void GetObjectData_Metafile_WritesDecodableImageData()
     {
-        // Serializing a metafile must write an encoded raster image that can be decoded without the source
-        // metafile, which is disposed before the payload is read, including by the metafile serialization
-        // constructor that reads the payload back.
+        // Serializing a metafile writes one byte-array field containing a raster image that can be decoded
+        // by both Bitmap and the metafile serialization constructor after the source is disposed.
         SerializationInfo info = CreateSerializationInfo();
         using (Metafile source = new((nint)CreateEnhancedMetafile().Value, deleteEmf: true))
         {
             GetObjectData(source, info);
         }
 
-        byte[] data = (byte[])info.GetValue("Data", typeof(byte[]))!;
+        byte[] data = GetImageData(info);
         using Bitmap decoded = new(new MemoryStream(data));
         decoded.RawFormat.Should().Be(ImageFormat.Png);
         decoded.Width.Should().BeGreaterThan(0);
@@ -674,6 +685,17 @@ public unsafe class ImageLifetimeTests
     private static void GetObjectData(Image image, SerializationInfo info) =>
         ((ISerializable)image).GetObjectData(info, default);
 #pragma warning restore SYSLIB0050
+
+    private static byte[] GetImageData(SerializationInfo info)
+    {
+        Assert.Equal(1, info.MemberCount);
+        SerializationInfoEnumerator entries = info.GetEnumerator();
+        Assert.True(entries.MoveNext());
+        Assert.Equal("Data", entries.Name);
+        Assert.Equal(typeof(byte[]), entries.ObjectType);
+
+        return Assert.IsType<byte[]>(entries.Value);
+    }
 
     private static T InvokeSerializationConstructor<T>(SerializationInfo info) where T : Image
     {
