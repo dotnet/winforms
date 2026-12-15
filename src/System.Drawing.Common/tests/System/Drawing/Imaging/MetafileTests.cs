@@ -34,6 +34,18 @@ public class MetafileTests
 {
     private const string WmfFile = "telescope_01.wmf";
     private const string BmpFile = "bitmap_173x183_indexed_8bit.bmp";
+
+    // Size of the EMF+ header record: a 12-byte record header followed by 16 bytes of data.
+    private const int EmfPlusHeaderSize = 28;
+
+    // Size of the Aldus placeable header that precedes the standard WMF header in a placeable WMF file.
+    private const int PlaceableHeaderSize = 22;
+
+    // EMR_GDICOMMENT record type, the "EMF+" comment signature and the EMF+ header flag that marks display data.
+    private const int EmrGdiComment = 70;
+    private const int EmfPlusSignature = 0x2B464D45;
+    private const int EmfPlusDisplayFlag = 1;
+
     private readonly Rectangle _rectangle = new(0, 0, 64, 64);
     private readonly RectangleF _rectangleF = new(0, 0, 64, 64);
 
@@ -904,6 +916,217 @@ public class MetafileTests
         AssertExtensions.Throws<ArgumentException>(null, metafile.GetMetafileHeader);
     }
 
+    [Theory]
+    [MemberData(nameof(EmfType_TestData))]
+    public void GetMetafileHeader_RecordedMetafile_ClassifiesFormatThroughEveryEntryPoint(EmfType emfType)
+    {
+        // A recorded enhanced metafile must keep its format classification and format-specific header fields
+        // when the header is read from the live recording, from the saved file and stream through the static
+        // overloads, from a reloaded metafile and from its enhanced metafile handle. Only EMF+ data can be
+        // device-dependent, so IsDisplay must stay false for plain EMF recorded against the same display-compatible
+        // reference device that makes it true for EMF+ data.
+        Rectangle frame = new(0, 0, 40, 30);
+        bool expectedDisplay = emfType != EmfType.EmfOnly;
+        int recordedSize;
+        using MemoryStream stream = new();
+        using (Bitmap reference = new(10, 10))
+        using (Graphics referenceGraphics = Graphics.FromImage(reference))
+        {
+            nint hdc = referenceGraphics.GetHdc();
+            try
+            {
+                using Metafile recording = new(stream, hdc, frame, MetafileFrameUnit.Pixel, emfType);
+                using (Graphics recorder = Graphics.FromImage(recording))
+                {
+                    recorder.FillRectangle(Brushes.Red, 5, 5, 10, 10);
+                }
+
+                MetafileHeader recorded = recording.GetMetafileHeader();
+                AssertEmfType(recorded, emfType);
+                Assert.Equal(expectedDisplay, recorded.IsDisplay());
+                Assert.Equal(frame, recorded.Bounds);
+                Assert.True(recorded.MetafileSize > 0);
+
+                // A live recording reports the GDI+ graphics version for every format; its upper 20 bits are the
+                // fixed EMF+ signature.
+                Assert.Equal(0xDBC01u, (uint)recorded.Version >> 12);
+                recordedSize = recorded.MetafileSize;
+            }
+            finally
+            {
+                referenceGraphics.ReleaseHdc(hdc);
+            }
+        }
+
+        byte[] data = stream.ToArray();
+        Assert.Equal(recordedSize, data.Length);
+
+        using var file = TempFile.Create(data);
+        using MemoryStream headerStream = new(data);
+        using MemoryStream reloadStream = new(data);
+        using Metafile reloaded = new(reloadStream);
+        using MemoryStream handleStream = new(data);
+        using Metafile handleSource = new(handleStream);
+        nint hemf = handleSource.GetHenhmetafile();
+        MetafileHeader fromHandle;
+        try
+        {
+            fromHandle = Metafile.GetMetafileHeader(hemf);
+        }
+        finally
+        {
+            PInvokeCore.DeleteEnhMetaFile((HENHMETAFILE)hemf);
+        }
+
+        // Saved bounds are scaled by the reference device resolution, so they are not compared here.
+        MetafileHeader[] savedHeaders =
+        [
+            Metafile.GetMetafileHeader(file.Path),
+            Metafile.GetMetafileHeader(headerStream),
+            reloaded.GetMetafileHeader(),
+            fromHandle
+        ];
+
+        foreach (MetafileHeader saved in savedHeaders)
+        {
+            AssertEmfType(saved, emfType);
+            Assert.Equal(expectedDisplay, saved.IsDisplay());
+            Assert.Equal(recordedSize, saved.MetafileSize);
+
+            // Saved plain EMF reports the EMF format version; EMF+ data reports the GDI+ graphics version, whose
+            // upper 20 bits are the fixed EMF+ signature.
+            if (emfType == EmfType.EmfOnly)
+            {
+                Assert.Equal(0x10000, saved.Version);
+            }
+            else
+            {
+                Assert.Equal(0xDBC01u, (uint)saved.Version >> 12);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(EmfType.EmfPlusOnly)]
+    [InlineData(EmfType.EmfPlusDual)]
+    public void GetMetafileHeader_EmfPlusWithoutDisplayFlag_IsNotDisplay(EmfType emfType)
+    {
+        // IsDisplay must follow the display flag in the EMF+ header record rather than the format alone: EMF+ data
+        // whose header does not mark it as device-dependent must still classify as EMF+ but not as display data.
+        using MemoryStream stream = new();
+        using (Bitmap reference = new(10, 10))
+        using (Graphics referenceGraphics = Graphics.FromImage(reference))
+        {
+            nint hdc = referenceGraphics.GetHdc();
+            try
+            {
+                using Metafile recording = new(stream, hdc, new Rectangle(0, 0, 40, 30), MetafileFrameUnit.Pixel, emfType);
+                using Graphics recorder = Graphics.FromImage(recording);
+                recorder.FillRectangle(Brushes.Red, 5, 5, 10, 10);
+            }
+            finally
+            {
+                referenceGraphics.ReleaseHdc(hdc);
+            }
+        }
+
+        byte[] data = stream.ToArray();
+
+        // The EMF+ header record is carried in the comment record that follows the EMF header record: comment
+        // type, size, data size and "EMF+" signature, then the EMF+ record type, flags, size, data size, version
+        // and EMF+ flags, whose lowest bit marks display data.
+        int comment = BitConverter.ToInt32(data, 4);
+        Assert.Equal(EmrGdiComment, BitConverter.ToInt32(data, comment));
+        Assert.Equal(EmfPlusSignature, BitConverter.ToInt32(data, comment + 12));
+        Assert.Equal((int)EmfPlusRecordType.Header, BitConverter.ToUInt16(data, comment + 16));
+        int flagsOffset = comment + 32;
+        Assert.Equal(EmfPlusDisplayFlag, BitConverter.ToInt32(data, flagsOffset) & EmfPlusDisplayFlag);
+
+        using (MemoryStream displayStream = new(data))
+        {
+            Assert.True(Metafile.GetMetafileHeader(displayStream).IsDisplay());
+        }
+
+        data[flagsOffset] &= unchecked((byte)~EmfPlusDisplayFlag);
+        using MemoryStream headerStream = new(data);
+        using MemoryStream loadStream = new(data);
+        using Metafile metafile = new(loadStream);
+
+        foreach (MetafileHeader header in new[] { Metafile.GetMetafileHeader(headerStream), metafile.GetMetafileHeader() })
+        {
+            AssertEmfType(header, emfType);
+            Assert.False(header.IsDisplay());
+        }
+    }
+
+    [Fact]
+    public void GetMetafileHeader_NonPlaceableWmfStream_ReportsConvertedEnhancedMetafile()
+    {
+        // GDI+ converts a standard WMF without the placeable header into an enhanced metafile on load, so its
+        // header must classify as plain EMF, carry no EMF+ header and no longer expose the WMF-only header.
+        byte[] data = File.ReadAllBytes(GetPath(WmfFile))[PlaceableHeaderSize..];
+        using MemoryStream headerStream = new(data);
+        using MemoryStream loadStream = new(data);
+        using Metafile metafile = new(loadStream);
+
+        MetafileHeader staticHeader = Metafile.GetMetafileHeader(headerStream);
+        MetafileHeader instanceHeader = metafile.GetMetafileHeader();
+
+        foreach (MetafileHeader header in new[] { staticHeader, instanceHeader })
+        {
+            AssertEmfType(header, EmfType.EmfOnly);
+            Assert.False(header.IsDisplay());
+            Assert.Equal(0x10000, header.Version);
+            Assert.True(header.MetafileSize > 0);
+        }
+
+        Assert.Equal(staticHeader.MetafileSize, instanceHeader.MetafileSize);
+    }
+
+    [Fact]
+    public void GetMetafileHeader_WmfHandleWithPlaceableHeader_ReturnsPlaceableHeader()
+    {
+        // A WMF handle described by a valid placeable header must report the same placeable WMF classification,
+        // bounds, size and WMF header through the static overload and through a metafile created from the handle
+        // as the placeable WMF file it came from.
+        byte[] file = File.ReadAllBytes(GetPath(WmfFile));
+        WmfPlaceableFileHeader placeableHeader = ReadPlaceableHeader(file);
+        nint hmf = CreateWmfHandle(file);
+        try
+        {
+            AssertPlaceableWmfHeader(Metafile.GetMetafileHeader(hmf, placeableHeader));
+
+            using Metafile metafile = new(hmf, placeableHeader);
+            AssertPlaceableWmfHeader(metafile.GetMetafileHeader());
+        }
+        finally
+        {
+            DeleteMetaFile(hmf);
+        }
+    }
+
+    [Fact]
+    public void GetMetafileHeader_WmfHandleInvalidInput_ThrowsArgumentException()
+    {
+        // The WMF handle overload must reject a null handle, and must reject a valid handle whose placeable header
+        // checksum does not match the header fields instead of reporting a header built from inconsistent data.
+        byte[] file = File.ReadAllBytes(GetPath(WmfFile));
+        WmfPlaceableFileHeader placeableHeader = ReadPlaceableHeader(file);
+
+        AssertExtensions.Throws<ArgumentException>(null, () => Metafile.GetMetafileHeader(IntPtr.Zero, placeableHeader));
+
+        placeableHeader.Checksum ^= 1;
+        nint hmf = CreateWmfHandle(file);
+        try
+        {
+            AssertExtensions.Throws<ArgumentException>(null, () => Metafile.GetMetafileHeader(hmf, placeableHeader));
+        }
+        finally
+        {
+            DeleteMetaFile(hmf);
+        }
+    }
+
     [Fact]
     public void GetHenhmetafile_ReturnsExpected()
     {
@@ -1303,20 +1526,77 @@ public class MetafileTests
         return Helpers.GetTestBitmapPath(fileName);
     }
 
+    private static WmfPlaceableFileHeader ReadPlaceableHeader(byte[] file) => new()
+    {
+        Hmf = BitConverter.ToInt16(file, 4),
+        BboxLeft = BitConverter.ToInt16(file, 6),
+        BboxTop = BitConverter.ToInt16(file, 8),
+        BboxRight = BitConverter.ToInt16(file, 10),
+        BboxBottom = BitConverter.ToInt16(file, 12),
+        Inch = BitConverter.ToInt16(file, 14),
+        Reserved = BitConverter.ToInt32(file, 16),
+        Checksum = BitConverter.ToInt16(file, 20)
+    };
+
+    private static nint CreateWmfHandle(byte[] placeableFile)
+    {
+        byte[] data = placeableFile[PlaceableHeaderSize..];
+        nint hmf = SetMetaFileBitsEx((uint)data.Length, data);
+        Assert.NotEqual(0, hmf);
+        return hmf;
+    }
+
+    [DllImport("gdi32.dll", ExactSpelling = true)]
+    private static extern nint SetMetaFileBitsEx(uint cbBuffer, byte[] lpData);
+
+    [DllImport("gdi32.dll", ExactSpelling = true)]
+    private static extern int DeleteMetaFile(nint hmf);
+
     private static void AssertEmfType(MetafileHeader metafileHeader, EmfType emfType)
     {
-        switch (emfType)
+        // Every enhanced format must report exactly its own type through all format predicates, expose the EMF+
+        // header size only when EMF+ records are present, and refuse the WMF-only header.
+        MetafileType expectedType = emfType switch
         {
-            case EmfType.EmfOnly:
-                Assert.True(metafileHeader.IsEmf());
-                break;
-            case EmfType.EmfPlusDual:
-                Assert.True(metafileHeader.IsEmfPlusDual());
-                break;
-            case EmfType.EmfPlusOnly:
-                Assert.True(metafileHeader.IsEmfPlusOnly());
-                break;
-        }
+            EmfType.EmfOnly => MetafileType.Emf,
+            EmfType.EmfPlusOnly => MetafileType.EmfPlusOnly,
+            EmfType.EmfPlusDual => MetafileType.EmfPlusDual,
+            _ => throw new ArgumentOutOfRangeException(nameof(emfType))
+        };
+
+        bool hasEmfPlus = emfType != EmfType.EmfOnly;
+
+        Assert.Equal(expectedType, metafileHeader.Type);
+        Assert.False(metafileHeader.IsWmf());
+        Assert.False(metafileHeader.IsWmfPlaceable());
+        Assert.Equal(emfType == EmfType.EmfOnly, metafileHeader.IsEmf());
+        Assert.True(metafileHeader.IsEmfOrEmfPlus());
+        Assert.Equal(hasEmfPlus, metafileHeader.IsEmfPlus());
+        Assert.Equal(emfType == EmfType.EmfPlusDual, metafileHeader.IsEmfPlusDual());
+        Assert.Equal(emfType == EmfType.EmfPlusOnly, metafileHeader.IsEmfPlusOnly());
+        Assert.Equal(hasEmfPlus ? EmfPlusHeaderSize : 0, metafileHeader.EmfPlusHeaderSize);
+        AssertExtensions.Throws<ArgumentException>(null, () => metafileHeader.WmfHeader);
+    }
+
+    private static void AssertPlaceableWmfHeader(MetafileHeader header)
+    {
+        // Non-resolution fields of the placeable test WMF, including bounds taken from its placeable bounding box.
+        Assert.Equal(MetafileType.WmfPlaceable, header.Type);
+        Assert.Equal(0x300, header.Version);
+        Assert.Equal(new Rectangle(-30, -40, 3096, 4127), header.Bounds);
+        Assert.Equal(3474, header.MetafileSize);
+        Assert.Equal(0, header.EmfPlusHeaderSize);
+        Assert.True(header.IsWmf());
+        Assert.True(header.IsWmfPlaceable());
+        Assert.False(header.IsEmf());
+        Assert.False(header.IsEmfOrEmfPlus());
+        Assert.False(header.IsEmfPlus());
+        Assert.False(header.IsEmfPlusDual());
+        Assert.False(header.IsEmfPlusOnly());
+        Assert.False(header.IsDisplay());
+        Assert.Equal((int)MetafileType.Wmf, header.WmfHeader.Type);
+        Assert.Equal(1737, header.WmfHeader.Size);
+        Assert.Equal(0x300, header.WmfHeader.Version);
     }
 
     private void AssertMetafileIsBlank(Metafile metafile)
