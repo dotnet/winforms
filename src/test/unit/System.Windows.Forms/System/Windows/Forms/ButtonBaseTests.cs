@@ -2297,12 +2297,16 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         }
     }
 
+    // Undefined values, including combinations of declared alignments, are rejected and keep the previously set alignment.
     [WinFormsTheory]
     [InvalidEnumData<ContentAlignment>]
+    [MemberData(nameof(ContentAlignmentTestData.UndefinedCombinations), MemberType = typeof(ContentAlignmentTestData))]
     public void ButtonBase_ImageAlign_SetInvalid_ThrowsInvalidEnumArgumentException(ContentAlignment value)
     {
         using SubButtonBase control = new();
+        control.ImageAlign = ContentAlignment.BottomRight;
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.ImageAlign = value);
+        Assert.Equal(ContentAlignment.BottomRight, control.ImageAlign);
     }
 
     [WinFormsTheory]
@@ -3740,12 +3744,16 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         }
     }
 
+    // Undefined values, including combinations of declared alignments, are rejected and keep the previously set alignment.
     [WinFormsTheory]
     [InvalidEnumData<ContentAlignment>]
+    [MemberData(nameof(ContentAlignmentTestData.UndefinedCombinations), MemberType = typeof(ContentAlignmentTestData))]
     public void ButtonBase_TextAlign_SetInvalidValue_ThrowsInvalidEnumArgumentException(ContentAlignment value)
     {
         using SubButtonBase control = new();
+        control.TextAlign = ContentAlignment.BottomRight;
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.TextAlign = value);
+        Assert.Equal(ContentAlignment.BottomRight, control.TextAlign);
     }
 
     public static IEnumerable<TheoryDataRow<bool, TextImageRelation>> TextImageRelation_Set_TestData()
