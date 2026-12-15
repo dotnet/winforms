@@ -5,7 +5,7 @@ using System.Drawing.Text;
 
 namespace System.Drawing.Tests;
 
-public class StringFormatTests
+public partial class StringFormatTests
 {
     private const int RandomLanguageCode = 10;
     private const int EnglishLanguageCode = 2057;
