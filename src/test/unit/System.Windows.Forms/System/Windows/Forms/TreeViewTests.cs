@@ -7088,6 +7088,293 @@ public class TreeViewTests
         Assert.Empty(treeView.Nodes);
     }
 
+    // Scenario: removing an ancestor of the selected node while other root nodes remain must not leave the removed
+    // node (or its removed parent) as the selection. Which remaining node the native control selects is not asserted.
+    [WinFormsFact]
+    public void TreeView_Remove_AncestorOfSelectedNodeWithSiblings_DoesNotLeaveStaleSelectedNode()
+    {
+        using Form host = new();
+        using TreeView treeView = new();
+        CreateHostedHandle(host, treeView);
+        TreeNode first = treeView.Nodes.Add("First");
+        TreeNode removed = treeView.Nodes.Add("Removed");
+        TreeNode selected = removed.Nodes.Add("Selected");
+        TreeNode last = treeView.Nodes.Add("Last");
+        removed.Expand();
+        treeView.SelectedNode = selected;
+        selected.IsSelected.Should().BeTrue();
+
+        removed.Remove();
+
+        removed.TreeView.Should().BeNull();
+        selected.TreeView.Should().BeNull();
+        selected.IsSelected.Should().BeFalse();
+        treeView.Nodes.Cast<TreeNode>().Should().Equal(first, last);
+        TreeNode current = treeView.SelectedNode;
+        current.Should().NotBeSameAs(removed).And.NotBeSameAs(selected);
+        current?.TreeView.Should().BeSameAs(treeView);
+
+        // The selection is still fully functional after the removal.
+        treeView.SelectedNode = last;
+        treeView.SelectedNode.Should().BeSameAs(last);
+        last.IsSelected.Should().BeTrue();
+    }
+
+    // Scenario: clearing a child collection that contains the selected node must not leave a cleared node as the
+    // selection or report a cleared node through AfterSelect. Which remaining node becomes selected is not asserted.
+    [WinFormsFact]
+    public void TreeView_NodesClear_ContainingSelectedNode_DoesNotLeaveStaleSelectedNode()
+    {
+        using Form host = new();
+        using TreeView treeView = new();
+        CreateHostedHandle(host, treeView);
+        TreeNode root = treeView.Nodes.Add("Root");
+        TreeNode[] cleared = [root.Nodes.Add("Child1"), root.Nodes.Add("Child2"), root.Nodes.Add("Child3")];
+        TreeNode other = treeView.Nodes.Add("Other");
+        root.Expand();
+        treeView.SelectedNode = cleared[1];
+        List<TreeNode> afterSelectNodes = [];
+        treeView.AfterSelect += (sender, e) => afterSelectNodes.Add(e.Node);
+
+        root.Nodes.Clear();
+
+        root.Nodes.Count.Should().Be(0);
+        foreach (TreeNode node in cleared)
+        {
+            node.TreeView.Should().BeNull();
+            node.IsSelected.Should().BeFalse();
+        }
+
+        afterSelectNodes.Should().NotIntersectWith(cleared);
+        TreeNode current = treeView.SelectedNode;
+        current.Should().Match<TreeNode>(node => node == null || node == root || node == other);
+    }
+
+    // Scenario: before the handle exists the selection is only cached; after removing the selected node, or an ancestor
+    // of it, the detached node must not be reported as selected, either before or after the handle is created.
+    [WinFormsTheory]
+    [BoolData]
+    public void TreeView_Remove_SelectedNodeWithoutHandle_DoesNotLeaveStaleSelectedNode(bool removeAncestor)
+    {
+        using Form host = new();
+        using TreeView treeView = new();
+        TreeNode keep = treeView.Nodes.Add("Keep");
+        TreeNode removed = treeView.Nodes.Add("Removed");
+        TreeNode removedChild = removed.Nodes.Add("RemovedChild");
+        TreeNode selected = removeAncestor ? removedChild : removed;
+        treeView.SelectedNode = selected;
+        treeView.SelectedNode.Should().BeSameAs(selected);
+
+        removed.Remove();
+
+        treeView.IsHandleCreated.Should().BeFalse();
+        selected.TreeView.Should().BeNull();
+        treeView.SelectedNode.Should().BeNull();
+
+        CreateHostedHandle(host, treeView);
+
+        selected.IsSelected.Should().BeFalse();
+        treeView.SelectedNode.Should().NotBeSameAs(removed).And.NotBeSameAs(removedChild);
+        treeView.Nodes.Cast<TreeNode>().Should().Equal(keep);
+        treeView.SelectedNode = keep;
+        treeView.SelectedNode.Should().BeSameAs(keep);
+    }
+
+    // Scenario: programmatically expanding a node that was previously expanded and collapsed raises BeforeExpand from
+    // the native control again. Cancelling it keeps the node collapsed and suppresses AfterExpand; otherwise the node
+    // expands and AfterExpand reports the same node and the Expand action. A cancelled expansion is not sticky: a
+    // later uncancelled Expand succeeds.
+    [WinFormsTheory]
+    [BoolData]
+    public void TreeView_Expand_BeforeExpandCancel_ControlsFinalStateAndAfterExpand(bool cancel)
+    {
+        using Form host = new();
+        using TreeView treeView = new();
+        CreateHostedHandle(host, treeView);
+        TreeNode root = treeView.Nodes.Add("Root");
+        TreeNode child = root.Nodes.Add("Child");
+        root.Expand();
+        root.Collapse();
+        root.IsExpanded.Should().BeFalse();
+        bool cancelExpand = cancel;
+        List<string> events = [];
+        treeView.BeforeExpand += (sender, e) =>
+        {
+            events.Add($"{nameof(TreeView.BeforeExpand)}:{e.Node.Text}:{e.Action}:{e.Node.IsExpanded}");
+            e.Cancel = cancelExpand;
+        };
+
+        treeView.AfterExpand += (sender, e) => events.Add($"{nameof(TreeView.AfterExpand)}:{e.Node.Text}:{e.Action}");
+
+        root.Expand();
+
+        root.IsExpanded.Should().Be(!cancel);
+        child.IsVisible.Should().Be(!cancel);
+        string[] expectedEvents = cancel
+            ? ["BeforeExpand:Root:Expand:False"]
+            : ["BeforeExpand:Root:Expand:False", "AfterExpand:Root:Expand"];
+        events.Should().Equal(expectedEvents);
+
+        if (cancel)
+        {
+            events.Clear();
+            cancelExpand = false;
+
+            root.Expand();
+
+            root.IsExpanded.Should().BeTrue();
+            child.IsVisible.Should().BeTrue();
+            events.Should().Equal("BeforeExpand:Root:Expand:False", "AfterExpand:Root:Expand");
+        }
+    }
+
+    // Scenario: programmatically collapsing an expanded node raises BeforeCollapse with the Collapse action. Cancelling
+    // it keeps the node expanded and suppresses AfterCollapse; otherwise AfterCollapse reports the same node after the
+    // collapse has been committed. The native control sends no collapse notification for a programmatic collapse, so
+    // TreeNode raises AfterCollapse itself, and that event reports the Unknown action.
+    [WinFormsTheory]
+    [BoolData]
+    public void TreeView_Collapse_BeforeCollapseCancel_ControlsFinalStateAndAfterCollapse(bool cancel)
+    {
+        using Form host = new();
+        using TreeView treeView = new();
+        CreateHostedHandle(host, treeView);
+        TreeNode root = treeView.Nodes.Add("Root");
+        TreeNode child = root.Nodes.Add("Child");
+        root.Expand();
+        root.IsExpanded.Should().BeTrue();
+        List<string> events = [];
+        treeView.BeforeCollapse += (sender, e) =>
+        {
+            events.Add($"{nameof(TreeView.BeforeCollapse)}:{e.Node.Text}:{e.Action}:{e.Node.IsExpanded}");
+            e.Cancel = cancel;
+        };
+
+        treeView.AfterCollapse += (sender, e) => events.Add($"{nameof(TreeView.AfterCollapse)}:{e.Node.Text}:{e.Action}:{e.Node.IsExpanded}");
+
+        root.Collapse();
+
+        root.IsExpanded.Should().Be(cancel);
+        child.IsVisible.Should().Be(cancel);
+        string[] expectedEvents = cancel
+            ? ["BeforeCollapse:Root:Collapse:True"]
+            : ["BeforeCollapse:Root:Collapse:True", "AfterCollapse:Root:Unknown:False"];
+        events.Should().Equal(expectedEvents);
+    }
+
+    // Scenario: collapsing a node whose child is also expanded collapses the child first, so each node's
+    // BeforeCollapse/AfterCollapse pair is raised exactly once, child before parent, and both end collapsed. Each
+    // programmatic AfterCollapse reports the Unknown action.
+    [WinFormsFact]
+    public void TreeView_Collapse_ExpandedChild_RaisesChildCollapseEventsBeforeParent()
+    {
+        using Form host = new();
+        using TreeView treeView = new();
+        CreateHostedHandle(host, treeView);
+        TreeNode root = treeView.Nodes.Add("Root");
+        TreeNode child = root.Nodes.Add("Child");
+        child.Nodes.Add("GrandChild");
+        root.Expand();
+        child.Expand();
+        List<string> events = [];
+        treeView.BeforeCollapse += (sender, e) => events.Add($"{nameof(TreeView.BeforeCollapse)}:{e.Node.Text}:{e.Action}");
+        treeView.AfterCollapse += (sender, e) => events.Add($"{nameof(TreeView.AfterCollapse)}:{e.Node.Text}:{e.Action}:{e.Node.IsExpanded}");
+
+        root.Collapse();
+
+        root.IsExpanded.Should().BeFalse();
+        child.IsExpanded.Should().BeFalse();
+        events.Should().Equal(
+            "BeforeCollapse:Child:Collapse",
+            "AfterCollapse:Child:Unknown:False",
+            "BeforeCollapse:Root:Collapse",
+            "AfterCollapse:Root:Unknown:False");
+    }
+
+    // Scenario: programmatically changing SelectedNode raises BeforeSelect while the old node is still selected.
+    // Cancelling it keeps the old selection and suppresses AfterSelect; otherwise AfterSelect reports the new node
+    // after the selection has been committed. Programmatic selection reports the Unknown action.
+    [WinFormsTheory]
+    [BoolData]
+    public void TreeView_SelectedNode_BeforeSelectCancel_ControlsFinalStateAndAfterSelect(bool cancel)
+    {
+        using Form host = new();
+        using TreeView treeView = new();
+        CreateHostedHandle(host, treeView);
+        TreeNode first = treeView.Nodes.Add("First");
+        TreeNode second = treeView.Nodes.Add("Second");
+        treeView.SelectedNode = first;
+        List<string> events = [];
+        treeView.BeforeSelect += (sender, e) =>
+        {
+            events.Add($"{nameof(TreeView.BeforeSelect)}:{e.Node.Text}:{e.Action}:{treeView.SelectedNode?.Text}");
+            e.Cancel = cancel;
+        };
+
+        treeView.AfterSelect += (sender, e) =>
+            events.Add($"{nameof(TreeView.AfterSelect)}:{e.Node.Text}:{e.Action}:{treeView.SelectedNode?.Text}");
+
+        treeView.SelectedNode = second;
+
+        treeView.SelectedNode.Should().BeSameAs(cancel ? first : second);
+        first.IsSelected.Should().Be(cancel);
+        second.IsSelected.Should().Be(!cancel);
+        string[] expectedEvents = cancel
+            ? ["BeforeSelect:Second:Unknown:First"]
+            : ["BeforeSelect:Second:Unknown:First", "AfterSelect:Second:Unknown:Second"];
+        events.Should().Equal(expectedEvents);
+    }
+
+    // Scenario: EnsureVisible on a collapsed grandchild placed below the viewport expands every ancestor (raising
+    // AfterExpand for each), leaves unrelated branches collapsed, and scrolls so the node is within the client area.
+    // Positions are derived from the control's own VisibleCount rather than fixed pixel sizes.
+    [WinFormsFact]
+    public void TreeView_EnsureVisible_NestedNodeBelowViewport_ExpandsAncestorsAndScrollsIntoView()
+    {
+        using Form host = new();
+        using TreeView treeView = new();
+        CreateHostedHandle(host, treeView);
+        int visibleCount = treeView.VisibleCount;
+        visibleCount.Should().BePositive();
+        for (int i = 0; i < visibleCount * 2; i++)
+        {
+            treeView.Nodes.Add($"Filler{i}");
+        }
+
+        TreeNode firstFiller = treeView.Nodes[0];
+        TreeNode root = treeView.Nodes.Add("Root");
+        TreeNode child = root.Nodes.Add("Child");
+        TreeNode target = child.Nodes.Add("Target");
+        TreeNode sibling = root.Nodes.Add("Sibling");
+        sibling.Nodes.Add("SiblingChild");
+
+        treeView.TopNode.Should().BeSameAs(firstFiller);
+        root.IsVisible.Should().BeFalse();
+        target.IsVisible.Should().BeFalse();
+        List<string> afterExpand = [];
+        treeView.AfterExpand += (sender, e) => afterExpand.Add($"{e.Node.Text}:{e.Action}");
+
+        target.EnsureVisible();
+
+        root.IsExpanded.Should().BeTrue();
+        child.IsExpanded.Should().BeTrue();
+        sibling.IsExpanded.Should().BeFalse();
+        target.IsVisible.Should().BeTrue();
+        firstFiller.IsVisible.Should().BeFalse();
+        treeView.TopNode.Should().NotBeSameAs(firstFiller);
+        afterExpand.Should().BeEquivalentTo("Root:Expand", "Child:Expand");
+    }
+
+    // Hosts the tree view in a hidden, never-shown form with a fixed size and creates both handles, so native
+    // TreeView notifications are reflected back to the control. The form owns and disposes the tree view.
+    private static void CreateHostedHandle(Form host, TreeView treeView)
+    {
+        treeView.Bounds = new Rectangle(0, 0, 200, 100);
+        host.Controls.Add(treeView);
+        _ = host.Handle;
+        _ = treeView.Handle;
+    }
+
     [WinFormsTheory]
     [InlineData(true)]
     [InlineData(false)]
