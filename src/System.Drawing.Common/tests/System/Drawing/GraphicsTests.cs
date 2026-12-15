@@ -3819,22 +3819,44 @@ public partial class GraphicsTests
     [Fact]
     public void DrawCachedBitmap_Simple()
     {
-        using Bitmap bitmap = new(10, 10);
-        using Graphics graphics = Graphics.FromImage(bitmap);
-        using CachedBitmap cachedBitmap = new(bitmap, graphics);
+        // Drawing a cached copy onto a compatible target reproduces the source pixels at the requested location.
+        using Bitmap source = new(4, 4, PixelFormat.Format32bppArgb);
+        using (Graphics sourceGraphics = Graphics.FromImage(source))
+        {
+            sourceGraphics.Clear(Color.Red);
+        }
 
-        graphics.DrawCachedBitmap(cachedBitmap, 0, 0);
+        using Bitmap target = new(10, 10, PixelFormat.Format32bppArgb);
+        using Graphics graphics = Graphics.FromImage(target);
+        graphics.Clear(Color.White);
+        using CachedBitmap cachedBitmap = new(source, graphics);
+
+        graphics.DrawCachedBitmap(cachedBitmap, 3, 5);
+        graphics.Flush();
+
+        VerifyCachedBitmapDrawnAt(target, 3, 5, 4, Color.Red, Color.White);
     }
 
     [Fact]
     public void DrawCachedBitmap_Translate()
     {
-        using Bitmap bitmap = new(10, 10);
-        using Graphics graphics = Graphics.FromImage(bitmap);
-        graphics.TranslateTransform(1.0f, 8.0f);
-        using CachedBitmap cachedBitmap = new(bitmap, graphics);
+        // A translation on the target graphics is allowed and offsets where the cached copy lands.
+        using Bitmap source = new(4, 4, PixelFormat.Format32bppArgb);
+        using (Graphics sourceGraphics = Graphics.FromImage(source))
+        {
+            sourceGraphics.Clear(Color.Red);
+        }
 
-        graphics.DrawCachedBitmap(cachedBitmap, 0, 0);
+        using Bitmap target = new(10, 10, PixelFormat.Format32bppArgb);
+        using Graphics graphics = Graphics.FromImage(target);
+        graphics.Clear(Color.White);
+        using CachedBitmap cachedBitmap = new(source, graphics);
+        graphics.TranslateTransform(1.0f, 4.0f);
+
+        graphics.DrawCachedBitmap(cachedBitmap, 2, 1);
+        graphics.Flush();
+
+        VerifyCachedBitmapDrawnAt(target, 3, 5, 4, Color.Red, Color.White);
     }
 
     [Fact]
@@ -3846,6 +3868,112 @@ public partial class GraphicsTests
         using CachedBitmap cachedBitmap = new(bitmap, graphics);
 
         Assert.Throws<InvalidOperationException>(() => graphics.DrawCachedBitmap(cachedBitmap, 0, 0));
+    }
+
+    [Fact]
+    public void DrawCachedBitmap_ScaleTransform_ThrowsInvalidOperationAndLeavesTargetUnchanged()
+    {
+        // Scaling is a non-translation transform on the target, so the draw is rejected and nothing is rendered.
+        using Bitmap source = new(4, 4, PixelFormat.Format32bppArgb);
+        using (Graphics sourceGraphics = Graphics.FromImage(source))
+        {
+            sourceGraphics.Clear(Color.Red);
+        }
+
+        using Bitmap target = new(10, 10, PixelFormat.Format32bppArgb);
+        using Graphics graphics = Graphics.FromImage(target);
+        using CachedBitmap cachedBitmap = new(source, graphics);
+        graphics.ScaleTransform(2.0f, 2.0f);
+
+        Assert.Throws<InvalidOperationException>(() => graphics.DrawCachedBitmap(cachedBitmap, 0, 0));
+        graphics.Flush();
+
+        VerifyBitmapEmpty(target);
+    }
+
+    [Fact]
+    public void DrawCachedBitmap_MetafileTarget_ThrowsInvalidOperation()
+    {
+        // A cached copy created for a 32bpp RGB device is compatible with any bitmap target, yet it still cannot be
+        // recorded into a metafile because cached bitmaps are device dependent.
+        using Bitmap source = new(4, 4, PixelFormat.Format32bppArgb);
+        using Bitmap creationDevice = new(1, 1, PixelFormat.Format32bppRgb);
+        using Graphics creationGraphics = Graphics.FromImage(creationDevice);
+        using CachedBitmap cachedBitmap = new(source, creationGraphics);
+
+        using Bitmap bitmap = new(10, 10, PixelFormat.Format32bppArgb);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.DrawCachedBitmap(cachedBitmap, 0, 0);
+
+        IntPtr hdc = graphics.GetHdc();
+        Metafile metafile;
+        try
+        {
+            metafile = new Metafile(hdc, new Rectangle(0, 0, 10, 10), MetafileFrameUnit.Pixel, EmfType.EmfPlusOnly);
+        }
+        finally
+        {
+            graphics.ReleaseHdc(hdc);
+        }
+
+        using (metafile)
+        using (Graphics recording = Graphics.FromImage(metafile))
+        {
+            Assert.Throws<InvalidOperationException>(() => recording.DrawCachedBitmap(cachedBitmap, 0, 0));
+        }
+    }
+
+    [Theory]
+    [InlineData(PixelFormat.Format32bppArgb, PixelFormat.Format32bppRgb, PixelFormat.Format16bppRgb555, true)]
+    [InlineData(PixelFormat.Format32bppArgb, PixelFormat.Format32bppArgb, PixelFormat.Format16bppRgb555, false)]
+    [InlineData(PixelFormat.Format16bppRgb555, PixelFormat.Format32bppRgb, PixelFormat.Format16bppRgb555, true)]
+    [InlineData(PixelFormat.Format32bppRgb, PixelFormat.Format32bppRgb, PixelFormat.Format16bppRgb555, true)]
+    [InlineData(PixelFormat.Format32bppRgb, PixelFormat.Format32bppArgb, PixelFormat.Format16bppRgb555, false)]
+    [InlineData(PixelFormat.Format32bppRgb, PixelFormat.Format16bppRgb555, PixelFormat.Format32bppRgb, false)]
+    public void DrawCachedBitmap_CreationDeviceFormat_DeterminesTargetCompatibility(
+        PixelFormat imageFormat,
+        PixelFormat creationDeviceFormat,
+        PixelFormat targetFormat,
+        bool shouldSucceed)
+    {
+        // Compatibility comes from the device of the graphics used to create the cached copy, not from the pixel
+        // format of the source image, so the same image succeeds or fails depending only on that device.
+        using Bitmap image = new(4, 4, imageFormat);
+        using (Graphics imageGraphics = Graphics.FromImage(image))
+        {
+            imageGraphics.Clear(Color.Red);
+        }
+
+        using Bitmap creationDevice = new(1, 1, creationDeviceFormat);
+        using Graphics creationGraphics = Graphics.FromImage(creationDevice);
+        using CachedBitmap cachedBitmap = new(image, creationGraphics);
+
+        using Bitmap target = new(8, 8, targetFormat);
+        using Graphics targetGraphics = Graphics.FromImage(target);
+        targetGraphics.Clear(Color.White);
+
+        if (shouldSucceed)
+        {
+            targetGraphics.DrawCachedBitmap(cachedBitmap, 2, 2);
+            targetGraphics.Flush();
+            VerifyCachedBitmapDrawnAt(target, 2, 2, 4, Color.Red, Color.White);
+        }
+        else
+        {
+            Assert.Throws<InvalidOperationException>(() => targetGraphics.DrawCachedBitmap(cachedBitmap, 2, 2));
+        }
+    }
+
+    private static void VerifyCachedBitmapDrawnAt(Bitmap target, int left, int top, int size, Color color, Color background)
+    {
+        for (int y = 0; y < target.Height; y++)
+        {
+            for (int x = 0; x < target.Width; x++)
+            {
+                bool inside = x >= left && x < left + size && y >= top && y < top + size;
+                Assert.Equal((inside ? color : background).ToArgb(), target.GetPixel(x, y).ToArgb());
+            }
+        }
     }
 
     [Theory]
