@@ -247,13 +247,17 @@ public class IconConverterTest
 
     // Converting an icon to a byte array must preserve the complete original icon file, including the images
     // that were not selected when the icon was loaded, and those bytes must convert back to an icon that
-    // serializes to the same bytes and from which every image with an explicit directory size can be loaded.
+    // serializes to the same bytes. Every image in the converted bytes, including 256x256 images (stored
+    // in the directory with a zero width and height, either PNG-compressed or as a bitmap), must still convert
+    // to an icon and a bitmap of its full size. Each image is converted as its own single-image icon, so the
+    // check does not depend on how Icon picks among several images for a requested size.
     [Theory]
-    [InlineData("48x48_multiple_entries_32bit.ico", 16)]
-    [InlineData("48x48_multiple_entries_4bit.ico", 48)]
-    [InlineData("256x256_seven_entries_multiple_bits.ico", 24)]
-    [InlineData("256x256_one_entry_32bit.ico", 256)]
-    public void ConvertTo_ByteArray_PreservesAllIconImagesAndRoundTrips(string fileName, int size)
+    [InlineData("48x48_multiple_entries_32bit.ico", 16, 3, false)]
+    [InlineData("48x48_multiple_entries_4bit.ico", 48, 3, false)]
+    [InlineData("256x256_seven_entries_multiple_bits.ico", 24, 7, true)]
+    [InlineData("256x256_two_entries_multiple_bits.ico", 48, 2, true)]
+    [InlineData("256x256_one_entry_32bit.ico", 256, 1, true)]
+    public void ConvertTo_ByteArray_PreservesAllIconImagesAndRoundTrips(string fileName, int size, int imageCount, bool has256Image)
     {
         string path = Helpers.GetTestBitmapPath(fileName);
         byte[] fileBytes = File.ReadAllBytes(path);
@@ -267,10 +271,137 @@ public class IconConverterTest
         Assert.NotSame(icon, roundTripped);
         Assert.Equal(fileBytes, (byte[])_icoConv.ConvertTo(roundTripped, typeof(byte[])));
 
-        foreach ((int entryWidth, int entryHeight) in GetExplicitIconEntrySizes(converted))
+        // Guards the fixture and the image extraction: every image is checked, including a 256x256 image where expected.
+        List<(byte[] Data, Size Size)> images = [.. GetSingleImageIcons(converted)];
+        Assert.Equal(imageCount, images.Count);
+        Assert.Equal(has256Image, images.Exists(image => image.Size == new Size(256, 256)));
+
+        foreach ((byte[] imageData, Size imageSize) in images)
         {
-            using Icon entry = new(new MemoryStream(converted), entryWidth, entryHeight);
-            Assert.Equal(new Size(entryWidth, entryHeight), entry.Size);
+            using Icon image = Assert.IsType<Icon>(_icoConv.ConvertFrom(imageData));
+            Assert.Equal(imageSize, image.Size);
+            Assert.Equal(imageData, (byte[])_icoConv.ConvertTo(image, typeof(byte[])));
+
+            using Bitmap bitmap = Assert.IsType<Bitmap>(_icoConv.ConvertTo(image, typeof(Bitmap)));
+            Assert.Equal(imageSize, bitmap.Size);
+        }
+    }
+
+    // Converting a 256x256 icon image that is stored PNG-compressed to Image or Bitmap must produce a 256x256
+    // 32bpp ARGB bitmap whose pixels, including partial alpha, match the stored PNG image. The bitmap must
+    // remain usable after the icon is disposed.
+    [Theory]
+    [InlineData(typeof(Image))]
+    [InlineData(typeof(Bitmap))]
+    public void ConvertTo_ImageOrBitmap_PngCompressed256Image_PreservesSizeAndAlpha(Type destinationType)
+    {
+        byte[] fileBytes = File.ReadAllBytes(Helpers.GetTestBitmapPath("256x256_seven_entries_multiple_bits.ico"));
+        (byte[] imageData, Size imageSize) = Assert.Single(GetSingleImageIcons(fileBytes), image => image.Size == new Size(256, 256));
+
+        // The single-image icon data has a 22-byte header and directory, followed by the PNG image.
+        using Bitmap expected = new(new MemoryStream(imageData, 22, imageData.Length - 22));
+        Assert.Equal(imageSize, expected.Size);
+
+        Bitmap bitmap;
+        using (Icon icon = Assert.IsType<Icon>(_icoConv.ConvertFrom(null, CultureInfo.InvariantCulture, imageData)))
+        {
+            Assert.Equal(imageSize, icon.Size);
+            bitmap = Assert.IsType<Bitmap>(_icoConv.ConvertTo(icon, destinationType));
+        }
+
+        using (bitmap)
+        {
+            Assert.Equal(imageSize, bitmap.Size);
+            Assert.Equal(PixelFormat.Format32bppArgb, bitmap.PixelFormat);
+
+            bool hasTranslucentPixel = false;
+            for (int y = 0; y < imageSize.Height; y++)
+            {
+                for (int x = 0; x < imageSize.Width; x++)
+                {
+                    Color expectedPixel = expected.GetPixel(x, y);
+                    Assert.Equal(expectedPixel.ToArgb(), bitmap.GetPixel(x, y).ToArgb());
+                    hasTranslucentPixel |= expectedPixel.A is > 0 and < 255;
+                }
+            }
+
+            // Guards the fixture: the image must contain partial alpha for the comparison to prove alpha is preserved.
+            Assert.True(hasTranslucentPixel);
+        }
+    }
+
+    // Converting a 256x256 icon image that is stored as an 8bpp bitmap with a transparency (AND) mask to Image
+    // or Bitmap must produce a 256x256 bitmap in which every pixel the mask marks as transparent is fully
+    // transparent and every other pixel is fully opaque, so the transparency of the full-size image is preserved.
+    // The fixture's masked pixels are all black, so one unmasked pixel is recolored to the same black palette entry
+    // to prove transparency comes from the mask rather than from treating black as transparent.
+    [Theory]
+    [InlineData(typeof(Image))]
+    [InlineData(typeof(Bitmap))]
+    public void ConvertTo_ImageOrBitmap_Bitmap256Image_PreservesSizeAndTransparencyMask(Type destinationType)
+    {
+        const int Size256 = 256;
+        const int HeaderAndEntrySize = 6 + 16;
+        const int MaskStride = ((Size256 + 31) / 32) * 4;
+
+        byte[] fileBytes = File.ReadAllBytes(Helpers.GetTestBitmapPath("256x256_two_entries_multiple_bits.ico"));
+        (byte[] imageData, Size imageSize) = Assert.Single(GetSingleImageIcons(fileBytes), image => image.Size == new Size(Size256, Size256));
+
+        // The image is a BITMAPINFOHEADER, a color table, 8bpp color rows and then 1bpp mask rows, all bottom-up.
+        Span<byte> dib = imageData.AsSpan(HeaderAndEntrySize);
+        Assert.Equal(8, BinaryPrimitives.ReadUInt16LittleEndian(dib[14..]));
+        int colorCount = BinaryPrimitives.ReadInt32LittleEndian(dib[32..]) is int used and > 0 ? used : 256;
+        int pixelOffset = 40 + (colorCount * 4);
+        int maskOffset = pixelOffset + (Size256 * Size256);
+        Assert.Equal(dib.Length, maskOffset + (MaskStride * Size256));
+
+        int PixelIndexOffset(int x, int y) => pixelOffset + ((Size256 - 1 - y) * Size256) + x;
+        bool IsMasked(ReadOnlySpan<byte> data, int x, int y) =>
+            (data[maskOffset + ((Size256 - 1 - y) * MaskStride) + (x / 8)] & (0x80 >> (x % 8))) != 0;
+
+        Point masked = new(-1, -1);
+        Point recolored = new(-1, -1);
+        for (int i = 0; i < Size256 * Size256 && (masked.X < 0 || recolored.X < 0); i++)
+        {
+            int x = i % Size256;
+            int y = i / Size256;
+            if (IsMasked(dib, x, y))
+            {
+                masked = masked.X < 0 ? new(x, y) : masked;
+            }
+            else
+            {
+                recolored = recolored.X < 0 ? new(x, y) : recolored;
+            }
+        }
+
+        // Guards the fixture: the mask must contain both transparent and opaque pixels, and the transparent
+        // pixels must use a black palette entry.
+        Assert.True(masked.X >= 0 && recolored.X >= 0);
+        byte blackIndex = dib[PixelIndexOffset(masked.X, masked.Y)];
+        Assert.Equal(0, dib[40 + (blackIndex * 4)] | dib[40 + (blackIndex * 4) + 1] | dib[40 + (blackIndex * 4) + 2]);
+        dib[PixelIndexOffset(recolored.X, recolored.Y)] = blackIndex;
+
+        Bitmap bitmap;
+        using (Icon icon = Assert.IsType<Icon>(_icoConv.ConvertFrom(null, CultureInfo.InvariantCulture, imageData)))
+        {
+            Assert.Equal(imageSize, icon.Size);
+            bitmap = Assert.IsType<Bitmap>(_icoConv.ConvertTo(icon, destinationType));
+        }
+
+        using (bitmap)
+        {
+            Assert.Equal(imageSize, bitmap.Size);
+
+            for (int y = 0; y < Size256; y++)
+            {
+                for (int x = 0; x < Size256; x++)
+                {
+                    Assert.Equal(IsMasked(dib, x, y) ? 0 : 255, bitmap.GetPixel(x, y).A);
+                }
+            }
+
+            Assert.Equal(Color.Black.ToArgb(), bitmap.GetPixel(recolored.X, recolored.Y).ToArgb());
         }
     }
 
@@ -518,18 +649,29 @@ public class IconConverterTest
         return entry;
     }
 
-    // Returns the directory sizes of the images that can be selected by size. A zero width or height
-    // stands for 256 pixels, which Icon's size matching does not select by its requested size.
-    private static IEnumerable<(int Width, int Height)> GetExplicitIconEntrySizes(byte[] iconData)
+    // Returns each image in the icon data as separate single-image icon data, together with the size that its
+    // directory entry declares. A zero width or height in the directory stands for 256 pixels.
+    private static IEnumerable<(byte[] Data, Size Size)> GetSingleImageIcons(byte[] iconData)
     {
+        const int HeaderAndEntrySize = 6 + 16;
+
         int count = BinaryPrimitives.ReadUInt16LittleEndian(iconData.AsSpan(4));
         for (int i = 0; i < count; i++)
         {
             int entryOffset = 6 + (16 * i);
-            if (iconData[entryOffset] != 0 && iconData[entryOffset + 1] != 0)
-            {
-                yield return (iconData[entryOffset], iconData[entryOffset + 1]);
-            }
+            int bytesInRes = (int)BinaryPrimitives.ReadUInt32LittleEndian(iconData.AsSpan(entryOffset + 8));
+            int imageOffset = (int)BinaryPrimitives.ReadUInt32LittleEndian(iconData.AsSpan(entryOffset + 12));
+
+            byte[] single = new byte[HeaderAndEntrySize + bytesInRes];
+            iconData.AsSpan(0, 4).CopyTo(single);
+            BinaryPrimitives.WriteUInt16LittleEndian(single.AsSpan(4), 1);
+            iconData.AsSpan(entryOffset, 16).CopyTo(single.AsSpan(6));
+            BinaryPrimitives.WriteUInt32LittleEndian(single.AsSpan(18), HeaderAndEntrySize);
+            iconData.AsSpan(imageOffset, bytesInRes).CopyTo(single.AsSpan(HeaderAndEntrySize));
+
+            int width = iconData[entryOffset] == 0 ? 256 : iconData[entryOffset];
+            int height = iconData[entryOffset + 1] == 0 ? 256 : iconData[entryOffset + 1];
+            yield return (single, new Size(width, height));
         }
     }
 
