@@ -8,6 +8,15 @@ namespace System.Drawing.Drawing2D.Tests;
 public partial class MatrixTests
 {
     [Theory]
+    [InlineData(MatrixOrder.Prepend, 0)]
+    [InlineData(MatrixOrder.Append, 1)]
+    public void MatrixOrder_NamedValues_HaveExpectedNumericValues(MatrixOrder order, int expected)
+    {
+        // The public order values match the native values passed to GDI+.
+        Assert.Equal(expected, (int)order);
+    }
+
+    [Theory]
     [MemberData(nameof(MatrixElements_TestData))]
     public void Ctor_Matrix3x2(float m11, float m12, float m21, float m22, float dx, float dy, bool isIdentity, bool isInvertible)
     {

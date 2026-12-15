@@ -578,8 +578,10 @@ public partial class MatrixTests
     [InlineData(MatrixOrder.Append + 1)]
     public void Scale_InvalidMatrixOrder_ThrowsArgumentException(MatrixOrder order)
     {
-        using Matrix matrix = new();
-        AssertExtensions.Throws<ArgumentException>(null, () => matrix.Shear(1, 2, order));
+        // An invalid order must not scale or otherwise change the existing transform.
+        using Matrix matrix = new(2, 0, 0, 3, 5, 7);
+        AssertExtensions.Throws<ArgumentException>(null, () => matrix.Scale(4, 6, order));
+        Assert.Equal([2, 0, 0, 3, 5, 7], matrix.Elements);
     }
 
     [Fact]
