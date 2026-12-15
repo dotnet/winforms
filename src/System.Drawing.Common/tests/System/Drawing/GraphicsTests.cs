@@ -1290,6 +1290,39 @@ public partial class GraphicsTests
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.RenderingOrigin = Point.Empty);
     }
 
+    // Each named SmoothingMode constant must keep the numeric value of its GDI+ counterpart, because
+    // the setter and getter cast straight between the managed and native enums.
+    [Theory]
+    [InlineData(SmoothingMode.Invalid, -1)]
+    [InlineData(SmoothingMode.Default, 0)]
+    [InlineData(SmoothingMode.HighSpeed, 1)]
+    [InlineData(SmoothingMode.HighQuality, 2)]
+    [InlineData(SmoothingMode.None, 3)]
+    [InlineData(SmoothingMode.AntiAlias, 4)]
+    public void SmoothingMode_NamedValue_MatchesNativeValue(SmoothingMode smoothingMode, int expectedValue)
+    {
+        ((int)smoothingMode).Should().Be(expectedValue);
+    }
+
+    // SmoothingMode is a plain (non-flags) enum with exactly six declared names and no aliases, so
+    // OR-ing values together is not a supported way to combine modes.
+    [Fact]
+    public void SmoothingMode_Declaration_HasExpectedMembersAndIsNotFlags()
+    {
+        typeof(SmoothingMode).IsDefined(typeof(FlagsAttribute), inherit: false).Should().BeFalse();
+        Enum.GetNames<SmoothingMode>().Should().BeEquivalentTo(
+            nameof(SmoothingMode.Invalid),
+            nameof(SmoothingMode.Default),
+            nameof(SmoothingMode.HighSpeed),
+            nameof(SmoothingMode.HighQuality),
+            nameof(SmoothingMode.None),
+            nameof(SmoothingMode.AntiAlias));
+        Enum.GetValues<SmoothingMode>().Should().OnlyHaveUniqueItems();
+    }
+
+    // Setting each accepted mode stores the value GDI+ normalizes it to: Default and HighSpeed read
+    // back as None, HighQuality reads back as AntiAlias. The graphics starts in the opposite state so
+    // every row observes an actual change.
     [Theory]
     [InlineData(SmoothingMode.AntiAlias, SmoothingMode.AntiAlias)]
     [InlineData(SmoothingMode.Default, SmoothingMode.None)]
@@ -1300,26 +1333,113 @@ public partial class GraphicsTests
     {
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.SmoothingMode = expectedSmoothingMode == SmoothingMode.AntiAlias ? SmoothingMode.None : SmoothingMode.AntiAlias;
+        graphics.SmoothingMode.Should().NotBe(expectedSmoothingMode);
+
         graphics.SmoothingMode = smoothingMode;
         Assert.Equal(expectedSmoothingMode, graphics.SmoothingMode);
     }
 
+    // Values outside the declared range, including the native-only 8x8 anti-alias value (5) and the
+    // extreme int values, are rejected by managed validation and leave the current mode unchanged.
     [Theory]
     [InlineData(SmoothingMode.Invalid - 1)]
     [InlineData(SmoothingMode.AntiAlias + 1)]
+    [InlineData(SmoothingMode.AntiAlias + 2)]
+    [InlineData((SmoothingMode)int.MinValue)]
+    [InlineData((SmoothingMode)int.MaxValue)]
     public void SmoothingMode_SetInvalid_ThrowsInvalidEnumArgumentException(SmoothingMode smoothingMode)
     {
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
         AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => graphics.SmoothingMode = smoothingMode);
+        graphics.SmoothingMode.Should().Be(SmoothingMode.AntiAlias);
     }
 
+    // Invalid passes managed range validation but GDI+ rejects it with InvalidParameter, which
+    // surfaces as ArgumentException and keeps the previously set mode.
     [Fact]
     public void SmoothingMode_SetToInvalid_ThrowsArgumentException()
     {
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.SmoothingMode = SmoothingMode.Invalid);
+        graphics.SmoothingMode.Should().Be(SmoothingMode.AntiAlias);
+    }
+
+    // A rectangle whose left and right edges fall a quarter of the way into pixel columns 2 and 6
+    // is filled under each accepted mode. Modes that normalize to None must produce only fully
+    // covered or fully uncovered pixels; modes that normalize to AntiAlias must blend the edge
+    // columns while leaving interior and exterior pixels untouched. Equivalent modes must render
+    // identical pixels.
+    [Theory]
+    [InlineData(SmoothingMode.Default, false)]
+    [InlineData(SmoothingMode.HighSpeed, false)]
+    [InlineData(SmoothingMode.None, false)]
+    [InlineData(SmoothingMode.HighQuality, true)]
+    [InlineData(SmoothingMode.AntiAlias, true)]
+    public void SmoothingMode_FillRectangle_RendersExpectedEdgeCoverage(SmoothingMode smoothingMode, bool antiAliased)
+    {
+        int[] pixels = RenderSmoothingModeFill(smoothingMode);
+        int[] reference = RenderSmoothingModeFill(antiAliased ? SmoothingMode.AntiAlias : SmoothingMode.None);
+        pixels.Should().Equal(reference);
+
+        const int Width = 10;
+        int Pixel(int x, int y) => pixels[y * Width + x];
+        int white = Color.White.ToArgb();
+        int black = Color.Black.ToArgb();
+
+        // Fully inside and fully outside the rectangle.
+        Pixel(4, 4).Should().Be(black);
+        Pixel(0, 4).Should().Be(white);
+        Pixel(9, 4).Should().Be(white);
+        Pixel(4, 0).Should().Be(white);
+        Pixel(4, 9).Should().Be(white);
+
+        if (antiAliased)
+        {
+            AssertOpaqueGray(Color.FromArgb(Pixel(2, 4)));
+            AssertOpaqueGray(Color.FromArgb(Pixel(6, 4)));
+        }
+        else
+        {
+            pixels.Should().OnlyContain(p => p == white || p == black);
+        }
+
+        // Black blended over opaque white must give an opaque, strictly intermediate gray.
+        static void AssertOpaqueGray(Color color)
+        {
+            color.A.Should().Be(255);
+            color.G.Should().Be(color.R);
+            color.B.Should().Be(color.R);
+            color.R.Should().BeInRange(1, 254);
+        }
+    }
+
+    private static int[] RenderSmoothingModeFill(SmoothingMode smoothingMode)
+    {
+        using Bitmap bitmap = new(10, 10, PixelFormat.Format32bppArgb);
+        using (Graphics graphics = Graphics.FromImage(bitmap))
+        {
+            graphics.Clear(Color.White);
+            graphics.SmoothingMode = smoothingMode;
+            graphics.FillRectangle(Brushes.Black, new RectangleF(2.25f, 2f, 4f, 6f));
+        }
+
+        int[] pixels = new int[bitmap.Width * bitmap.Height];
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                pixels[y * bitmap.Width + x] = bitmap.GetPixel(x, y).ToArgb();
+            }
+        }
+
+        return pixels;
     }
 
     [Fact]
