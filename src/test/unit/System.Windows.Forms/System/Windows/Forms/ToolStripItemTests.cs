@@ -4368,14 +4368,18 @@ public class ToolStripItemTests
         }
     }
 
+    // Undefined values, including combinations of declared alignments, are rejected and keep the previously set alignment.
     [WinFormsTheory]
     [InvalidEnumData<ContentAlignment>]
     [InlineData((ContentAlignment)int.MaxValue)]
     [InlineData((ContentAlignment)int.MinValue)]
+    [MemberData(nameof(ContentAlignmentTestData.UndefinedCombinations), MemberType = typeof(ContentAlignmentTestData))]
     public void ToolStripItem_ImageAlign_SetInvalid_ThrowsInvalidEnumArgumentException(ContentAlignment value)
     {
         using SubToolStripItem item = new();
+        item.ImageAlign = ContentAlignment.BottomRight;
         Assert.Throws<InvalidEnumArgumentException>("value", () => item.ImageAlign = value);
+        Assert.Equal(ContentAlignment.BottomRight, item.ImageAlign);
     }
 
     [WinFormsTheory]
@@ -8484,14 +8488,18 @@ public class ToolStripItemTests
         }
     }
 
+    // Undefined values, including combinations of declared alignments, are rejected and keep the previously set alignment.
     [WinFormsTheory]
     [InvalidEnumData<ContentAlignment>]
     [InlineData((ContentAlignment)int.MaxValue)]
     [InlineData((ContentAlignment)int.MinValue)]
+    [MemberData(nameof(ContentAlignmentTestData.UndefinedCombinations), MemberType = typeof(ContentAlignmentTestData))]
     public void ToolStripItem_TextAlign_SetInvalid_ThrowsInvalidEnumArgumentException(ContentAlignment value)
     {
         using SubToolStripItem item = new();
+        item.TextAlign = ContentAlignment.BottomRight;
         Assert.Throws<InvalidEnumArgumentException>("value", () => item.TextAlign = value);
+        Assert.Equal(ContentAlignment.BottomRight, item.TextAlign);
     }
 
     [WinFormsTheory]
