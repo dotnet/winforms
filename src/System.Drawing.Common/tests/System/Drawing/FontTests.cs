@@ -1362,14 +1362,19 @@ public class FontTests
         using CreateDcScope hdc = new(default);
         Assert.False(hdc.IsNull);
 
-        Font font = CreateFontFromNativeSource(factory, hfont, hdc);
-        Assert.Equal(family.Name, font.Name);
-
+        // The sentinel is selected before the font is created so that changes made by construction, as well as
+        // by release, are detected.
         HGDIOBJ sentinel = keepSourceSelected ? hfont : selectedFont;
         HGDIOBJ previous = PInvokeCore.SelectObject(hdc, sentinel);
         Assert.False(previous.IsNull);
         try
         {
+            Font font = CreateFontFromNativeSource(factory, hfont, hdc);
+            Assert.Equal(family.Name, font.Name);
+
+            // Reselecting returns the currently selected object, proving construction left the selection unchanged.
+            Assert.Equal((nint)sentinel, (nint)PInvokeCore.SelectObject(hdc, sentinel));
+
             if (finalize)
             {
                 RunFinalizer(font);
@@ -1380,7 +1385,7 @@ public class FontTests
                 AssertExtensions.Throws<ArgumentException>(null, font.Clone);
             }
 
-            // Reselecting returns the currently selected object, proving the caller's selection is unchanged.
+            // The caller's selection is also unchanged after the font is released.
             Assert.Equal((nint)sentinel, (nint)PInvokeCore.SelectObject(hdc, sentinel));
         }
         finally
