@@ -419,12 +419,16 @@ public class EffectsTests
         action.Should().Throw<ArgumentException>();
     }
 
+    // Any uniform matrix, including extreme and non-finite elements, is accepted by GDI+ and can be applied.
     [Theory]
     [InlineData(0.0f)]
     [InlineData(1.0f)]
     [InlineData(2.0f)]
     [InlineData(260.0f)]
+    [InlineData(-1.0f)]
     [InlineData(float.NaN)]
+    [InlineData(float.PositiveInfinity)]
+    [InlineData(float.NegativeInfinity)]
     public void ColorMatrixEffect_Apply(float value)
     {
         using Bitmap bitmap = new(10, 10);
