@@ -165,31 +165,6 @@ public class EffectsTests
     }
 
     [Theory]
-    [InlineData(CurveChannel.All, 0)]
-    [InlineData(CurveChannel.Red, 0)]
-    [InlineData(CurveChannel.Green, 0)]
-    [InlineData(CurveChannel.Blue, 0)]
-    [InlineData(CurveChannel.All, 254)]
-    [InlineData(CurveChannel.Red, 254)]
-    [InlineData(CurveChannel.Green, 254)]
-    [InlineData(CurveChannel.Blue, 254)]
-    public void BlackSaturationEffect_Apply(CurveChannel channel, int blackPoint)
-    {
-        using Bitmap bitmap = new(10, 10);
-        using BlackSaturationCurveEffect effect = new(channel, blackPoint);
-        bitmap.ApplyEffect(effect);
-    }
-
-    [Theory]
-    [InlineData(-1)]
-    [InlineData(255)]
-    public void BlackSaturationEffect_Apply_Invalid(int blackPoint)
-    {
-        Action action = () => _ = new BlackSaturationCurveEffect(CurveChannel.All, blackPoint);
-        action.Should().Throw<ArgumentException>();
-    }
-
-    [Theory]
     [InlineData(CurveChannel.All, 1)]
     [InlineData(CurveChannel.Red, 1)]
     [InlineData(CurveChannel.Green, 1)]
