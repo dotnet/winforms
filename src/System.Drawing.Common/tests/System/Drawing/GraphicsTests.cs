@@ -3244,6 +3244,8 @@ public partial class GraphicsTests
     }
 #endif
 
+    // Transforming between a space and itself leaves the points untouched, even though the world transform and the
+    // page scale are not identities.
     [Theory]
     [InlineData(CoordinateSpace.Device)]
     [InlineData(CoordinateSpace.World)]
@@ -3251,15 +3253,14 @@ public partial class GraphicsTests
     public void TransformPoints_PointsAndSameCoordinateSpace_DoesNothing(CoordinateSpace space)
     {
         using Bitmap image = new(10, 10);
-        using Graphics graphics = Graphics.FromImage(image);
-        using Matrix transform = new(1, 2, 3, 4, 5, 6);
-        graphics.Transform = transform;
+        using Graphics graphics = CreateScaledPixelPageGraphics(image);
 
-        var points = new Point[] { new(1, 1) };
+        Point[] points = [new(1, 1), new(-7, 3)];
         graphics.TransformPoints(space, space, points);
-        Assert.Equal([new(1, 1)], points);
+        Assert.Equal([new(1, 1), new(-7, 3)], points);
     }
 
+    // Floating-point points transformed between a space and itself keep their exact fractional values.
     [Theory]
     [InlineData(CoordinateSpace.Device)]
     [InlineData(CoordinateSpace.World)]
@@ -3267,35 +3268,97 @@ public partial class GraphicsTests
     public void TransformPoints_PointFsAndSameCoordinateSpace_DoesNothing(CoordinateSpace space)
     {
         using Bitmap image = new(10, 10);
-        using Graphics graphics = Graphics.FromImage(image);
-        using Matrix transform = new(1, 2, 3, 4, 5, 6);
-        graphics.Transform = transform;
+        using Graphics graphics = CreateScaledPixelPageGraphics(image);
 
-        var points = new PointF[] { new(1, 1) };
+        PointF[] points = [new(1, 1), new(-7.25f, 3.5f)];
         graphics.TransformPoints(space, space, points);
-        Assert.Equal([new(1, 1)], points);
+        Assert.Equal([new(1, 1), new(-7.25f, 3.5f)], points);
     }
 
+    public static TheoryData<CoordinateSpace> TransformPoints_UndefinedSpace_TestData() =>
+    [
+        CoordinateSpace.World - 1,
+        CoordinateSpace.Device + 1,
+        (CoordinateSpace)int.MinValue,
+        (CoordinateSpace)int.MaxValue
+    ];
+
+    // An undefined destination space is rejected for every valid source space, and the points are left unchanged.
     [Theory]
-    [InlineData(CoordinateSpace.World - 1)]
-    [InlineData(CoordinateSpace.Device + 1)]
+    [MemberData(nameof(TransformPoints_UndefinedSpace_TestData))]
     public void TransformPoints_InvalidDestSpace_ThrowsArgumentException(CoordinateSpace destSpace)
     {
         using Bitmap image = new(10, 10);
-        using Graphics graphics = Graphics.FromImage(image);
-        AssertExtensions.Throws<ArgumentException>(null, () => graphics.TransformPoints(destSpace, CoordinateSpace.World, [new(1, 1)]));
-        AssertExtensions.Throws<ArgumentException>(null, () => graphics.TransformPoints(destSpace, CoordinateSpace.World, new PointF[] { new(1, 1) }));
+        using Graphics graphics = CreateScaledPixelPageGraphics(image);
+
+        foreach (CoordinateSpace srcSpace in Enum.GetValues<CoordinateSpace>())
+        {
+            Point[] points = [new(1, 1)];
+            AssertExtensions.Throws<ArgumentException>(null, () => graphics.TransformPoints(destSpace, srcSpace, points));
+            Assert.Equal([new(1, 1)], points);
+
+            PointF[] pointFs = [new(1.5f, 1.5f)];
+            AssertExtensions.Throws<ArgumentException>(null, () => graphics.TransformPoints(destSpace, srcSpace, pointFs));
+            Assert.Equal([new(1.5f, 1.5f)], pointFs);
+        }
     }
 
+    // An undefined source space is rejected for every valid destination space, and the points are left unchanged.
     [Theory]
-    [InlineData(CoordinateSpace.World - 1)]
-    [InlineData(CoordinateSpace.Device + 1)]
+    [MemberData(nameof(TransformPoints_UndefinedSpace_TestData))]
     public void TransformPoints_InvalidSourceSpace_ThrowsArgumentException(CoordinateSpace srcSpace)
     {
         using Bitmap image = new(10, 10);
-        using Graphics graphics = Graphics.FromImage(image);
-        AssertExtensions.Throws<ArgumentException>(null, () => graphics.TransformPoints(CoordinateSpace.World, srcSpace, [new(1, 1)]));
-        AssertExtensions.Throws<ArgumentException>(null, () => graphics.TransformPoints(CoordinateSpace.World, srcSpace, new PointF[] { new(1, 1) }));
+        using Graphics graphics = CreateScaledPixelPageGraphics(image);
+
+        foreach (CoordinateSpace destSpace in Enum.GetValues<CoordinateSpace>())
+        {
+            Point[] points = [new(1, 1)];
+            AssertExtensions.Throws<ArgumentException>(null, () => graphics.TransformPoints(destSpace, srcSpace, points));
+            Assert.Equal([new(1, 1)], points);
+
+            PointF[] pointFs = [new(1.5f, 1.5f)];
+            AssertExtensions.Throws<ArgumentException>(null, () => graphics.TransformPoints(destSpace, srcSpace, pointFs));
+            Assert.Equal([new(1.5f, 1.5f)], pointFs);
+        }
+    }
+
+    // Two different undefined spaces are rejected rather than treated as the same space, and the points are left
+    // unchanged.
+    [Theory]
+    [InlineData(-1, 3)]
+    [InlineData(3, -1)]
+    [InlineData(int.MinValue, int.MaxValue)]
+    public void TransformPoints_DifferentUndefinedSpaces_ThrowsArgumentException(int destSpace, int srcSpace)
+    {
+        using Bitmap image = new(10, 10);
+        using Graphics graphics = CreateScaledPixelPageGraphics(image);
+
+        Point[] points = [new(1, 1)];
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.TransformPoints((CoordinateSpace)destSpace, (CoordinateSpace)srcSpace, points));
+        Assert.Equal([new(1, 1)], points);
+
+        PointF[] pointFs = [new(1.5f, 1.5f)];
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.TransformPoints((CoordinateSpace)destSpace, (CoordinateSpace)srcSpace, pointFs));
+        Assert.Equal([new(1.5f, 1.5f)], pointFs);
+    }
+
+    // When the destination and source spaces are the same, GDI+ returns before validating them, so even an
+    // undefined space is accepted as long as it is used for both, and the points are left unchanged.
+    [Theory]
+    [MemberData(nameof(TransformPoints_UndefinedSpace_TestData))]
+    public void TransformPoints_SameUndefinedSpace_DoesNothing(CoordinateSpace space)
+    {
+        using Bitmap image = new(10, 10);
+        using Graphics graphics = CreateScaledPixelPageGraphics(image);
+
+        Point[] points = [new(1, 1), new(-7, 3)];
+        graphics.TransformPoints(space, space, points);
+        Assert.Equal([new(1, 1), new(-7, 3)], points);
+
+        PointF[] pointFs = [new(1, 1), new(-7.25f, 3.5f)];
+        graphics.TransformPoints(space, space, pointFs);
+        Assert.Equal([new(1, 1), new(-7.25f, 3.5f)], pointFs);
     }
 
     [Fact]
