@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Collections;
+using System.Reflection;
 
 namespace System.ComponentModel.Design.Tests;
 
@@ -294,6 +295,94 @@ public class MenuCommandServiceNotificationTests
 
         selection.SetSelectedComponents(new object[] { second }, SelectionTypes.Replace);
         AssertVerbs(service);
+    }
+
+    [StaFact]
+    public void Verbs_DesignerActionVerbWithRelatedComponent_OfferedAndInvokedOnlyForOwner()
+    {
+        // An action verb whose item names a different, sited component as related is still offered and
+        // invoked for the component that owns the action list, and selecting the related component offers nothing.
+        using DesignSurface surface = CreateSurface(out IDesignerHost host, out ISelectionService selection);
+        VerbComponent owner = (VerbComponent)host.CreateComponent(typeof(VerbComponent), "owner");
+        VerbComponent related = (VerbComponent)host.CreateComponent(typeof(VerbComponent), "related");
+        using DesignerActionService actionService = new(surface);
+        RelatedVerbActionList actionList = new(owner, related);
+        actionService.Add(owner, actionList);
+        using MenuCommandService service = new(surface);
+
+        selection.SetSelectedComponents(new object[] { owner }, SelectionTypes.Replace);
+
+        DesignerVerb verb = service.Verbs.Cast<DesignerVerb>().Should().ContainSingle().Subject;
+        verb.Text.Should().Be("Related action");
+        verb.Invoke();
+        actionList.Invocations.Should().Equal(owner);
+        actionList.VerbItem.RelatedComponent.Should().BeSameAs(related);
+        actionList.VerbItem.IncludeAsDesignerVerb.Should().BeTrue();
+        actionList.HiddenItem.RelatedComponent.Should().BeSameAs(related);
+
+        selection.SetSelectedComponents(new object[] { related }, SelectionTypes.Replace);
+        AssertVerbs(service);
+
+        // The verb stays bound to the owner's action list after the selection moves away.
+        verb.Invoke();
+        actionList.Invocations.Should().Equal(owner, owner);
+        actionList.VerbItem.RelatedComponent.Should().BeSameAs(related);
+    }
+
+    [StaFact]
+    public void Verbs_DesignerActionVerbFailures_SurfaceWhenInvoked()
+    {
+        // Action verbs are listed without resolving their methods: a verb with no matching method reports the
+        // missing method only when invoked, a throwing method's exception is wrapped, and the cached verbs stay put.
+        using DesignSurface surface = CreateSurface(out IDesignerHost host, out ISelectionService selection);
+        VerbComponent first = (VerbComponent)host.CreateComponent(typeof(VerbComponent), "first");
+        using DesignerActionService actionService = new(surface);
+        FailingVerbActionList actionList = new(first);
+        actionService.Add(first, actionList);
+        using MenuCommandService service = new(surface);
+
+        selection.SetSelectedComponents(new object[] { first }, SelectionTypes.Replace);
+
+        DesignerVerbCollection cached = service.Verbs;
+        DesignerVerb[] verbs = [.. cached.Cast<DesignerVerb>()];
+        verbs.Select(v => v.Text).Should().Equal("Missing", "Throwing");
+
+        Action invokeMissing = verbs[0].Invoke;
+        invokeMissing.Should().Throw<InvalidOperationException>()
+            .WithMessage(string.Format(SR.DesignerActionPanel_CouldNotFindMethod, FailingVerbActionList.MissingMethodName));
+
+        Action invokeThrowing = verbs[1].Invoke;
+        invokeThrowing.Should().Throw<TargetInvocationException>()
+            .Which.InnerException.Should().BeSameAs(actionList.Failure);
+
+        service.Verbs.Should().BeSameAs(cached);
+    }
+
+    [StaFact]
+    public void Verbs_RootDesignerActionVerbsOverrideGlobalVerbsWithSameName()
+    {
+        // On the root, an action verb replaces a global verb with the same name, ignoring case, while
+        // distinct global verbs remain ahead of it.
+        using DesignSurface surface = CreateSurface(out IDesignerHost host, out ISelectionService selection);
+        IComponent root = host.RootComponent;
+        using DesignerActionService actionService = new(surface);
+        RootVerbActionList actionList = new(root);
+        actionService.Add(root, actionList);
+        using MenuCommandService service = new(surface);
+        int globalInvocations = 0;
+        DesignerVerb duplicateGlobal = new("Refresh", (_, _) => globalInvocations++);
+        DesignerVerb otherGlobal = new("Other", (_, _) => { });
+        service.AddVerb(duplicateGlobal);
+        service.AddVerb(otherGlobal);
+
+        selection.SetSelectedComponents(new object[] { root }, SelectionTypes.Replace);
+
+        DesignerVerb[] verbs = [.. service.Verbs.Cast<DesignerVerb>()];
+        verbs.Select(v => v.Text).Should().Equal("Other", "refresh");
+        verbs[0].Should().BeSameAs(otherGlobal);
+        verbs[1].Invoke();
+        actionList.Invocations.Should().Be(1);
+        globalInvocations.Should().Be(0);
     }
 
     [StaTheory]
@@ -590,6 +679,63 @@ public class MenuCommandServiceNotificationTests
             new DesignerActionMethodItem(this, nameof(RunAction), "Action", includeAsDesignerVerb: true),
             new DesignerActionMethodItem(this, nameof(RunAction), "Hidden", includeAsDesignerVerb: false),
             new DesignerActionMethodItem(this, nameof(RunAction), "first", includeAsDesignerVerb: true)
+        ];
+    }
+
+    /// <summary>
+    ///  Offers a verb and a non-verb action that both name a component other than the list's owner as related.
+    /// </summary>
+    private sealed class RelatedVerbActionList : DesignerActionList
+    {
+        public RelatedVerbActionList(IComponent owner, IComponent related) : base(owner)
+        {
+            VerbItem = new(this, nameof(RunAction), "Related action", includeAsDesignerVerb: true) { RelatedComponent = related };
+            HiddenItem = new(this, nameof(RunAction), "Related hidden", includeAsDesignerVerb: false) { RelatedComponent = related };
+        }
+
+        public DesignerActionMethodItem VerbItem { get; }
+
+        public DesignerActionMethodItem HiddenItem { get; }
+
+        public List<IComponent?> Invocations { get; } = [];
+
+        public void RunAction() => Invocations.Add(Component);
+
+        public override DesignerActionItemCollection GetSortedActionItems() => [VerbItem, HiddenItem];
+    }
+
+    /// <summary>
+    ///  Offers one verb with no matching method and one whose method throws.
+    /// </summary>
+    private sealed class FailingVerbActionList(IComponent component) : DesignerActionList(component)
+    {
+        public const string MissingMethodName = "NoSuchMethod";
+
+        public Exception? Failure { get; private set; }
+
+        public void Throw()
+        {
+            InvalidOperationException failure = new();
+            Failure = failure;
+            throw failure;
+        }
+
+        public override DesignerActionItemCollection GetSortedActionItems() =>
+        [
+            new DesignerActionMethodItem(this, MissingMethodName, "Missing", includeAsDesignerVerb: true),
+            new DesignerActionMethodItem(this, nameof(Throw), "Throwing", includeAsDesignerVerb: true)
+        ];
+    }
+
+    private sealed class RootVerbActionList(IComponent component) : DesignerActionList(component)
+    {
+        public int Invocations { get; private set; }
+
+        public void RunAction() => Invocations++;
+
+        public override DesignerActionItemCollection GetSortedActionItems() =>
+        [
+            new DesignerActionMethodItem(this, nameof(RunAction), "refresh", includeAsDesignerVerb: true)
         ];
     }
 }

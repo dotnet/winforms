@@ -32,36 +32,6 @@ public partial class LinearGradientBrushTests
     }
 
     [Theory]
-    [InlineData(LinearGradientMode.Horizontal, 4, 18, 32, 18)]
-    [InlineData(LinearGradientMode.Vertical, 18, 4, 18, 32)]
-    [InlineData(LinearGradientMode.ForwardDiagonal, 4, 4, 32, 32)]
-    [InlineData(LinearGradientMode.BackwardDiagonal, 32, 4, 4, 32)]
-    public void Ctor_Rectangle_Mode_Render(LinearGradientMode mode, int startX, int startY, int endX, int endY)
-    {
-        // Each mode orders the endpoint colors along its documented axis.
-        using LinearGradientBrush brush = new(new Rectangle(2, 2, 32, 32), Color.Red, Color.Blue, mode);
-        using Bitmap bitmap = RenderGradient(brush);
-
-        AssertModeGradient(bitmap, mode, new Point(startX, startY), new Point(endX, endY));
-    }
-
-    [Theory]
-    [InlineData(LinearGradientMode.Horizontal, 4, 18, 32, 18)]
-    [InlineData(LinearGradientMode.Vertical, 18, 4, 18, 32)]
-    [InlineData(LinearGradientMode.ForwardDiagonal, 4, 4, 32, 32)]
-    [InlineData(LinearGradientMode.BackwardDiagonal, 32, 4, 4, 32)]
-    public void Ctor_RectangleF_Mode_Render(LinearGradientMode mode, int startX, int startY, int endX, int endY)
-    {
-        // A fractional rectangle preserves its bounds and the same directional ordering.
-        RectangleF rectangle = new(2.25f, 2.25f, 32, 32);
-        using LinearGradientBrush brush = new(rectangle, Color.Red, Color.Blue, mode);
-        using Bitmap bitmap = RenderGradient(brush);
-
-        Assert.Equal(rectangle, brush.Rectangle);
-        AssertModeGradient(bitmap, mode, new Point(startX, startY), new Point(endX, endY));
-    }
-
-    [Theory]
     [InlineData(0f, 4, 18, 32, 18)]
     [InlineData(450f, 18, 4, 18, 32)]
     [InlineData(-90f, 18, 32, 18, 4)]
@@ -202,30 +172,6 @@ public partial class LinearGradientBrushTests
         Assert.InRange(first.B, 0, 35);
         Assert.InRange(last.R, 0, 35);
         Assert.InRange(last.B, 220, 255);
-    }
-
-    private static void AssertModeGradient(Bitmap bitmap, LinearGradientMode mode, Point start, Point end)
-    {
-        AssertGradientEndpoints(bitmap, start, end);
-
-        Point firstMidpoint = mode switch
-        {
-            LinearGradientMode.Horizontal => new Point(18, 4),
-            LinearGradientMode.Vertical => new Point(4, 18),
-            LinearGradientMode.ForwardDiagonal => new Point(32, 4),
-            _ => new Point(4, 4)
-        };
-        Point secondMidpoint = mode switch
-        {
-            LinearGradientMode.Horizontal => new Point(18, 32),
-            LinearGradientMode.Vertical => new Point(32, 18),
-            LinearGradientMode.ForwardDiagonal => new Point(4, 32),
-            _ => new Point(32, 32)
-        };
-
-        // Across the gradient's perpendicular axis, even opposite edges should render the midpoint color.
-        Assert.InRange(bitmap.GetPixel(firstMidpoint.X, firstMidpoint.Y).B, 115, 140);
-        Assert.InRange(bitmap.GetPixel(secondMidpoint.X, secondMidpoint.Y).B, 115, 140);
     }
 
     private static void AssertAngleGradient(Bitmap bitmap, float angle, Point start, Point end)

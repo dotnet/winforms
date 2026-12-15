@@ -115,6 +115,87 @@ public partial class LinearGradientBrushTests
         Assert.Equal(linearGradientMode == LinearGradientMode.Horizontal, brush.Transform.IsIdentity);
     }
 
+    [Fact]
+    public void LinearGradientMode_Names()
+    {
+        // The enum exposes four distinct modes, with no aliases or flags.
+        Assert.Equal(["Horizontal", "Vertical", "ForwardDiagonal", "BackwardDiagonal"], Enum.GetNames<LinearGradientMode>());
+        Assert.False(typeof(LinearGradientMode).IsDefined(typeof(FlagsAttribute), inherit: false));
+    }
+
+    [Theory]
+    [InlineData(LinearGradientMode.Horizontal, 0)]
+    [InlineData(LinearGradientMode.Vertical, 1)]
+    [InlineData(LinearGradientMode.ForwardDiagonal, 2)]
+    [InlineData(LinearGradientMode.BackwardDiagonal, 3)]
+    public void LinearGradientMode_Values(LinearGradientMode mode, int value)
+    {
+        // Each named mode keeps its public numeric value.
+        Assert.Equal(value, (int)mode);
+    }
+
+    public static TheoryData<LinearGradientMode, int, int, int, int> GradientDirectionData => new()
+    {
+        { LinearGradientMode.Horizontal, 255, 0, 255, 0 },
+        { LinearGradientMode.Vertical, 255, 255, 0, 0 },
+        { LinearGradientMode.ForwardDiagonal, 255, 128, 128, 0 },
+        { LinearGradientMode.BackwardDiagonal, 128, 255, 0, 128 }
+    };
+
+    [Theory]
+    [MemberData(nameof(GradientDirectionData))]
+    public void Ctor_Rectangle_LinearGradientMode_GradientDirection(
+        LinearGradientMode mode, int topLeftRed, int topRightRed, int bottomLeftRed, int bottomRightRed)
+    {
+        // Filling with the integer constructor's brush puts the start, middle, and end colors in the expected corners.
+        Rectangle bounds = new(0, 0, 64, 64);
+        using LinearGradientBrush brush = new(bounds, Color.Red, Color.Blue, mode);
+        AssertGradientDirection(brush, bounds, topLeftRed, topRightRed, bottomLeftRed, bottomRightRed);
+    }
+
+    [Theory]
+    [MemberData(nameof(GradientDirectionData))]
+    public void Ctor_RectangleF_LinearGradientMode_GradientDirection(
+        LinearGradientMode mode, int topLeftRed, int topRightRed, int bottomLeftRed, int bottomRightRed)
+    {
+        // Fractional bounds are preserved and give the same direction as the integer overload.
+        Rectangle bounds = new(0, 0, 64, 64);
+        RectangleF fractionalBounds = new(0.25f, 0.25f, bounds.Width, bounds.Height);
+        using LinearGradientBrush brush = new(fractionalBounds, Color.Red, Color.Blue, mode);
+
+        Assert.Equal(fractionalBounds, brush.Rectangle);
+        AssertGradientDirection(brush, bounds, topLeftRed, topRightRed, bottomLeftRed, bottomRightRed);
+    }
+
+    private static void AssertGradientDirection(
+        LinearGradientBrush brush, Rectangle bounds, int topLeftRed, int topRightRed, int bottomLeftRed, int bottomRightRed)
+    {
+        using Bitmap bitmap = new(bounds.Width, bounds.Height);
+        using (Graphics graphics = Graphics.FromImage(bitmap))
+        {
+            graphics.FillRectangle(brush, bounds);
+        }
+
+        // Sample inside the tile boundary and allow for interpolation at the inset pixels.
+        const int Inset = 4;
+        int right = bounds.Right - 1 - Inset;
+        int bottom = bounds.Bottom - 1 - Inset;
+        AssertGradientColor(bitmap.GetPixel(Inset, Inset), topLeftRed);
+        AssertGradientColor(bitmap.GetPixel(right, Inset), topRightRed);
+        AssertGradientColor(bitmap.GetPixel(Inset, bottom), bottomLeftRed);
+        AssertGradientColor(bitmap.GetPixel(right, bottom), bottomRightRed);
+    }
+
+    private static void AssertGradientColor(Color color, int expectedRed)
+    {
+        const int Tolerance = 32;
+        Assert.Equal(255, color.A);
+        Assert.Equal(0, color.G);
+        Assert.InRange((int)color.R, expectedRed - Tolerance, expectedRed + Tolerance);
+        int expectedBlue = 255 - expectedRed;
+        Assert.InRange((int)color.B, expectedBlue - Tolerance, expectedBlue + Tolerance);
+    }
+
     public static IEnumerable<TheoryDataRow<Rectangle, Color, Color, int>> Ctor_Rectangle_Angle_TestData()
     {
         yield return new(new Rectangle(0, 0, 1, 2), Color.Empty, Color.Red, 90);
@@ -239,11 +320,11 @@ public partial class LinearGradientBrushTests
     }
 
     [Theory]
-    [InlineData(LinearGradientMode.Horizontal - 1)]
-    [InlineData(LinearGradientMode.BackwardDiagonal + 1)]
+    [InlineData((LinearGradientMode)(-1))]
+    [InlineData((LinearGradientMode)4)]
     public void Ctor_InvalidLinearGradientMode_ThrowsEnumArgumentException(LinearGradientMode linearGradientMode)
     {
-        // An undefined mode is rejected before the brush reaches GDI+.
+        // Values just outside the enum range must be rejected by both overloads as invalid modes.
         AssertExtensions.Throws<InvalidEnumArgumentException>(
             nameof(linearGradientMode),
             () => new LinearGradientBrush(new Rectangle(1, 2, 3, 4), Color.Empty, Color.Empty, linearGradientMode));
