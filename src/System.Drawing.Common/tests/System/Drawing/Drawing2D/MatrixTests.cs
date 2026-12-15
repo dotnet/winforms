@@ -578,8 +578,9 @@ public partial class MatrixTests
     [InlineData(MatrixOrder.Append + 1)]
     public void Scale_InvalidMatrixOrder_ThrowsArgumentException(MatrixOrder order)
     {
+        // Scaling rejects values outside the two supported matrix orders.
         using Matrix matrix = new();
-        AssertExtensions.Throws<ArgumentException>(null, () => matrix.Shear(1, 2, order));
+        AssertExtensions.Throws<ArgumentException>(null, () => matrix.Scale(1, 2, order));
     }
 
     [Fact]
