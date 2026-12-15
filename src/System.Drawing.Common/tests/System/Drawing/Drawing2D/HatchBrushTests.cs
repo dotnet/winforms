@@ -5,6 +5,88 @@ namespace System.Drawing.Drawing2D.Tests;
 
 public class HatchBrushTests
 {
+    // Each distinct style has a stable value and can be consumed by either constructor.
+    [Theory]
+    [InlineData(HatchStyle.Horizontal, 0)]
+    [InlineData(HatchStyle.Vertical, 1)]
+    [InlineData(HatchStyle.ForwardDiagonal, 2)]
+    [InlineData(HatchStyle.BackwardDiagonal, 3)]
+    [InlineData(HatchStyle.Cross, 4)]
+    [InlineData(HatchStyle.DiagonalCross, 5)]
+    [InlineData(HatchStyle.Percent05, 6)]
+    [InlineData(HatchStyle.Percent10, 7)]
+    [InlineData(HatchStyle.Percent20, 8)]
+    [InlineData(HatchStyle.Percent25, 9)]
+    [InlineData(HatchStyle.Percent30, 10)]
+    [InlineData(HatchStyle.Percent40, 11)]
+    [InlineData(HatchStyle.Percent50, 12)]
+    [InlineData(HatchStyle.Percent60, 13)]
+    [InlineData(HatchStyle.Percent70, 14)]
+    [InlineData(HatchStyle.Percent75, 15)]
+    [InlineData(HatchStyle.Percent80, 16)]
+    [InlineData(HatchStyle.Percent90, 17)]
+    [InlineData(HatchStyle.LightDownwardDiagonal, 18)]
+    [InlineData(HatchStyle.LightUpwardDiagonal, 19)]
+    [InlineData(HatchStyle.DarkDownwardDiagonal, 20)]
+    [InlineData(HatchStyle.DarkUpwardDiagonal, 21)]
+    [InlineData(HatchStyle.WideDownwardDiagonal, 22)]
+    [InlineData(HatchStyle.WideUpwardDiagonal, 23)]
+    [InlineData(HatchStyle.LightVertical, 24)]
+    [InlineData(HatchStyle.LightHorizontal, 25)]
+    [InlineData(HatchStyle.NarrowVertical, 26)]
+    [InlineData(HatchStyle.NarrowHorizontal, 27)]
+    [InlineData(HatchStyle.DarkVertical, 28)]
+    [InlineData(HatchStyle.DarkHorizontal, 29)]
+    [InlineData(HatchStyle.DashedDownwardDiagonal, 30)]
+    [InlineData(HatchStyle.DashedUpwardDiagonal, 31)]
+    [InlineData(HatchStyle.DashedHorizontal, 32)]
+    [InlineData(HatchStyle.DashedVertical, 33)]
+    [InlineData(HatchStyle.SmallConfetti, 34)]
+    [InlineData(HatchStyle.LargeConfetti, 35)]
+    [InlineData(HatchStyle.ZigZag, 36)]
+    [InlineData(HatchStyle.Wave, 37)]
+    [InlineData(HatchStyle.DiagonalBrick, 38)]
+    [InlineData(HatchStyle.HorizontalBrick, 39)]
+    [InlineData(HatchStyle.Weave, 40)]
+    [InlineData(HatchStyle.Plaid, 41)]
+    [InlineData(HatchStyle.Divot, 42)]
+    [InlineData(HatchStyle.DottedGrid, 43)]
+    [InlineData(HatchStyle.DottedDiamond, 44)]
+    [InlineData(HatchStyle.Shingle, 45)]
+    [InlineData(HatchStyle.Trellis, 46)]
+    [InlineData(HatchStyle.Sphere, 47)]
+    [InlineData(HatchStyle.SmallGrid, 48)]
+    [InlineData(HatchStyle.SmallCheckerBoard, 49)]
+    [InlineData(HatchStyle.LargeCheckerBoard, 50)]
+    [InlineData(HatchStyle.OutlinedDiamond, 51)]
+    [InlineData(HatchStyle.SolidDiamond, 52)]
+    public void Ctor_DefinedHatchStyle_RoundTrips(HatchStyle hatchStyle, int expectedValue)
+    {
+        Assert.Equal(expectedValue, (int)hatchStyle);
+
+        using HatchBrush defaultBackground = new(hatchStyle, Color.Red);
+        using HatchBrush explicitBackground = new(hatchStyle, Color.Red, Color.Blue);
+
+        Assert.Equal(hatchStyle, defaultBackground.HatchStyle);
+        Assert.Equal(hatchStyle, explicitBackground.HatchStyle);
+    }
+
+    // The aliases retain their declared values, including Max which is not the largest style.
+    [Fact]
+    public void HatchStyle_Aliases_HaveDeclaredValues()
+    {
+        Assert.Equal(4, (int)HatchStyle.LargeGrid);
+        Assert.Equal(0, (int)HatchStyle.Min);
+        Assert.Equal(4, (int)HatchStyle.Max);
+    }
+
+    // HatchStyle is a selection of patterns, not a set of combinable flags.
+    [Fact]
+    public void HatchStyle_IsNotFlags()
+    {
+        Assert.False(Attribute.IsDefined(typeof(HatchStyle), typeof(FlagsAttribute)));
+    }
+
     public static IEnumerable<TheoryDataRow<HatchStyle, Color>> Ctor_HatchStyle_ForeColor_TestData()
     {
         yield return new(HatchStyle.Horizontal, default);
