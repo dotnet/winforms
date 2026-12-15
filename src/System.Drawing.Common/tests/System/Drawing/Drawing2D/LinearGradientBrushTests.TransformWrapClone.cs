@@ -20,7 +20,8 @@ public partial class LinearGradientBrushTests
     [InlineData(WrapMode.TileFlipXY, true)]
     public void WrapMode_Render_HorizontalGradient(WrapMode wrapMode, bool mirrorsAlternateTiles)
     {
-        // A 10 pixel wide gradient repeats across a wider fill; flipping modes mirror every other repetition.
+        // A 10 pixel wide gradient repeats across a wider fill; modes that flip along the gradient (X) axis
+        // mirror every other repetition, while TileFlipY behaves like Tile.
         using LinearGradientBrush brush = CreateHorizontalRedToBlueBrush();
         brush.WrapMode = wrapMode;
         using Bitmap bitmap = RenderTransformSurface(brush);
@@ -49,7 +50,9 @@ public partial class LinearGradientBrushTests
     [InlineData(WrapMode.TileFlipXY, true)]
     public void WrapMode_Render_VerticalGradient(WrapMode wrapMode, bool mirrorsAlternateTiles)
     {
-        // Wrapping follows the gradient direction, so a vertical gradient repeats down the fill.
+        // Wrapping follows the gradient direction, so a vertical gradient repeats down the fill. GDI+ applies
+        // the flip axes in the brush's own gradient space, where X is always the gradient direction, so
+        // TileFlipX (not TileFlipY) mirrors alternate vertical repetitions.
         using LinearGradientBrush brush = new(new Rectangle(0, 0, 10, 10), Color.Red, Color.Blue, LinearGradientMode.Vertical);
         brush.WrapMode = wrapMode;
         using Bitmap bitmap = RenderTransformSurface(brush);
