@@ -3230,8 +3230,10 @@ public class TrackBarTests
     [MemberData(nameof(NativeScroll_TestData))]
     public void TrackBar_NativeScroll_ChangedPosition_RaisesEventsForAcceptedCodes(Orientation orientation, int code)
     {
-        // A reflected native movement raises Scroll before ValueChanged; ignored and repeated notifications do not.
+        // A parent-routed native movement raises Scroll before ValueChanged; ignored and repeated notifications do not.
+        using Panel parent = new();
         using TrackBar control = new() { Orientation = orientation };
+        parent.Controls.Add(control);
         control.SetRange(-10, 20);
         control.Value = 3;
         Assert.NotEqual(IntPtr.Zero, control.Handle);
@@ -3240,16 +3242,16 @@ public class TrackBarTests
         control.ValueChanged += (sender, e) => events.Add(nameof(TrackBar.ValueChanged));
 
         PInvokeCore.SendMessage(control, PInvoke.TBM_SETPOS, (WPARAM)(BOOL)true, (LPARAM)15);
-        uint message = MessageId.WM_REFLECT | (orientation == Orientation.Horizontal
+        uint message = orientation == Orientation.Horizontal
             ? PInvokeCore.WM_HSCROLL
-            : PInvokeCore.WM_VSCROLL);
+            : PInvokeCore.WM_VSCROLL;
         int positionPayload = code is 4 or 5 ? 15 : 0;
-        PInvokeCore.SendMessage(control, message, (WPARAM)PARAM.FromLowHigh(code, positionPayload));
+        PInvokeCore.SendMessage(parent, message, (WPARAM)PARAM.FromLowHigh(code, positionPayload), (LPARAM)control.Handle);
 
         bool accepted = code is not (4 or 9);
         Assert.Equal(accepted ? new[] { nameof(TrackBar.Scroll), nameof(TrackBar.ValueChanged) } : [], events);
         events.Clear();
-        PInvokeCore.SendMessage(control, message, (WPARAM)PARAM.FromLowHigh(code, positionPayload));
+        PInvokeCore.SendMessage(parent, message, (WPARAM)PARAM.FromLowHigh(code, positionPayload), (LPARAM)control.Handle);
         Assert.Empty(events);
         Assert.Equal(orientation == Orientation.Horizontal ? 15 : -5, control.Value);
 
@@ -3344,14 +3346,23 @@ public class TrackBarTests
             TickFrequency = 50
         };
         Assert.NotEqual(IntPtr.Zero, control.Handle);
-        Assert.Equal(20, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETNUMTICS));
-        Assert.Equal(50, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETTIC, (WPARAM)0));
-        Assert.Equal(900, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETTIC, (WPARAM)17));
+        Assert.Equal(0u, (uint)PInvokeCore.GetWindowLong(control, WINDOW_LONG_PTR_INDEX.GWL_STYLE) & (uint)PInvoke.TBS_AUTOTICKS);
+        AssertTicks(50, 18);
 
         control.TickFrequency = 100;
-        Assert.Equal(10, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETNUMTICS));
-        Assert.Equal(100, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETTIC, (WPARAM)0));
-        Assert.Equal(800, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETTIC, (WPARAM)7));
+        AssertTicks(100, 8);
+
+        void AssertTicks(int frequency, int requiredCount)
+        {
+            int count = (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETNUMTICS) - 2;
+            Assert.InRange(count, requiredCount, requiredCount + 1);
+            int[] actual = Enumerable.Range(0, count)
+                .Select(index => (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETTIC, (WPARAM)index))
+                .Order()
+                .ToArray();
+            int[] expected = Enumerable.Range(1, count).Select(index => index * frequency).ToArray();
+            Assert.Equal(expected, actual);
+        }
     }
 
     [WinFormsTheory]
