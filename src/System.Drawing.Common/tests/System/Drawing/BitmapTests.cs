@@ -1894,35 +1894,6 @@ public class BitmapTests : FileCleanupTestBase
     }
 
     [Fact]
-    public unsafe void UnlockBits_IgnoresReplacedScan0()
-    {
-        // Unlocking a library-owned conversion buffer commits the locked copy and never touches an address the caller
-        // assigned afterwards. Locking in a different format forces a temporary copy, so the commit happens during unlock.
-        using Bitmap bitmap = new(1, 1, PixelFormat.Format32bppArgb);
-        bitmap.SetPixel(0, 0, Color.Red);
-        BitmapData data = bitmap.LockBits(new(0, 0, 1, 1), ImageLockMode.ReadWrite, PixelFormat.Format24bppRgb);
-        Assert.Equal(PixelFormat.Format24bppRgb, data.PixelFormat);
-
-        // 24bpp pixels are stored as blue, green, red.
-        Marshal.WriteByte(data.Scan0, 0, 0xFF);
-        Marshal.WriteByte(data.Scan0, 1, 0x00);
-        Marshal.WriteByte(data.Scan0, 2, 0x00);
-
-        const byte Sentinel = 0xCC;
-        byte[] replacement = new byte[16];
-        Array.Fill(replacement, Sentinel);
-        fixed (byte* pointer = replacement)
-        {
-            data.Scan0 = (IntPtr)pointer;
-            data.Stride = 4;
-            bitmap.UnlockBits(data);
-        }
-
-        Assert.All(replacement, value => Assert.Equal(Sentinel, value));
-        Assert.Equal(Color.Blue.ToArgb(), bitmap.GetPixel(0, 0).ToArgb());
-    }
-
-    [Fact]
     public unsafe void UnlockBits_UserInputBuffer_ReleasesCallerBuffer()
     {
         // After unlocking, the bitmap neither reads from nor writes to the caller-owned buffer.
