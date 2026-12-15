@@ -80,4 +80,106 @@ public class ToolStripDropDownMenuTests
 
         menu.Close();
     }
+
+    [WinFormsFact]
+    public void ContextMenuStrip_ScrollInternal_Down_SkipsUnavailableItem()
+    {
+        using ContextMenuStrip menu = new()
+        {
+            MaximumSize = new Size(150, 60)
+        };
+
+        for (int i = 0; i < 6; i++)
+        {
+            menu.Items.Add(new ToolStripMenuItem($"Item{i}") { Available = i != 2 });
+        }
+
+        menu.Show(new Point(10, 10));
+
+        Assert.True(menu.RequiresScrollButtons);
+
+        dynamic accessor = menu.TestAccessor.Dynamic;
+        accessor.ScrollInternal(false);
+
+        int indexBeforeScroll = accessor._indexOfFirstDisplayedItem;
+        Assert.Equal(1, indexBeforeScroll);
+
+        int topBeforeScroll = menu.Items[1].Bounds.Top;
+        int nextItemTopBeforeScroll = menu.Items[3].Bounds.Top;
+
+        accessor.ScrollInternal(false);
+
+        int indexAfterScroll = accessor._indexOfFirstDisplayedItem;
+        Assert.Equal(3, indexAfterScroll);
+        Assert.Equal(topBeforeScroll, menu.Items[3].Bounds.Top);
+        Assert.True(menu.Items[3].Bounds.Top < nextItemTopBeforeScroll);
+
+        menu.Close();
+    }
+
+    [WinFormsTheory]
+    [InlineData(0)]
+    [InlineData(5)]
+    public void ContextMenuStrip_ScrollInternal_UnavailableBoundaryItem_ReachesBothEnds(int unavailableIndex)
+    {
+        using ContextMenuStrip menu = new()
+        {
+            MaximumSize = new Size(150, 100)
+        };
+
+        for (int i = 0; i < 6; i++)
+        {
+            menu.Items.Add(new ToolStripMenuItem($"Item{i}") { Available = i != unavailableIndex });
+        }
+
+        menu.Show(new Point(10, 10));
+
+        Assert.True(menu.RequiresScrollButtons);
+
+        int firstAvailableIndex = unavailableIndex == 0 ? 1 : 0;
+        int lastAvailableIndex = unavailableIndex == 5 ? 4 : 5;
+        int initialTop = menu.Items[firstAvailableIndex].Bounds.Top;
+        Size initialSize = menu.Size;
+        dynamic accessor = menu.TestAccessor.Dynamic;
+
+        Assert.False(menu.UpScrollButton.Enabled);
+        Assert.True(menu.DownScrollButton.Enabled);
+
+        for (int i = 0; i < menu.Items.Count && menu.DownScrollButton.Enabled; i++)
+        {
+            int topBeforeScroll = menu.Items[firstAvailableIndex].Bounds.Top;
+
+            accessor.ScrollInternal(false);
+
+            int firstDisplayedIndex = accessor._indexOfFirstDisplayedItem;
+            Assert.True(menu.Items[firstDisplayedIndex].Available);
+            Assert.True(menu.Items[firstAvailableIndex].Bounds.Top < topBeforeScroll);
+            Assert.Equal(initialSize, menu.Size);
+        }
+
+        Assert.False(menu.DownScrollButton.Enabled);
+        Assert.True(menu.UpScrollButton.Enabled);
+        Assert.True(menu.Items[lastAvailableIndex].Bounds.Bottom <= menu.DisplayRectangle.Bottom);
+        Assert.True(menu.Items[lastAvailableIndex].Bounds.Top >= menu.DisplayRectangle.Top);
+
+        for (int i = 0; i < menu.Items.Count && menu.UpScrollButton.Enabled; i++)
+        {
+            int topBeforeScroll = menu.Items[firstAvailableIndex].Bounds.Top;
+
+            accessor.ScrollInternal(true);
+
+            int firstDisplayedIndex = accessor._indexOfFirstDisplayedItem;
+            Assert.True(menu.Items[firstDisplayedIndex].Available);
+            Assert.True(menu.Items[firstAvailableIndex].Bounds.Top > topBeforeScroll);
+            Assert.Equal(initialSize, menu.Size);
+        }
+
+        int indexAfterScroll = accessor._indexOfFirstDisplayedItem;
+        Assert.Equal(firstAvailableIndex, indexAfterScroll);
+        Assert.Equal(initialTop, menu.Items[firstAvailableIndex].Bounds.Top);
+        Assert.False(menu.UpScrollButton.Enabled);
+        Assert.True(menu.DownScrollButton.Enabled);
+
+        menu.Close();
+    }
 }
