@@ -1,6 +1,8 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.ComponentModel;
+
 namespace System.Drawing.Imaging.Tests;
 
 public class BitmapDataTests
@@ -114,10 +116,43 @@ public class BitmapDataTests
         Assert.Equal(pixelFormat, bd.PixelFormat);
     }
 
+    // Scenario: Both zero aliases are accepted and replace a previously set format.
     [Fact]
-    public void PixelFormat_SetInvalid_ThrowsInvalidEnumException()
+    public void PixelFormat_SetZeroAlias_ClearsExistingFormat()
     {
-        BitmapData bd = new();
-        Assert.ThrowsAny<ArgumentException>(() => bd.PixelFormat = (PixelFormat)(-1));
+        BitmapData bd = new()
+        {
+            PixelFormat = PixelFormat.Format24bppRgb
+        };
+
+        bd.PixelFormat = PixelFormat.DontCare;
+        Assert.Equal(0, (int)bd.PixelFormat);
+
+        bd.PixelFormat = PixelFormat.Format24bppRgb;
+        bd.PixelFormat = PixelFormat.Undefined;
+        Assert.Equal(0, (int)bd.PixelFormat);
+    }
+
+    // Scenario: The setter accepts only named values. Unnamed values, including otherwise plausible
+    // combinations of the flag bits, are rejected and the previous value is kept.
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    [InlineData(0x10)]
+    [InlineData(int.MinValue)]
+    [InlineData(0x000C0000)]
+    [InlineData(0x002E200A)]
+    [InlineData(0x0006200A)]
+    [InlineData(0x00062009)]
+    [InlineData(0x00031001)]
+    public void PixelFormat_SetInvalid_ThrowsInvalidEnumException(int value)
+    {
+        BitmapData bd = new()
+        {
+            PixelFormat = PixelFormat.Format24bppRgb
+        };
+
+        Assert.Throws<InvalidEnumArgumentException>("value", () => bd.PixelFormat = (PixelFormat)value);
+        Assert.Equal(PixelFormat.Format24bppRgb, bd.PixelFormat);
     }
 }
