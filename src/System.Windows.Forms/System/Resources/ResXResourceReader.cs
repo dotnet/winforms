@@ -535,7 +535,7 @@ public partial class ResXResourceReader : IResourceReader
 
         if (!string.IsNullOrEmpty(typeName))
         {
-            alias = GetAliasFromTypeName(typeName);
+            alias = ResXResourceWriter.GetAssemblyName(typeName);
         }
 
         if (!string.IsNullOrEmpty(alias))
@@ -617,12 +617,6 @@ public partial class ResXResourceReader : IResourceReader
             IDictionary data = isMetaData ? _resMetadata : _resData;
             data[nodeInfo.Name] = _assemblyNames is null ? dataNode.GetValue(_typeResolver) : dataNode.GetValue(_assemblyNames);
         }
-    }
-
-    private static string GetAliasFromTypeName(string typeName)
-    {
-        int indexStart = typeName.IndexOf(',');
-        return typeName[(indexStart + 2)..];
     }
 
     private static string GetTypeFromTypeName(string typeName)

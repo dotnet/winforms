@@ -390,7 +390,7 @@ public class ResXResourceWriter : IResourceWriter
         string? alias = null;
         if (!string.IsNullOrEmpty(type) && elementName == DataStr)
         {
-            string? assemblyName = GetFullName(type);
+            string? assemblyName = GetAssemblyName(type);
             if (string.IsNullOrEmpty(assemblyName))
             {
                 try
@@ -406,7 +406,7 @@ public class ResXResourceWriter : IResourceWriter
                         if (qualifiedName is not null)
                         {
                             // Let this throw argument null for bad type name (to match old behavior)
-                            assemblyName = GetFullName(qualifiedName);
+                            assemblyName = GetAssemblyName(qualifiedName);
                             alias = GetAliasFromName(new AssemblyName(assemblyName!));
                         }
                     }
@@ -418,7 +418,7 @@ public class ResXResourceWriter : IResourceWriter
             else
             {
                 // Let this throw argument null for bad type name (to match old behavior)
-                alias = GetAliasFromName(new AssemblyName(GetFullName(type)!));
+                alias = GetAliasFromName(new AssemblyName(assemblyName));
             }
         }
 
@@ -540,10 +540,10 @@ public class ResXResourceWriter : IResourceWriter
         return (indexStart == -1) ? typeName : typeName[..indexStart];
     }
 
-    private static string? GetFullName(string typeName)
+    internal static string? GetAssemblyName(string typeName)
     {
         int indexStart = typeName.IndexOf(',');
-        return indexStart == -1 ? null : typeName[(indexStart + 2)..];
+        return indexStart == -1 ? null : typeName.AsSpan(indexStart + 1).TrimStart().ToString();
     }
 
     private static string ToBase64WrappedString(byte[] data)
