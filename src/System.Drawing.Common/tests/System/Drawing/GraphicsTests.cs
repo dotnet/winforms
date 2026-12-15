@@ -440,16 +440,26 @@ public partial class GraphicsTests
         Assert.Throws<ExternalException>(() => Graphics.FromImage(image));
     }
 
-    public static IEnumerable<TheoryDataRow<CompositingMode, Color>> CompositingMode_TestData()
+    [Fact]
+    public void CompositingMode_DeclaredNames_AreNotFlags()
     {
-        yield return new(CompositingMode.SourceCopy, Color.FromArgb(160, 255, 255, 255));
-        yield return new(CompositingMode.SourceOver, Color.FromArgb(220, 185, 185, 185));
+        // The enum has exactly two names and does not declare flags or aliases.
+        Assert.Equal(["SourceOver", "SourceCopy"], Enum.GetNames<CompositingMode>());
+        Assert.False(typeof(CompositingMode).IsDefined(typeof(FlagsAttribute), inherit: false));
+    }
+
+    public static IEnumerable<TheoryDataRow<CompositingMode, int, Color>> CompositingMode_TestData()
+    {
+        yield return new(CompositingMode.SourceCopy, 1, Color.FromArgb(160, 255, 255, 255));
+        yield return new(CompositingMode.SourceOver, 0, Color.FromArgb(220, 185, 185, 185));
     }
 
     [Theory]
     [MemberData(nameof(CompositingMode_TestData))]
-    public void CompositingMode_Set_GetReturnsExpected(CompositingMode mode, Color expectedOverlap)
+    public void CompositingMode_Set_GetReturnsExpected(CompositingMode mode, int numericValue, Color expectedOverlap)
     {
+        // Each declared numeric value round-trips through Graphics and controls overlapping pixels.
+        Assert.Equal(numericValue, (int)mode);
         Color transparentBlack = Color.FromArgb(160, 0, 0, 0);
         Color transparentWhite = Color.FromArgb(160, 255, 255, 255);
 
@@ -459,7 +469,13 @@ public partial class GraphicsTests
         using Graphics graphics = Graphics.FromImage(image);
         using Bitmap targetImage = new(3, 3);
         using Graphics targetGraphics = Graphics.FromImage(targetImage);
-        graphics.CompositingMode = mode;
+        CompositingMode previousMode = mode == CompositingMode.SourceOver
+            ? CompositingMode.SourceCopy
+            : CompositingMode.SourceOver;
+        graphics.CompositingMode = previousMode;
+        Assert.Equal(previousMode, graphics.CompositingMode);
+
+        graphics.CompositingMode = (CompositingMode)numericValue;
         Assert.Equal(mode, graphics.CompositingMode);
 
         graphics.FillRectangle(transparentBlackBrush, new Rectangle(0, 0, 2, 2));
@@ -477,11 +493,16 @@ public partial class GraphicsTests
     [Theory]
     [InlineData(CompositingMode.SourceOver - 1)]
     [InlineData(CompositingMode.SourceCopy + 1)]
+    [InlineData((CompositingMode)int.MinValue)]
+    [InlineData((CompositingMode)int.MaxValue)]
     public void CompositingMode_SetInvalid_ThrowsInvalidEnumArgumentException(CompositingMode compositingMode)
     {
+        // Rejected values at and beyond both boundaries leave the previous mode unchanged.
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.CompositingMode = CompositingMode.SourceCopy;
         AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => graphics.CompositingMode = compositingMode);
+        Assert.Equal(CompositingMode.SourceCopy, graphics.CompositingMode);
     }
 
     [Fact]
@@ -629,6 +650,60 @@ public partial class GraphicsTests
         }
 
         return bitmap;
+    }
+
+    [Theory]
+    [InlineData(CompositingQuality.Invalid, -1)]
+    [InlineData(CompositingQuality.Default, 0)]
+    [InlineData(CompositingQuality.HighSpeed, 1)]
+    [InlineData(CompositingQuality.HighQuality, 2)]
+    [InlineData(CompositingQuality.GammaCorrected, 3)]
+    [InlineData(CompositingQuality.AssumeLinear, 4)]
+    public void CompositingQuality_Values_HaveExpectedNumbers(CompositingQuality quality, int expected)
+    {
+        // Each declared quality has a stable numeric value.
+        Assert.Equal(expected, (int)quality);
+    }
+
+    [Fact]
+    public void CompositingQuality_Declaration_HasExpectedNamesAndAliases()
+    {
+        // The quality modes are individual choices, not a flags enum, and the shared modes align.
+        Assert.False(Attribute.IsDefined(typeof(CompositingQuality), typeof(FlagsAttribute)));
+        Assert.Equal(
+            ["AssumeLinear", "Default", "GammaCorrected", "HighQuality", "HighSpeed", "Invalid"],
+            Enum.GetNames<CompositingQuality>().OrderBy(name => name, StringComparer.Ordinal));
+        Assert.Equal((int)QualityMode.Invalid, (int)CompositingQuality.Invalid);
+        Assert.Equal((int)QualityMode.Default, (int)CompositingQuality.Default);
+        Assert.Equal((int)QualityMode.Low, (int)CompositingQuality.HighSpeed);
+        Assert.Equal((int)QualityMode.High, (int)CompositingQuality.HighQuality);
+    }
+
+    [Theory]
+    [InlineData(CompositingQuality.Invalid)]
+    [InlineData(CompositingQuality.Default)]
+    [InlineData(CompositingQuality.HighSpeed)]
+    [InlineData(CompositingQuality.HighQuality)]
+    [InlineData(CompositingQuality.GammaCorrected)]
+    [InlineData(CompositingQuality.AssumeLinear)]
+    public void CompositingQuality_SaveRestore_RestoresEachValue(CompositingQuality quality)
+    {
+        // Saving a quality and changing it restores the original value, including Invalid.
+        using Bitmap image = new(10, 10);
+        using Graphics graphics = Graphics.FromImage(image);
+        CompositingQuality replacement = quality == CompositingQuality.HighQuality
+            ? CompositingQuality.HighSpeed
+            : CompositingQuality.HighQuality;
+        graphics.CompositingQuality = replacement;
+        Assert.Equal(replacement, graphics.CompositingQuality);
+        graphics.CompositingQuality = quality;
+        Assert.Equal(quality, graphics.CompositingQuality);
+        GraphicsState state = graphics.Save();
+        graphics.CompositingQuality = replacement;
+        Assert.Equal(replacement, graphics.CompositingQuality);
+
+        graphics.Restore(state);
+        Assert.Equal(quality, graphics.CompositingQuality);
     }
 
     public static IEnumerable<TheoryDataRow<CompositingQuality, Color[][]>> CompositingQuality_TestData()
@@ -896,6 +971,8 @@ public partial class GraphicsTests
     [InlineData(FlushIntention.Sync)]
     [InlineData(FlushIntention.Flush - 1)] // Not in the range of valid values of FlushIntention.
     [InlineData(FlushIntention.Sync + 1)] // Not in the range of valid values of FlushIntention.
+    [InlineData((FlushIntention)int.MinValue)]
+    [InlineData((FlushIntention)int.MaxValue)]
     public void Flush_MultipleTimes_Success(FlushIntention intention)
     {
         // Flushing repeatedly, including with out-of-range values that the native API accepts, must not
@@ -921,32 +998,99 @@ public partial class GraphicsTests
         Assert.Equal(Color.Blue.ToArgb(), image.GetPixel(9, 9).ToArgb());
     }
 
-    [Fact]
-    public void Flush_Busy_ThrowsInvalidOperationException()
+    [Theory]
+    [InlineData(FlushIntention.Flush)]
+    [InlineData(FlushIntention.Sync)]
+    [InlineData(FlushIntention.Flush - 1)]
+    [InlineData(FlushIntention.Sync + 1)]
+    public void Flush_Busy_ThrowsInvalidOperationException(FlushIntention intention)
     {
+        // While the device context is lent out, every intention (defined or not) is rejected as busy,
+        // and the Graphics flushes normally again once the device context is released.
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
         graphics.GetHdc();
         try
         {
             Assert.Throws<InvalidOperationException>(graphics.Flush);
-            Assert.Throws<InvalidOperationException>(() => graphics.Flush(FlushIntention.Sync));
+            Assert.Throws<InvalidOperationException>(() => graphics.Flush(intention));
         }
         finally
         {
             graphics.ReleaseHdc();
         }
+
+        graphics.Flush(intention);
+        graphics.Flush(FlushIntention.Sync);
     }
 
-    [Fact]
-    public void Flush_Disposed_ThrowsArgumentException()
+    [Theory]
+    [InlineData(FlushIntention.Flush)]
+    [InlineData(FlushIntention.Sync)]
+    [InlineData(FlushIntention.Flush - 1)]
+    [InlineData(FlushIntention.Sync + 1)]
+    public void Flush_Disposed_ThrowsArgumentException(FlushIntention intention)
     {
+        // A disposed Graphics rejects every intention, defined or not, as an invalid argument.
         using Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
         graphics.Dispose();
 
         AssertExtensions.Throws<ArgumentException>(null, graphics.Flush);
-        AssertExtensions.Throws<ArgumentException>(null, () => graphics.Flush(FlushIntention.Flush));
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.Flush(intention));
+    }
+
+    [Theory]
+    [InlineData(FlushIntention.Flush)]
+    [InlineData(FlushIntention.Sync)]
+    [InlineData(FlushIntention.Flush - 1)]
+    [InlineData(FlushIntention.Sync + 1)]
+    public void Flush_RecordingMetafile_RecordsNoFlushRecord(FlushIntention intention)
+    {
+        // Flushing a Graphics that records into a metafile succeeds for every intention, defined or not,
+        // but is not itself recorded: only the drawing done around it ends up in the metafile.
+        using Bitmap reference = new(1, 1);
+        using Graphics referenceGraphics = Graphics.FromImage(reference);
+        IntPtr hdc = referenceGraphics.GetHdc();
+        using MemoryStream stream = new();
+        try
+        {
+            using Metafile recording = new(stream, hdc, new Rectangle(0, 0, 16, 16), MetafileFrameUnit.Pixel, EmfType.EmfPlusOnly);
+            using Graphics recorder = Graphics.FromImage(recording);
+            recorder.Flush(intention);
+            recorder.FillRectangle(Brushes.Red, 0, 0, 8, 8);
+            recorder.Flush(intention);
+            recorder.Flush();
+        }
+        finally
+        {
+            referenceGraphics.ReleaseHdc(hdc);
+        }
+
+        stream.Position = 0;
+        using Metafile metafile = new(stream);
+        using Bitmap target = new(16, 16);
+        List<EmfPlusRecordType> records = [];
+        using (Graphics graphics = Graphics.FromImage(target))
+        {
+            Graphics.EnumerateMetafileProc callback = (type, flags, size, data, _) =>
+            {
+                records.Add(type);
+                return true;
+            };
+            graphics.EnumerateMetafile(metafile, Point.Empty, callback);
+            GC.KeepAlive(callback);
+        }
+
+        Assert.Equal(
+            [
+                EmfPlusRecordType.EmfHeader,
+                EmfPlusRecordType.Header,
+                EmfPlusRecordType.FillRects,
+                EmfPlusRecordType.EndOfFile,
+                EmfPlusRecordType.EmfEof
+            ],
+            records);
     }
 
     [Theory]
@@ -1065,6 +1209,20 @@ public partial class GraphicsTests
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.PageScale = 10);
     }
 
+    // Each named unit retains its public numeric value.
+    [Theory]
+    [InlineData(GraphicsUnit.World, 0)]
+    [InlineData(GraphicsUnit.Display, 1)]
+    [InlineData(GraphicsUnit.Pixel, 2)]
+    [InlineData(GraphicsUnit.Point, 3)]
+    [InlineData(GraphicsUnit.Inch, 4)]
+    [InlineData(GraphicsUnit.Document, 5)]
+    [InlineData(GraphicsUnit.Millimeter, 6)]
+    public void GraphicsUnit_NamedValues_HaveExpectedNumericValues(GraphicsUnit unit, int expected)
+    {
+        Assert.Equal(expected, (int)unit);
+    }
+
     [Theory]
     [InlineData(GraphicsUnit.Display)]
     [InlineData(GraphicsUnit.Document)]
@@ -1080,22 +1238,32 @@ public partial class GraphicsTests
         Assert.Equal(pageUnit, graphics.PageUnit);
     }
 
+    // Reject undefined units without changing the previously selected unit.
     [Theory]
+    [InlineData((GraphicsUnit)int.MinValue)]
     [InlineData(GraphicsUnit.World - 1)]
     [InlineData(GraphicsUnit.Millimeter + 1)]
+    [InlineData((GraphicsUnit)int.MaxValue)]
     public void PageUnit_SetInvalid_ThrowsInvalidEnumArgumentException(GraphicsUnit pageUnit)
     {
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.PageUnit = GraphicsUnit.Pixel;
+
         AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => graphics.PageUnit = pageUnit);
+        Assert.Equal(GraphicsUnit.Pixel, graphics.PageUnit);
     }
 
+    // World is a defined unit, but PageUnit rejects it without changing the previous unit.
     [Fact]
     public void PageUnit_SetWorld_ThrowsArgumentException()
     {
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.PageUnit = GraphicsUnit.Pixel;
+
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.PageUnit = GraphicsUnit.World);
+        Assert.Equal(GraphicsUnit.Pixel, graphics.PageUnit);
     }
 
     [Fact]
@@ -1134,8 +1302,15 @@ public partial class GraphicsTests
     [InlineData(PixelOffsetMode.None)]
     public void PixelOffsetMode_SetValid_GetReturnsExpected(PixelOffsetMode pixelOffsetMode)
     {
+        // A new Graphics starts in Default, and every declared mode other than the Invalid sentinel is
+        // accepted by GDI+ and read back unchanged, including when set twice.
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        Assert.Equal(PixelOffsetMode.Default, graphics.PixelOffsetMode);
+
+        graphics.PixelOffsetMode = pixelOffsetMode;
+        Assert.Equal(pixelOffsetMode, graphics.PixelOffsetMode);
+
         graphics.PixelOffsetMode = pixelOffsetMode;
         Assert.Equal(pixelOffsetMode, graphics.PixelOffsetMode);
     }
@@ -1143,47 +1318,211 @@ public partial class GraphicsTests
     [Theory]
     [InlineData(PixelOffsetMode.Invalid - 1)]
     [InlineData(PixelOffsetMode.Half + 1)]
+    [InlineData((PixelOffsetMode)int.MinValue)]
+    [InlineData((PixelOffsetMode)int.MaxValue)]
     public void PixelOffsetMode_SetInvalid_ThrowsInvalidEnumArgumentException(PixelOffsetMode pixelOffsetMode)
     {
+        // Values outside the declared range are rejected before reaching GDI+, and the previously set
+        // mode is kept.
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.PixelOffsetMode = PixelOffsetMode.Half;
+
         AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => graphics.PixelOffsetMode = pixelOffsetMode);
+        Assert.Equal(PixelOffsetMode.Half, graphics.PixelOffsetMode);
     }
 
     [Fact]
     public void PixelOffsetMode_SetToInvalid_ThrowsArgumentException()
     {
+        // The Invalid sentinel passes the managed range check but GDI+ rejects it, leaving the previously
+        // set mode in place and the Graphics usable.
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.PixelOffsetMode = PixelOffsetMode.Invalid);
+        Assert.Equal(PixelOffsetMode.HighQuality, graphics.PixelOffsetMode);
+
+        graphics.PixelOffsetMode = PixelOffsetMode.None;
+        Assert.Equal(PixelOffsetMode.None, graphics.PixelOffsetMode);
     }
 
-    [Fact]
-    public void PixelOffsetMode_GetSetWhenBusy_ThrowsInvalidOperationException()
+    [Theory]
+    [InlineData(PixelOffsetMode.Invalid)]
+    [InlineData(PixelOffsetMode.Default)]
+    [InlineData(PixelOffsetMode.HighSpeed)]
+    [InlineData(PixelOffsetMode.HighQuality)]
+    [InlineData(PixelOffsetMode.None)]
+    [InlineData(PixelOffsetMode.Half)]
+    public void PixelOffsetMode_GetSetWhenBusy_ThrowsInvalidOperationException(PixelOffsetMode pixelOffsetMode)
     {
+        // While the device context is lent out, reading the mode and setting any declared value, including
+        // the Invalid sentinel, is rejected as busy. The mode is unchanged once the device context is released.
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
         graphics.GetHdc();
         try
         {
             Assert.Throws<InvalidOperationException>(() => graphics.PixelOffsetMode);
-            Assert.Throws<InvalidOperationException>(() => graphics.PixelOffsetMode = PixelOffsetMode.Default);
+            Assert.Throws<InvalidOperationException>(() => graphics.PixelOffsetMode = pixelOffsetMode);
         }
         finally
         {
             graphics.ReleaseHdc();
         }
+
+        Assert.Equal(PixelOffsetMode.Default, graphics.PixelOffsetMode);
     }
 
-    [Fact]
-    public void PixelOffsetMode_GetSetWhenDisposed_ThrowsArgumentException()
+    [Theory]
+    [InlineData(PixelOffsetMode.Invalid)]
+    [InlineData(PixelOffsetMode.Default)]
+    [InlineData(PixelOffsetMode.HighSpeed)]
+    [InlineData(PixelOffsetMode.HighQuality)]
+    [InlineData(PixelOffsetMode.None)]
+    [InlineData(PixelOffsetMode.Half)]
+    public void PixelOffsetMode_GetSetWhenDisposed_ThrowsArgumentException(PixelOffsetMode pixelOffsetMode)
     {
+        // A disposed Graphics rejects reading the mode and setting any declared value as an invalid argument.
         using Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
         graphics.Dispose();
 
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.PixelOffsetMode);
-        AssertExtensions.Throws<ArgumentException>(null, () => graphics.PixelOffsetMode = PixelOffsetMode.Default);
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.PixelOffsetMode = pixelOffsetMode);
+    }
+
+    [Theory]
+    [InlineData(PixelOffsetMode.Invalid - 1)]
+    [InlineData(PixelOffsetMode.Half + 1)]
+    public void PixelOffsetMode_SetUndefinedWhenBusyOrDisposed_ThrowsInvalidEnumArgumentException(PixelOffsetMode pixelOffsetMode)
+    {
+        // The managed range check runs before GDI+ is called, so undefined values are reported as invalid
+        // enum arguments even when the Graphics is busy or disposed.
+        using Bitmap image = new(10, 10);
+        using (Graphics graphics = Graphics.FromImage(image))
+        {
+            graphics.GetHdc();
+            try
+            {
+                AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => graphics.PixelOffsetMode = pixelOffsetMode);
+            }
+            finally
+            {
+                graphics.ReleaseHdc();
+            }
+        }
+
+        Graphics disposed = Graphics.FromImage(image);
+        disposed.Dispose();
+        AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => disposed.PixelOffsetMode = pixelOffsetMode);
+    }
+
+    [Theory]
+    [InlineData(PixelOffsetMode.Default, 3)]
+    [InlineData(PixelOffsetMode.HighSpeed, 3)]
+    [InlineData(PixelOffsetMode.None, 3)]
+    [InlineData(PixelOffsetMode.HighQuality, 2)]
+    [InlineData(PixelOffsetMode.Half, 2)]
+    public void PixelOffsetMode_FillRectangleAtHalfPixel_AppliesModeOffset(PixelOffsetMode pixelOffsetMode, int expectedStart)
+    {
+        // An aliased 3x3 fill starting at (2.5, 2.5) lands on pixels 3..5 when no offset is applied
+        // (Default, HighSpeed and None), and on pixels 2..4 when coordinates are offset by half a pixel
+        // (HighQuality and Half). An integer-aligned fill paints pixels 2..4 in every mode.
+        using Bitmap fractional = new(8, 8, PixelFormat.Format32bppArgb);
+        using Bitmap aligned = new(8, 8, PixelFormat.Format32bppArgb);
+        using (Graphics graphics = Graphics.FromImage(fractional))
+        {
+            graphics.SmoothingMode = SmoothingMode.None;
+            graphics.PixelOffsetMode = pixelOffsetMode;
+            graphics.FillRectangle(Brushes.Red, 2.5f, 2.5f, 3, 3);
+        }
+
+        using (Graphics graphics = Graphics.FromImage(aligned))
+        {
+            graphics.SmoothingMode = SmoothingMode.None;
+            graphics.PixelOffsetMode = pixelOffsetMode;
+            graphics.FillRectangle(Brushes.Red, 2, 2, 3, 3);
+        }
+
+        AssertFilledSquare(fractional, expectedStart);
+        AssertFilledSquare(aligned, 2);
+
+        static void AssertFilledSquare(Bitmap bitmap, int start)
+        {
+            for (int y = 0; y < bitmap.Height; y++)
+            {
+                for (int x = 0; x < bitmap.Width; x++)
+                {
+                    bool inside = x >= start && x < start + 3 && y >= start && y < start + 3;
+                    Assert.Equal(inside ? Color.Red.ToArgb() : Color.Empty.ToArgb(), bitmap.GetPixel(x, y).ToArgb());
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void PixelOffsetMode_SetOnRecordingMetafile_RecordsEachModeChange()
+    {
+        // A Graphics recording into a metafile writes SetPixelOffsetMode records carrying the mode in the
+        // low byte of their flags. Replaying those records from the initial Default yields exactly the
+        // sequence of modes that were set; repeated assignments of the current mode add no transition.
+        using Bitmap reference = new(1, 1);
+        using Graphics referenceGraphics = Graphics.FromImage(reference);
+        IntPtr hdc = referenceGraphics.GetHdc();
+        using MemoryStream stream = new();
+        try
+        {
+            using Metafile recording = new(stream, hdc, new Rectangle(0, 0, 16, 16), MetafileFrameUnit.Pixel, EmfType.EmfPlusOnly);
+            using Graphics recorder = Graphics.FromImage(recording);
+            recorder.PixelOffsetMode = PixelOffsetMode.Default;
+            recorder.PixelOffsetMode = PixelOffsetMode.HighSpeed;
+            recorder.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            recorder.PixelOffsetMode = PixelOffsetMode.None;
+            recorder.PixelOffsetMode = PixelOffsetMode.Half;
+            recorder.PixelOffsetMode = PixelOffsetMode.Half;
+            recorder.PixelOffsetMode = PixelOffsetMode.Default;
+        }
+        finally
+        {
+            referenceGraphics.ReleaseHdc(hdc);
+        }
+
+        stream.Position = 0;
+        using Metafile metafile = new(stream);
+        using Bitmap target = new(16, 16);
+        List<PixelOffsetMode> transitions = [];
+        PixelOffsetMode current = PixelOffsetMode.Default;
+        using (Graphics graphics = Graphics.FromImage(target))
+        {
+            Graphics.EnumerateMetafileProc callback = (type, flags, size, data, _) =>
+            {
+                if (type == EmfPlusRecordType.SetPixelOffsetMode)
+                {
+                    PixelOffsetMode recorded = (PixelOffsetMode)(flags & 0xFF);
+                    if (recorded != current)
+                    {
+                        transitions.Add(recorded);
+                        current = recorded;
+                    }
+                }
+
+                return true;
+            };
+            graphics.EnumerateMetafile(metafile, Point.Empty, callback);
+            GC.KeepAlive(callback);
+        }
+
+        Assert.Equal(
+            [
+                PixelOffsetMode.HighSpeed,
+                PixelOffsetMode.HighQuality,
+                PixelOffsetMode.None,
+                PixelOffsetMode.Half,
+                PixelOffsetMode.Default
+            ],
+            transitions);
     }
 
     public static IEnumerable<TheoryDataRow<Point, Color[][]>> RenderingOrigin_TestData()
@@ -1266,6 +1605,39 @@ public partial class GraphicsTests
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.RenderingOrigin = Point.Empty);
     }
 
+    // Each named SmoothingMode constant must keep the numeric value of its GDI+ counterpart, because
+    // the setter and getter cast straight between the managed and native enums.
+    [Theory]
+    [InlineData(SmoothingMode.Invalid, -1)]
+    [InlineData(SmoothingMode.Default, 0)]
+    [InlineData(SmoothingMode.HighSpeed, 1)]
+    [InlineData(SmoothingMode.HighQuality, 2)]
+    [InlineData(SmoothingMode.None, 3)]
+    [InlineData(SmoothingMode.AntiAlias, 4)]
+    public void SmoothingMode_NamedValue_MatchesNativeValue(SmoothingMode smoothingMode, int expectedValue)
+    {
+        ((int)smoothingMode).Should().Be(expectedValue);
+    }
+
+    // SmoothingMode is a plain (non-flags) enum with exactly six declared names and no aliases, so
+    // OR-ing values together is not a supported way to combine modes.
+    [Fact]
+    public void SmoothingMode_Declaration_HasExpectedMembersAndIsNotFlags()
+    {
+        typeof(SmoothingMode).IsDefined(typeof(FlagsAttribute), inherit: false).Should().BeFalse();
+        Enum.GetNames<SmoothingMode>().Should().BeEquivalentTo(
+            nameof(SmoothingMode.Invalid),
+            nameof(SmoothingMode.Default),
+            nameof(SmoothingMode.HighSpeed),
+            nameof(SmoothingMode.HighQuality),
+            nameof(SmoothingMode.None),
+            nameof(SmoothingMode.AntiAlias));
+        Enum.GetValues<SmoothingMode>().Should().OnlyHaveUniqueItems();
+    }
+
+    // Setting each accepted mode stores the value GDI+ normalizes it to: Default and HighSpeed read
+    // back as None, HighQuality reads back as AntiAlias. The graphics starts in the opposite state so
+    // every row observes an actual change.
     [Theory]
     [InlineData(SmoothingMode.AntiAlias, SmoothingMode.AntiAlias)]
     [InlineData(SmoothingMode.Default, SmoothingMode.None)]
@@ -1276,26 +1648,113 @@ public partial class GraphicsTests
     {
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.SmoothingMode = expectedSmoothingMode == SmoothingMode.AntiAlias ? SmoothingMode.None : SmoothingMode.AntiAlias;
+        graphics.SmoothingMode.Should().NotBe(expectedSmoothingMode);
+
         graphics.SmoothingMode = smoothingMode;
         Assert.Equal(expectedSmoothingMode, graphics.SmoothingMode);
     }
 
+    // Values outside the declared range, including the native-only 8x8 anti-alias value (5) and the
+    // extreme int values, are rejected by managed validation and leave the current mode unchanged.
     [Theory]
     [InlineData(SmoothingMode.Invalid - 1)]
     [InlineData(SmoothingMode.AntiAlias + 1)]
+    [InlineData(SmoothingMode.AntiAlias + 2)]
+    [InlineData((SmoothingMode)int.MinValue)]
+    [InlineData((SmoothingMode)int.MaxValue)]
     public void SmoothingMode_SetInvalid_ThrowsInvalidEnumArgumentException(SmoothingMode smoothingMode)
     {
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
         AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => graphics.SmoothingMode = smoothingMode);
+        graphics.SmoothingMode.Should().Be(SmoothingMode.AntiAlias);
     }
 
+    // Invalid passes managed range validation but GDI+ rejects it with InvalidParameter, which
+    // surfaces as ArgumentException and keeps the previously set mode.
     [Fact]
     public void SmoothingMode_SetToInvalid_ThrowsArgumentException()
     {
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.SmoothingMode = SmoothingMode.Invalid);
+        graphics.SmoothingMode.Should().Be(SmoothingMode.AntiAlias);
+    }
+
+    // A rectangle whose left and right edges fall a quarter of the way into pixel columns 2 and 6
+    // is filled under each accepted mode. Modes that normalize to None must produce only fully
+    // covered or fully uncovered pixels; modes that normalize to AntiAlias must blend the edge
+    // columns while leaving interior and exterior pixels untouched. Equivalent modes must render
+    // identical pixels.
+    [Theory]
+    [InlineData(SmoothingMode.Default, false)]
+    [InlineData(SmoothingMode.HighSpeed, false)]
+    [InlineData(SmoothingMode.None, false)]
+    [InlineData(SmoothingMode.HighQuality, true)]
+    [InlineData(SmoothingMode.AntiAlias, true)]
+    public void SmoothingMode_FillRectangle_RendersExpectedEdgeCoverage(SmoothingMode smoothingMode, bool antiAliased)
+    {
+        int[] pixels = RenderSmoothingModeFill(smoothingMode);
+        int[] reference = RenderSmoothingModeFill(antiAliased ? SmoothingMode.AntiAlias : SmoothingMode.None);
+        pixels.Should().Equal(reference);
+
+        const int Width = 10;
+        int Pixel(int x, int y) => pixels[y * Width + x];
+        int white = Color.White.ToArgb();
+        int black = Color.Black.ToArgb();
+
+        // Fully inside and fully outside the rectangle.
+        Pixel(4, 4).Should().Be(black);
+        Pixel(0, 4).Should().Be(white);
+        Pixel(9, 4).Should().Be(white);
+        Pixel(4, 0).Should().Be(white);
+        Pixel(4, 9).Should().Be(white);
+
+        if (antiAliased)
+        {
+            AssertOpaqueGray(Color.FromArgb(Pixel(2, 4)));
+            AssertOpaqueGray(Color.FromArgb(Pixel(6, 4)));
+        }
+        else
+        {
+            pixels.Should().OnlyContain(p => p == white || p == black);
+        }
+
+        // Black blended over opaque white must give an opaque, strictly intermediate gray.
+        static void AssertOpaqueGray(Color color)
+        {
+            color.A.Should().Be(255);
+            color.G.Should().Be(color.R);
+            color.B.Should().Be(color.R);
+            color.R.Should().BeInRange(1, 254);
+        }
+    }
+
+    private static int[] RenderSmoothingModeFill(SmoothingMode smoothingMode)
+    {
+        using Bitmap bitmap = new(10, 10, PixelFormat.Format32bppArgb);
+        using (Graphics graphics = Graphics.FromImage(bitmap))
+        {
+            graphics.Clear(Color.White);
+            graphics.SmoothingMode = smoothingMode;
+            graphics.FillRectangle(Brushes.Black, new RectangleF(2.25f, 2f, 4f, 6f));
+        }
+
+        int[] pixels = new int[bitmap.Width * bitmap.Height];
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                pixels[y * bitmap.Width + x] = bitmap.GetPixel(x, y).ToArgb();
+            }
+        }
+
+        return pixels;
     }
 
     [Fact]
@@ -3819,22 +4278,44 @@ public partial class GraphicsTests
     [Fact]
     public void DrawCachedBitmap_Simple()
     {
-        using Bitmap bitmap = new(10, 10);
-        using Graphics graphics = Graphics.FromImage(bitmap);
-        using CachedBitmap cachedBitmap = new(bitmap, graphics);
+        // Drawing a cached copy onto a compatible target reproduces the source pixels at the requested location.
+        using Bitmap source = new(4, 4, PixelFormat.Format32bppArgb);
+        using (Graphics sourceGraphics = Graphics.FromImage(source))
+        {
+            sourceGraphics.Clear(Color.Red);
+        }
 
-        graphics.DrawCachedBitmap(cachedBitmap, 0, 0);
+        using Bitmap target = new(10, 10, PixelFormat.Format32bppArgb);
+        using Graphics graphics = Graphics.FromImage(target);
+        graphics.Clear(Color.White);
+        using CachedBitmap cachedBitmap = new(source, graphics);
+
+        graphics.DrawCachedBitmap(cachedBitmap, 3, 5);
+        graphics.Flush();
+
+        VerifyCachedBitmapDrawnAt(target, 3, 5, 4, Color.Red, Color.White);
     }
 
     [Fact]
     public void DrawCachedBitmap_Translate()
     {
-        using Bitmap bitmap = new(10, 10);
-        using Graphics graphics = Graphics.FromImage(bitmap);
-        graphics.TranslateTransform(1.0f, 8.0f);
-        using CachedBitmap cachedBitmap = new(bitmap, graphics);
+        // A translation on the target graphics is allowed and offsets where the cached copy lands.
+        using Bitmap source = new(4, 4, PixelFormat.Format32bppArgb);
+        using (Graphics sourceGraphics = Graphics.FromImage(source))
+        {
+            sourceGraphics.Clear(Color.Red);
+        }
 
-        graphics.DrawCachedBitmap(cachedBitmap, 0, 0);
+        using Bitmap target = new(10, 10, PixelFormat.Format32bppArgb);
+        using Graphics graphics = Graphics.FromImage(target);
+        graphics.Clear(Color.White);
+        using CachedBitmap cachedBitmap = new(source, graphics);
+        graphics.TranslateTransform(1.0f, 4.0f);
+
+        graphics.DrawCachedBitmap(cachedBitmap, 2, 1);
+        graphics.Flush();
+
+        VerifyCachedBitmapDrawnAt(target, 3, 5, 4, Color.Red, Color.White);
     }
 
     [Fact]
@@ -3846,6 +4327,112 @@ public partial class GraphicsTests
         using CachedBitmap cachedBitmap = new(bitmap, graphics);
 
         Assert.Throws<InvalidOperationException>(() => graphics.DrawCachedBitmap(cachedBitmap, 0, 0));
+    }
+
+    [Fact]
+    public void DrawCachedBitmap_ScaleTransform_ThrowsInvalidOperationAndLeavesTargetUnchanged()
+    {
+        // Scaling is a non-translation transform on the target, so the draw is rejected and nothing is rendered.
+        using Bitmap source = new(4, 4, PixelFormat.Format32bppArgb);
+        using (Graphics sourceGraphics = Graphics.FromImage(source))
+        {
+            sourceGraphics.Clear(Color.Red);
+        }
+
+        using Bitmap target = new(10, 10, PixelFormat.Format32bppArgb);
+        using Graphics graphics = Graphics.FromImage(target);
+        using CachedBitmap cachedBitmap = new(source, graphics);
+        graphics.ScaleTransform(2.0f, 2.0f);
+
+        Assert.Throws<InvalidOperationException>(() => graphics.DrawCachedBitmap(cachedBitmap, 0, 0));
+        graphics.Flush();
+
+        VerifyBitmapEmpty(target);
+    }
+
+    [Fact]
+    public void DrawCachedBitmap_MetafileTarget_ThrowsInvalidOperation()
+    {
+        // A cached copy created for a 32bpp RGB device is compatible with any bitmap target, yet it still cannot be
+        // recorded into a metafile because cached bitmaps are device dependent.
+        using Bitmap source = new(4, 4, PixelFormat.Format32bppArgb);
+        using Bitmap creationDevice = new(1, 1, PixelFormat.Format32bppRgb);
+        using Graphics creationGraphics = Graphics.FromImage(creationDevice);
+        using CachedBitmap cachedBitmap = new(source, creationGraphics);
+
+        using Bitmap bitmap = new(10, 10, PixelFormat.Format32bppArgb);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.DrawCachedBitmap(cachedBitmap, 0, 0);
+
+        IntPtr hdc = graphics.GetHdc();
+        Metafile metafile;
+        try
+        {
+            metafile = new Metafile(hdc, new Rectangle(0, 0, 10, 10), MetafileFrameUnit.Pixel, EmfType.EmfPlusOnly);
+        }
+        finally
+        {
+            graphics.ReleaseHdc(hdc);
+        }
+
+        using (metafile)
+        using (Graphics recording = Graphics.FromImage(metafile))
+        {
+            Assert.Throws<InvalidOperationException>(() => recording.DrawCachedBitmap(cachedBitmap, 0, 0));
+        }
+    }
+
+    [Theory]
+    [InlineData(PixelFormat.Format32bppArgb, PixelFormat.Format32bppRgb, PixelFormat.Format16bppRgb555, true)]
+    [InlineData(PixelFormat.Format32bppArgb, PixelFormat.Format32bppArgb, PixelFormat.Format16bppRgb555, false)]
+    [InlineData(PixelFormat.Format16bppRgb555, PixelFormat.Format32bppRgb, PixelFormat.Format16bppRgb555, true)]
+    [InlineData(PixelFormat.Format32bppRgb, PixelFormat.Format32bppRgb, PixelFormat.Format16bppRgb555, true)]
+    [InlineData(PixelFormat.Format32bppRgb, PixelFormat.Format32bppArgb, PixelFormat.Format16bppRgb555, false)]
+    [InlineData(PixelFormat.Format32bppRgb, PixelFormat.Format16bppRgb555, PixelFormat.Format32bppRgb, false)]
+    public void DrawCachedBitmap_CreationDeviceFormat_DeterminesTargetCompatibility(
+        PixelFormat imageFormat,
+        PixelFormat creationDeviceFormat,
+        PixelFormat targetFormat,
+        bool shouldSucceed)
+    {
+        // Compatibility comes from the device of the graphics used to create the cached copy, not from the pixel
+        // format of the source image, so the same image succeeds or fails depending only on that device.
+        using Bitmap image = new(4, 4, imageFormat);
+        using (Graphics imageGraphics = Graphics.FromImage(image))
+        {
+            imageGraphics.Clear(Color.Red);
+        }
+
+        using Bitmap creationDevice = new(1, 1, creationDeviceFormat);
+        using Graphics creationGraphics = Graphics.FromImage(creationDevice);
+        using CachedBitmap cachedBitmap = new(image, creationGraphics);
+
+        using Bitmap target = new(8, 8, targetFormat);
+        using Graphics targetGraphics = Graphics.FromImage(target);
+        targetGraphics.Clear(Color.White);
+
+        if (shouldSucceed)
+        {
+            targetGraphics.DrawCachedBitmap(cachedBitmap, 2, 2);
+            targetGraphics.Flush();
+            VerifyCachedBitmapDrawnAt(target, 2, 2, 4, Color.Red, Color.White);
+        }
+        else
+        {
+            Assert.Throws<InvalidOperationException>(() => targetGraphics.DrawCachedBitmap(cachedBitmap, 2, 2));
+        }
+    }
+
+    private static void VerifyCachedBitmapDrawnAt(Bitmap target, int left, int top, int size, Color color, Color background)
+    {
+        for (int y = 0; y < target.Height; y++)
+        {
+            for (int x = 0; x < target.Width; x++)
+            {
+                bool inside = x >= left && x < left + size && y >= top && y < top + size;
+                Assert.Equal((inside ? color : background).ToArgb(), target.GetPixel(x, y).ToArgb());
+            }
+        }
     }
 
     [Theory]
