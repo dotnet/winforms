@@ -896,6 +896,8 @@ public partial class GraphicsTests
     [InlineData(FlushIntention.Sync)]
     [InlineData(FlushIntention.Flush - 1)] // Not in the range of valid values of FlushIntention.
     [InlineData(FlushIntention.Sync + 1)] // Not in the range of valid values of FlushIntention.
+    [InlineData((FlushIntention)int.MinValue)]
+    [InlineData((FlushIntention)int.MaxValue)]
     public void Flush_MultipleTimes_Success(FlushIntention intention)
     {
         // Flushing repeatedly, including with out-of-range values that the native API accepts, must not
@@ -921,32 +923,99 @@ public partial class GraphicsTests
         Assert.Equal(Color.Blue.ToArgb(), image.GetPixel(9, 9).ToArgb());
     }
 
-    [Fact]
-    public void Flush_Busy_ThrowsInvalidOperationException()
+    [Theory]
+    [InlineData(FlushIntention.Flush)]
+    [InlineData(FlushIntention.Sync)]
+    [InlineData(FlushIntention.Flush - 1)]
+    [InlineData(FlushIntention.Sync + 1)]
+    public void Flush_Busy_ThrowsInvalidOperationException(FlushIntention intention)
     {
+        // While the device context is lent out, every intention (defined or not) is rejected as busy,
+        // and the Graphics flushes normally again once the device context is released.
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
         graphics.GetHdc();
         try
         {
             Assert.Throws<InvalidOperationException>(graphics.Flush);
-            Assert.Throws<InvalidOperationException>(() => graphics.Flush(FlushIntention.Sync));
+            Assert.Throws<InvalidOperationException>(() => graphics.Flush(intention));
         }
         finally
         {
             graphics.ReleaseHdc();
         }
+
+        graphics.Flush(intention);
+        graphics.Flush(FlushIntention.Sync);
     }
 
-    [Fact]
-    public void Flush_Disposed_ThrowsArgumentException()
+    [Theory]
+    [InlineData(FlushIntention.Flush)]
+    [InlineData(FlushIntention.Sync)]
+    [InlineData(FlushIntention.Flush - 1)]
+    [InlineData(FlushIntention.Sync + 1)]
+    public void Flush_Disposed_ThrowsArgumentException(FlushIntention intention)
     {
+        // A disposed Graphics rejects every intention, defined or not, as an invalid argument.
         using Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
         graphics.Dispose();
 
         AssertExtensions.Throws<ArgumentException>(null, graphics.Flush);
-        AssertExtensions.Throws<ArgumentException>(null, () => graphics.Flush(FlushIntention.Flush));
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.Flush(intention));
+    }
+
+    [Theory]
+    [InlineData(FlushIntention.Flush)]
+    [InlineData(FlushIntention.Sync)]
+    [InlineData(FlushIntention.Flush - 1)]
+    [InlineData(FlushIntention.Sync + 1)]
+    public void Flush_RecordingMetafile_RecordsNoFlushRecord(FlushIntention intention)
+    {
+        // Flushing a Graphics that records into a metafile succeeds for every intention, defined or not,
+        // but is not itself recorded: only the drawing done around it ends up in the metafile.
+        using Bitmap reference = new(1, 1);
+        using Graphics referenceGraphics = Graphics.FromImage(reference);
+        IntPtr hdc = referenceGraphics.GetHdc();
+        using MemoryStream stream = new();
+        try
+        {
+            using Metafile recording = new(stream, hdc, new Rectangle(0, 0, 16, 16), MetafileFrameUnit.Pixel, EmfType.EmfPlusOnly);
+            using Graphics recorder = Graphics.FromImage(recording);
+            recorder.Flush(intention);
+            recorder.FillRectangle(Brushes.Red, 0, 0, 8, 8);
+            recorder.Flush(intention);
+            recorder.Flush();
+        }
+        finally
+        {
+            referenceGraphics.ReleaseHdc(hdc);
+        }
+
+        stream.Position = 0;
+        using Metafile metafile = new(stream);
+        using Bitmap target = new(16, 16);
+        List<EmfPlusRecordType> records = [];
+        using (Graphics graphics = Graphics.FromImage(target))
+        {
+            Graphics.EnumerateMetafileProc callback = (type, flags, size, data, _) =>
+            {
+                records.Add(type);
+                return true;
+            };
+            graphics.EnumerateMetafile(metafile, Point.Empty, callback);
+            GC.KeepAlive(callback);
+        }
+
+        Assert.Equal(
+            [
+                EmfPlusRecordType.EmfHeader,
+                EmfPlusRecordType.Header,
+                EmfPlusRecordType.FillRects,
+                EmfPlusRecordType.EndOfFile,
+                EmfPlusRecordType.EmfEof
+            ],
+            records);
     }
 
     [Theory]
