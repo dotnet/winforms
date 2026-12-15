@@ -1,165 +1,44 @@
 // Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Reflection;
+using System.Runtime.ExceptionServices;
+
 namespace System.Drawing.Tests;
 
 public class BrushesTests
 {
-    public static IEnumerable<TheoryDataRow<Func<Brush>, Color>> Brushes_TestData()
+    private static PropertyInfo[] StockBrushProperties { get; } =
+        typeof(Brushes).GetProperties(BindingFlags.Public | BindingFlags.Static);
+
+    public static TheoryData<string> Brushes_TestData()
     {
-        yield return Brush(() => Brushes.AliceBlue, Color.AliceBlue);
-        yield return Brush(() => Brushes.AntiqueWhite, Color.AntiqueWhite);
-        yield return Brush(() => Brushes.Aqua, Color.Aqua);
-        yield return Brush(() => Brushes.Aquamarine, Color.Aquamarine);
-        yield return Brush(() => Brushes.Azure, Color.Azure);
-        yield return Brush(() => Brushes.Beige, Color.Beige);
-        yield return Brush(() => Brushes.Bisque, Color.Bisque);
-        yield return Brush(() => Brushes.Black, Color.Black);
-        yield return Brush(() => Brushes.BlanchedAlmond, Color.BlanchedAlmond);
-        yield return Brush(() => Brushes.Blue, Color.Blue);
-        yield return Brush(() => Brushes.BlueViolet, Color.BlueViolet);
-        yield return Brush(() => Brushes.Brown, Color.Brown);
-        yield return Brush(() => Brushes.BurlyWood, Color.BurlyWood);
-        yield return Brush(() => Brushes.CadetBlue, Color.CadetBlue);
-        yield return Brush(() => Brushes.Chartreuse, Color.Chartreuse);
-        yield return Brush(() => Brushes.Chocolate, Color.Chocolate);
-        yield return Brush(() => Brushes.Coral, Color.Coral);
-        yield return Brush(() => Brushes.CornflowerBlue, Color.CornflowerBlue);
-        yield return Brush(() => Brushes.Cornsilk, Color.Cornsilk);
-        yield return Brush(() => Brushes.Crimson, Color.Crimson);
-        yield return Brush(() => Brushes.Cyan, Color.Cyan);
-        yield return Brush(() => Brushes.DarkBlue, Color.DarkBlue);
-        yield return Brush(() => Brushes.DarkCyan, Color.DarkCyan);
-        yield return Brush(() => Brushes.DarkGoldenrod, Color.DarkGoldenrod);
-        yield return Brush(() => Brushes.DarkGray, Color.DarkGray);
-        yield return Brush(() => Brushes.DarkGreen, Color.DarkGreen);
-        yield return Brush(() => Brushes.DarkKhaki, Color.DarkKhaki);
-        yield return Brush(() => Brushes.DarkMagenta, Color.DarkMagenta);
-        yield return Brush(() => Brushes.DarkOliveGreen, Color.DarkOliveGreen);
-        yield return Brush(() => Brushes.DarkOrange, Color.DarkOrange);
-        yield return Brush(() => Brushes.DarkOrchid, Color.DarkOrchid);
-        yield return Brush(() => Brushes.DarkRed, Color.DarkRed);
-        yield return Brush(() => Brushes.DarkSalmon, Color.DarkSalmon);
-        yield return Brush(() => Brushes.DarkSeaGreen, Color.DarkSeaGreen);
-        yield return Brush(() => Brushes.DarkSlateBlue, Color.DarkSlateBlue);
-        yield return Brush(() => Brushes.DarkSlateGray, Color.DarkSlateGray);
-        yield return Brush(() => Brushes.DarkTurquoise, Color.DarkTurquoise);
-        yield return Brush(() => Brushes.DarkViolet, Color.DarkViolet);
-        yield return Brush(() => Brushes.DeepPink, Color.DeepPink);
-        yield return Brush(() => Brushes.DeepSkyBlue, Color.DeepSkyBlue);
-        yield return Brush(() => Brushes.DimGray, Color.DimGray);
-        yield return Brush(() => Brushes.DodgerBlue, Color.DodgerBlue);
-        yield return Brush(() => Brushes.Firebrick, Color.Firebrick);
-        yield return Brush(() => Brushes.FloralWhite, Color.FloralWhite);
-        yield return Brush(() => Brushes.ForestGreen, Color.ForestGreen);
-        yield return Brush(() => Brushes.Fuchsia, Color.Fuchsia);
-        yield return Brush(() => Brushes.Gainsboro, Color.Gainsboro);
-        yield return Brush(() => Brushes.GhostWhite, Color.GhostWhite);
-        yield return Brush(() => Brushes.Gold, Color.Gold);
-        yield return Brush(() => Brushes.Goldenrod, Color.Goldenrod);
-        yield return Brush(() => Brushes.Gray, Color.Gray);
-        yield return Brush(() => Brushes.Green, Color.Green);
-        yield return Brush(() => Brushes.GreenYellow, Color.GreenYellow);
-        yield return Brush(() => Brushes.Honeydew, Color.Honeydew);
-        yield return Brush(() => Brushes.HotPink, Color.HotPink);
-        yield return Brush(() => Brushes.IndianRed, Color.IndianRed);
-        yield return Brush(() => Brushes.Indigo, Color.Indigo);
-        yield return Brush(() => Brushes.Ivory, Color.Ivory);
-        yield return Brush(() => Brushes.Khaki, Color.Khaki);
-        yield return Brush(() => Brushes.Lavender, Color.Lavender);
-        yield return Brush(() => Brushes.LavenderBlush, Color.LavenderBlush);
-        yield return Brush(() => Brushes.LawnGreen, Color.LawnGreen);
-        yield return Brush(() => Brushes.LemonChiffon, Color.LemonChiffon);
-        yield return Brush(() => Brushes.LightBlue, Color.LightBlue);
-        yield return Brush(() => Brushes.LightCoral, Color.LightCoral);
-        yield return Brush(() => Brushes.LightCyan, Color.LightCyan);
-        yield return Brush(() => Brushes.LightGoldenrodYellow, Color.LightGoldenrodYellow);
-        yield return Brush(() => Brushes.LightGray, Color.LightGray);
-        yield return Brush(() => Brushes.LightGreen, Color.LightGreen);
-        yield return Brush(() => Brushes.LightPink, Color.LightPink);
-        yield return Brush(() => Brushes.LightSalmon, Color.LightSalmon);
-        yield return Brush(() => Brushes.LightSeaGreen, Color.LightSeaGreen);
-        yield return Brush(() => Brushes.LightSkyBlue, Color.LightSkyBlue);
-        yield return Brush(() => Brushes.LightSlateGray, Color.LightSlateGray);
-        yield return Brush(() => Brushes.LightSteelBlue, Color.LightSteelBlue);
-        yield return Brush(() => Brushes.LightYellow, Color.LightYellow);
-        yield return Brush(() => Brushes.Lime, Color.Lime);
-        yield return Brush(() => Brushes.LimeGreen, Color.LimeGreen);
-        yield return Brush(() => Brushes.Linen, Color.Linen);
-        yield return Brush(() => Brushes.Magenta, Color.Magenta);
-        yield return Brush(() => Brushes.Maroon, Color.Maroon);
-        yield return Brush(() => Brushes.MediumAquamarine, Color.MediumAquamarine);
-        yield return Brush(() => Brushes.MediumBlue, Color.MediumBlue);
-        yield return Brush(() => Brushes.MediumOrchid, Color.MediumOrchid);
-        yield return Brush(() => Brushes.MediumPurple, Color.MediumPurple);
-        yield return Brush(() => Brushes.MediumSeaGreen, Color.MediumSeaGreen);
-        yield return Brush(() => Brushes.MediumSlateBlue, Color.MediumSlateBlue);
-        yield return Brush(() => Brushes.MediumSpringGreen, Color.MediumSpringGreen);
-        yield return Brush(() => Brushes.MediumTurquoise, Color.MediumTurquoise);
-        yield return Brush(() => Brushes.MediumVioletRed, Color.MediumVioletRed);
-        yield return Brush(() => Brushes.MidnightBlue, Color.MidnightBlue);
-        yield return Brush(() => Brushes.MintCream, Color.MintCream);
-        yield return Brush(() => Brushes.MistyRose, Color.MistyRose);
-        yield return Brush(() => Brushes.Moccasin, Color.Moccasin);
-        yield return Brush(() => Brushes.NavajoWhite, Color.NavajoWhite);
-        yield return Brush(() => Brushes.Navy, Color.Navy);
-        yield return Brush(() => Brushes.OldLace, Color.OldLace);
-        yield return Brush(() => Brushes.Olive, Color.Olive);
-        yield return Brush(() => Brushes.OliveDrab, Color.OliveDrab);
-        yield return Brush(() => Brushes.Orange, Color.Orange);
-        yield return Brush(() => Brushes.OrangeRed, Color.OrangeRed);
-        yield return Brush(() => Brushes.Orchid, Color.Orchid);
-        yield return Brush(() => Brushes.PaleGoldenrod, Color.PaleGoldenrod);
-        yield return Brush(() => Brushes.PaleGreen, Color.PaleGreen);
-        yield return Brush(() => Brushes.PaleTurquoise, Color.PaleTurquoise);
-        yield return Brush(() => Brushes.PaleVioletRed, Color.PaleVioletRed);
-        yield return Brush(() => Brushes.PapayaWhip, Color.PapayaWhip);
-        yield return Brush(() => Brushes.PeachPuff, Color.PeachPuff);
-        yield return Brush(() => Brushes.Peru, Color.Peru);
-        yield return Brush(() => Brushes.Pink, Color.Pink);
-        yield return Brush(() => Brushes.Plum, Color.Plum);
-        yield return Brush(() => Brushes.PowderBlue, Color.PowderBlue);
-        yield return Brush(() => Brushes.Purple, Color.Purple);
-        yield return Brush(() => Brushes.Red, Color.Red);
-        yield return Brush(() => Brushes.RosyBrown, Color.RosyBrown);
-        yield return Brush(() => Brushes.RoyalBlue, Color.RoyalBlue);
-        yield return Brush(() => Brushes.SaddleBrown, Color.SaddleBrown);
-        yield return Brush(() => Brushes.Salmon, Color.Salmon);
-        yield return Brush(() => Brushes.SandyBrown, Color.SandyBrown);
-        yield return Brush(() => Brushes.SeaGreen, Color.SeaGreen);
-        yield return Brush(() => Brushes.SeaShell, Color.SeaShell);
-        yield return Brush(() => Brushes.Sienna, Color.Sienna);
-        yield return Brush(() => Brushes.Silver, Color.Silver);
-        yield return Brush(() => Brushes.SkyBlue, Color.SkyBlue);
-        yield return Brush(() => Brushes.SlateBlue, Color.SlateBlue);
-        yield return Brush(() => Brushes.SlateGray, Color.SlateGray);
-        yield return Brush(() => Brushes.Snow, Color.Snow);
-        yield return Brush(() => Brushes.SpringGreen, Color.SpringGreen);
-        yield return Brush(() => Brushes.SteelBlue, Color.SteelBlue);
-        yield return Brush(() => Brushes.Tan, Color.Tan);
-        yield return Brush(() => Brushes.Teal, Color.Teal);
-        yield return Brush(() => Brushes.Thistle, Color.Thistle);
-        yield return Brush(() => Brushes.Tomato, Color.Tomato);
-        yield return Brush(() => Brushes.Transparent, Color.Transparent);
-        yield return Brush(() => Brushes.Turquoise, Color.Turquoise);
-        yield return Brush(() => Brushes.Violet, Color.Violet);
-        yield return Brush(() => Brushes.Wheat, Color.Wheat);
-        yield return Brush(() => Brushes.White, Color.White);
-        yield return Brush(() => Brushes.WhiteSmoke, Color.WhiteSmoke);
-        yield return Brush(() => Brushes.Yellow, Color.Yellow);
-        yield return Brush(() => Brushes.YellowGreen, Color.YellowGreen);
+        TheoryData<string> data = [];
+        foreach (PropertyInfo property in StockBrushProperties)
+        {
+            data.Add(property.Name);
+        }
+
+        return data;
     }
 
-    public static TheoryDataRow<Func<Brush>, Color> Brush(Func<Brush> getBrush, Color expectedColor) => new(getBrush, expectedColor);
-
+    // Every public stock brush returns a cached SolidBrush whose managed color and native GDI+ fill
+    // color match the Color property of the same name, and which callers are allowed to mutate.
     [Theory]
     [MemberData(nameof(Brushes_TestData))]
-    public void Brushes_Get_ReturnsExpected(Func<Brush> getBrush, Color expectedColor)
+    public void Brushes_Get_ReturnsExpected(string name)
     {
-        SolidBrush brush = Assert.IsType<SolidBrush>(getBrush());
+        Color expectedColor = GetNamedColor(name);
+        SolidBrush brush = Assert.IsType<SolidBrush>(GetStockBrush(name));
         Assert.Equal(expectedColor, brush.Color);
+        Assert.Equal(name, brush.Color.Name);
 
-        Assert.Same(brush, getBrush());
+        // GDI+ stores fully transparent pixels as zero, so only the alpha survives for Transparent.
+        Assert.Equal(expectedColor.A == 0 ? 0 : expectedColor.ToArgb(), FillPixel(brush));
+
+        Assert.Same(brush, GetStockBrush(name));
 
         // Brushes are not immutable.
         Color color = brush.Color;
@@ -172,5 +51,152 @@ public class BrushesTests
         {
             brush.Color = color;
         }
+    }
+
+    // The stock brush inventory is the set of named, non-system Color properties except
+    // RebeccaPurple, which was added to Color without a matching stock brush. Each entry is a
+    // read-only property of type Brush. A brush added without a matching color, or a new color
+    // without a brush, fails here.
+    [Fact]
+    public void Brushes_Properties_MatchNamedColors()
+    {
+        foreach (PropertyInfo property in StockBrushProperties)
+        {
+            Assert.Equal(typeof(Brush), property.PropertyType);
+            Assert.False(property.CanWrite);
+        }
+
+        string[] brushNames = [.. StockBrushProperties.Select(p => p.Name).Order(StringComparer.Ordinal)];
+        string[] colorNames =
+        [
+            .. typeof(Color).GetProperties(BindingFlags.Public | BindingFlags.Static)
+                .Where(p => p.PropertyType == typeof(Color) && p.Name != nameof(Color.Empty))
+                .Select(p => p.Name)
+                .Order(StringComparer.Ordinal)
+        ];
+
+        Assert.Empty(brushNames.Except(colorNames));
+        Assert.Equal([nameof(Color.RebeccaPurple)], colorNames.Except(brushNames));
+        Assert.Equal(141, brushNames.Length);
+    }
+
+    // Reading every stock brush on one fresh thread yields a distinct cached instance per property
+    // with that property's color, so no two properties share a cache entry.
+    [Fact]
+    public void Brushes_Get_UsesDistinctCacheEntryPerProperty()
+    {
+        Brush[] brushes = [];
+
+        RunOnNewThread(() =>
+        {
+            brushes = [.. StockBrushProperties.Select(p => GetStockBrush(p.Name))];
+            for (int i = 0; i < brushes.Length; i++)
+            {
+                string name = StockBrushProperties[i].Name;
+                Assert.Equal(GetNamedColor(name), Assert.IsType<SolidBrush>(brushes[i]).Color);
+                Assert.Same(brushes[i], GetStockBrush(name));
+            }
+        });
+
+        Assert.Equal(StockBrushProperties.Length, brushes.Distinct(ReferenceEqualityComparer.Instance).Count());
+    }
+
+    // Stock brushes are cached per thread: another thread gets its own instance with the same color,
+    // and changing that instance does not affect the brush seen by the original thread.
+    [Fact]
+    public void Brushes_Get_IsCachedPerThread()
+    {
+        Brush current = Brushes.Teal;
+        Brush? other = null;
+        Brush? otherAgain = null;
+
+        RunOnNewThread(() =>
+        {
+            other = Brushes.Teal;
+
+            // Check isolation before mutating so a shared cache can't recolor this thread's brush.
+            Assert.NotSame(current, other);
+            otherAgain = Brushes.Teal;
+            ((SolidBrush)other).Color = Color.Orange;
+        });
+
+        Assert.Same(other, otherAgain);
+        Assert.Equal(Color.Orange, Assert.IsType<SolidBrush>(other).Color);
+        Assert.Equal(Color.Teal, Assert.IsType<SolidBrush>(current).Color);
+        Assert.Same(current, Brushes.Teal);
+    }
+
+    // Disposing a stock brush is allowed. The disposed instance stays cached for that thread, so
+    // later reads return the same unusable brush, while other threads keep working brushes.
+    [Fact]
+    public void Brushes_Dispose_AffectsOnlyCurrentThreadCache()
+    {
+        Brush current = Brushes.Plum;
+        Brush? disposed = null;
+        Brush? afterDispose = null;
+        Exception? cloneException = null;
+        Color colorAfterDispose = default;
+
+        RunOnNewThread(() =>
+        {
+            disposed = Brushes.Plum;
+
+            // Check isolation before disposing so a shared cache can't break this thread's brush.
+            Assert.NotSame(current, disposed);
+            disposed.Dispose();
+            afterDispose = Brushes.Plum;
+            colorAfterDispose = ((SolidBrush)afterDispose).Color;
+            cloneException = Record.Exception(afterDispose.Clone);
+        });
+
+        Assert.Same(disposed, afterDispose);
+        Assert.Equal(Color.Plum, colorAfterDispose);
+        Assert.IsType<ArgumentException>(cloneException);
+
+        Assert.Same(current, Brushes.Plum);
+        using SolidBrush clone = Assert.IsType<SolidBrush>(current.Clone());
+        Assert.Equal(Color.Plum.ToArgb(), clone.Color.ToArgb());
+        Assert.Equal(Color.Plum.ToArgb(), FillPixel(current));
+    }
+
+    private static Brush GetStockBrush(string name) =>
+        Assert.IsAssignableFrom<Brush>(typeof(Brushes).GetProperty(name)!.GetValue(null));
+
+    private static Color GetNamedColor(string name) =>
+        Assert.IsType<Color>(typeof(Color).GetProperty(name, BindingFlags.Public | BindingFlags.Static)!.GetValue(null));
+
+    private static int FillPixel(Brush brush)
+    {
+        using Bitmap bitmap = new(1, 1, PixelFormat.Format32bppArgb);
+
+        // Seed with an opaque color that no stock brush uses so a no-op fill is detected.
+        bitmap.SetPixel(0, 0, Color.FromArgb(255, 1, 2, 3));
+        using (Graphics graphics = Graphics.FromImage(bitmap))
+        {
+            graphics.CompositingMode = CompositingMode.SourceCopy;
+            graphics.FillRectangle(brush, 0, 0, 1, 1);
+        }
+
+        return bitmap.GetPixel(0, 0).ToArgb();
+    }
+
+    private static void RunOnNewThread(Action action)
+    {
+        ExceptionDispatchInfo? exception = null;
+        Thread thread = new(() =>
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception ex)
+            {
+                exception = ExceptionDispatchInfo.Capture(ex);
+            }
+        });
+
+        thread.Start();
+        thread.Join();
+        exception?.Throw();
     }
 }
