@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Collections;
+using System.Reflection;
 using System.Windows.Forms.Design;
 using Moq;
 
@@ -156,11 +157,15 @@ public sealed class DesignerActionPanelPropertyItemTests
         uiService.Verify(service => service.ShowError(It.IsAny<string>()), Times.Never);
     }
 
-    [WinFormsFact]
-    public void UpdateTasks_HostedRelatedComponent_AssociatedLinesEditTheirOwnList()
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UpdateTasks_HostedRelatedComponent_AssociatedLinesEditTheirOwnList(bool registerActionService)
     {
         // In a hosted designer, the related component's associable items are shown alongside the primary item.
-        // Lines with the same member name stay bound to their own action lists, never to either component.
+        // They come from the related component's designer and, when the action service is available, from lists
+        // registered with that service. Lines with the same member name stay bound to their own action lists,
+        // never to either component.
         Mock<IUIService> uiService = CreateUIService();
         using TargetDesignSurface surface = new(uiService.Object);
         var primary = (TargetComponent)surface.Host.CreateComponent(typeof(TargetComponent), "primary");
@@ -169,29 +174,51 @@ public sealed class DesignerActionPanelPropertyItemTests
         related.Enabled = true;
         TargetActionList list = new(primary, "Primary", related);
         TargetActionList relatedList = Assert.IsType<TargetDesigner>(surface.Host.GetDesigner(related)).List;
+        TargetActionList serviceList = new(related, "Service");
+        using DesignerActionService? actionService = registerActionService ? new(surface) : null;
+        actionService?.Add(related, serviceList);
         using DesignerActionPanel panel = new(surface);
 
         panel.UpdateTasks([list], [], "Title", subtitle: null);
 
-        // The related designer's non-associable item is not shown.
-        GetCheckBoxTexts(panel).Should().BeEquivalentTo(["Primary enabled", "Primary visible", "Designer enabled"]);
+        // Non-associable items from the related component's lists are not shown.
+        List<string> expectedTexts = ["Primary enabled", "Primary visible", "Designer enabled"];
+        if (registerActionService)
+        {
+            expectedTexts.Add("Service enabled");
+        }
+
+        GetCheckBoxTexts(panel).Should().BeEquivalentTo(expectedTexts);
 
         GetCheckBox(panel, "Designer enabled").Checked = true;
 
         Assert.True(relatedList.Enabled);
         Assert.False(list.Enabled);
+        Assert.False(serviceList.Enabled);
 
         GetCheckBox(panel, "Primary enabled").Checked = true;
 
         Assert.True(list.Enabled);
         Assert.True(relatedList.Enabled);
+        Assert.False(serviceList.Enabled);
+
+        if (registerActionService)
+        {
+            GetCheckBox(panel, "Service enabled").Checked = true;
+
+            Assert.True(serviceList.Enabled);
+            Assert.True(relatedList.Enabled);
+            Assert.True(list.Enabled);
+        }
 
         GetCheckBox(panel, "Designer enabled").Checked = false;
 
         Assert.False(relatedList.Enabled);
         Assert.True(list.Enabled);
+        Assert.Equal(registerActionService, serviceList.Enabled);
         Assert.False(list.Visible);
         Assert.False(relatedList.Visible);
+        Assert.False(serviceList.Visible);
         Assert.True(primary.Enabled);
         Assert.True(related.Enabled);
         Assert.Same(related, list.EnabledItem.RelatedComponent);
@@ -272,7 +299,10 @@ public sealed class DesignerActionPanelPropertyItemTests
         public bool Failing
         {
             get => false;
-            set => throw new InvalidOperationException(FailureMessage);
+
+            // Wrap explicitly: the property descriptor already unwraps the reflection-generated wrapper,
+            // so only this extra layer reaches the panel's own unwrapping.
+            set => throw new TargetInvocationException(new InvalidOperationException(FailureMessage));
         }
 
         public override DesignerActionItemCollection GetSortedActionItems()
