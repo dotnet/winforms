@@ -27,7 +27,7 @@ using System.Runtime.InteropServices;
 
 namespace System.Drawing.Tests;
 
-public class RegionTests
+public partial class RegionTests
 {
     private static readonly Graphics s_graphic = Graphics.FromImage(new Bitmap(1, 1));
 
