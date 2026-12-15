@@ -431,6 +431,322 @@ public class ToolStripSplitButtonTests : IDisposable
         _toolStripSplitButton.ShouldSerializeDropDownButtonWidth().Should().BeFalse();
     }
 
+    public enum ButtonActivation
+    {
+        PerformButtonClick,
+        EnterKey,
+        SpaceKey,
+        Mnemonic
+    }
+
+    // Scenario: every keyboard or programmatic route to the button portion raises the item Click,
+    // then routes the click to the default item, then raises ButtonClick, all without touching the
+    // drop-down even though the split button has drop-down items.
+    [WinFormsTheory]
+    [EnumData<ButtonActivation>]
+    public void ToolStripSplitButton_ButtonActivation_RoutesToDefaultItemWithoutOpeningDropDown(ButtonActivation activation)
+    {
+        using ToolStripSplitButton splitButton = new("Split");
+        splitButton.DropDownItems.Add("Item");
+        using ToolStripButton defaultItem = new("Default");
+        splitButton.DefaultItem = defaultItem;
+        List<string> events = TrackActivation(splitButton);
+        TrackClick(defaultItem, "DefaultItem.Click", events);
+
+        switch (activation)
+        {
+            case ButtonActivation.PerformButtonClick:
+                splitButton.PerformButtonClick();
+                break;
+            case ButtonActivation.EnterKey:
+                splitButton.ProcessDialogKey(Keys.Enter).Should().BeTrue();
+                break;
+            case ButtonActivation.SpaceKey:
+                splitButton.ProcessDialogKey(Keys.Space).Should().BeTrue();
+                break;
+            case ButtonActivation.Mnemonic:
+                splitButton.ProcessMnemonic('S').Should().BeTrue();
+                break;
+        }
+
+        events.Should().Equal("Click", "DefaultItem.Click", "ButtonClick");
+        splitButton.DefaultItem.Should().BeSameAs(defaultItem);
+        splitButton.DropDown.Visible.Should().BeFalse();
+        splitButton.DropDownButtonPressed.Should().BeFalse();
+        splitButton.ButtonPressed.Should().BeFalse();
+        splitButton.Pressed.Should().BeFalse();
+    }
+
+    // Scenario: arrow keys target the drop-down portion. The drop-down is asked to open, but canceling
+    // Opening keeps it closed and the button portion and default item are never activated.
+    [WinFormsTheory]
+    [InlineData(Keys.Down)]
+    [InlineData(Keys.Up)]
+    public void ToolStripSplitButton_ArrowKey_CanceledOpening_DoesNotActivateButton(Keys key)
+    {
+        using ToolStripSplitButton splitButton = new("Split");
+        splitButton.DropDownItems.Add("Item");
+        using ToolStripButton defaultItem = new("Default");
+        splitButton.DefaultItem = defaultItem;
+        List<string> events = TrackActivation(splitButton);
+        TrackClick(defaultItem, "DefaultItem.Click", events);
+
+        splitButton.ProcessDialogKey(key).Should().BeTrue();
+
+        events.Should().Equal("DropDownOpening", "Opening");
+        splitButton.DropDown.Visible.Should().BeFalse();
+        splitButton.DropDownButtonPressed.Should().BeFalse();
+        splitButton.ButtonPressed.Should().BeFalse();
+        splitButton.DefaultItem.Should().BeSameAs(defaultItem);
+    }
+
+    // Scenario: without drop-down items, arrow keys are consumed but neither the drop-down nor the
+    // button portion is activated.
+    [WinFormsTheory]
+    [InlineData(Keys.Down)]
+    [InlineData(Keys.Up)]
+    public void ToolStripSplitButton_ArrowKey_NoDropDownItems_DoesNotActivate(Keys key)
+    {
+        using ToolStripSplitButton splitButton = new("Split");
+        List<string> events = TrackActivation(splitButton);
+
+        splitButton.ProcessDialogKey(key).Should().BeTrue();
+
+        events.Should().BeEmpty();
+        splitButton.DropDown.Visible.Should().BeFalse();
+    }
+
+    // Scenario: a disabled split button consumes its activation keys without raising button events
+    // or asking the drop-down to open.
+    [WinFormsTheory]
+    [InlineData(Keys.Enter)]
+    [InlineData(Keys.Space)]
+    [InlineData(Keys.Down)]
+    public void ToolStripSplitButton_Disabled_ActivationKey_ConsumedWithoutActivation(Keys key)
+    {
+        using ToolStripSplitButton splitButton = new("Split") { Enabled = false };
+        splitButton.DropDownItems.Add("Item");
+        using ToolStripButton defaultItem = new("Default");
+        splitButton.DefaultItem = defaultItem;
+        List<string> events = TrackActivation(splitButton);
+        TrackClick(defaultItem, "DefaultItem.Click", events);
+
+        splitButton.ProcessDialogKey(key).Should().BeTrue();
+
+        events.Should().BeEmpty();
+        splitButton.DropDown.Visible.Should().BeFalse();
+    }
+
+    // Scenario: replacing or clearing the default item changes where the button portion routes its
+    // click: only the current default item is clicked, and ButtonClick is still raised once.
+    [WinFormsFact]
+    public void ToolStripSplitButton_DefaultItem_Replace_RoutesButtonClickToCurrentItemOnly()
+    {
+        using ToolStripSplitButton splitButton = new("Split");
+        using ToolStripButton firstItem = new("First");
+        using ToolStripButton secondItem = new("Second");
+        List<string> events = TrackActivation(splitButton);
+        TrackClick(firstItem, "First.Click", events);
+        TrackClick(secondItem, "Second.Click", events);
+        int changedCount = 0;
+        splitButton.DefaultItemChanged += (sender, e) =>
+        {
+            sender.Should().BeSameAs(splitButton);
+            changedCount++;
+        };
+
+        splitButton.DefaultItem = firstItem;
+        splitButton.PerformButtonClick();
+        events.Should().Equal("Click", "First.Click", "ButtonClick");
+
+        events.Clear();
+        splitButton.DefaultItem = secondItem;
+        splitButton.PerformButtonClick();
+        events.Should().Equal("Click", "Second.Click", "ButtonClick");
+
+        events.Clear();
+        splitButton.DefaultItem = null;
+        splitButton.PerformButtonClick();
+        events.Should().Equal("Click", "ButtonClick");
+
+        changedCount.Should().Be(3);
+        splitButton.DropDown.Visible.Should().BeFalse();
+    }
+
+    // Scenario: a mouse press and release on the button portion pushes and releases the button, then
+    // raises Click, routes to the default item, and raises ButtonClick, without any drop-down events.
+    [WinFormsFact]
+    public void ToolStripSplitButton_MouseOnButtonPortion_ActivatesButtonOnly()
+    {
+        using ToolStrip owner = CreateOwner();
+        using ToolStripSplitButton splitButton = CreateParentedSplitButton(owner);
+        using ToolStripButton defaultItem = new("Default");
+        splitButton.DefaultItem = defaultItem;
+        List<string> events = TrackActivation(splitButton);
+        TrackClick(defaultItem, "DefaultItem.Click", events);
+        Point buttonPoint = new(5, 5);
+        splitButton.ButtonBounds.Contains(buttonPoint).Should().BeTrue();
+        splitButton.DropDownButtonBounds.Contains(buttonPoint).Should().BeFalse();
+
+        splitButton.FireEvent(new MouseEventArgs(MouseButtons.Left, 1, buttonPoint.X, buttonPoint.Y, 0), ToolStripItemEventType.MouseDown);
+
+        events.Should().BeEmpty();
+        splitButton.ButtonPressed.Should().BeTrue();
+        splitButton.DropDownButtonPressed.Should().BeFalse();
+
+        splitButton.FireEvent(new MouseEventArgs(MouseButtons.Left, 1, buttonPoint.X, buttonPoint.Y, 0), ToolStripItemEventType.MouseUp);
+
+        events.Should().Equal("Click", "DefaultItem.Click", "ButtonClick");
+        splitButton.ButtonPressed.Should().BeFalse();
+        splitButton.DropDown.Visible.Should().BeFalse();
+    }
+
+    // Scenario: a left mouse press on the drop-down portion asks the drop-down to open without pushing
+    // the button portion; canceling Opening keeps it closed, and the release raises only the item Click,
+    // not ButtonClick or the default item. Other mouse buttons neither open the drop-down nor click.
+    [WinFormsTheory]
+    [InlineData(MouseButtons.Left, true)]
+    [InlineData(MouseButtons.Right, false)]
+    [InlineData(MouseButtons.Middle, false)]
+    public void ToolStripSplitButton_MouseOnDropDownPortion_CanceledOpening_DoesNotActivateButton(MouseButtons button, bool isLeftButton)
+    {
+        using ToolStrip owner = CreateOwner();
+        using ToolStripSplitButton splitButton = CreateParentedSplitButton(owner);
+        using ToolStripButton defaultItem = new("Default");
+        splitButton.DefaultItem = defaultItem;
+        List<string> events = TrackActivation(splitButton);
+        TrackClick(defaultItem, "DefaultItem.Click", events);
+        Point dropDownPoint = new(SplitButtonWidth - (SplitButtonDropDownWidth / 2), 5);
+        splitButton.DropDownButtonBounds.Contains(dropDownPoint).Should().BeTrue();
+        splitButton.ButtonBounds.Contains(dropDownPoint).Should().BeFalse();
+
+        splitButton.FireEvent(new MouseEventArgs(button, 1, dropDownPoint.X, dropDownPoint.Y, 0), ToolStripItemEventType.MouseDown);
+
+        if (isLeftButton)
+        {
+            events.Should().Equal("DropDownOpening", "Opening");
+        }
+        else
+        {
+            events.Should().BeEmpty();
+        }
+
+        splitButton.DropDown.Visible.Should().BeFalse();
+        splitButton.DropDownButtonPressed.Should().BeFalse();
+        splitButton.ButtonPressed.Should().BeFalse();
+
+        splitButton.FireEvent(new MouseEventArgs(button, 1, dropDownPoint.X, dropDownPoint.Y, 0), ToolStripItemEventType.MouseUp);
+
+        if (isLeftButton)
+        {
+            events.Should().Equal("DropDownOpening", "Opening", "Click");
+        }
+        else
+        {
+            events.Should().BeEmpty();
+        }
+
+        splitButton.DropDown.Visible.Should().BeFalse();
+        splitButton.ButtonPressed.Should().BeFalse();
+        splitButton.DefaultItem.Should().BeSameAs(defaultItem);
+    }
+
+    // Scenario: when two split buttons share one drop-down, the drop-down is owned by whichever
+    // split button is activating it at the time Opening is raised, even when Opening is canceled.
+    [WinFormsFact]
+    public void ToolStripSplitButton_SharedDropDown_OwnedByActivatingButtonDuringOpening()
+    {
+        using ToolStripDropDownMenu dropDown = new();
+        dropDown.Items.Add("Item");
+        using ToolStripSplitButton first = new("First") { DropDown = dropDown };
+        using ToolStripSplitButton second = new("Second") { DropDown = dropDown };
+        List<(ToolStripItem? Owner, bool InitiallyCanceled)> openings = [];
+        dropDown.Opening += (sender, e) =>
+        {
+            sender.Should().BeSameAs(dropDown);
+            openings.Add((dropDown.OwnerItem, e.Cancel));
+            e.Cancel = true;
+        };
+        int openedCount = 0;
+        dropDown.Opened += (sender, e) => openedCount++;
+
+        first.ProcessDialogKey(Keys.Down).Should().BeTrue();
+        second.ProcessDialogKey(Keys.Down).Should().BeTrue();
+
+        openings.Should().Equal(((ToolStripItem?)first, false), ((ToolStripItem?)second, false));
+        openedCount.Should().Be(0);
+        dropDown.Visible.Should().BeFalse();
+        first.DropDownButtonPressed.Should().BeFalse();
+        second.DropDownButtonPressed.Should().BeFalse();
+    }
+
+    private const int SplitButtonWidth = 60;
+    private const int SplitButtonDropDownWidth = 12;
+
+    private static ToolStrip CreateOwner()
+    {
+        ToolStrip owner = new() { AutoSize = false, Size = new Size(200, 40), ShowItemToolTips = false };
+        owner.CreateControl();
+        return owner;
+    }
+
+    private static ToolStripSplitButton CreateParentedSplitButton(ToolStrip owner)
+    {
+        ToolStripSplitButton splitButton = new("Split")
+        {
+            AutoSize = false,
+            Size = new Size(SplitButtonWidth, 24),
+            DropDownButtonWidth = SplitButtonDropDownWidth
+        };
+        splitButton.DropDownItems.Add("Item");
+        owner.Items.Add(splitButton);
+        owner.PerformLayout();
+        splitButton.Parent.Should().BeSameAs(owner);
+        splitButton.Width.Should().Be(SplitButtonWidth);
+
+        // Recompute the button and drop-down portions from the final item bounds.
+        splitButton.TestAccessor.Dynamic.InvalidateSplitButtonLayout();
+        return splitButton;
+    }
+
+    private static void TrackClick(ToolStripItem item, string name, List<string> events)
+        => item.Click += (sender, e) =>
+        {
+            sender.Should().BeSameAs(item);
+            events.Add(name);
+        };
+
+    private static List<string> TrackActivation(ToolStripSplitButton splitButton)
+    {
+        List<string> events = [];
+        TrackClick(splitButton, "Click", events);
+        splitButton.ButtonClick += (sender, e) =>
+        {
+            sender.Should().BeSameAs(splitButton);
+            events.Add("ButtonClick");
+        };
+        splitButton.DropDownOpening += (sender, e) =>
+        {
+            sender.Should().BeSameAs(splitButton);
+            events.Add("DropDownOpening");
+        };
+        splitButton.DropDownOpened += (sender, e) => events.Add("DropDownOpened");
+
+        ToolStripDropDown dropDown = splitButton.DropDown;
+        dropDown.Opening += (sender, e) =>
+        {
+            sender.Should().BeSameAs(dropDown);
+
+            // A populated drop-down is not pre-canceled, so the cancellation below is what keeps it closed.
+            events.Add(e.Cancel ? "Opening(pre-canceled)" : "Opening");
+
+            // Cancel before the popup window would be shown.
+            e.Cancel = true;
+        };
+        dropDown.Opened += (sender, e) => events.Add("Opened");
+        return events;
+    }
+
     private class SubToolStripItem : ToolStripItem
     {
         public SubToolStripItem() : base()

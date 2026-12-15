@@ -1,6 +1,8 @@
 // Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using Windows.Win32.Graphics.Gdi;
+
 namespace System.Drawing.Tests;
 
 public class BufferedGraphicsManagerTests
@@ -190,6 +192,41 @@ public class BufferedGraphicsManagerTests
         using (BufferedGraphics buffer = current.Allocate(graphics, s_smallBounds))
         {
             VerifyRender(buffer, Color.Blue);
+        }
+    }
+
+    [Fact]
+    public void Current_Invalidate_DeletesSharedBitmapAndKeepsSameUsableInstance()
+    {
+        // Invalidating the idle shared context, as happens at process exit, deletes its retained bitmap,
+        // but Current stays the same instance: it hands out a fresh buffer and retains buffers again.
+        BufferedGraphicsContext current = BufferedGraphicsManager.Current;
+        using Bitmap image = new(3, 3);
+        using Graphics graphics = Graphics.FromImage(image);
+
+        HGDIOBJ bitmap;
+        using (BufferedGraphics buffer = current.Allocate(graphics, s_smallBounds))
+        {
+            FillAndVerifyRender(buffer, Color.Blue);
+            (_, bitmap) = BufferedGraphicsContextInvalidationTests.GetBufferHandles(buffer);
+        }
+
+        Assert.True(BufferedGraphicsContextInvalidationTests.IsLiveBitmap(bitmap));
+
+        current.Invalidate();
+        Assert.False(BufferedGraphicsContextInvalidationTests.IsLiveBitmap(bitmap));
+        Assert.Same(current, BufferedGraphicsManager.Current);
+
+        using (BufferedGraphics buffer = current.Allocate(graphics, s_smallBounds))
+        {
+            Assert.False(buffer.DisposeContext);
+            VerifyRender(buffer, Color.Black);
+            FillAndVerifyRender(buffer, Color.Red);
+        }
+
+        using (BufferedGraphics buffer = current.Allocate(graphics, s_smallBounds))
+        {
+            VerifyRender(buffer, Color.Red);
         }
     }
 
