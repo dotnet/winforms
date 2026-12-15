@@ -1,6 +1,7 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.ComponentModel;
 using System.Drawing.Text;
 
 namespace System.Drawing.Tests;
@@ -247,10 +248,14 @@ public class StringFormatTests
     [Theory]
     [InlineData(StringAlignment.Near - 1)]
     [InlineData(StringAlignment.Far + 1)]
+    [InlineData((StringAlignment)int.MinValue)]
+    [InlineData((StringAlignment)int.MaxValue)]
     public void Alignment_SetInvalid_ThrowsInvalidEnumArgumentException(StringAlignment alignment)
     {
-        using StringFormat format = new();
-        Assert.ThrowsAny<ArgumentException>(() => format.Alignment = alignment);
+        // An undefined alignment is rejected for the value parameter and the previous alignment is kept.
+        using StringFormat format = new() { Alignment = StringAlignment.Center };
+        AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => format.Alignment = alignment);
+        Assert.Equal(StringAlignment.Center, format.Alignment);
     }
 
     [Fact]
@@ -291,6 +296,30 @@ public class StringFormatTests
         Assert.Equal(formatFlags, format.FormatFlags);
     }
 
+    [Theory]
+    [InlineData(StringFormatFlags.DirectionVertical)]
+    [InlineData(StringFormatFlags.FitBlackBox)]
+    [InlineData(StringFormatFlags.DisplayFormatControl)]
+    [InlineData(StringFormatFlags.NoFontFallback)]
+    [InlineData(StringFormatFlags.MeasureTrailingSpaces)]
+    [InlineData(StringFormatFlags.NoWrap)]
+    [InlineData(StringFormatFlags.LineLimit)]
+    [InlineData(StringFormatFlags.NoClip)]
+    [InlineData(StringFormatFlags.DirectionRightToLeft | StringFormatFlags.DirectionVertical | StringFormatFlags.FitBlackBox
+        | StringFormatFlags.DisplayFormatControl | StringFormatFlags.NoFontFallback | StringFormatFlags.MeasureTrailingSpaces
+        | StringFormatFlags.NoWrap | StringFormatFlags.LineLimit | StringFormatFlags.NoClip)]
+    public void FormatFlags_SetReplacesPreviousFlags_GetReturnsExpected(StringFormatFlags formatFlags)
+    {
+        // Each defined flag, and all of them together, round-trip. Setting the flags replaces the previous
+        // flags rather than adding to them, and setting zero clears every flag.
+        using StringFormat format = new(StringFormatFlags.DirectionRightToLeft);
+        format.FormatFlags = formatFlags;
+        Assert.Equal(formatFlags, format.FormatFlags);
+
+        format.FormatFlags = 0;
+        Assert.Equal((StringFormatFlags)0, format.FormatFlags);
+    }
+
     [Fact]
     public void FormatFlags_GetSetWhenDisposed_ThrowsArgumentException()
     {
@@ -314,10 +343,14 @@ public class StringFormatTests
     [Theory]
     [InlineData(StringAlignment.Near - 1)]
     [InlineData(StringAlignment.Far + 1)]
+    [InlineData((StringAlignment)int.MinValue)]
+    [InlineData((StringAlignment)int.MaxValue)]
     public void LineAlignment_SetInvalid_ThrowsInvalidEnumArgumentException(StringAlignment alignment)
     {
-        using StringFormat format = new();
-        Assert.ThrowsAny<ArgumentException>(() => format.LineAlignment = alignment);
+        // An undefined line alignment is rejected for the value parameter and the previous line alignment is kept.
+        using StringFormat format = new() { LineAlignment = StringAlignment.Far };
+        AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => format.LineAlignment = alignment);
+        Assert.Equal(StringAlignment.Far, format.LineAlignment);
     }
 
     [Fact]
@@ -343,10 +376,14 @@ public class StringFormatTests
     [Theory]
     [InlineData(HotkeyPrefix.None - 1)]
     [InlineData(HotkeyPrefix.Hide + 1)]
+    [InlineData((HotkeyPrefix)int.MinValue)]
+    [InlineData((HotkeyPrefix)int.MaxValue)]
     public void HotKeyPrefix_SetInvalid_ThrowsInvalidEnumArgumentException(HotkeyPrefix prefix)
     {
-        using StringFormat format = new();
-        Assert.ThrowsAny<ArgumentException>(() => format.HotkeyPrefix = prefix);
+        // An undefined hotkey prefix mode is rejected for the value parameter and the previous mode is kept.
+        using StringFormat format = new() { HotkeyPrefix = HotkeyPrefix.Show };
+        AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => format.HotkeyPrefix = prefix);
+        Assert.Equal(HotkeyPrefix.Show, format.HotkeyPrefix);
     }
 
     [Fact]
@@ -361,8 +398,14 @@ public class StringFormatTests
 
     [Theory]
     [InlineData(StringTrimming.Word)]
+    [InlineData(StringTrimming.None)]
+    [InlineData(StringTrimming.Character)]
+    [InlineData(StringTrimming.EllipsisCharacter)]
+    [InlineData(StringTrimming.EllipsisWord)]
+    [InlineData(StringTrimming.EllipsisPath)]
     public void Trimming_SetValid_GetReturnsExpected(StringTrimming trimming)
     {
+        // Every defined trimming mode is stored and returned unchanged.
         using StringFormat format = new() { Trimming = trimming };
         Assert.Equal(trimming, format.Trimming);
     }
@@ -370,10 +413,64 @@ public class StringFormatTests
     [Theory]
     [InlineData(StringTrimming.None - 1)]
     [InlineData(StringTrimming.EllipsisPath + 1)]
+    [InlineData((StringTrimming)int.MinValue)]
+    [InlineData((StringTrimming)int.MaxValue)]
     public void Trimming_SetInvalid_ThrowsInvalidEnumArgumentException(StringTrimming trimming)
     {
+        // An undefined trimming mode is rejected for the value parameter and the previous mode is kept.
+        using StringFormat format = new() { Trimming = StringTrimming.EllipsisWord };
+        AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => format.Trimming = trimming);
+        Assert.Equal(StringTrimming.EllipsisWord, format.Trimming);
+    }
+
+    [Fact]
+    public void LayoutProperties_SetIndividually_ChangeOnlyThatSetting()
+    {
+        // Flags, alignments, hotkey prefix and trimming are separate settings: setting each one, one at a time
+        // and always to a value that differs from the other alignment, changes only that setting.
+        const StringFormatFlags Flags = StringFormatFlags.DirectionRightToLeft | StringFormatFlags.NoWrap
+            | StringFormatFlags.NoClip | StringFormatFlags.MeasureTrailingSpaces | StringFormatFlags.NoFontFallback;
         using StringFormat format = new();
-        Assert.ThrowsAny<ArgumentException>(() => format.Trimming = trimming);
+        AssertLayout(0, StringAlignment.Near, StringAlignment.Near, HotkeyPrefix.None, StringTrimming.Character);
+
+        format.FormatFlags = Flags;
+        AssertLayout(Flags, StringAlignment.Near, StringAlignment.Near, HotkeyPrefix.None, StringTrimming.Character);
+
+        format.Alignment = StringAlignment.Far;
+        AssertLayout(Flags, StringAlignment.Far, StringAlignment.Near, HotkeyPrefix.None, StringTrimming.Character);
+
+        format.LineAlignment = StringAlignment.Center;
+        AssertLayout(Flags, StringAlignment.Far, StringAlignment.Center, HotkeyPrefix.None, StringTrimming.Character);
+
+        format.HotkeyPrefix = HotkeyPrefix.Show;
+        AssertLayout(Flags, StringAlignment.Far, StringAlignment.Center, HotkeyPrefix.Show, StringTrimming.Character);
+
+        format.Trimming = StringTrimming.EllipsisPath;
+        AssertLayout(Flags, StringAlignment.Far, StringAlignment.Center, HotkeyPrefix.Show, StringTrimming.EllipsisPath);
+
+        format.FormatFlags = StringFormatFlags.DirectionVertical;
+        AssertLayout(StringFormatFlags.DirectionVertical, StringAlignment.Far, StringAlignment.Center, HotkeyPrefix.Show, StringTrimming.EllipsisPath);
+
+        format.Alignment = StringAlignment.Near;
+        AssertLayout(StringFormatFlags.DirectionVertical, StringAlignment.Near, StringAlignment.Center, HotkeyPrefix.Show, StringTrimming.EllipsisPath);
+
+        format.LineAlignment = StringAlignment.Far;
+        AssertLayout(StringFormatFlags.DirectionVertical, StringAlignment.Near, StringAlignment.Far, HotkeyPrefix.Show, StringTrimming.EllipsisPath);
+
+        format.HotkeyPrefix = HotkeyPrefix.Hide;
+        AssertLayout(StringFormatFlags.DirectionVertical, StringAlignment.Near, StringAlignment.Far, HotkeyPrefix.Hide, StringTrimming.EllipsisPath);
+
+        format.Trimming = StringTrimming.None;
+        AssertLayout(StringFormatFlags.DirectionVertical, StringAlignment.Near, StringAlignment.Far, HotkeyPrefix.Hide, StringTrimming.None);
+
+        void AssertLayout(StringFormatFlags flags, StringAlignment alignment, StringAlignment lineAlignment, HotkeyPrefix prefix, StringTrimming trimming)
+        {
+            Assert.Equal(flags, format.FormatFlags);
+            Assert.Equal(alignment, format.Alignment);
+            Assert.Equal(lineAlignment, format.LineAlignment);
+            Assert.Equal(prefix, format.HotkeyPrefix);
+            Assert.Equal(trimming, format.Trimming);
+        }
     }
 
     [Fact]
