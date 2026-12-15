@@ -1298,14 +1298,125 @@ public class GraphicsPathTests
         Assert.Equal(0, gp.PointCount);
     }
 
-    [Fact]
-    public void Warp_WarpModeInvalid_Success()
+    // Undefined warp modes are passed straight to GDI+, which does not reject them: the call succeeds
+    // and leaves the path empty, both for a degenerate destination and for a well-formed quadrilateral.
+    [Theory]
+    [InlineData(int.MinValue)]
+    [InlineData(-1)]
+    [InlineData(2)]
+    [InlineData(int.MaxValue)]
+    public void Warp_WarpModeInvalid_Success(int warpMode)
     {
         using GraphicsPath gp = new();
         using Matrix matrix = new();
         gp.AddPolygon([new(5, 5), new(15, 5), new(10, 15)]);
-        gp.Warp([new(0, 0)], new RectangleF(10, 20, 30, 40), matrix, (WarpMode)int.MinValue);
+        gp.Warp([new(0, 0)], new RectangleF(10, 20, 30, 40), matrix, (WarpMode)warpMode);
         Assert.Equal(0, gp.PointCount);
+
+        using GraphicsPath line = new();
+        line.AddLine(25, 25, 75, 75);
+        line.Warp(s_warpTrapezoid, new RectangleF(0, 0, 100, 100), null, (WarpMode)warpMode);
+        Assert.Equal(0, line.PointCount);
+    }
+
+    // The public warp modes keep their documented numeric values, and no other values are defined.
+    [Theory]
+    [InlineData(WarpMode.Perspective, 0)]
+    [InlineData(WarpMode.Bilinear, 1)]
+    public void WarpMode_Values_MatchDeclaredConstants(WarpMode warpMode, int expected)
+    {
+        Assert.Equal(expected, (int)warpMode);
+        Assert.Equal([WarpMode.Perspective, WarpMode.Bilinear], Enum.GetValues<WarpMode>());
+    }
+
+    // Warping the unit square onto a symmetric trapezoid in perspective mode is the projective map
+    // x' = (200u + 100v) / (1 + v), y' = 200v / (1 + v), which keeps straight lines straight.
+    [Fact]
+    public void Warp_PerspectiveMode_KeepsLineStraight()
+    {
+        using GraphicsPath gp = new();
+        gp.AddLine(25, 25, 75, 75);
+        gp.Warp(s_warpTrapezoid, new RectangleF(0, 0, 100, 100), null, WarpMode.Perspective);
+
+        AssertPointsEqual([new(60, 40), new(900f / 7, 600f / 7)], gp.PathPoints);
+        Assert.Equal([(byte)PathPointType.Start, (byte)PathPointType.Line], gp.PathTypes);
+    }
+
+    // In bilinear mode the same trapezoid uses x' = 200u - 100uv + 50v, y' = 100v, which bends the
+    // diagonal into a curve that GDI+ flattens into points at evenly spaced steps along the line.
+    [Fact]
+    public void Warp_BilinearMode_CurvesDiagonalLine()
+    {
+        using GraphicsPath gp = new();
+        gp.AddLine(25, 25, 75, 75);
+        gp.Warp(s_warpTrapezoid, new RectangleF(0, 0, 100, 100), null, WarpMode.Bilinear);
+
+        AssertPointsEqual(
+            [new(56.25f, 25), new(79.6875f, 37.5f), new(100, 50), new(117.1875f, 62.5f), new(131.25f, 75)],
+            gp.PathPoints);
+        Assert.Equal(
+            [(byte)PathPointType.Start, (byte)PathPointType.Line, (byte)PathPointType.Line, (byte)PathPointType.Line, (byte)PathPointType.Line],
+            gp.PathTypes);
+    }
+
+    // A three-point destination describes a parallelogram, which is an affine map; both warp modes
+    // must then produce the same straight line.
+    [Theory]
+    [InlineData(WarpMode.Perspective)]
+    [InlineData(WarpMode.Bilinear)]
+    public void Warp_ParallelogramDestination_ModesAgree(WarpMode warpMode)
+    {
+        using GraphicsPath gp = new();
+        gp.AddLine(25, 25, 75, 75);
+        gp.Warp([new(10, 20), new(110, 40), new(30, 120)], new RectangleF(0, 0, 100, 100), null, warpMode);
+
+        AssertPointsEqual([new(40, 50), new(100, 110)], gp.PathPoints);
+        Assert.Equal([(byte)PathPointType.Start, (byte)PathPointType.Line], gp.PathTypes);
+    }
+
+    // Overloads that omit the warp mode, including the span overload's optional default, use
+    // perspective mode, not bilinear mode.
+    [Fact]
+    public void Warp_WarpModeOmitted_UsesPerspective()
+    {
+        RectangleF srcRect = new(0, 0, 100, 100);
+
+        using GraphicsPath perspective = new();
+        perspective.AddLine(25, 25, 75, 75);
+        perspective.Warp(s_warpTrapezoid, srcRect, null, WarpMode.Perspective);
+
+        using GraphicsPath noMatrix = new();
+        noMatrix.AddLine(25, 25, 75, 75);
+        noMatrix.Warp(s_warpTrapezoid, srcRect);
+
+        using GraphicsPath nullMatrix = new();
+        nullMatrix.AddLine(25, 25, 75, 75);
+        nullMatrix.Warp(s_warpTrapezoid, srcRect, null);
+
+        using GraphicsPath span = new();
+        span.AddLine(25, 25, 75, 75);
+        span.Warp(s_warpTrapezoid.AsSpan(), srcRect);
+
+        using GraphicsPath bilinear = new();
+        bilinear.AddLine(25, 25, 75, 75);
+        bilinear.Warp(s_warpTrapezoid, srcRect, null, WarpMode.Bilinear);
+
+        Assert.Equal(perspective.PathPoints, noMatrix.PathPoints);
+        Assert.Equal(perspective.PathPoints, nullMatrix.PathPoints);
+        Assert.Equal(perspective.PathPoints, span.PathPoints);
+        Assert.NotEqual(bilinear.PointCount, perspective.PointCount);
+    }
+
+    private static readonly PointF[] s_warpTrapezoid = [new(0, 0), new(200, 0), new(50, 100), new(150, 100)];
+
+    private static void AssertPointsEqual(PointF[] expected, PointF[] actual)
+    {
+        Assert.Equal(expected.Length, actual.Length);
+        for (int i = 0; i < expected.Length; i++)
+        {
+            Assert.Equal(expected[i].X, actual[i].X, 0.001f);
+            Assert.Equal(expected[i].Y, actual[i].Y, 0.001f);
+        }
     }
 
     [Fact]
