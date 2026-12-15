@@ -1,6 +1,7 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.ComponentModel;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
@@ -271,12 +272,15 @@ public class TextureBrushTests
     [Theory]
     [InlineData(WrapMode.Tile - 1)]
     [InlineData(WrapMode.Clamp + 1)]
+    [InlineData((WrapMode)int.MinValue)]
+    [InlineData((WrapMode)int.MaxValue)]
     public void Ctor_InvalidWrapMode_ThrowsInvalidEnumArgumentException(WrapMode wrapMode)
     {
+        // All constructor overloads reject undefined modes before calling GDI+.
         using Bitmap image = new(10, 10);
-        Assert.ThrowsAny<ArgumentException>(() => new TextureBrush(image, wrapMode));
-        Assert.ThrowsAny<ArgumentException>(() => new TextureBrush(image, wrapMode, RectangleF.Empty));
-        Assert.ThrowsAny<ArgumentException>(() => new TextureBrush(image, wrapMode, Rectangle.Empty));
+        AssertExtensions.Throws<InvalidEnumArgumentException>("wrapMode", () => new TextureBrush(image, wrapMode));
+        AssertExtensions.Throws<InvalidEnumArgumentException>("wrapMode", () => new TextureBrush(image, wrapMode, RectangleF.Empty));
+        AssertExtensions.Throws<InvalidEnumArgumentException>("wrapMode", () => new TextureBrush(image, wrapMode, Rectangle.Empty));
     }
 
     [Theory]
@@ -717,11 +721,16 @@ public class TextureBrushTests
     [Theory]
     [InlineData(WrapMode.Tile - 1)]
     [InlineData(WrapMode.Clamp + 1)]
+    [InlineData((WrapMode)int.MinValue)]
+    [InlineData((WrapMode)int.MaxValue)]
     public void WrapMode_SetInvalid_ThrowsInvalidEnumArgumentException(WrapMode wrapMode)
     {
+        // Failed assignments preserve the prior wrap mode.
         using Bitmap image = new(10, 10);
         using TextureBrush brush = new(image);
-        Assert.ThrowsAny<ArgumentException>(() => brush.WrapMode = wrapMode);
+        brush.WrapMode = WrapMode.TileFlipX;
+        AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => brush.WrapMode = wrapMode);
+        Assert.Equal(WrapMode.TileFlipX, brush.WrapMode);
     }
 
     [Fact]

@@ -23,6 +23,7 @@
 // WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 //
 
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 
 namespace System.Drawing.Drawing2D.Tests;
@@ -83,14 +84,19 @@ public class PathGradientBrushTests
         Assert.Throws<ArgumentException>(() => new PathGradientBrush(new PointF[pointsLength], WrapMode.Clamp));
     }
 
-    [Fact]
-    public void Ctor_InvalidWrapMode_ThrowsInvalidEnumArgumentException()
+    [Theory]
+    [InlineData((WrapMode)(-1))]
+    [InlineData((WrapMode)5)]
+    [InlineData((WrapMode)int.MinValue)]
+    [InlineData((WrapMode)int.MaxValue)]
+    public void Ctor_InvalidWrapMode_ThrowsInvalidEnumArgumentException(WrapMode wrapMode)
     {
-        Assert.ThrowsAny<ArgumentException>(() =>
-            new PathGradientBrush(_defaultIntPoints, (WrapMode)int.MaxValue));
+        // Both point overloads reject modes outside the declared range.
+        AssertExtensions.Throws<InvalidEnumArgumentException>("wrapMode", () =>
+            new PathGradientBrush(_defaultIntPoints, wrapMode));
 
-        Assert.ThrowsAny<ArgumentException>(() =>
-            new PathGradientBrush(_defaultFloatPoints, (WrapMode)int.MaxValue));
+        AssertExtensions.Throws<InvalidEnumArgumentException>("wrapMode", () =>
+            new PathGradientBrush(_defaultFloatPoints, wrapMode));
     }
 
     [Fact]
@@ -932,11 +938,18 @@ public class PathGradientBrushTests
         AssertExtensions.Throws<ArgumentException>(null, () => brush.WrapMode);
     }
 
-    [Fact]
-    public void WrapMode_Invalid_InvalidEnumArgumentException()
+    [Theory]
+    [InlineData((WrapMode)(-1))]
+    [InlineData((WrapMode)5)]
+    [InlineData((WrapMode)int.MinValue)]
+    [InlineData((WrapMode)int.MaxValue)]
+    public void WrapMode_Invalid_InvalidEnumArgumentException(WrapMode wrapMode)
     {
+        // Invalid assignments do not alter the previous native wrap mode.
         using PathGradientBrush brush = new(_defaultFloatPoints);
-        Assert.ThrowsAny<ArgumentException>(() => brush.WrapMode = (WrapMode)int.MinValue);
+        brush.WrapMode = WrapMode.TileFlipX;
+        AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => brush.WrapMode = wrapMode);
+        Assert.Equal(WrapMode.TileFlipX, brush.WrapMode);
     }
 
     private void AssertDefaults(PathGradientBrush brush)

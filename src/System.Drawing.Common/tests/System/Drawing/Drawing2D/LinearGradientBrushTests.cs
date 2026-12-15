@@ -627,10 +627,15 @@ public class LinearGradientBrushTests
     [Theory]
     [InlineData(WrapMode.Tile - 1)]
     [InlineData(WrapMode.Clamp + 1)]
+    [InlineData((WrapMode)int.MinValue)]
+    [InlineData((WrapMode)int.MaxValue)]
     public void WrapMode_SetInvalid_ThrowsInvalidEnumArgumentException(WrapMode wrapMode)
     {
+        // Undefined modes are rejected without changing the existing mode.
         using LinearGradientBrush brush = new(new Rectangle(1, 2, 3, 4), Color.Plum, Color.Red, 45, true);
-        Assert.ThrowsAny<ArgumentException>(() => brush.WrapMode = wrapMode);
+        brush.WrapMode = WrapMode.TileFlipX;
+        AssertExtensions.Throws<System.ComponentModel.InvalidEnumArgumentException>("value", () => brush.WrapMode = wrapMode);
+        Assert.Equal(WrapMode.TileFlipX, brush.WrapMode);
     }
 
     [Fact]
