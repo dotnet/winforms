@@ -11,6 +11,10 @@ namespace System.Drawing.Tests;
 
 public class Graphics_SaveRestoreTests
 {
+    // A finite clip that covers a whole 16x16 bitmap. Tests that inspect GetContextInfo keep the current
+    // clip finite so that the returned region is a new one owned by the caller.
+    private static readonly Rectangle s_fullClip = new(0, 0, 16, 16);
+
     [Fact]
     public void Restore_NestedStates_RestoresTransformClipAndRenderingSettingsInReverseOrder()
     {
@@ -256,12 +260,124 @@ public class Graphics_SaveRestoreTests
     }
 
     [Fact]
+    public void Restore_RemovesContextInfoForThatStateAndLaterStatesOnly()
+    {
+        // Besides the native state, each save records the clip that GetContextInfo combines with the
+        // current clip (the most recent record is used). Restoring a state removes its record and every
+        // later one, while tokens that are not on the stack (from another Graphics or already restored)
+        // leave the records in place.
+        using Bitmap otherBitmap = new(4, 4);
+        using Graphics other = Graphics.FromImage(otherBitmap);
+        GraphicsState foreignState = other.Save();
+
+        using Bitmap bitmap = new(16, 16);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.PageUnit = GraphicsUnit.Pixel;
+
+        graphics.SetClip(new Rectangle(0, 0, 8, 8));
+        GraphicsState outerState = graphics.Save();
+        graphics.SetClip(new Rectangle(2, 2, 8, 8));
+        GraphicsState innerState = graphics.Save();
+        graphics.SetClip(s_fullClip);
+        ContextClipBounds(graphics).Should().BeApproximately(new RectangleF(2, 2, 8, 8), precision: 0.0001f);
+
+        graphics.Restore(foreignState);
+        graphics.ClipBounds.Should().BeApproximately((RectangleF)s_fullClip, precision: 0.0001f);
+        ContextClipBounds(graphics).Should().BeApproximately(new RectangleF(2, 2, 8, 8), precision: 0.0001f);
+
+        graphics.Restore(innerState);
+        graphics.ClipBounds.Should().BeApproximately(new RectangleF(2, 2, 8, 8), precision: 0.0001f);
+        graphics.SetClip(s_fullClip);
+        ContextClipBounds(graphics).Should().BeApproximately(new RectangleF(0, 0, 8, 8), precision: 0.0001f);
+
+        graphics.Restore(innerState);
+        ContextClipBounds(graphics).Should().BeApproximately(new RectangleF(0, 0, 8, 8), precision: 0.0001f);
+
+        graphics.Restore(outerState);
+        graphics.ClipBounds.Should().BeApproximately(new RectangleF(0, 0, 8, 8), precision: 0.0001f);
+        graphics.SetClip(s_fullClip);
+        ContextClipBounds(graphics).Should().BeApproximately((RectangleF)s_fullClip, precision: 0.0001f);
+    }
+
+    [Fact]
+    public void Restore_OuterState_RemovesNestedContextInfo()
+    {
+        // Restoring an outer state directly also removes its own GetContextInfo record and those of the
+        // nested saves, and a discarded nested token restored afterwards neither changes the state nor
+        // brings them back. Every save records a finite clip so that any record left behind would show.
+        using Bitmap bitmap = new(16, 16);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.PageUnit = GraphicsUnit.Pixel;
+
+        graphics.SetClip(new Rectangle(1, 1, 14, 14));
+        GraphicsState outerState = graphics.Save();
+        graphics.SetClip(new Rectangle(0, 0, 8, 8));
+        GraphicsState middleState = graphics.Save();
+        graphics.SetClip(new Rectangle(2, 2, 8, 8));
+        graphics.Save();
+        graphics.SetClip(s_fullClip);
+        ContextClipBounds(graphics).Should().BeApproximately(new RectangleF(2, 2, 8, 8), precision: 0.0001f);
+
+        graphics.Restore(outerState);
+        graphics.ClipBounds.Should().BeApproximately(new RectangleF(1, 1, 14, 14), precision: 0.0001f);
+        graphics.SetClip(s_fullClip);
+        ContextClipBounds(graphics).Should().BeApproximately((RectangleF)s_fullClip, precision: 0.0001f);
+
+        graphics.SetClip(new Rectangle(4, 4, 8, 8));
+        graphics.Restore(middleState);
+        graphics.ClipBounds.Should().BeApproximately(new RectangleF(4, 4, 8, 8), precision: 0.0001f);
+        ContextClipBounds(graphics).Should().BeApproximately(new RectangleF(4, 4, 8, 8), precision: 0.0001f);
+    }
+
+    [Fact]
+    public void SaveAndRestore_WhileHdcIsAcquired_ThrowsAndKeepsSavedState()
+    {
+        // While its device context is handed out the Graphics is busy, so Save and Restore both fail. Neither
+        // failure changes the native state or the saved-state records, and the failed restore does not
+        // consume the token: once the device context is released, the same token still restores the state.
+        using Bitmap bitmap = new(16, 16);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.PageUnit = GraphicsUnit.Pixel;
+
+        graphics.SetClip(new Rectangle(0, 0, 8, 8));
+        GraphicsState state = graphics.Save();
+        graphics.SetClip(new Rectangle(2, 2, 8, 8));
+        graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+        IntPtr hdc = graphics.GetHdc();
+        try
+        {
+            Action save = () => graphics.Save();
+            Action restore = () => graphics.Restore(state);
+
+            save.Should().Throw<InvalidOperationException>();
+            restore.Should().Throw<InvalidOperationException>();
+        }
+        finally
+        {
+            graphics.ReleaseHdc(hdc);
+        }
+
+        graphics.ClipBounds.Should().BeApproximately(new RectangleF(2, 2, 8, 8), precision: 0.0001f);
+        graphics.SmoothingMode.Should().Be(SmoothingMode.AntiAlias);
+        ContextClipBounds(graphics).Should().BeApproximately(new RectangleF(2, 2, 6, 6), precision: 0.0001f);
+
+        graphics.Restore(state);
+        graphics.ClipBounds.Should().BeApproximately(new RectangleF(0, 0, 8, 8), precision: 0.0001f);
+        graphics.SmoothingMode.Should().Be(SmoothingMode.None);
+        graphics.SetClip(s_fullClip);
+        ContextClipBounds(graphics).Should().BeApproximately((RectangleF)s_fullClip, precision: 0.0001f);
+    }
+
+    [Fact]
     public void Save_ReturnsDistinctOpaqueStateTokens()
     {
-        // GraphicsState is an opaque token produced only by Save: callers cannot construct one, it exposes
-        // no members of its own and it does not own a disposable resource. Each save returns a new token.
+        // GraphicsState is an opaque, sealed MarshalByRefObject token produced only by Save: callers cannot
+        // construct one, it exposes no members of its own and it does not own a disposable resource. Each
+        // save returns a new token.
         Type stateType = typeof(GraphicsState);
         stateType.IsSealed.Should().BeTrue();
+        stateType.BaseType.Should().Be(typeof(MarshalByRefObject));
         stateType.GetMembers(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)
             .Should().BeEmpty();
         typeof(IDisposable).IsAssignableFrom(stateType).Should().BeFalse();
@@ -274,6 +390,17 @@ public class Graphics_SaveRestoreTests
         first.Should().NotBeNull();
         second.Should().NotBeNull();
         second.Should().NotBeSameAs(first);
+    }
+
+    private static RectangleF ContextClipBounds(Graphics graphics)
+    {
+        graphics.GetContextInfo(out PointF offset, out Region? clip);
+        offset.IsEmpty.Should().BeTrue();
+        clip.Should().NotBeNull();
+        using (clip)
+        {
+            return clip!.GetBounds(graphics);
+        }
     }
 
     private readonly record struct DrawingState(
