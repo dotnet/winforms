@@ -113,29 +113,35 @@ public partial class RegionTests
     {
         // Integer offsets far from the origin, but within the GDI+ coordinate range, must still move the region exactly.
         using Region region = new(new Rectangle(1, 2, 3, 4));
-        using Matrix matrix = new();
+        using Region expected = new(new Rectangle(-999999, 1000002, 3, 4));
 
         region.Translate(-1000000, 1000000);
 
         Assert.False(region.IsEmpty(s_graphic));
-        Assert.Equal([new(-999999, 1000002, 3, 4)], region.GetRegionScans(matrix));
+        Assert.Equal(new RectangleF(-999999, 1000002, 3, 4), region.GetBounds(s_graphic));
+        Assert.True(region.Equals(expected, s_graphic));
+        Assert.True(region.IsVisible(-999998, 1000003));
+        Assert.False(region.IsVisible(2, 3));
     }
 
     [Theory]
     [InlineData(int.MaxValue, 0)]
     [InlineData(int.MinValue, 0)]
     [InlineData(0, int.MaxValue)]
-    public void Translate_IntOutOfRange_EmptiesRegion(int dx, int dy)
+    public void Translate_IntOutOfRange_HasNoVisibleArea(int dx, int dy)
     {
-        // Integer offsets beyond the GDI+ coordinate range push the finite region out of existence rather than throwing.
+        // Integer offsets beyond the GDI+ coordinate range don't throw. The region keeps its geometry at the translated
+        // position (the offset is converted to float), but GDI+ reports it as having no visible area there.
         using Region region = new(new Rectangle(1, 2, 3, 4));
-        using Matrix matrix = new();
+        using Region empty = CreateEmptyRegion();
 
         region.Translate(dx, dy);
 
+        Assert.Equal(new RectangleF((float)dx + 1, (float)dy + 2, 3, 4), region.GetBounds(s_graphic));
         Assert.True(region.IsEmpty(s_graphic));
         Assert.False(region.IsInfinite(s_graphic));
-        Assert.Empty(region.GetRegionScans(matrix));
+        Assert.True(region.Equals(empty, s_graphic));
+        Assert.False(region.IsVisible(2, 3));
     }
 
     [Fact]
@@ -207,16 +213,22 @@ public partial class RegionTests
     public void Transform_RotationOrMirror_MapsRectangle(float angle, float scaleX, float scaleY, int x, int y, int width, int height)
     {
         // Right-angle rotations and mirroring must map an axis-aligned rectangle to the expected axis-aligned rectangle.
+        // Rotation uses floating-point trigonometry, so bounds are compared with a small tolerance.
         using Region region = new(new RectangleF(1, 2, 3, 4));
+        using Region expected = new(new RectangleF(x, y, width, height));
         using Matrix matrix = new();
-        using Matrix identity = new();
         matrix.Rotate(angle);
         matrix.Scale(scaleX, scaleY);
 
         region.Transform(matrix);
 
         Assert.False(region.IsEmpty(s_graphic));
-        Assert.Equal([new RectangleF(x, y, width, height)], region.GetRegionScans(identity));
+        RectangleF bounds = region.GetBounds(s_graphic);
+        Assert.Equal(x, bounds.X, 0.001f);
+        Assert.Equal(y, bounds.Y, 0.001f);
+        Assert.Equal(width, bounds.Width, 0.001f);
+        Assert.Equal(height, bounds.Height, 0.001f);
+        Assert.True(region.Equals(expected, s_graphic));
     }
 
     [Fact]
@@ -254,22 +266,26 @@ public partial class RegionTests
     }
 
     [Theory]
-    [InlineData(0, 0, 0, 0, 0, 0)]
-    [InlineData(1, 0, 0, 0, 0, 0)]
-    [InlineData(0, 0, 0, 1, 5, 5)]
-    [InlineData(1, 2, 2, 4, 5, 6)]
-    public void Transform_SingularMatrix_EmptiesFiniteRegion(float m11, float m12, float m21, float m22, float dx, float dy)
+    [InlineData(0, 0, 0, 0, 0, 0, 0, 0)]
+    [InlineData(1, 0, 0, 0, 0, 0, 2, 0)]
+    [InlineData(0, 0, 0, 1, 5, 5, 5, 8)]
+    [InlineData(1, 2, 2, 4, 5, 6, 13, 22)]
+    public void Transform_SingularMatrix_EmptiesFiniteRegion(
+        float m11, float m12, float m21, float m22, float dx, float dy, int mappedX, int mappedY)
     {
         // A non-invertible matrix collapses a finite region to zero area, which leaves an empty (not infinite) region.
+        // Neither an original interior point nor that point's image on the collapsed point or line is hit.
         using Region region = new(new RectangleF(1, 2, 3, 4));
+        using Region empty = CreateEmptyRegion();
         using Matrix matrix = new(m11, m12, m21, m22, dx, dy);
-        using Matrix identity = new();
 
         region.Transform(matrix);
 
         Assert.True(region.IsEmpty(s_graphic));
         Assert.False(region.IsInfinite(s_graphic));
-        Assert.Empty(region.GetRegionScans(identity));
+        Assert.True(region.Equals(empty, s_graphic));
+        Assert.False(region.IsVisible(2, 3));
+        Assert.False(region.IsVisible(mappedX, mappedY));
     }
 
     [Fact]
@@ -436,6 +452,30 @@ public partial class RegionTests
         Assert.False(region.IsVisible(insideRightEdge, s_graphic));
         Assert.True(region.IsVisible(insideRightEdge, scaled));
         Assert.True(region.IsVisible(3.3f, 3f, 0.2f, 1f, scaled));
+    }
+
+    [Fact]
+    public void IsVisible_IntegerOverloadsWithWorldTransformedGraphics_TestInDeviceSpace()
+    {
+        // The integer point and rectangle overloads must also pass the Graphics through, so a scaling world transform
+        // changes whether a whole-pixel point or rectangle hits the region.
+        using Region region = new(new RectangleF(1, 2, 3, 4));
+        using Region offsetRegion = new(new RectangleF(1.375f, 2, 3, 4));
+        using Bitmap image = new(10, 10);
+        using Graphics halfScaled = Graphics.FromImage(image);
+        using Graphics doubleScaled = Graphics.FromImage(image);
+        halfScaled.ScaleTransform(0.5f, 0.5f);
+        doubleScaled.ScaleTransform(2, 2);
+
+        Assert.True(region.IsVisible(new Point(3, 3), s_graphic));
+        Assert.True(region.IsVisible(3, 3, s_graphic));
+        Assert.False(region.IsVisible(new Point(3, 3), halfScaled));
+        Assert.False(region.IsVisible(3, 3, halfScaled));
+
+        Assert.False(offsetRegion.IsVisible(new Rectangle(1, 3, 1, 1), s_graphic));
+        Assert.False(offsetRegion.IsVisible(1, 3, 1, 1, s_graphic));
+        Assert.True(offsetRegion.IsVisible(new Rectangle(1, 3, 1, 1), doubleScaled));
+        Assert.True(offsetRegion.IsVisible(1, 3, 1, 1, doubleScaled));
     }
 
     [Fact]
