@@ -12,7 +12,7 @@ using Encoder = System.Drawing.Imaging.Encoder;
 
 namespace System.Drawing.Tests;
 
-public class ImageTests
+public partial class ImageTests
 {
     private const int PropertyTagLuminanceTable = 0x5090;
     private const int PropertyTagChrominanceTable = 0x5091;
