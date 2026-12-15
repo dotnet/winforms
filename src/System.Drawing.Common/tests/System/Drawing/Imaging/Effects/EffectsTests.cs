@@ -292,6 +292,7 @@ public class EffectsTests
         action.Should().Throw<ArgumentException>();
     }
 
+    // Accepted level values must be retained by the getters and applied without error.
     [Theory]
     [InlineData(0, 0, 0)]
     [InlineData(100, 0, 0)]
@@ -302,6 +303,9 @@ public class EffectsTests
     {
         using Bitmap bitmap = new(10, 10);
         using LevelsEffect effect = new(highlight, midtone, shadow);
+        effect.Highlight.Should().Be(highlight);
+        effect.Midtone.Should().Be(midtone);
+        effect.Shadow.Should().Be(shadow);
         bitmap.ApplyEffect(effect);
     }
 
