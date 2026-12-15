@@ -105,10 +105,10 @@ public class ImageAttributesTests
         Assert.Equal(_expectedBlack, bitmap.GetPixel(0, 0));
     }
 
-    public static IEnumerable<object[]> ColorMatrix_DropShadowRepaintWhenAreaIsSmallerThanTheFilteredElement_TestData()
+    public static IEnumerable<TheoryDataRow<Color>> ColorMatrix_DropShadowRepaintWhenAreaIsSmallerThanTheFilteredElement_TestData()
     {
-        yield return new object[] { Color.FromArgb(100, 255, 0, 0) };
-        yield return new object[] { Color.FromArgb(255, 255, 155, 155) };
+        yield return new(Color.FromArgb(100, 255, 0, 0));
+        yield return new(Color.FromArgb(255, 255, 155, 155));
     }
 
     [Theory]
@@ -159,10 +159,10 @@ public class ImageAttributesTests
         Assert.Equal(grayShade, bitmap.GetPixel(0, 0));
     }
 
-    public static IEnumerable<object[]> ColorAdjustType_TestData()
+    public static IEnumerable<TheoryDataRow<ColorAdjustType>> ColorAdjustType_TestData()
     {
-        yield return new object[] { ColorAdjustType.Default };
-        yield return new object[] { ColorAdjustType.Bitmap };
+        yield return new(ColorAdjustType.Default);
+        yield return new(ColorAdjustType.Bitmap);
     }
 
     [Theory]
@@ -189,11 +189,11 @@ public class ImageAttributesTests
         Assert.Equal(_expectedRed, bitmap.GetPixel(0, 0));
     }
 
-    public static IEnumerable<object[]> ColorAdjustTypeI_TestData()
+    public static IEnumerable<TheoryDataRow<ColorAdjustType>> ColorAdjustTypeI_TestData()
     {
-        yield return new object[] { ColorAdjustType.Brush };
-        yield return new object[] { ColorAdjustType.Pen };
-        yield return new object[] { ColorAdjustType.Text };
+        yield return new(ColorAdjustType.Brush);
+        yield return new(ColorAdjustType.Pen);
+        yield return new(ColorAdjustType.Text);
     }
 
     [Theory]
@@ -234,12 +234,12 @@ public class ImageAttributesTests
             imageAttr.SetColorMatrix(null, ColorMatrixFlag.Default, ColorAdjustType.Default));
     }
 
-    public static IEnumerable<object[]> ColorAdjustType_InvalidTypes_TestData()
+    public static IEnumerable<TheoryDataRow<ColorAdjustType>> ColorAdjustType_InvalidTypes_TestData()
     {
-        yield return new object[] { (ColorAdjustType.Default - 1) };
-        yield return new object[] { ColorAdjustType.Count };
-        yield return new object[] { ColorAdjustType.Any };
-        yield return new object[] { (ColorAdjustType.Any + 1) };
+        yield return new(ColorAdjustType.Default - 1);
+        yield return new(ColorAdjustType.Count);
+        yield return new(ColorAdjustType.Any);
+        yield return new(ColorAdjustType.Any + 1);
     }
 
     [Theory]
@@ -261,7 +261,9 @@ public class ImageAttributesTests
 
     [Theory]
     [MemberData(nameof(ColorAdjustType_InvalidTypes_TestData))]
+#pragma warning disable xUnit1039 // Preserve the existing ColorAdjustType rows that xUnit converts to ColorMatrixFlag.
     public void SetColorMatrix_InvalidFlags_ThrowsArgumentException(ColorMatrixFlag flag)
+#pragma warning restore xUnit1039
     {
         using ImageAttributes imageAttr = new();
         AssertExtensions.Throws<ArgumentException>(null, () => imageAttr.SetColorMatrix(_greenComponentToZeroColorMatrix, flag));
@@ -283,13 +285,13 @@ public class ImageAttributesTests
         Assert.Equal(_actualGreen, bitmap.GetPixel(0, 0));
     }
 
-    public static IEnumerable<object[]> ColorAdjustType_AllTypesAllowed_TestData()
+    public static IEnumerable<TheoryDataRow<ColorAdjustType>> ColorAdjustType_AllTypesAllowed_TestData()
     {
-        yield return new object[] { ColorAdjustType.Default };
-        yield return new object[] { ColorAdjustType.Bitmap };
-        yield return new object[] { ColorAdjustType.Brush };
-        yield return new object[] { ColorAdjustType.Pen };
-        yield return new object[] { ColorAdjustType.Text };
+        yield return new(ColorAdjustType.Default);
+        yield return new(ColorAdjustType.Bitmap);
+        yield return new(ColorAdjustType.Brush);
+        yield return new(ColorAdjustType.Pen);
+        yield return new(ColorAdjustType.Text);
     }
 
     [Theory]
@@ -351,11 +353,11 @@ public class ImageAttributesTests
         Assert.Equal(Color.FromArgb(255, 100, 0, 100), bitmap.GetPixel(1, 1));
     }
 
-    public static IEnumerable<object[]> SetColorMatrices_Flags_TestData()
+    public static IEnumerable<TheoryDataRow<ColorMatrixFlag, Color, Color>> SetColorMatrices_Flags_TestData()
     {
-        yield return new object[] { ColorMatrixFlag.Default, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 100, 0, 100) };
-        yield return new object[] { ColorMatrixFlag.SkipGrays, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 100, 100, 100) };
-        yield return new object[] { ColorMatrixFlag.AltGrays, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 100, 200, 255) };
+        yield return new(ColorMatrixFlag.Default, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 100, 0, 100));
+        yield return new(ColorMatrixFlag.SkipGrays, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 100, 100, 100));
+        yield return new(ColorMatrixFlag.AltGrays, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 100, 200, 255));
     }
 
     [Theory]
@@ -374,14 +376,14 @@ public class ImageAttributesTests
         Assert.Equal(expectedGrayShade, bitmap.GetPixel(1, 1));
     }
 
-    public static IEnumerable<object[]> SetColorMatrices_FlagsTypes_TestData()
+    public static IEnumerable<TheoryDataRow<ColorMatrixFlag, ColorAdjustType, Color, Color>> SetColorMatrices_FlagsTypes_TestData()
     {
-        yield return new object[] { ColorMatrixFlag.Default, ColorAdjustType.Default, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 100, 0, 100) };
-        yield return new object[] { ColorMatrixFlag.SkipGrays, ColorAdjustType.Default, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 100, 100, 100) };
-        yield return new object[] { ColorMatrixFlag.AltGrays, ColorAdjustType.Default, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 100, 200, 255) };
-        yield return new object[] { ColorMatrixFlag.Default, ColorAdjustType.Bitmap, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 100, 0, 100) };
-        yield return new object[] { ColorMatrixFlag.SkipGrays, ColorAdjustType.Bitmap, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 100, 100, 100) };
-        yield return new object[] { ColorMatrixFlag.AltGrays, ColorAdjustType.Bitmap, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 100, 200, 255) };
+        yield return new(ColorMatrixFlag.Default, ColorAdjustType.Default, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 100, 0, 100));
+        yield return new(ColorMatrixFlag.SkipGrays, ColorAdjustType.Default, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 100, 100, 100));
+        yield return new(ColorMatrixFlag.AltGrays, ColorAdjustType.Default, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 100, 200, 255));
+        yield return new(ColorMatrixFlag.Default, ColorAdjustType.Bitmap, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 100, 0, 100));
+        yield return new(ColorMatrixFlag.SkipGrays, ColorAdjustType.Bitmap, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 100, 100, 100));
+        yield return new(ColorMatrixFlag.AltGrays, ColorAdjustType.Bitmap, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 100, 200, 255));
     }
 
     [Theory]
@@ -401,17 +403,17 @@ public class ImageAttributesTests
         Assert.Equal(expectedGrayShade, bitmap.GetPixel(1, 1));
     }
 
-    public static IEnumerable<object[]> SetColorMatrices_FlagsTypesI_TestData()
+    public static IEnumerable<TheoryDataRow<ColorMatrixFlag, ColorAdjustType, Color>> SetColorMatrices_FlagsTypesI_TestData()
     {
-        yield return new object[] { ColorMatrixFlag.Default, ColorAdjustType.Pen, Color.FromArgb(255, 100, 100, 100) };
-        yield return new object[] { ColorMatrixFlag.SkipGrays, ColorAdjustType.Pen, Color.FromArgb(255, 100, 100, 100) };
-        yield return new object[] { ColorMatrixFlag.AltGrays, ColorAdjustType.Pen, Color.FromArgb(255, 100, 100, 100) };
-        yield return new object[] { ColorMatrixFlag.Default, ColorAdjustType.Brush, Color.FromArgb(255, 100, 100, 100) };
-        yield return new object[] { ColorMatrixFlag.SkipGrays, ColorAdjustType.Brush, Color.FromArgb(255, 100, 100, 100) };
-        yield return new object[] { ColorMatrixFlag.AltGrays, ColorAdjustType.Brush, Color.FromArgb(255, 100, 100, 100) };
-        yield return new object[] { ColorMatrixFlag.Default, ColorAdjustType.Text, Color.FromArgb(255, 100, 100, 100) };
-        yield return new object[] { ColorMatrixFlag.SkipGrays, ColorAdjustType.Text, Color.FromArgb(255, 100, 100, 100) };
-        yield return new object[] { ColorMatrixFlag.AltGrays, ColorAdjustType.Text, Color.FromArgb(255, 100, 100, 100) };
+        yield return new(ColorMatrixFlag.Default, ColorAdjustType.Pen, Color.FromArgb(255, 100, 100, 100));
+        yield return new(ColorMatrixFlag.SkipGrays, ColorAdjustType.Pen, Color.FromArgb(255, 100, 100, 100));
+        yield return new(ColorMatrixFlag.AltGrays, ColorAdjustType.Pen, Color.FromArgb(255, 100, 100, 100));
+        yield return new(ColorMatrixFlag.Default, ColorAdjustType.Brush, Color.FromArgb(255, 100, 100, 100));
+        yield return new(ColorMatrixFlag.SkipGrays, ColorAdjustType.Brush, Color.FromArgb(255, 100, 100, 100));
+        yield return new(ColorMatrixFlag.AltGrays, ColorAdjustType.Brush, Color.FromArgb(255, 100, 100, 100));
+        yield return new(ColorMatrixFlag.Default, ColorAdjustType.Text, Color.FromArgb(255, 100, 100, 100));
+        yield return new(ColorMatrixFlag.SkipGrays, ColorAdjustType.Text, Color.FromArgb(255, 100, 100, 100));
+        yield return new(ColorMatrixFlag.AltGrays, ColorAdjustType.Text, Color.FromArgb(255, 100, 100, 100));
     }
 
     [Theory]
@@ -890,12 +892,12 @@ public class ImageAttributesTests
         AssertExtensions.Throws<ArgumentException>(null, () => imageAttr.ClearColorKey(type));
     }
 
-    public static IEnumerable<object[]> SetOutputChannel_ColorChannelFlag_TestData()
+    public static IEnumerable<TheoryDataRow<ColorChannelFlag, Color, Color>> SetOutputChannel_ColorChannelFlag_TestData()
     {
-        yield return new object[] { ColorChannelFlag.ColorChannelC, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 198, 198, 198) };
-        yield return new object[] { ColorChannelFlag.ColorChannelK, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 108, 108, 108) };
-        yield return new object[] { ColorChannelFlag.ColorChannelM, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 204, 204, 204) };
-        yield return new object[] { ColorChannelFlag.ColorChannelY, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 207, 207, 207) };
+        yield return new(ColorChannelFlag.ColorChannelC, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 198, 198, 198));
+        yield return new(ColorChannelFlag.ColorChannelK, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 108, 108, 108));
+        yield return new(ColorChannelFlag.ColorChannelM, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 204, 204, 204));
+        yield return new(ColorChannelFlag.ColorChannelY, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 207, 207, 207));
     }
 
     [Theory]
@@ -912,16 +914,16 @@ public class ImageAttributesTests
         Assert.Equal(expectedColor, bitmap.GetPixel(0, 0));
     }
 
-    public static IEnumerable<object[]> SetOutputChannel_ColorChannelFlagType_TestData()
+    public static IEnumerable<TheoryDataRow<ColorChannelFlag, ColorAdjustType, Color, Color>> SetOutputChannel_ColorChannelFlagType_TestData()
     {
-        yield return new object[] { ColorChannelFlag.ColorChannelC, ColorAdjustType.Default, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 198, 198, 198) };
-        yield return new object[] { ColorChannelFlag.ColorChannelK, ColorAdjustType.Default, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 108, 108, 108) };
-        yield return new object[] { ColorChannelFlag.ColorChannelM, ColorAdjustType.Default, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 204, 204, 204) };
-        yield return new object[] { ColorChannelFlag.ColorChannelY, ColorAdjustType.Default, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 207, 207, 207) };
-        yield return new object[] { ColorChannelFlag.ColorChannelC, ColorAdjustType.Bitmap, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 198, 198, 198) };
-        yield return new object[] { ColorChannelFlag.ColorChannelK, ColorAdjustType.Bitmap, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 108, 108, 108) };
-        yield return new object[] { ColorChannelFlag.ColorChannelM, ColorAdjustType.Bitmap, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 204, 204, 204) };
-        yield return new object[] { ColorChannelFlag.ColorChannelY, ColorAdjustType.Bitmap, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 207, 207, 207) };
+        yield return new(ColorChannelFlag.ColorChannelC, ColorAdjustType.Default, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 198, 198, 198));
+        yield return new(ColorChannelFlag.ColorChannelK, ColorAdjustType.Default, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 108, 108, 108));
+        yield return new(ColorChannelFlag.ColorChannelM, ColorAdjustType.Default, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 204, 204, 204));
+        yield return new(ColorChannelFlag.ColorChannelY, ColorAdjustType.Default, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 207, 207, 207));
+        yield return new(ColorChannelFlag.ColorChannelC, ColorAdjustType.Bitmap, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 198, 198, 198));
+        yield return new(ColorChannelFlag.ColorChannelK, ColorAdjustType.Bitmap, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 108, 108, 108));
+        yield return new(ColorChannelFlag.ColorChannelM, ColorAdjustType.Bitmap, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 204, 204, 204));
+        yield return new(ColorChannelFlag.ColorChannelY, ColorAdjustType.Bitmap, Color.FromArgb(255, 100, 100, 100), Color.FromArgb(255, 207, 207, 207));
     }
 
     [Theory]
@@ -938,20 +940,20 @@ public class ImageAttributesTests
         Assert.Equal(expectedColor, bitmap.GetPixel(0, 0));
     }
 
-    public static IEnumerable<object[]> SetOutputChannel_ColorChannelFlagTypeI_TestData()
+    public static IEnumerable<TheoryDataRow<ColorChannelFlag, ColorAdjustType, Color>> SetOutputChannel_ColorChannelFlagTypeI_TestData()
     {
-        yield return new object[] { ColorChannelFlag.ColorChannelC, ColorAdjustType.Brush, Color.FromArgb(255, 100, 100, 100) };
-        yield return new object[] { ColorChannelFlag.ColorChannelK, ColorAdjustType.Brush, Color.FromArgb(255, 100, 100, 100) };
-        yield return new object[] { ColorChannelFlag.ColorChannelM, ColorAdjustType.Brush, Color.FromArgb(255, 100, 100, 100) };
-        yield return new object[] { ColorChannelFlag.ColorChannelY, ColorAdjustType.Brush, Color.FromArgb(255, 100, 100, 100) };
-        yield return new object[] { ColorChannelFlag.ColorChannelC, ColorAdjustType.Pen, Color.FromArgb(255, 100, 100, 100) };
-        yield return new object[] { ColorChannelFlag.ColorChannelK, ColorAdjustType.Pen, Color.FromArgb(255, 100, 100, 100) };
-        yield return new object[] { ColorChannelFlag.ColorChannelM, ColorAdjustType.Pen, Color.FromArgb(255, 100, 100, 100) };
-        yield return new object[] { ColorChannelFlag.ColorChannelY, ColorAdjustType.Pen, Color.FromArgb(255, 100, 100, 100) };
-        yield return new object[] { ColorChannelFlag.ColorChannelC, ColorAdjustType.Text, Color.FromArgb(255, 100, 100, 100) };
-        yield return new object[] { ColorChannelFlag.ColorChannelK, ColorAdjustType.Text, Color.FromArgb(255, 100, 100, 100) };
-        yield return new object[] { ColorChannelFlag.ColorChannelM, ColorAdjustType.Text, Color.FromArgb(255, 100, 100, 100) };
-        yield return new object[] { ColorChannelFlag.ColorChannelY, ColorAdjustType.Text, Color.FromArgb(255, 100, 100, 100) };
+        yield return new(ColorChannelFlag.ColorChannelC, ColorAdjustType.Brush, Color.FromArgb(255, 100, 100, 100));
+        yield return new(ColorChannelFlag.ColorChannelK, ColorAdjustType.Brush, Color.FromArgb(255, 100, 100, 100));
+        yield return new(ColorChannelFlag.ColorChannelM, ColorAdjustType.Brush, Color.FromArgb(255, 100, 100, 100));
+        yield return new(ColorChannelFlag.ColorChannelY, ColorAdjustType.Brush, Color.FromArgb(255, 100, 100, 100));
+        yield return new(ColorChannelFlag.ColorChannelC, ColorAdjustType.Pen, Color.FromArgb(255, 100, 100, 100));
+        yield return new(ColorChannelFlag.ColorChannelK, ColorAdjustType.Pen, Color.FromArgb(255, 100, 100, 100));
+        yield return new(ColorChannelFlag.ColorChannelM, ColorAdjustType.Pen, Color.FromArgb(255, 100, 100, 100));
+        yield return new(ColorChannelFlag.ColorChannelY, ColorAdjustType.Pen, Color.FromArgb(255, 100, 100, 100));
+        yield return new(ColorChannelFlag.ColorChannelC, ColorAdjustType.Text, Color.FromArgb(255, 100, 100, 100));
+        yield return new(ColorChannelFlag.ColorChannelK, ColorAdjustType.Text, Color.FromArgb(255, 100, 100, 100));
+        yield return new(ColorChannelFlag.ColorChannelM, ColorAdjustType.Text, Color.FromArgb(255, 100, 100, 100));
+        yield return new(ColorChannelFlag.ColorChannelY, ColorAdjustType.Text, Color.FromArgb(255, 100, 100, 100));
     }
 
     [Theory]
@@ -986,13 +988,13 @@ public class ImageAttributesTests
         AssertExtensions.Throws<ArgumentException>(null, () => imageAttr.SetOutputChannel(ColorChannelFlag.ColorChannelY, type));
     }
 
-    public static IEnumerable<object[]> SetOutputChannel_InvalidColorChannelFlags_TestData()
+    public static IEnumerable<TheoryDataRow<ColorChannelFlag>> SetOutputChannel_InvalidColorChannelFlags_TestData()
     {
-        yield return new object[] { (ColorChannelFlag)int.MinValue };
-        yield return new object[] { ColorChannelFlag.ColorChannelC - 1 };
-        yield return new object[] { ColorChannelFlag.ColorChannelLast };
-        yield return new object[] { ColorChannelFlag.ColorChannelLast + 1 };
-        yield return new object[] { (ColorChannelFlag)int.MaxValue };
+        yield return new((ColorChannelFlag)int.MinValue);
+        yield return new(ColorChannelFlag.ColorChannelC - 1);
+        yield return new(ColorChannelFlag.ColorChannelLast);
+        yield return new(ColorChannelFlag.ColorChannelLast + 1);
+        yield return new((ColorChannelFlag)int.MaxValue);
     }
 
     [Theory]

@@ -25,18 +25,18 @@ public class ToolStripRendererTests
         Assert.Throws<ArgumentNullException>("normalImage", () => ToolStripRenderer.CreateDisabledImage(null));
     }
 
-    public static IEnumerable<object[]> ToolStripArrowRenderEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripItem, Rectangle, Color, ArrowDirection>> ToolStripArrowRenderEventArgs_TestData()
     {
         foreach (ArrowDirection arrowDirection in Enum.GetValues(typeof(ArrowDirection)))
         {
-            yield return new object[] { null, Rectangle.Empty, Color.Empty, arrowDirection };
-            yield return new object[] { new SubToolStripItem(), new Rectangle(1, 2, 3, 4), Color.Red, arrowDirection };
+            yield return new(null, Rectangle.Empty, Color.Empty, arrowDirection);
+            yield return new(new SubToolStripItem(), new Rectangle(1, 2, 3, 4), Color.Red, arrowDirection);
         }
 
-        yield return new object[] { null, Rectangle.Empty, Color.Empty, ArrowDirection.Left - 1 };
-        yield return new object[] { null, Rectangle.Empty, Color.Empty, ArrowDirection.Up + 1 };
-        yield return new object[] { new SubToolStripItem(), new Rectangle(1, 2, 3, 4), Color.Red, ArrowDirection.Left - 1 };
-        yield return new object[] { new SubToolStripItem(), new Rectangle(1, 2, 3, 4), Color.Red, ArrowDirection.Up + 1 };
+        yield return new(null, Rectangle.Empty, Color.Empty, ArrowDirection.Left - 1);
+        yield return new(null, Rectangle.Empty, Color.Empty, ArrowDirection.Up + 1);
+        yield return new(new SubToolStripItem(), new Rectangle(1, 2, 3, 4), Color.Red, ArrowDirection.Left - 1);
+        yield return new(new SubToolStripItem(), new Rectangle(1, 2, 3, 4), Color.Red, ArrowDirection.Up + 1);
     }
 
     [WinFormsTheory]
@@ -74,13 +74,13 @@ public class ToolStripRendererTests
         Assert.Throws<ArgumentNullException>("e", () => renderer.DrawArrow(null));
     }
 
-    public static IEnumerable<object[]> ToolStripItemRenderEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripItemRenderEventArgs>> ToolStripItemRenderEventArgs_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
-        yield return new object[] { new ToolStripItemRenderEventArgs(graphics, new SubToolStripItem()) };
+        yield return new(new ToolStripItemRenderEventArgs(graphics, new SubToolStripItem()));
     }
 
     [WinFormsTheory]
@@ -131,13 +131,13 @@ public class ToolStripRendererTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> ToolStripGripRenderEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripGripRenderEventArgs>> ToolStripGripRenderEventArgs_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
-        yield return new object[] { new ToolStripGripRenderEventArgs(graphics, new ToolStrip()) };
+        yield return new(new ToolStripGripRenderEventArgs(graphics, new ToolStrip()));
     }
 
     [WinFormsTheory]
@@ -188,16 +188,16 @@ public class ToolStripRendererTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> ToolStripItemImageRenderEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<Graphics, ToolStripItem, Image, Rectangle>> ToolStripItemImageRenderEventArgs_TestData()
     {
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
-        yield return new object[] { graphics, new SubToolStripItem(), new Bitmap(10, 10), new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { graphics, new SubToolStripItem { Enabled = false }, new Bitmap(10, 10), new Rectangle(1, 2, 3, 4) };
+        yield return new(graphics, new SubToolStripItem(), new Bitmap(10, 10), new Rectangle(1, 2, 3, 4));
+        yield return new(graphics, new SubToolStripItem { Enabled = false }, new Bitmap(10, 10), new Rectangle(1, 2, 3, 4));
 
         foreach (ToolStripItemImageScaling imageScaling in Enum.GetValues(typeof(ToolStripItemImageScaling)))
         {
-            yield return new object[] { graphics, new SubToolStripItem { ImageScaling = imageScaling }, new Bitmap(10, 10), new Rectangle(1, 2, 3, 4) };
+            yield return new(graphics, new SubToolStripItem { ImageScaling = imageScaling }, new Bitmap(10, 10), new Rectangle(1, 2, 3, 4));
         }
     }
 
@@ -291,20 +291,20 @@ public class ToolStripRendererTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> ToolStripItemTextRenderEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripItem, string, Rectangle, Color, Font, TextFormatFlags>> ToolStripItemTextRenderEventArgs_TestData()
     {
-        yield return new object[] { new SubToolStripItem(), null, Rectangle.Empty, Color.Empty, null, TextFormatFlags.Left };
-        yield return new object[] { new SubToolStripItem(), null, new Rectangle(1, 2, 0, 4), Color.Empty, null, TextFormatFlags.Left };
-        yield return new object[] { new SubToolStripItem(), null, new Rectangle(1, 2, 3, 0), Color.Empty, null, TextFormatFlags.Left };
-        yield return new object[] { new SubToolStripItem(), null, new Rectangle(1, 2, 3, 4), Color.Empty, null, TextFormatFlags.Left };
+        yield return new(new SubToolStripItem(), null, Rectangle.Empty, Color.Empty, null, TextFormatFlags.Left);
+        yield return new(new SubToolStripItem(), null, new Rectangle(1, 2, 0, 4), Color.Empty, null, TextFormatFlags.Left);
+        yield return new(new SubToolStripItem(), null, new Rectangle(1, 2, 3, 0), Color.Empty, null, TextFormatFlags.Left);
+        yield return new(new SubToolStripItem(), null, new Rectangle(1, 2, 3, 4), Color.Empty, null, TextFormatFlags.Left);
 
-        yield return new object[] { new SubToolStripItem(), "Text", Rectangle.Empty, Color.Red, SystemFonts.MenuFont, TextFormatFlags.Left };
-        yield return new object[] { new SubToolStripItem(), "Text", new Rectangle(1, 2, 0, 4), Color.Red, SystemFonts.MenuFont, TextFormatFlags.Left };
-        yield return new object[] { new SubToolStripItem(), "Text", new Rectangle(1, 2, 3, 0), Color.Red, SystemFonts.MenuFont, TextFormatFlags.Left };
-        yield return new object[] { new SubToolStripItem(), "Text", new Rectangle(1, 2, 3, 4), Color.Red, SystemFonts.MenuFont, TextFormatFlags.Left };
-        yield return new object[] { new SubToolStripItem() { Enabled = false }, "Text", new Rectangle(1, 2, 3, 4), Color.Red, SystemFonts.MenuFont, TextFormatFlags.Left };
-        yield return new object[] { new SubToolStripItem() { TextDirection = ToolStripTextDirection.Vertical270 }, "Text", new Rectangle(1, 2, 3, 4), Color.Red, SystemFonts.MenuFont, TextFormatFlags.Left };
-        yield return new object[] { new SubToolStripItem() { TextDirection = ToolStripTextDirection.Vertical90 }, "Text", new Rectangle(1, 2, 3, 4), Color.Red, SystemFonts.MenuFont, TextFormatFlags.Left };
+        yield return new(new SubToolStripItem(), "Text", Rectangle.Empty, Color.Red, SystemFonts.MenuFont, TextFormatFlags.Left);
+        yield return new(new SubToolStripItem(), "Text", new Rectangle(1, 2, 0, 4), Color.Red, SystemFonts.MenuFont, TextFormatFlags.Left);
+        yield return new(new SubToolStripItem(), "Text", new Rectangle(1, 2, 3, 0), Color.Red, SystemFonts.MenuFont, TextFormatFlags.Left);
+        yield return new(new SubToolStripItem(), "Text", new Rectangle(1, 2, 3, 4), Color.Red, SystemFonts.MenuFont, TextFormatFlags.Left);
+        yield return new(new SubToolStripItem() { Enabled = false }, "Text", new Rectangle(1, 2, 3, 4), Color.Red, SystemFonts.MenuFont, TextFormatFlags.Left);
+        yield return new(new SubToolStripItem() { TextDirection = ToolStripTextDirection.Vertical270 }, "Text", new Rectangle(1, 2, 3, 4), Color.Red, SystemFonts.MenuFont, TextFormatFlags.Left);
+        yield return new(new SubToolStripItem() { TextDirection = ToolStripTextDirection.Vertical90 }, "Text", new Rectangle(1, 2, 3, 4), Color.Red, SystemFonts.MenuFont, TextFormatFlags.Left);
     }
 
     [WinFormsTheory]
@@ -414,14 +414,14 @@ public class ToolStripRendererTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> ToolStripSeparatorRenderEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripSeparatorRenderEventArgs>> ToolStripSeparatorRenderEventArgs_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
-        yield return new object[] { new ToolStripSeparatorRenderEventArgs(graphics, new ToolStripSeparator(), true) };
-        yield return new object[] { new ToolStripSeparatorRenderEventArgs(graphics, new ToolStripSeparator(), false) };
+        yield return new(new ToolStripSeparatorRenderEventArgs(graphics, new ToolStripSeparator(), true));
+        yield return new(new ToolStripSeparatorRenderEventArgs(graphics, new ToolStripSeparator(), false));
     }
 
     [WinFormsTheory]
@@ -472,12 +472,12 @@ public class ToolStripRendererTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> StatusStripSizingGrip_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStrip>> StatusStripSizingGrip_TestData()
     {
-        yield return new object[] { new ToolStrip() };
-        yield return new object[] { new StatusStrip() };
-        yield return new object[] { new StatusStrip { GripStyle = ToolStripGripStyle.Hidden } };
-        yield return new object[] { new StatusStrip { RightToLeft = RightToLeft.Yes } };
+        yield return new(new ToolStrip());
+        yield return new(new StatusStrip());
+        yield return new(new StatusStrip { GripStyle = ToolStripGripStyle.Hidden });
+        yield return new(new StatusStrip { RightToLeft = RightToLeft.Yes });
     }
 
     [WinFormsTheory]
@@ -515,14 +515,14 @@ public class ToolStripRendererTests
         Assert.Throws<ArgumentNullException>("e", () => renderer.DrawStatusStripSizingGrip(null));
     }
 
-    public static IEnumerable<object[]> ToolStripRenderEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripRenderEventArgs>> ToolStripRenderEventArgs_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
-        yield return new object[] { new ToolStripRenderEventArgs(graphics, new ToolStrip()) };
-        yield return new object[] { new ToolStripRenderEventArgs(graphics, new StatusStrip()) };
+        yield return new(new ToolStripRenderEventArgs(graphics, new ToolStrip()));
+        yield return new(new ToolStripRenderEventArgs(graphics, new StatusStrip()));
     }
 
     [WinFormsTheory]
@@ -597,13 +597,13 @@ public class ToolStripRendererTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> ToolStripPanelRenderEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripPanelRenderEventArgs>> ToolStripPanelRenderEventArgs_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
-        yield return new object[] { new ToolStripPanelRenderEventArgs(graphics, new ToolStripPanel()) };
+        yield return new(new ToolStripPanelRenderEventArgs(graphics, new ToolStripPanel()));
     }
 
     [WinFormsTheory]
@@ -654,19 +654,19 @@ public class ToolStripRendererTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> ToolStripContentPanelRenderEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripContentPanelRenderEventArgs>> ToolStripContentPanelRenderEventArgs_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
-        yield return new object[] { new ToolStripContentPanelRenderEventArgs(graphics, new ToolStripContentPanel()) };
+        yield return new(new ToolStripContentPanelRenderEventArgs(graphics, new ToolStripContentPanel()));
     }
 
-    public static IEnumerable<object[]> Initialize_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStrip>> Initialize_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ToolStrip() };
+        yield return new(null);
+        yield return new(new ToolStrip());
     }
 
     [WinFormsTheory]
@@ -677,10 +677,10 @@ public class ToolStripRendererTests
         renderer.Initialize(toolStrip);
     }
 
-    public static IEnumerable<object[]> InitializeContentPanel_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripContentPanel>> InitializeContentPanel_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ToolStripContentPanel() };
+        yield return new(null);
+        yield return new(new ToolStripContentPanel());
     }
 
     [WinFormsTheory]
@@ -691,10 +691,10 @@ public class ToolStripRendererTests
         renderer.InitializeContentPanel(contentPanel);
     }
 
-    public static IEnumerable<object[]> InitializeItem_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripItem>> InitializeItem_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new SubToolStripItem() };
+        yield return new(null);
+        yield return new(new SubToolStripItem());
     }
 
     [WinFormsTheory]
@@ -705,10 +705,10 @@ public class ToolStripRendererTests
         renderer.InitializeItem(item);
     }
 
-    public static IEnumerable<object[]> InitializePanel_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripPanel>> InitializePanel_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ToolStripPanel() };
+        yield return new(null);
+        yield return new(new ToolStripPanel());
     }
 
     [WinFormsTheory]

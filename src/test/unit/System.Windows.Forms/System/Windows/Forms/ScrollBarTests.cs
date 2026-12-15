@@ -721,6 +721,46 @@ public class ScrollBarTests
     }
 
     [WinFormsTheory]
+    [InlineData(0, int.MaxValue, 10, 10)]
+    [InlineData(0, int.MaxValue, int.MaxValue, int.MaxValue)]
+    [InlineData(int.MinValue, int.MaxValue, 10, 10)]
+    [InlineData(int.MinValue, 0, int.MaxValue, int.MaxValue)]
+    [InlineData(-1, int.MaxValue, 0, 0)]
+    public void ScrollBar_LargeChange_WideRange_DoesNotOverflow(int minimum, int maximum, int largeChange, int expected)
+    {
+        using SubScrollBar control = new()
+        {
+            Minimum = minimum,
+            Maximum = maximum,
+            LargeChange = largeChange
+        };
+
+        Assert.Equal(expected, control.LargeChange);
+        Assert.Equal(expected == 0 ? 0 : 1, control.SmallChange);
+        Assert.False(control.IsHandleCreated);
+    }
+
+    [WinFormsFact]
+    public void ScrollBar_LargeChange_WideRange_PreservesStoredValue()
+    {
+        using SubScrollBar control = new()
+        {
+            Maximum = int.MaxValue,
+            LargeChange = int.MaxValue
+        };
+        Assert.Equal(int.MaxValue, control.LargeChange);
+
+        control.Minimum = int.MaxValue - 5;
+        Assert.Equal(6, control.LargeChange);
+        control.Minimum = int.MaxValue;
+        Assert.Equal(1, control.LargeChange);
+        control.Minimum = 0;
+        Assert.Equal(int.MaxValue, control.LargeChange);
+        Assert.Equal(1, control.SmallChange);
+        Assert.False(control.IsHandleCreated);
+    }
+
+    [WinFormsTheory]
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(5)]
@@ -1763,44 +1803,46 @@ public class ScrollBarTests
         Assert.Equal(AutoSizeMode.GrowOnly, control.GetAutoSizeMode());
     }
 
-    public static IEnumerable<object[]> GetScaledBounds_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, Size, BoundsSpecified, Rectangle>> GetScaledBounds_TestData()
     {
         foreach (BoundsSpecified specified in Enum.GetValues(typeof(BoundsSpecified)))
         {
-            yield return new object[] { Rectangle.Empty, new Size(0, 0), specified, Rectangle.Empty };
-            yield return new object[] { Rectangle.Empty, new Size(1, 1), specified, Rectangle.Empty };
-            yield return new object[] { Rectangle.Empty, new Size(2, 3), specified, Rectangle.Empty };
-            yield return new object[] { Rectangle.Empty, new Size(-2, -3), specified, Rectangle.Empty };
+            yield return new(Rectangle.Empty, new Size(0, 0), specified, Rectangle.Empty);
+            yield return new(Rectangle.Empty, new Size(1, 1), specified, Rectangle.Empty);
+            yield return new(Rectangle.Empty, new Size(2, 3), specified, Rectangle.Empty);
+            yield return new(Rectangle.Empty, new Size(-2, -3), specified, Rectangle.Empty);
         }
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.All, new Rectangle(0, 0, 0, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.X, new Rectangle(0, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Y, new Rectangle(1, 0, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Width, new Rectangle(1, 2, 0, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.All, new Rectangle(0, 0, 0, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.X, new Rectangle(0, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Y, new Rectangle(1, 0, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Width, new Rectangle(1, 2, 0, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.All, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.X, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Y, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.All, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.X, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Y, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.All, new Rectangle(2, 6, 6, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.X, new Rectangle(2, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Y, new Rectangle(1, 6, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Width, new Rectangle(1, 2, 6, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.All, new Rectangle(2, 6, 6, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.X, new Rectangle(2, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Y, new Rectangle(1, 6, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Width, new Rectangle(1, 2, 6, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.All, new Rectangle(-2, -6, -6, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.X, new Rectangle(-2, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Y, new Rectangle(1, -6, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Width, new Rectangle(1, 2, -6, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.All, new Rectangle(-2, -6, -6, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.X, new Rectangle(-2, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Y, new Rectangle(1, -6, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Width, new Rectangle(1, 2, -6, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4));
     }
 
     [WinFormsTheory]
     [MemberData(nameof(GetScaledBounds_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed Size rows for xUnit's SizeF conversion.
     public void ScrollBar_GetScaledBounds_Invoke_ReturnsExpected(Rectangle bounds, SizeF factor, BoundsSpecified specified, Rectangle expected)
+#pragma warning restore xUnit1039
     {
         using SubScrollBar control = new();
         Assert.Equal(expected, control.GetScaledBounds(bounds, factor, specified));
@@ -1811,44 +1853,46 @@ public class ScrollBarTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> GetScaledBounds_Vertical_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, Size, BoundsSpecified, Rectangle>> GetScaledBounds_Vertical_TestData()
     {
         foreach (BoundsSpecified specified in Enum.GetValues(typeof(BoundsSpecified)))
         {
-            yield return new object[] { Rectangle.Empty, new Size(0, 0), specified, Rectangle.Empty };
-            yield return new object[] { Rectangle.Empty, new Size(1, 1), specified, Rectangle.Empty };
-            yield return new object[] { Rectangle.Empty, new Size(2, 3), specified, Rectangle.Empty };
-            yield return new object[] { Rectangle.Empty, new Size(-2, -3), specified, Rectangle.Empty };
+            yield return new(Rectangle.Empty, new Size(0, 0), specified, Rectangle.Empty);
+            yield return new(Rectangle.Empty, new Size(1, 1), specified, Rectangle.Empty);
+            yield return new(Rectangle.Empty, new Size(2, 3), specified, Rectangle.Empty);
+            yield return new(Rectangle.Empty, new Size(-2, -3), specified, Rectangle.Empty);
         }
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.All, new Rectangle(0, 0, 3, 0) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.X, new Rectangle(0, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Y, new Rectangle(1, 0, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Height, new Rectangle(1, 2, 3, 0) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.All, new Rectangle(0, 0, 3, 0));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.X, new Rectangle(0, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Y, new Rectangle(1, 0, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(0, 0), BoundsSpecified.Height, new Rectangle(1, 2, 3, 0));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.All, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.X, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Y, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.All, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.X, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Y, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(1, 1), BoundsSpecified.Height, new Rectangle(1, 2, 3, 4));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.All, new Rectangle(2, 6, 3, 12) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.X, new Rectangle(2, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Y, new Rectangle(1, 6, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 12) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.All, new Rectangle(2, 6, 3, 12));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.X, new Rectangle(2, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Y, new Rectangle(1, 6, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(2, 3), BoundsSpecified.Height, new Rectangle(1, 2, 3, 12));
 
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.All, new Rectangle(-2, -6, 3, -12) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.X, new Rectangle(-2, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Y, new Rectangle(1, -6, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Height, new Rectangle(1, 2, 3, -12) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.All, new Rectangle(-2, -6, 3, -12));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.X, new Rectangle(-2, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Y, new Rectangle(1, -6, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Width, new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Size(-2, -3), BoundsSpecified.Height, new Rectangle(1, 2, 3, -12));
     }
 
     [WinFormsTheory]
     [MemberData(nameof(GetScaledBounds_Vertical_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed Size rows for xUnit's SizeF conversion.
     public void ScrollBar_GetScaledBounds_InvokeVertical_ReturnsExpected(Rectangle bounds, SizeF factor, BoundsSpecified specified, Rectangle expected)
+#pragma warning restore xUnit1039
     {
         using VerticalScrollBar control = new();
         Assert.Equal(expected, control.GetScaledBounds(bounds, factor, specified));
@@ -2226,36 +2270,33 @@ public class ScrollBarTests
         Assert.True(eventArgs.Handled);
     }
 
-    public static IEnumerable<object[]> OnMouseWheel_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, int, int, IList<ScrollEventArgs>, int>> OnMouseWheel_TestData()
     {
-        yield return new object[] { RightToLeft.No, 10, -119, new List<ScrollEventArgs>(), 10 };
-        yield return new object[] { RightToLeft.No, 10, 0, new List<ScrollEventArgs>(), 10 };
-        yield return new object[] { RightToLeft.No, 10, 119, new List<ScrollEventArgs>(), 10 };
-        yield return new object[] { RightToLeft.Yes, 10, -119, new List<ScrollEventArgs>(), 10 };
-        yield return new object[] { RightToLeft.Yes, 10, 0, new List<ScrollEventArgs>(), 10 };
-        yield return new object[] { RightToLeft.Yes, 10, 119, new List<ScrollEventArgs>(), 10 };
+        yield return new(RightToLeft.No, 10, -119, new List<ScrollEventArgs>(), 10);
+        yield return new(RightToLeft.No, 10, 0, new List<ScrollEventArgs>(), 10);
+        yield return new(RightToLeft.No, 10, 119, new List<ScrollEventArgs>(), 10);
+        yield return new(RightToLeft.Yes, 10, -119, new List<ScrollEventArgs>(), 10);
+        yield return new(RightToLeft.Yes, 10, 0, new List<ScrollEventArgs>(), 10);
+        yield return new(RightToLeft.Yes, 10, 119, new List<ScrollEventArgs>(), 10);
 
         // Decrement.
-        yield return new object[]
-        {
+        yield return new(
             RightToLeft.No, 10, 120,
             new List<ScrollEventArgs>
             {
                 new(ScrollEventType.SmallDecrement, 10, 9),
                 new(ScrollEventType.EndScroll, 9, 9),
             }, 9
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             RightToLeft.No, 10, 121,
             new List<ScrollEventArgs>
             {
                 new(ScrollEventType.SmallDecrement, 10, 9),
                 new(ScrollEventType.EndScroll, 9, 9),
             }, 9
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             RightToLeft.No, 10, 240,
             new List<ScrollEventArgs>
             {
@@ -2263,18 +2304,16 @@ public class ScrollBarTests
                 new(ScrollEventType.SmallDecrement, 9, 8),
                 new(ScrollEventType.EndScroll, 8, 8),
             }, 8
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             RightToLeft.No, 1, 120,
             new List<ScrollEventArgs>
             {
                 new(ScrollEventType.SmallDecrement, 1, 0),
                 new(ScrollEventType.EndScroll, 0, 0),
             }, 0
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             RightToLeft.No, 1, 240,
             new List<ScrollEventArgs>
             {
@@ -2282,9 +2321,8 @@ public class ScrollBarTests
                 new(ScrollEventType.SmallDecrement, 0, 0),
                 new(ScrollEventType.EndScroll, 0, 0),
             }, 0
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             RightToLeft.No, 100, 240,
             new List<ScrollEventArgs>
             {
@@ -2292,28 +2330,25 @@ public class ScrollBarTests
                 new(ScrollEventType.SmallDecrement, 99, 98),
                 new(ScrollEventType.EndScroll, 98, 98),
             }, 98
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             RightToLeft.Yes, 10, -120,
             new List<ScrollEventArgs>
             {
                 new(ScrollEventType.SmallDecrement, 10, 9),
                 new(ScrollEventType.EndScroll, 9, 9),
             }, 9
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             RightToLeft.Yes, 10, -121,
             new List<ScrollEventArgs>
             {
                 new(ScrollEventType.SmallDecrement, 10, 9),
                 new(ScrollEventType.EndScroll, 9, 9),
             }, 9
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             RightToLeft.Yes, 10, -240,
             new List<ScrollEventArgs>
             {
@@ -2321,18 +2356,16 @@ public class ScrollBarTests
                 new(ScrollEventType.SmallDecrement, 9, 8),
                 new(ScrollEventType.EndScroll, 8, 8),
             }, 8
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             RightToLeft.Yes, 1, -120,
             new List<ScrollEventArgs>
             {
                 new(ScrollEventType.SmallDecrement, 1, 0),
                 new(ScrollEventType.EndScroll, 0, 0),
             }, 0
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             RightToLeft.Yes, 1, -240,
             new List<ScrollEventArgs>
             {
@@ -2340,9 +2373,8 @@ public class ScrollBarTests
                 new(ScrollEventType.SmallDecrement, 0, 0),
                 new(ScrollEventType.EndScroll, 0, 0),
             }, 0
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             RightToLeft.Yes, 100, -240,
             new List<ScrollEventArgs>
             {
@@ -2350,29 +2382,26 @@ public class ScrollBarTests
                 new(ScrollEventType.SmallDecrement, 99, 98),
                 new(ScrollEventType.EndScroll, 98, 98),
             }, 98
-        };
+        );
 
         // Increment.
-        yield return new object[]
-        {
+        yield return new(
             RightToLeft.No, 10, -120,
             new List<ScrollEventArgs>
             {
                 new(ScrollEventType.SmallIncrement, 10, 11),
                 new(ScrollEventType.EndScroll, 11, 11),
             }, 11
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             RightToLeft.No, 10, -121,
             new List<ScrollEventArgs>
             {
                 new(ScrollEventType.SmallIncrement, 10, 11),
                 new(ScrollEventType.EndScroll, 11, 11),
             }, 11
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             RightToLeft.No, 10, -240,
             new List<ScrollEventArgs>
             {
@@ -2380,27 +2409,24 @@ public class ScrollBarTests
                 new(ScrollEventType.SmallIncrement, 11, 12),
                 new(ScrollEventType.EndScroll, 12, 12),
             }, 12
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             RightToLeft.No, 90, -120,
             new List<ScrollEventArgs>
             {
                 new(ScrollEventType.SmallIncrement, 90, 91),
                 new(ScrollEventType.EndScroll, 91, 91),
             }, 91
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             RightToLeft.No, 99, -120,
             new List<ScrollEventArgs>
             {
                 new(ScrollEventType.SmallIncrement, 99, 91),
                 new(ScrollEventType.EndScroll, 91, 91),
             }, 91
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             RightToLeft.No, 99, -240,
             new List<ScrollEventArgs>
             {
@@ -2408,28 +2434,25 @@ public class ScrollBarTests
                 new(ScrollEventType.SmallIncrement, 91, 91),
                 new(ScrollEventType.EndScroll, 91, 91),
             }, 91
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             RightToLeft.Yes, 10, 120,
             new List<ScrollEventArgs>
             {
                 new(ScrollEventType.SmallIncrement, 10, 11),
                 new(ScrollEventType.EndScroll, 11, 11),
             }, 11
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             RightToLeft.Yes, 10, 121,
             new List<ScrollEventArgs>
             {
                 new(ScrollEventType.SmallIncrement, 10, 11),
                 new(ScrollEventType.EndScroll, 11, 11),
             }, 11
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             RightToLeft.Yes, 10, 240,
             new List<ScrollEventArgs>
             {
@@ -2437,27 +2460,24 @@ public class ScrollBarTests
                 new(ScrollEventType.SmallIncrement, 11, 12),
                 new(ScrollEventType.EndScroll, 12, 12),
             }, 12
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             RightToLeft.Yes, 90, 120,
             new List<ScrollEventArgs>
             {
                 new(ScrollEventType.SmallIncrement, 90, 91),
                 new(ScrollEventType.EndScroll, 91, 91),
             }, 91
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             RightToLeft.Yes, 99, 120,
             new List<ScrollEventArgs>
             {
                 new(ScrollEventType.SmallIncrement, 99, 91),
                 new(ScrollEventType.EndScroll, 91, 91),
             }, 91
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             RightToLeft.Yes, 99, 240,
             new List<ScrollEventArgs>
             {
@@ -2465,7 +2485,7 @@ public class ScrollBarTests
                 new(ScrollEventType.SmallIncrement, 91, 91),
                 new(ScrollEventType.EndScroll, 91, 91),
             }, 91
-        };
+        );
     }
 
     [WinFormsTheory]
@@ -2519,10 +2539,10 @@ public class ScrollBarTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnScroll_TestData()
+    public static IEnumerable<TheoryDataRow<ScrollEventArgs>> OnScroll_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ScrollEventArgs(ScrollEventType.SmallDecrement, 2) };
+        yield return new(null);
+        yield return new(new ScrollEventArgs(ScrollEventType.SmallDecrement, 2));
     }
 
     [WinFormsTheory]
@@ -2573,15 +2593,15 @@ public class ScrollBarTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> ScaleScrollBarForDpi_WithSize_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int, ScrollOrientation, Size, Size>> ScaleScrollBarForDpi_WithSize_TestData()
     {
-        yield return new object[] { true, 100, 200, ScrollOrientation.HorizontalScroll, new Size(10, 20), new Size(20, 20) };
-        yield return new object[] { true, 200, 100, ScrollOrientation.HorizontalScroll, new Size(10, 20), new Size(5, 20) };
-        yield return new object[] { true, 100, 200, ScrollOrientation.VerticalScroll, new Size(10, 20), new Size(10, 40) };
-        yield return new object[] { true, 200, 100, ScrollOrientation.VerticalScroll, new Size(10, 20), new Size(10, 10) };
+        yield return new(true, 100, 200, ScrollOrientation.HorizontalScroll, new Size(10, 20), new Size(20, 20));
+        yield return new(true, 200, 100, ScrollOrientation.HorizontalScroll, new Size(10, 20), new Size(5, 20));
+        yield return new(true, 100, 200, ScrollOrientation.VerticalScroll, new Size(10, 20), new Size(10, 40));
+        yield return new(true, 200, 100, ScrollOrientation.VerticalScroll, new Size(10, 20), new Size(10, 10));
 
-        yield return new object[] { false, 100, 200, ScrollOrientation.HorizontalScroll, new Size(10, 20), new Size(10, 20) };
-        yield return new object[] { false, 100, 100, ScrollOrientation.VerticalScroll, new Size(10, 20), new Size(10, 20) };
+        yield return new(false, 100, 200, ScrollOrientation.HorizontalScroll, new Size(10, 20), new Size(10, 20));
+        yield return new(false, 100, 100, ScrollOrientation.VerticalScroll, new Size(10, 20), new Size(10, 20));
     }
 
     [WinFormsTheory]
@@ -2669,7 +2689,7 @@ public class ScrollBarTests
         Assert.Equal("System.Windows.Forms.Tests.ScrollBarTests+SubScrollBar, Minimum: 0, Maximum: 100, Value: 0", control.ToString());
     }
 
-    public static IEnumerable<object[]> WndProc_EraseBkgnd_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool>> WndProc_EraseBkgnd_TestData()
     {
         foreach (bool userPaint in new bool[] { true, false })
         {
@@ -2677,7 +2697,7 @@ public class ScrollBarTests
             {
                 foreach (bool opaque in new bool[] { true, false })
                 {
-                    yield return new object[] { userPaint, allPaintingInWmPaint, opaque };
+                    yield return new(userPaint, allPaintingInWmPaint, opaque);
                 }
             }
         }
@@ -2705,128 +2725,130 @@ public class ScrollBarTests
         Assert.Equal(0, paintCallCount);
     }
 
-    public static IEnumerable<object[]> WndProc_Scroll_TestData()
+    public static IEnumerable<TheoryDataRow<object, RightToLeft, int, ScrollEventType, int, ScrollEventType>> WndProc_Scroll_TestData()
     {
         foreach (MessageId msg in new MessageId[] { MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL })
         {
-            yield return new object[] { msg, RightToLeft.No, 100, ScrollEventType.SmallIncrement, 91, ScrollEventType.SmallIncrement };
-            yield return new object[] { msg, RightToLeft.No, 99, ScrollEventType.SmallIncrement, 91, ScrollEventType.SmallIncrement };
-            yield return new object[] { msg, RightToLeft.No, 91, ScrollEventType.SmallIncrement, 91, ScrollEventType.SmallIncrement };
-            yield return new object[] { msg, RightToLeft.No, 85, ScrollEventType.SmallIncrement, 86, ScrollEventType.SmallIncrement };
-            yield return new object[] { msg, RightToLeft.No, 15, ScrollEventType.SmallIncrement, 16, ScrollEventType.SmallIncrement };
-            yield return new object[] { msg, RightToLeft.No, 10, ScrollEventType.SmallIncrement, 11, ScrollEventType.SmallIncrement };
-            yield return new object[] { msg, RightToLeft.No, 1, ScrollEventType.SmallIncrement, 2, ScrollEventType.SmallIncrement };
-            yield return new object[] { msg, RightToLeft.No, 0, ScrollEventType.SmallIncrement, 1, ScrollEventType.SmallIncrement };
-            yield return new object[] { msg, RightToLeft.Yes, 100, ScrollEventType.SmallDecrement, 91, ScrollEventType.SmallIncrement };
-            yield return new object[] { msg, RightToLeft.Yes, 99, ScrollEventType.SmallDecrement, 91, ScrollEventType.SmallIncrement };
-            yield return new object[] { msg, RightToLeft.Yes, 91, ScrollEventType.SmallDecrement, 91, ScrollEventType.SmallIncrement };
-            yield return new object[] { msg, RightToLeft.Yes, 85, ScrollEventType.SmallDecrement, 86, ScrollEventType.SmallIncrement };
-            yield return new object[] { msg, RightToLeft.Yes, 15, ScrollEventType.SmallDecrement, 16, ScrollEventType.SmallIncrement };
-            yield return new object[] { msg, RightToLeft.Yes, 10, ScrollEventType.SmallDecrement, 11, ScrollEventType.SmallIncrement };
-            yield return new object[] { msg, RightToLeft.Yes, 1, ScrollEventType.SmallDecrement, 2, ScrollEventType.SmallIncrement };
-            yield return new object[] { msg, RightToLeft.Yes, 0, ScrollEventType.SmallDecrement, 1, ScrollEventType.SmallIncrement };
+            yield return new(msg, RightToLeft.No, 100, ScrollEventType.SmallIncrement, 91, ScrollEventType.SmallIncrement);
+            yield return new(msg, RightToLeft.No, 99, ScrollEventType.SmallIncrement, 91, ScrollEventType.SmallIncrement);
+            yield return new(msg, RightToLeft.No, 91, ScrollEventType.SmallIncrement, 91, ScrollEventType.SmallIncrement);
+            yield return new(msg, RightToLeft.No, 85, ScrollEventType.SmallIncrement, 86, ScrollEventType.SmallIncrement);
+            yield return new(msg, RightToLeft.No, 15, ScrollEventType.SmallIncrement, 16, ScrollEventType.SmallIncrement);
+            yield return new(msg, RightToLeft.No, 10, ScrollEventType.SmallIncrement, 11, ScrollEventType.SmallIncrement);
+            yield return new(msg, RightToLeft.No, 1, ScrollEventType.SmallIncrement, 2, ScrollEventType.SmallIncrement);
+            yield return new(msg, RightToLeft.No, 0, ScrollEventType.SmallIncrement, 1, ScrollEventType.SmallIncrement);
+            yield return new(msg, RightToLeft.Yes, 100, ScrollEventType.SmallDecrement, 91, ScrollEventType.SmallIncrement);
+            yield return new(msg, RightToLeft.Yes, 99, ScrollEventType.SmallDecrement, 91, ScrollEventType.SmallIncrement);
+            yield return new(msg, RightToLeft.Yes, 91, ScrollEventType.SmallDecrement, 91, ScrollEventType.SmallIncrement);
+            yield return new(msg, RightToLeft.Yes, 85, ScrollEventType.SmallDecrement, 86, ScrollEventType.SmallIncrement);
+            yield return new(msg, RightToLeft.Yes, 15, ScrollEventType.SmallDecrement, 16, ScrollEventType.SmallIncrement);
+            yield return new(msg, RightToLeft.Yes, 10, ScrollEventType.SmallDecrement, 11, ScrollEventType.SmallIncrement);
+            yield return new(msg, RightToLeft.Yes, 1, ScrollEventType.SmallDecrement, 2, ScrollEventType.SmallIncrement);
+            yield return new(msg, RightToLeft.Yes, 0, ScrollEventType.SmallDecrement, 1, ScrollEventType.SmallIncrement);
 
-            yield return new object[] { msg, RightToLeft.No, 100, ScrollEventType.LargeIncrement, 91, ScrollEventType.LargeIncrement };
-            yield return new object[] { msg, RightToLeft.No, 99, ScrollEventType.LargeIncrement, 91, ScrollEventType.LargeIncrement };
-            yield return new object[] { msg, RightToLeft.No, 91, ScrollEventType.LargeIncrement, 91, ScrollEventType.LargeIncrement };
-            yield return new object[] { msg, RightToLeft.No, 85, ScrollEventType.LargeIncrement, 91, ScrollEventType.LargeIncrement };
-            yield return new object[] { msg, RightToLeft.No, 15, ScrollEventType.LargeIncrement, 25, ScrollEventType.LargeIncrement };
-            yield return new object[] { msg, RightToLeft.No, 10, ScrollEventType.LargeIncrement, 20, ScrollEventType.LargeIncrement };
-            yield return new object[] { msg, RightToLeft.No, 1, ScrollEventType.LargeIncrement, 11, ScrollEventType.LargeIncrement };
-            yield return new object[] { msg, RightToLeft.No, 0, ScrollEventType.LargeIncrement, 10, ScrollEventType.LargeIncrement };
-            yield return new object[] { msg, RightToLeft.Yes, 100, ScrollEventType.LargeDecrement, 91, ScrollEventType.LargeIncrement };
-            yield return new object[] { msg, RightToLeft.Yes, 99, ScrollEventType.LargeDecrement, 91, ScrollEventType.LargeIncrement };
-            yield return new object[] { msg, RightToLeft.Yes, 91, ScrollEventType.LargeDecrement, 91, ScrollEventType.LargeIncrement };
-            yield return new object[] { msg, RightToLeft.Yes, 85, ScrollEventType.LargeDecrement, 91, ScrollEventType.LargeIncrement };
-            yield return new object[] { msg, RightToLeft.Yes, 15, ScrollEventType.LargeDecrement, 25, ScrollEventType.LargeIncrement };
-            yield return new object[] { msg, RightToLeft.Yes, 10, ScrollEventType.LargeDecrement, 20, ScrollEventType.LargeIncrement };
-            yield return new object[] { msg, RightToLeft.Yes, 1, ScrollEventType.LargeDecrement, 11, ScrollEventType.LargeIncrement };
-            yield return new object[] { msg, RightToLeft.Yes, 0, ScrollEventType.LargeDecrement, 10, ScrollEventType.LargeIncrement };
+            yield return new(msg, RightToLeft.No, 100, ScrollEventType.LargeIncrement, 91, ScrollEventType.LargeIncrement);
+            yield return new(msg, RightToLeft.No, 99, ScrollEventType.LargeIncrement, 91, ScrollEventType.LargeIncrement);
+            yield return new(msg, RightToLeft.No, 91, ScrollEventType.LargeIncrement, 91, ScrollEventType.LargeIncrement);
+            yield return new(msg, RightToLeft.No, 85, ScrollEventType.LargeIncrement, 91, ScrollEventType.LargeIncrement);
+            yield return new(msg, RightToLeft.No, 15, ScrollEventType.LargeIncrement, 25, ScrollEventType.LargeIncrement);
+            yield return new(msg, RightToLeft.No, 10, ScrollEventType.LargeIncrement, 20, ScrollEventType.LargeIncrement);
+            yield return new(msg, RightToLeft.No, 1, ScrollEventType.LargeIncrement, 11, ScrollEventType.LargeIncrement);
+            yield return new(msg, RightToLeft.No, 0, ScrollEventType.LargeIncrement, 10, ScrollEventType.LargeIncrement);
+            yield return new(msg, RightToLeft.Yes, 100, ScrollEventType.LargeDecrement, 91, ScrollEventType.LargeIncrement);
+            yield return new(msg, RightToLeft.Yes, 99, ScrollEventType.LargeDecrement, 91, ScrollEventType.LargeIncrement);
+            yield return new(msg, RightToLeft.Yes, 91, ScrollEventType.LargeDecrement, 91, ScrollEventType.LargeIncrement);
+            yield return new(msg, RightToLeft.Yes, 85, ScrollEventType.LargeDecrement, 91, ScrollEventType.LargeIncrement);
+            yield return new(msg, RightToLeft.Yes, 15, ScrollEventType.LargeDecrement, 25, ScrollEventType.LargeIncrement);
+            yield return new(msg, RightToLeft.Yes, 10, ScrollEventType.LargeDecrement, 20, ScrollEventType.LargeIncrement);
+            yield return new(msg, RightToLeft.Yes, 1, ScrollEventType.LargeDecrement, 11, ScrollEventType.LargeIncrement);
+            yield return new(msg, RightToLeft.Yes, 0, ScrollEventType.LargeDecrement, 10, ScrollEventType.LargeIncrement);
 
-            yield return new object[] { msg, RightToLeft.No, 100, ScrollEventType.SmallDecrement, 99, ScrollEventType.SmallDecrement };
-            yield return new object[] { msg, RightToLeft.No, 99, ScrollEventType.SmallDecrement, 98, ScrollEventType.SmallDecrement };
-            yield return new object[] { msg, RightToLeft.No, 91, ScrollEventType.SmallDecrement, 90, ScrollEventType.SmallDecrement };
-            yield return new object[] { msg, RightToLeft.No, 85, ScrollEventType.SmallDecrement, 84, ScrollEventType.SmallDecrement };
-            yield return new object[] { msg, RightToLeft.No, 15, ScrollEventType.SmallDecrement, 14, ScrollEventType.SmallDecrement };
-            yield return new object[] { msg, RightToLeft.No, 10, ScrollEventType.SmallDecrement, 9, ScrollEventType.SmallDecrement };
-            yield return new object[] { msg, RightToLeft.No, 1, ScrollEventType.SmallDecrement, 0, ScrollEventType.SmallDecrement };
-            yield return new object[] { msg, RightToLeft.No, 0, ScrollEventType.SmallDecrement, 0, ScrollEventType.SmallDecrement };
-            yield return new object[] { msg, RightToLeft.Yes, 100, ScrollEventType.SmallIncrement, 99, ScrollEventType.SmallDecrement };
-            yield return new object[] { msg, RightToLeft.Yes, 99, ScrollEventType.SmallIncrement, 98, ScrollEventType.SmallDecrement };
-            yield return new object[] { msg, RightToLeft.Yes, 91, ScrollEventType.SmallIncrement, 90, ScrollEventType.SmallDecrement };
-            yield return new object[] { msg, RightToLeft.Yes, 85, ScrollEventType.SmallIncrement, 84, ScrollEventType.SmallDecrement };
-            yield return new object[] { msg, RightToLeft.Yes, 15, ScrollEventType.SmallIncrement, 14, ScrollEventType.SmallDecrement };
-            yield return new object[] { msg, RightToLeft.Yes, 10, ScrollEventType.SmallIncrement, 9, ScrollEventType.SmallDecrement };
-            yield return new object[] { msg, RightToLeft.Yes, 1, ScrollEventType.SmallIncrement, 0, ScrollEventType.SmallDecrement };
-            yield return new object[] { msg, RightToLeft.Yes, 0, ScrollEventType.SmallIncrement, 0, ScrollEventType.SmallDecrement };
+            yield return new(msg, RightToLeft.No, 100, ScrollEventType.SmallDecrement, 99, ScrollEventType.SmallDecrement);
+            yield return new(msg, RightToLeft.No, 99, ScrollEventType.SmallDecrement, 98, ScrollEventType.SmallDecrement);
+            yield return new(msg, RightToLeft.No, 91, ScrollEventType.SmallDecrement, 90, ScrollEventType.SmallDecrement);
+            yield return new(msg, RightToLeft.No, 85, ScrollEventType.SmallDecrement, 84, ScrollEventType.SmallDecrement);
+            yield return new(msg, RightToLeft.No, 15, ScrollEventType.SmallDecrement, 14, ScrollEventType.SmallDecrement);
+            yield return new(msg, RightToLeft.No, 10, ScrollEventType.SmallDecrement, 9, ScrollEventType.SmallDecrement);
+            yield return new(msg, RightToLeft.No, 1, ScrollEventType.SmallDecrement, 0, ScrollEventType.SmallDecrement);
+            yield return new(msg, RightToLeft.No, 0, ScrollEventType.SmallDecrement, 0, ScrollEventType.SmallDecrement);
+            yield return new(msg, RightToLeft.Yes, 100, ScrollEventType.SmallIncrement, 99, ScrollEventType.SmallDecrement);
+            yield return new(msg, RightToLeft.Yes, 99, ScrollEventType.SmallIncrement, 98, ScrollEventType.SmallDecrement);
+            yield return new(msg, RightToLeft.Yes, 91, ScrollEventType.SmallIncrement, 90, ScrollEventType.SmallDecrement);
+            yield return new(msg, RightToLeft.Yes, 85, ScrollEventType.SmallIncrement, 84, ScrollEventType.SmallDecrement);
+            yield return new(msg, RightToLeft.Yes, 15, ScrollEventType.SmallIncrement, 14, ScrollEventType.SmallDecrement);
+            yield return new(msg, RightToLeft.Yes, 10, ScrollEventType.SmallIncrement, 9, ScrollEventType.SmallDecrement);
+            yield return new(msg, RightToLeft.Yes, 1, ScrollEventType.SmallIncrement, 0, ScrollEventType.SmallDecrement);
+            yield return new(msg, RightToLeft.Yes, 0, ScrollEventType.SmallIncrement, 0, ScrollEventType.SmallDecrement);
 
-            yield return new object[] { msg, RightToLeft.No, 100, ScrollEventType.LargeDecrement, 90, ScrollEventType.LargeDecrement };
-            yield return new object[] { msg, RightToLeft.No, 99, ScrollEventType.LargeDecrement, 89, ScrollEventType.LargeDecrement };
-            yield return new object[] { msg, RightToLeft.No, 91, ScrollEventType.LargeDecrement, 81, ScrollEventType.LargeDecrement };
-            yield return new object[] { msg, RightToLeft.No, 85, ScrollEventType.LargeDecrement, 75, ScrollEventType.LargeDecrement };
-            yield return new object[] { msg, RightToLeft.No, 15, ScrollEventType.LargeDecrement, 5, ScrollEventType.LargeDecrement };
-            yield return new object[] { msg, RightToLeft.No, 10, ScrollEventType.LargeDecrement, 0, ScrollEventType.LargeDecrement };
-            yield return new object[] { msg, RightToLeft.No, 1, ScrollEventType.LargeDecrement, 0, ScrollEventType.LargeDecrement };
-            yield return new object[] { msg, RightToLeft.No, 0, ScrollEventType.LargeDecrement, 0, ScrollEventType.LargeDecrement };
-            yield return new object[] { msg, RightToLeft.Yes, 100, ScrollEventType.LargeIncrement, 90, ScrollEventType.LargeDecrement };
-            yield return new object[] { msg, RightToLeft.Yes, 99, ScrollEventType.LargeIncrement, 89, ScrollEventType.LargeDecrement };
-            yield return new object[] { msg, RightToLeft.Yes, 91, ScrollEventType.LargeIncrement, 81, ScrollEventType.LargeDecrement };
-            yield return new object[] { msg, RightToLeft.Yes, 85, ScrollEventType.LargeIncrement, 75, ScrollEventType.LargeDecrement };
-            yield return new object[] { msg, RightToLeft.Yes, 15, ScrollEventType.LargeIncrement, 5, ScrollEventType.LargeDecrement };
-            yield return new object[] { msg, RightToLeft.Yes, 10, ScrollEventType.LargeIncrement, 0, ScrollEventType.LargeDecrement };
-            yield return new object[] { msg, RightToLeft.Yes, 1, ScrollEventType.LargeIncrement, 0, ScrollEventType.LargeDecrement };
-            yield return new object[] { msg, RightToLeft.Yes, 0, ScrollEventType.LargeIncrement, 0, ScrollEventType.LargeDecrement };
+            yield return new(msg, RightToLeft.No, 100, ScrollEventType.LargeDecrement, 90, ScrollEventType.LargeDecrement);
+            yield return new(msg, RightToLeft.No, 99, ScrollEventType.LargeDecrement, 89, ScrollEventType.LargeDecrement);
+            yield return new(msg, RightToLeft.No, 91, ScrollEventType.LargeDecrement, 81, ScrollEventType.LargeDecrement);
+            yield return new(msg, RightToLeft.No, 85, ScrollEventType.LargeDecrement, 75, ScrollEventType.LargeDecrement);
+            yield return new(msg, RightToLeft.No, 15, ScrollEventType.LargeDecrement, 5, ScrollEventType.LargeDecrement);
+            yield return new(msg, RightToLeft.No, 10, ScrollEventType.LargeDecrement, 0, ScrollEventType.LargeDecrement);
+            yield return new(msg, RightToLeft.No, 1, ScrollEventType.LargeDecrement, 0, ScrollEventType.LargeDecrement);
+            yield return new(msg, RightToLeft.No, 0, ScrollEventType.LargeDecrement, 0, ScrollEventType.LargeDecrement);
+            yield return new(msg, RightToLeft.Yes, 100, ScrollEventType.LargeIncrement, 90, ScrollEventType.LargeDecrement);
+            yield return new(msg, RightToLeft.Yes, 99, ScrollEventType.LargeIncrement, 89, ScrollEventType.LargeDecrement);
+            yield return new(msg, RightToLeft.Yes, 91, ScrollEventType.LargeIncrement, 81, ScrollEventType.LargeDecrement);
+            yield return new(msg, RightToLeft.Yes, 85, ScrollEventType.LargeIncrement, 75, ScrollEventType.LargeDecrement);
+            yield return new(msg, RightToLeft.Yes, 15, ScrollEventType.LargeIncrement, 5, ScrollEventType.LargeDecrement);
+            yield return new(msg, RightToLeft.Yes, 10, ScrollEventType.LargeIncrement, 0, ScrollEventType.LargeDecrement);
+            yield return new(msg, RightToLeft.Yes, 1, ScrollEventType.LargeIncrement, 0, ScrollEventType.LargeDecrement);
+            yield return new(msg, RightToLeft.Yes, 0, ScrollEventType.LargeIncrement, 0, ScrollEventType.LargeDecrement);
 
-            yield return new object[] { msg, RightToLeft.No, 100, ScrollEventType.First, 0, ScrollEventType.First };
-            yield return new object[] { msg, RightToLeft.No, 99, ScrollEventType.First, 0, ScrollEventType.First };
-            yield return new object[] { msg, RightToLeft.No, 91, ScrollEventType.First, 0, ScrollEventType.First };
-            yield return new object[] { msg, RightToLeft.No, 85, ScrollEventType.First, 0, ScrollEventType.First };
-            yield return new object[] { msg, RightToLeft.No, 15, ScrollEventType.First, 0, ScrollEventType.First };
-            yield return new object[] { msg, RightToLeft.No, 10, ScrollEventType.First, 0, ScrollEventType.First };
-            yield return new object[] { msg, RightToLeft.No, 1, ScrollEventType.First, 0, ScrollEventType.First };
-            yield return new object[] { msg, RightToLeft.No, 0, ScrollEventType.First, 0, ScrollEventType.First };
-            yield return new object[] { msg, RightToLeft.Yes, 100, ScrollEventType.Last, 0, ScrollEventType.First };
-            yield return new object[] { msg, RightToLeft.Yes, 99, ScrollEventType.Last, 0, ScrollEventType.First };
-            yield return new object[] { msg, RightToLeft.Yes, 91, ScrollEventType.Last, 0, ScrollEventType.First };
-            yield return new object[] { msg, RightToLeft.Yes, 85, ScrollEventType.Last, 0, ScrollEventType.First };
-            yield return new object[] { msg, RightToLeft.Yes, 15, ScrollEventType.Last, 0, ScrollEventType.First };
-            yield return new object[] { msg, RightToLeft.Yes, 10, ScrollEventType.Last, 0, ScrollEventType.First };
-            yield return new object[] { msg, RightToLeft.Yes, 1, ScrollEventType.Last, 0, ScrollEventType.First };
-            yield return new object[] { msg, RightToLeft.Yes, 0, ScrollEventType.Last, 0, ScrollEventType.First };
+            yield return new(msg, RightToLeft.No, 100, ScrollEventType.First, 0, ScrollEventType.First);
+            yield return new(msg, RightToLeft.No, 99, ScrollEventType.First, 0, ScrollEventType.First);
+            yield return new(msg, RightToLeft.No, 91, ScrollEventType.First, 0, ScrollEventType.First);
+            yield return new(msg, RightToLeft.No, 85, ScrollEventType.First, 0, ScrollEventType.First);
+            yield return new(msg, RightToLeft.No, 15, ScrollEventType.First, 0, ScrollEventType.First);
+            yield return new(msg, RightToLeft.No, 10, ScrollEventType.First, 0, ScrollEventType.First);
+            yield return new(msg, RightToLeft.No, 1, ScrollEventType.First, 0, ScrollEventType.First);
+            yield return new(msg, RightToLeft.No, 0, ScrollEventType.First, 0, ScrollEventType.First);
+            yield return new(msg, RightToLeft.Yes, 100, ScrollEventType.Last, 0, ScrollEventType.First);
+            yield return new(msg, RightToLeft.Yes, 99, ScrollEventType.Last, 0, ScrollEventType.First);
+            yield return new(msg, RightToLeft.Yes, 91, ScrollEventType.Last, 0, ScrollEventType.First);
+            yield return new(msg, RightToLeft.Yes, 85, ScrollEventType.Last, 0, ScrollEventType.First);
+            yield return new(msg, RightToLeft.Yes, 15, ScrollEventType.Last, 0, ScrollEventType.First);
+            yield return new(msg, RightToLeft.Yes, 10, ScrollEventType.Last, 0, ScrollEventType.First);
+            yield return new(msg, RightToLeft.Yes, 1, ScrollEventType.Last, 0, ScrollEventType.First);
+            yield return new(msg, RightToLeft.Yes, 0, ScrollEventType.Last, 0, ScrollEventType.First);
 
-            yield return new object[] { msg, RightToLeft.No, 100, ScrollEventType.Last, 91, ScrollEventType.Last };
-            yield return new object[] { msg, RightToLeft.No, 99, ScrollEventType.Last, 91, ScrollEventType.Last };
-            yield return new object[] { msg, RightToLeft.No, 91, ScrollEventType.Last, 91, ScrollEventType.Last };
-            yield return new object[] { msg, RightToLeft.No, 85, ScrollEventType.Last, 91, ScrollEventType.Last };
-            yield return new object[] { msg, RightToLeft.No, 15, ScrollEventType.Last, 91, ScrollEventType.Last };
-            yield return new object[] { msg, RightToLeft.No, 10, ScrollEventType.Last, 91, ScrollEventType.Last };
-            yield return new object[] { msg, RightToLeft.No, 1, ScrollEventType.Last, 91, ScrollEventType.Last };
-            yield return new object[] { msg, RightToLeft.No, 0, ScrollEventType.Last, 91, ScrollEventType.Last };
-            yield return new object[] { msg, RightToLeft.Yes, 100, ScrollEventType.First, 91, ScrollEventType.Last };
-            yield return new object[] { msg, RightToLeft.Yes, 99, ScrollEventType.First, 91, ScrollEventType.Last };
-            yield return new object[] { msg, RightToLeft.Yes, 91, ScrollEventType.First, 91, ScrollEventType.Last };
-            yield return new object[] { msg, RightToLeft.Yes, 85, ScrollEventType.First, 91, ScrollEventType.Last };
-            yield return new object[] { msg, RightToLeft.Yes, 15, ScrollEventType.First, 91, ScrollEventType.Last };
-            yield return new object[] { msg, RightToLeft.Yes, 10, ScrollEventType.First, 91, ScrollEventType.Last };
-            yield return new object[] { msg, RightToLeft.Yes, 1, ScrollEventType.First, 91, ScrollEventType.Last };
-            yield return new object[] { msg, RightToLeft.Yes, 0, ScrollEventType.First, 91, ScrollEventType.Last };
+            yield return new(msg, RightToLeft.No, 100, ScrollEventType.Last, 91, ScrollEventType.Last);
+            yield return new(msg, RightToLeft.No, 99, ScrollEventType.Last, 91, ScrollEventType.Last);
+            yield return new(msg, RightToLeft.No, 91, ScrollEventType.Last, 91, ScrollEventType.Last);
+            yield return new(msg, RightToLeft.No, 85, ScrollEventType.Last, 91, ScrollEventType.Last);
+            yield return new(msg, RightToLeft.No, 15, ScrollEventType.Last, 91, ScrollEventType.Last);
+            yield return new(msg, RightToLeft.No, 10, ScrollEventType.Last, 91, ScrollEventType.Last);
+            yield return new(msg, RightToLeft.No, 1, ScrollEventType.Last, 91, ScrollEventType.Last);
+            yield return new(msg, RightToLeft.No, 0, ScrollEventType.Last, 91, ScrollEventType.Last);
+            yield return new(msg, RightToLeft.Yes, 100, ScrollEventType.First, 91, ScrollEventType.Last);
+            yield return new(msg, RightToLeft.Yes, 99, ScrollEventType.First, 91, ScrollEventType.Last);
+            yield return new(msg, RightToLeft.Yes, 91, ScrollEventType.First, 91, ScrollEventType.Last);
+            yield return new(msg, RightToLeft.Yes, 85, ScrollEventType.First, 91, ScrollEventType.Last);
+            yield return new(msg, RightToLeft.Yes, 15, ScrollEventType.First, 91, ScrollEventType.Last);
+            yield return new(msg, RightToLeft.Yes, 10, ScrollEventType.First, 91, ScrollEventType.Last);
+            yield return new(msg, RightToLeft.Yes, 1, ScrollEventType.First, 91, ScrollEventType.Last);
+            yield return new(msg, RightToLeft.Yes, 0, ScrollEventType.First, 91, ScrollEventType.Last);
 
-            yield return new object[] { msg, RightToLeft.No, 10, ScrollEventType.EndScroll, 10, ScrollEventType.EndScroll };
-            yield return new object[] { msg, RightToLeft.Yes, 10, ScrollEventType.EndScroll, 10, ScrollEventType.EndScroll };
-            yield return new object[] { msg, RightToLeft.No, 10, ScrollEventType.ThumbPosition, 10, ScrollEventType.ThumbPosition };
-            yield return new object[] { msg, RightToLeft.Yes, 10, ScrollEventType.ThumbPosition, 10, ScrollEventType.ThumbPosition };
-            yield return new object[] { msg, RightToLeft.No, 10, ScrollEventType.ThumbTrack, 10, ScrollEventType.ThumbTrack };
-            yield return new object[] { msg, RightToLeft.Yes, 10, ScrollEventType.ThumbTrack, 10, ScrollEventType.ThumbTrack };
-            yield return new object[] { msg, RightToLeft.No, 10, ScrollEventType.SmallDecrement - 1, 10, (ScrollEventType)ushort.MaxValue };
-            yield return new object[] { msg, RightToLeft.Yes, 10, ScrollEventType.SmallDecrement - 1, 10, (ScrollEventType)ushort.MaxValue };
-            yield return new object[] { msg, RightToLeft.No, 10, ScrollEventType.EndScroll + 1, 10, ScrollEventType.EndScroll + 1 };
-            yield return new object[] { msg, RightToLeft.Yes, 10, ScrollEventType.EndScroll + 1, 10, ScrollEventType.EndScroll + 1 };
+            yield return new(msg, RightToLeft.No, 10, ScrollEventType.EndScroll, 10, ScrollEventType.EndScroll);
+            yield return new(msg, RightToLeft.Yes, 10, ScrollEventType.EndScroll, 10, ScrollEventType.EndScroll);
+            yield return new(msg, RightToLeft.No, 10, ScrollEventType.ThumbPosition, 10, ScrollEventType.ThumbPosition);
+            yield return new(msg, RightToLeft.Yes, 10, ScrollEventType.ThumbPosition, 10, ScrollEventType.ThumbPosition);
+            yield return new(msg, RightToLeft.No, 10, ScrollEventType.ThumbTrack, 10, ScrollEventType.ThumbTrack);
+            yield return new(msg, RightToLeft.Yes, 10, ScrollEventType.ThumbTrack, 10, ScrollEventType.ThumbTrack);
+            yield return new(msg, RightToLeft.No, 10, ScrollEventType.SmallDecrement - 1, 10, (ScrollEventType)ushort.MaxValue);
+            yield return new(msg, RightToLeft.Yes, 10, ScrollEventType.SmallDecrement - 1, 10, (ScrollEventType)ushort.MaxValue);
+            yield return new(msg, RightToLeft.No, 10, ScrollEventType.EndScroll + 1, 10, ScrollEventType.EndScroll + 1);
+            yield return new(msg, RightToLeft.Yes, 10, ScrollEventType.EndScroll + 1, 10, ScrollEventType.EndScroll + 1);
         }
     }
 
     [WinFormsTheory]
     [MemberData(nameof(WndProc_Scroll_TestData))]
+#pragma warning disable xUnit1039 // Preserve boxed MessageId rows for xUnit's integer conversion.
     public void ScrollBar_WndProc_InvokeScroll_Success(int msg, RightToLeft rightToLeft, int originalValue, ScrollEventType eventType, int expectedValue, ScrollEventType expectedEventType)
+#pragma warning restore xUnit1039
     {
         using SubScrollBar control = new()
         {

@@ -1,6 +1,7 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.ComponentModel;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -18,6 +19,63 @@ public class ImageTests
     private const int PropertyTagExifUserComment = 0x9286;
     private const int PropertyTagTypeASCII = 2;
     private const int PropertyTagTypeShort = 3;
+
+    private static readonly ImageLoader[] s_streamLoaders =
+    [
+        ImageLoader.FromStream,
+        ImageLoader.FromStreamWithoutIcm,
+        ImageLoader.FromStreamWithIcm,
+        ImageLoader.FromStreamWithoutIcmValidated,
+        ImageLoader.FromStreamWithoutIcmUnvalidated,
+        ImageLoader.FromStreamWithIcmValidated,
+        ImageLoader.FromStreamWithIcmUnvalidated
+    ];
+
+    [Theory]
+    [InlineData(nameof(Image.Width))]
+    [InlineData(nameof(Image.Height))]
+    public void ImageDimensionProperty_DefaultValueIsZero(string propertyName)
+    {
+        PropertyDescriptor? property = TypeDescriptor.GetProperties(typeof(Image))[propertyName];
+        Assert.NotNull(property);
+
+        DefaultValueAttribute defaultValue = Assert.IsType<DefaultValueAttribute>(
+            property.Attributes[typeof(DefaultValueAttribute)]);
+        Assert.Equal(0, defaultValue.Value);
+    }
+
+    [Fact]
+    public void Save_StreamImageFormat_DoesNotGrowNativeMemoryAcrossCollections()
+    {
+        if (PlatformDetection.IsNetFramework)
+        {
+            Assert.Skip("Regression is tracked for System.Drawing.Common 9+ path used in .NET.");
+        }
+
+        const int iterationCount = 500;
+        const long allowedGrowthBytes = 64L * 1024 * 1024;
+
+        static long NativeMemory() =>
+            Process.GetCurrentProcess().PrivateMemorySize64 - GC.GetGCMemoryInfo().TotalCommittedBytes;
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        long before = NativeMemory();
+
+        for (int i = 0; i < iterationCount; i++)
+        {
+            new Bitmap(1500, 1500).Save(new MemoryStream(), ImageFormat.Bmp);
+        }
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        long leakedBytes = NativeMemory() - before;
+        Assert.True(leakedBytes < allowedGrowthBytes, $"Unexpected native memory growth: {leakedBytes / 1024 / 1024} MB");
+    }
 
     [Fact]
     public void PropertyIdList_GetBitmapJpg_Success()
@@ -480,13 +538,12 @@ public class ImageTests
         Assert.Equal("New Value\0", Encoding.ASCII.GetString(items[1].Value));
     }
 
-    public static IEnumerable<object[]> InvalidBytes_TestData()
+    public static IEnumerable<TheoryDataRow<byte[]>> InvalidBytes_TestData()
     {
-        // IconTests.Ctor_InvalidBytesInStream_TestData an array of 2 objects, but this test only uses the
-        // 1st object.
-        foreach (object[] data in IconTests.Ctor_InvalidBytesInStream_TestData())
+        // The icon data has two values; these tests use only the bytes.
+        foreach (TheoryDataRow<byte[], Type> data in IconTests.Ctor_InvalidBytesInStream_TestData())
         {
-            yield return new object[] { data[0] };
+            yield return new(data.Data.Item1);
         }
     }
 
@@ -546,6 +603,9 @@ public class ImageTests
     [MemberData(nameof(InvalidBytes_TestData))]
     public void FromStream_InvalidBytes_ThrowsArgumentException(byte[] bytes)
     {
+        // Empty data, and data with an icon signature but a malformed icon directory, must be rejected by every stream
+        // overload, including those that skip image data validation, because GDI+ cannot create an image from it.
+        // A failed load must leave the stream where it started.
         using MemoryStream stream = new();
         stream.Write(bytes, 0, bytes.Length);
         stream.Position = 0;
@@ -554,7 +614,12 @@ public class ImageTests
         Assert.Equal(0, stream.Position);
 
         AssertExtensions.Throws<ArgumentException>(null, () => Image.FromStream(stream, useEmbeddedColorManagement: true));
+        Assert.Equal(0, stream.Position);
         AssertExtensions.Throws<ArgumentException>(null, () => Image.FromStream(stream, useEmbeddedColorManagement: true, validateImageData: true));
+        Assert.Equal(0, stream.Position);
+        AssertExtensions.Throws<ArgumentException>(null, () => Image.FromStream(stream, useEmbeddedColorManagement: false, validateImageData: false));
+        Assert.Equal(0, stream.Position);
+        AssertExtensions.Throws<ArgumentException>(null, () => Image.FromStream(stream, useEmbeddedColorManagement: true, validateImageData: false));
         Assert.Equal(0, stream.Position);
     }
 
@@ -564,6 +629,276 @@ public class ImageTests
         AssertExtensions.Throws<ArgumentNullException, ArgumentException>("stream", null, () => Image.FromStream(null));
         AssertExtensions.Throws<ArgumentNullException, ArgumentException>("stream", null, () => Image.FromStream(null, useEmbeddedColorManagement: true));
         AssertExtensions.Throws<ArgumentNullException, ArgumentException>("stream", null, () => Image.FromStream(null, useEmbeddedColorManagement: true, validateImageData: true));
+    }
+
+    public enum ImageLoader
+    {
+        FromFile,
+        FromFileWithoutIcm,
+        FromFileWithIcm,
+        FromStream,
+        FromStreamWithoutIcm,
+        FromStreamWithIcm,
+        FromStreamWithoutIcmValidated,
+        FromStreamWithoutIcmUnvalidated,
+        FromStreamWithIcmValidated,
+        FromStreamWithIcmUnvalidated
+    }
+
+    public static TheoryData<ImageLoader> ImageLoaders => [.. Enum.GetValues<ImageLoader>()];
+
+    public static IEnumerable<TheoryDataRow<string, ImageFormat, Size, PixelFormat, ImageLoader>> FromFileOrStream_RasterImage_TestData()
+    {
+        (string FileName, ImageFormat Format, Size Size, PixelFormat PixelFormat)[] fixtures =
+        [
+            ("bitmap_173x183_indexed_8bit.bmp", ImageFormat.Bmp, new Size(173, 183), PixelFormat.Format8bppIndexed),
+            ("nature24bits.gif", ImageFormat.Gif, new Size(110, 100), PixelFormat.Format8bppIndexed),
+            ("16x16_nonindexed_24bit.png", ImageFormat.Png, new Size(16, 16), PixelFormat.Format24bppRgb),
+            ("nature24bits.jpg", ImageFormat.Jpeg, new Size(110, 100), PixelFormat.Format24bppRgb),
+            ("almogaver32bits.tif", ImageFormat.Tiff, new Size(173, 183), PixelFormat.Format24bppRgb),
+            ("16x16_one_entry_4bit.ico", ImageFormat.Icon, new Size(16, 16), PixelFormat.Format32bppArgb)
+        ];
+
+        foreach ((string fileName, ImageFormat format, Size size, PixelFormat pixelFormat) in fixtures)
+        {
+            foreach (ImageLoader loader in Enum.GetValues<ImageLoader>())
+            {
+                yield return new(fileName, format, size, pixelFormat, loader);
+            }
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(FromFileOrStream_RasterImage_TestData))]
+    public void FromFileOrStream_RasterImage_LoadsExpectedBitmap(
+        string fileName,
+        ImageFormat expectedFormat,
+        Size expectedSize,
+        PixelFormat expectedPixelFormat,
+        ImageLoader loader)
+    {
+        // Every public loader overload, with or without embedded color management and with or without up-front
+        // validation, must decode each supported raster format into a bitmap with the source format, size and
+        // pixel format. Its pixels must match a load of the same data through the other source kind (file versus
+        // stream) with the same color management setting, so file loads and stream loads (including lazily decoded,
+        // unvalidated ones) observe the same image data.
+        string path = Helpers.GetTestBitmapPath(fileName);
+        bool useIcm = UsesEmbeddedColorManagement(loader);
+
+        // The caller must keep a source stream open for the lifetime of an image loaded from it.
+        using MemoryStream stream = new(File.ReadAllBytes(path));
+        using MemoryStream referenceStream = new(File.ReadAllBytes(path));
+        using Image image = LoadImage(loader, path, stream);
+        using Image reference = IsStreamLoader(loader)
+            ? Image.FromFile(path, useIcm)
+            : Image.FromStream(referenceStream, useIcm, validateImageData: true);
+
+        Bitmap bitmap = image.Should().BeOfType<Bitmap>().Subject;
+        bitmap.RawFormat.Should().Be(expectedFormat);
+        bitmap.Size.Should().Be(expectedSize);
+        bitmap.PixelFormat.Should().Be(expectedPixelFormat);
+        GetArgbPixels(bitmap).Should().Equal(GetArgbPixels(reference.Should().BeOfType<Bitmap>().Subject));
+    }
+
+    public static IEnumerable<TheoryDataRow<string, ImageFormat, MetafileType, int, ImageLoader>> FromFileOrStream_Metafile_TestData()
+    {
+        foreach (ImageLoader loader in Enum.GetValues<ImageLoader>())
+        {
+            yield return new("telescope_01.wmf", ImageFormat.Wmf, MetafileType.WmfPlaceable, 3474, loader);
+            yield return new("milkmateya01.emf", ImageFormat.Emf, MetafileType.Emf, 20456, loader);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(FromFileOrStream_Metafile_TestData))]
+    public void FromFileOrStream_Metafile_LoadsExpectedMetafile(
+        string fileName,
+        ImageFormat expectedFormat,
+        MetafileType expectedType,
+        int expectedMetafileSize,
+        ImageLoader loader)
+    {
+        // Supported metafile formats must load as metafiles through every public loader overload, keeping the
+        // header of the source data and reporting the same size as a load through the other source kind.
+        string path = Helpers.GetTestBitmapPath(fileName);
+        bool useIcm = UsesEmbeddedColorManagement(loader);
+
+        using MemoryStream stream = new(File.ReadAllBytes(path));
+        using MemoryStream referenceStream = new(File.ReadAllBytes(path));
+        using Image image = LoadImage(loader, path, stream);
+        using Image reference = IsStreamLoader(loader)
+            ? Image.FromFile(path, useIcm)
+            : Image.FromStream(referenceStream, useIcm, validateImageData: true);
+
+        Metafile metafile = image.Should().BeOfType<Metafile>().Subject;
+        metafile.RawFormat.Should().Be(expectedFormat);
+        MetafileHeader header = metafile.GetMetafileHeader();
+        header.Type.Should().Be(expectedType);
+        header.MetafileSize.Should().Be(expectedMetafileSize);
+        metafile.Size.IsEmpty.Should().BeFalse();
+        metafile.Size.Should().Be(reference.Size);
+    }
+
+    [Theory]
+    [MemberData(nameof(ImageLoaders))]
+    public void FromFileOrStream_AnimatedGif_SaveAsGifWritesOriginalBytes(ImageLoader loader)
+    {
+        // GDI+ cannot re-encode an animated GIF, so the loaders keep the original bytes of an animated GIF and
+        // saving it back as GIF must reproduce the source exactly, with every frame.
+        string path = Helpers.GetTestBitmapPath("animated-timer-1fps-repeat-2.gif");
+        byte[] original = File.ReadAllBytes(path);
+
+        using MemoryStream stream = new(original);
+        using Image image = LoadImage(loader, path, stream);
+        image.GetFrameCount(FrameDimension.Time).Should().BeGreaterThan(1);
+
+        using MemoryStream saved = new();
+        image.Save(saved, ImageFormat.Gif);
+        saved.ToArray().Should().Equal(original);
+    }
+
+    public static IEnumerable<TheoryDataRow<string, int>> TruncatedHeader_TestData()
+    {
+        // Each prefix keeps the complete format signature of a valid image but ends partway through its header.
+        yield return new("bitmap_173x183_indexed_8bit.bmp", 30);
+        yield return new("nature24bits.gif", 10);
+        yield return new("16x16_nonindexed_24bit.png", 20);
+        yield return new("nature24bits.jpg", 10);
+        yield return new("almogaver32bits.tif", 6);
+    }
+
+    [Theory]
+    [MemberData(nameof(TruncatedHeader_TestData))]
+    public void FromFile_TruncatedHeader_ThrowsExternalException(string fileName, int length)
+    {
+        // A file that starts like a supported image but is cut off inside its header must fail to load, with and
+        // without embedded color management.
+        byte[] bytes = File.ReadAllBytes(Helpers.GetTestBitmapPath(fileName))[..length];
+        using var file = TempFile.Create(bytes);
+
+        Assert.Throws<ExternalException>(() => Image.FromFile(file.Path));
+        Assert.Throws<ExternalException>(() => Image.FromFile(file.Path, useEmbeddedColorManagement: false));
+        Assert.Throws<ExternalException>(() => Image.FromFile(file.Path, useEmbeddedColorManagement: true));
+    }
+
+    [Theory]
+    [MemberData(nameof(TruncatedHeader_TestData))]
+    public void FromStream_TruncatedHeader_ThrowsArgumentException(string fileName, int length)
+    {
+        // Data that starts like a supported image but is cut off inside its header must be rejected by every stream
+        // overload; skipping image data validation must not let an image without a complete header load.
+        byte[] bytes = File.ReadAllBytes(Helpers.GetTestBitmapPath(fileName))[..length];
+        using MemoryStream stream = new(bytes);
+
+        foreach (ImageLoader loader in s_streamLoaders)
+        {
+            stream.Position = 0;
+            AssertExtensions.Throws<ArgumentException>(null, () => LoadImage(loader, path: string.Empty, stream));
+        }
+    }
+
+    public static IEnumerable<TheoryDataRow<ImageLoader, bool>> StreamLoaderValidation_TestData()
+    {
+        yield return new(ImageLoader.FromStream, true);
+        yield return new(ImageLoader.FromStreamWithoutIcm, true);
+        yield return new(ImageLoader.FromStreamWithIcm, true);
+        yield return new(ImageLoader.FromStreamWithoutIcmValidated, true);
+        yield return new(ImageLoader.FromStreamWithoutIcmUnvalidated, false);
+        yield return new(ImageLoader.FromStreamWithIcmValidated, true);
+        yield return new(ImageLoader.FromStreamWithIcmUnvalidated, false);
+    }
+
+    [Theory]
+    [MemberData(nameof(StreamLoaderValidation_TestData))]
+    public void FromStream_FirstPixelAccess_ReadsSourceStreamOnlyWhenNotValidated(ImageLoader loader, bool validatesImageData)
+    {
+        // Validating image data (which the overloads without a validateImageData argument do by default) decodes the
+        // image while it is loaded. Without validation, decoding is deferred until the pixels are first used and reads
+        // the caller's stream at that point, which is why the caller must keep the stream open for the lifetime of the
+        // image. Either way, the decoded pixels must match a file load with the same color management setting.
+        string path = Helpers.GetTestBitmapPath("bitmap_173x183_indexed_8bit.bmp");
+        using Image reference = Image.FromFile(path, UsesEmbeddedColorManagement(loader));
+
+        using ReadCountingStream stream = new(File.ReadAllBytes(path));
+        using Image image = LoadImage(loader, path: string.Empty, stream);
+        long bytesReadByLoad = stream.BytesRead;
+
+        byte[] pixels = GetArgbPixels(image.Should().BeOfType<Bitmap>().Subject);
+
+        long bytesReadByPixelAccess = stream.BytesRead - bytesReadByLoad;
+        if (validatesImageData)
+        {
+            bytesReadByPixelAccess.Should().Be(0);
+        }
+        else
+        {
+            bytesReadByPixelAccess.Should().BeGreaterThan(0);
+        }
+
+        pixels.Should().Equal(GetArgbPixels(reference.Should().BeOfType<Bitmap>().Subject));
+    }
+
+    private sealed class ReadCountingStream(byte[] data) : MemoryStream(data)
+    {
+        public long BytesRead { get; private set; }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            int read = base.Read(buffer, offset, count);
+            BytesRead += read;
+            return read;
+        }
+
+        public override int Read(Span<byte> buffer)
+        {
+            int read = base.Read(buffer);
+            BytesRead += read;
+            return read;
+        }
+    }
+
+    private static Image LoadImage(ImageLoader loader, string path, Stream stream) => loader switch
+    {
+        ImageLoader.FromFile => Image.FromFile(path),
+        ImageLoader.FromFileWithoutIcm => Image.FromFile(path, useEmbeddedColorManagement: false),
+        ImageLoader.FromFileWithIcm => Image.FromFile(path, useEmbeddedColorManagement: true),
+        ImageLoader.FromStream => Image.FromStream(stream),
+        ImageLoader.FromStreamWithoutIcm => Image.FromStream(stream, useEmbeddedColorManagement: false),
+        ImageLoader.FromStreamWithIcm => Image.FromStream(stream, useEmbeddedColorManagement: true),
+        ImageLoader.FromStreamWithoutIcmValidated => Image.FromStream(stream, useEmbeddedColorManagement: false, validateImageData: true),
+        ImageLoader.FromStreamWithoutIcmUnvalidated => Image.FromStream(stream, useEmbeddedColorManagement: false, validateImageData: false),
+        ImageLoader.FromStreamWithIcmValidated => Image.FromStream(stream, useEmbeddedColorManagement: true, validateImageData: true),
+        ImageLoader.FromStreamWithIcmUnvalidated => Image.FromStream(stream, useEmbeddedColorManagement: true, validateImageData: false),
+        _ => throw new ArgumentOutOfRangeException(nameof(loader))
+    };
+
+    private static bool IsStreamLoader(ImageLoader loader) => s_streamLoaders.Contains(loader);
+
+    private static bool UsesEmbeddedColorManagement(ImageLoader loader) => loader
+        is ImageLoader.FromFileWithIcm
+        or ImageLoader.FromStreamWithIcm
+        or ImageLoader.FromStreamWithIcmValidated
+        or ImageLoader.FromStreamWithIcmUnvalidated;
+
+    private static byte[] GetArgbPixels(Bitmap bitmap)
+    {
+        Rectangle bounds = new(Point.Empty, bitmap.Size);
+        BitmapData data = bitmap.LockBits(bounds, ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+        try
+        {
+            int rowLength = bounds.Width * 4;
+            byte[] pixels = new byte[rowLength * bounds.Height];
+            for (int y = 0; y < bounds.Height; y++)
+            {
+                Marshal.Copy(data.Scan0 + (y * data.Stride), pixels, y * rowLength, rowLength);
+            }
+
+            return pixels;
+        }
+        finally
+        {
+            bitmap.UnlockBits(data);
+        }
     }
 
     [Theory]
@@ -606,10 +941,9 @@ public class ImageTests
         Assert.Equal(expected, Image.IsAlphaPixelFormat(format));
     }
 
-    public static IEnumerable<object[]> GetEncoderParameterList_ReturnsExpected_TestData()
+    public static IEnumerable<TheoryDataRow<ImageFormat, Guid[]>> GetEncoderParameterList_ReturnsExpected_TestData()
     {
-        yield return new object[]
-        {
+        yield return new(
             ImageFormat.Tiff,
             new Guid[]
             {
@@ -618,13 +952,12 @@ public class ImageTests
                 Encoder.SaveFlag.Guid,
                 new(unchecked((int)0xa219bbc9), unchecked(0x0a9d), unchecked(0x4005), [0xa3, 0xee, 0x3a, 0x42, 0x1b, 0x8b, 0xb0, 0x6c]) /* Encoder.SaveAsCmyk.Guid */
             }
-        };
+        );
 
 #if !NETFRAMEWORK
         // NetFX doesn't support pointer-type encoder parameters, and doesn't define Encoder.ImageItems. Skip this test
         // on NetFX.
-        yield return new object[]
-        {
+        yield return new(
             ImageFormat.Jpeg,
             new Guid[]
             {
@@ -634,7 +967,7 @@ public class ImageTests
                 Encoder.ChrominanceTable.Guid,
                 Encoder.ImageItems.Guid
             }
-        };
+        );
 #endif
     }
 

@@ -8,12 +8,12 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class DataGridViewRowCancelEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_DataGridViewRow_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewRow>> Ctor_DataGridViewRow_TestData()
     {
-        yield return new object[] { null };
+        yield return new((DataGridViewRow)null);
 
         DataGridViewRow dataGridViewRow = new();
-        yield return new object[] { dataGridViewRow };
+        yield return new(dataGridViewRow);
     }
 
     [Theory]

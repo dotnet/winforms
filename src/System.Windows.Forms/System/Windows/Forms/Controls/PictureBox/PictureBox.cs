@@ -64,6 +64,7 @@ public partial class PictureBox : Control, ISupportInitialize
     private SendOrPostCallback? _loadProgressDelegate;
     private bool _handleValid;
     private readonly Lock _internalSyncObject = new();
+    private int _frameChangePending;
 
     // These default images will be demand loaded.
     private Image? _defaultInitialImage;
@@ -1042,14 +1043,60 @@ public partial class PictureBox : Control, ISupportInitialize
         Animate();
     }
 
-    private void OnFrameChanged(object? o, EventArgs e)
+    internal virtual void OnFrameChanged(object? o, EventArgs e)
     {
         if (Disposing || IsDisposed)
         {
             return;
         }
 
-        // Handle should be created, before calling the BeginInvoke.
+        if (!IsHandleCreated)
+        {
+            Invalidate();
+            return;
+        }
+
+        // ImageAnimator invokes this callback while holding its image-list reader lock.
+        // Waiting for the control lock here can deadlock a handle event that stops animation.
+        if (!Monitor.TryEnter(this))
+        {
+            if (Interlocked.Exchange(ref _frameChangePending, 1) == 0)
+            {
+                ThreadPool.QueueUserWorkItem(
+                    static pictureBox => pictureBox.ProcessPendingFrameChange(),
+                    this,
+                    preferLocal: false);
+            }
+
+            return;
+        }
+
+        try
+        {
+            OnFrameChangedCore(o, e);
+        }
+        finally
+        {
+            Monitor.Exit(this);
+        }
+    }
+
+    private void ProcessPendingFrameChange()
+    {
+        lock (this)
+        {
+            Interlocked.Exchange(ref _frameChangePending, 0);
+            OnFrameChangedCore(null, EventArgs.Empty);
+        }
+    }
+
+    private void OnFrameChangedCore(object? o, EventArgs e)
+    {
+        if (Disposing || IsDisposed)
+        {
+            return;
+        }
+
         if (IsHandleCreated && InvokeRequired)
         {
             lock (_internalSyncObject)
@@ -1058,9 +1105,9 @@ public partial class PictureBox : Control, ISupportInitialize
                 {
                     BeginInvoke(new EventHandler(OnFrameChanged), o, e);
                 }
-
-                return;
             }
+
+            return;
         }
 
         Invalidate();

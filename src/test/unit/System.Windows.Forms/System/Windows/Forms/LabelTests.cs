@@ -248,13 +248,13 @@ public class LabelTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.ImageAlign = value);
     }
 
-    public static IEnumerable<object[]> ImageAlign_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, ContentAlignment>> ImageAlign_Set_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
             foreach (ContentAlignment value in Enum.GetValues(typeof(ContentAlignment)))
             {
-                yield return new object[] { autoSize, value };
+                yield return new(autoSize, value);
             }
         }
     }
@@ -302,13 +302,13 @@ public class LabelTests
         Assert.Equal(expected, newSize == oldSize);
     }
 
-    public static IEnumerable<object[]> BorderStyles_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, BorderStyle>> BorderStyles_Set_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
             foreach (BorderStyle style in Enum.GetValues(typeof(BorderStyle)))
             {
-                yield return new object[] { autoSize, style };
+                yield return new(autoSize, style);
             }
         }
     }

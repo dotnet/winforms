@@ -72,7 +72,7 @@ public class Form_FormAccessibleObjectTests
         Assert.False(form.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> FormAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> FormAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -83,7 +83,7 @@ public class Form_FormAccessibleObjectTests
                 continue; // The test checks custom roles. "Client" is the default role and it has special handling.
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 

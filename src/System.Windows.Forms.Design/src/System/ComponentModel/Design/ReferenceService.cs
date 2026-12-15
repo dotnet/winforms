@@ -152,16 +152,17 @@ internal sealed class ReferenceService : IReferenceService, IDisposable
     }
 
     /// <summary>
-    ///  Listens for component removes to delete all the references it holds.
+    ///  Listens for component renames to reset the names of all the references it holds.
     /// </summary>
     private void OnComponentRename(object? sender, ComponentRenameEventArgs cevent)
     {
+        // A component owns one reference for itself plus one for each nested content property, and every one of
+        // their names starts with the component's site name.
         foreach (ReferenceHolder reference in _references!)
         {
             if (ReferenceEquals(reference.SitedComponent, cevent.Component))
             {
                 reference.ResetName();
-                return;
             }
         }
     }

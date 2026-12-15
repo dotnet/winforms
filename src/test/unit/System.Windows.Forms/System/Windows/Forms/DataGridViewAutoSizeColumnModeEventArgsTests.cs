@@ -8,10 +8,10 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class DataGridViewAutoSizeColumnModeEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_DataGridViewColumn_DataGridViewAutoSizeColumn_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewColumn, DataGridViewAutoSizeColumnMode>> Ctor_DataGridViewColumn_DataGridViewAutoSizeColumn_TestData()
     {
-        yield return new object[] { null, DataGridViewAutoSizeColumnMode.NotSet - 1 };
-        yield return new object[] { new DataGridViewColumn(), DataGridViewAutoSizeColumnMode.AllCells };
+        yield return new(null, DataGridViewAutoSizeColumnMode.NotSet - 1);
+        yield return new(new DataGridViewColumn(), DataGridViewAutoSizeColumnMode.AllCells);
     }
 
     [Theory]

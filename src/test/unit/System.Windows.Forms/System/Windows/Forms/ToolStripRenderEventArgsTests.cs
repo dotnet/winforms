@@ -9,14 +9,14 @@ namespace System.Windows.Forms.Tests;
 
 public class ToolStripRenderEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Null_Graphics_ToolStrip_TestData()
+    public static IEnumerable<TheoryDataRow<Graphics, ToolStrip>> Ctor_Null_Graphics_ToolStrip_TestData()
     {
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
 
-        yield return new object[] { null, null };
-        yield return new object[] { null, new ToolStrip() };
-        yield return new object[] { graphics, null };
+        yield return new(null, null);
+        yield return new(null, new ToolStrip());
+        yield return new(graphics, null);
     }
 
     [WinFormsTheory]
@@ -26,12 +26,12 @@ public class ToolStripRenderEventArgsTests
         Assert.Throws<ArgumentNullException>(() => new ToolStripRenderEventArgs(g, toolStrip));
     }
 
-    public static IEnumerable<object[]> Ctor_Graphics_ToolStrip_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStrip, Rectangle, Color>> Ctor_Graphics_ToolStrip_TestData()
     {
-        yield return new object[] { new ToolStrip(), new Rectangle(0, 0, 100, 25), SystemColors.Control };
-        yield return new object[] { new ToolStrip() { BackColor = Color.Red }, new Rectangle(0, 0, 100, 25), Color.Red };
-        yield return new object[] { new ToolStripDropDown(), new Rectangle(0, 0, 100, 25), SystemColors.Menu };
-        yield return new object[] { new MenuStrip(), new Rectangle(0, 0, 200, 24), SystemColors.MenuBar };
+        yield return new(new ToolStrip(), new Rectangle(0, 0, 100, 25), SystemColors.Control);
+        yield return new(new ToolStrip() { BackColor = Color.Red }, new Rectangle(0, 0, 100, 25), Color.Red);
+        yield return new(new ToolStripDropDown(), new Rectangle(0, 0, 100, 25), SystemColors.Menu);
+        yield return new(new MenuStrip(), new Rectangle(0, 0, 200, 24), SystemColors.MenuBar);
     }
 
     [WinFormsTheory]
@@ -49,13 +49,13 @@ public class ToolStripRenderEventArgsTests
         Assert.Equal(expectedBackColor, e.BackColor);
     }
 
-    public static IEnumerable<object[]> Ctor_Graphics_ToolStrip_Rectangle_Color_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStrip, Rectangle, Color, Color>> Ctor_Graphics_ToolStrip_Rectangle_Color_TestData()
     {
-        yield return new object[] { new ToolStrip(), new Rectangle(1, 2, 3, 4), Color.Empty, SystemColors.Control };
-        yield return new object[] { new ToolStrip() { BackColor = Color.Red }, new Rectangle(1, 2, 3, 4), Color.Empty, Color.Red };
-        yield return new object[] { new ToolStripDropDown(), new Rectangle(1, 2, 3, 4), Color.Empty, SystemColors.Menu };
-        yield return new object[] { new MenuStrip(), new Rectangle(1, 2, 3, 4), Color.Empty, SystemColors.MenuBar };
-        yield return new object[] { new ToolStrip() { BackColor = Color.Red }, new Rectangle(1, 2, 3, 4), Color.Blue, Color.Blue };
+        yield return new(new ToolStrip(), new Rectangle(1, 2, 3, 4), Color.Empty, SystemColors.Control);
+        yield return new(new ToolStrip() { BackColor = Color.Red }, new Rectangle(1, 2, 3, 4), Color.Empty, Color.Red);
+        yield return new(new ToolStripDropDown(), new Rectangle(1, 2, 3, 4), Color.Empty, SystemColors.Menu);
+        yield return new(new MenuStrip(), new Rectangle(1, 2, 3, 4), Color.Empty, SystemColors.MenuBar);
+        yield return new(new ToolStrip() { BackColor = Color.Red }, new Rectangle(1, 2, 3, 4), Color.Blue, Color.Blue);
     }
 
     [WinFormsTheory]
@@ -73,18 +73,18 @@ public class ToolStripRenderEventArgsTests
         Assert.Equal(expectedBackColor, e.BackColor);
     }
 
-    public static IEnumerable<object[]> ConnectedArea_Empty_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStrip>> ConnectedArea_Empty_TestData()
     {
-        yield return new object[] { new ToolStrip() };
-        yield return new object[] { new ToolStripDropDown() };
-        yield return new object[] { new ToolStripOverflow(new ToolStripButton()) };
-        yield return new object[] { new ToolStripOverflow(new ToolStripDropDownButton()) };
+        yield return new(new ToolStrip());
+        yield return new(new ToolStripDropDown());
+        yield return new(new ToolStripOverflow(new ToolStripButton()));
+        yield return new(new ToolStripOverflow(new ToolStripDropDownButton()));
 
         ToolStripDropDownButton ownedDropDownItem = new();
         ToolStrip owner = new();
         owner.Items.Add(ownedDropDownItem);
-        yield return new object[] { new ToolStripOverflow(ownedDropDownItem) };
-        yield return new object[] { new ToolStripOverflow(owner.OverflowButton) };
+        yield return new(new ToolStripOverflow(ownedDropDownItem));
+        yield return new(new ToolStripOverflow(owner.OverflowButton));
     }
 
     [WinFormsTheory]

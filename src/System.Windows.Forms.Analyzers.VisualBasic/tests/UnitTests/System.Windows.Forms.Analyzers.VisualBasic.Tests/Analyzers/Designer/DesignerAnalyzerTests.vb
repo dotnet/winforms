@@ -1,8 +1,10 @@
 ﻿' Licensed to the .NET Foundation under one or more agreements.
 ' The .NET Foundation licenses this file to you under the MIT license.
 
+Imports System.Collections.Immutable
 Imports System.Windows.Forms.Analyzers.Tests
 Imports System.Windows.Forms.VisualBasic.Analyzers.Designer
+Imports Microsoft.CodeAnalysis
 Imports Microsoft.CodeAnalysis.Testing
 Imports Xunit
 
@@ -27,6 +29,10 @@ Namespace Test
     End Class
 End Namespace
 "
+
+    Private Shared ReadOnly s_windowsDesktopReferences As ReferenceAssemblies =
+        ReferenceAssemblies.Net.Net90.AddPackages(
+            ImmutableArray.Create(New PackageIdentity("Microsoft.WindowsDesktop.App.Ref", "9.0.0")))
 
     <Fact>
     Public Async Function InitializeComponent_ValidGeneratedCode_NoDiagnostic() As Task
@@ -399,5 +405,250 @@ End Namespace
 ")
         Await AnalyzerTestFactory.CreateVisualBasicAnalyzerTest(Of InitializeComponentAnalyzer)(testCase).
             RunAsync(TestContext.Current.CancellationToken)
+    End Function
+
+    <Fact>
+    Public Async Function DesignerMembers_EventAndDelegateForms_ReportEventOrDelegateDiagnostic() As Task
+        ' Every event and delegate form declared directly in the guarded Designer partial is reported once
+        ' as WFO3003 at its name with the matching kind, while other unexpected members stay WFO3001 and
+        ' declarations nested in an unguarded type or outside the class are not reported.
+        Const mainSource As String = "
+Imports System
+Imports System.Windows.Forms
+
+Namespace Test
+
+    Interface INotifier
+        Event Notified As EventHandler
+    End Interface
+
+    Partial Class Form1
+        Inherits Form
+        Implements INotifier
+
+        Public Sub New()
+            InitializeComponent()
+        End Sub
+    End Class
+End Namespace
+"
+
+        Const designerSource As String = "
+Imports System
+
+Namespace Test
+
+    Delegate Sub NamespaceCallback()
+
+    Partial Class Form1
+        Private Sub InitializeComponent()
+        End Sub
+
+        Public Shared Event {|#0:SharedChanged|} As EventHandler
+        Public Event {|#1:Moved|}(x As Integer)
+
+        Public Custom Event {|#2:Custom|} As EventHandler
+            AddHandler(value As EventHandler)
+            End AddHandler
+            RemoveHandler(value As EventHandler)
+            End RemoveHandler
+            RaiseEvent(sender As Object, e As EventArgs)
+            End RaiseEvent
+        End Event
+
+        Public Event {|#3:Notified|} As EventHandler Implements INotifier.Notified
+        Public Delegate Function {|#4:Factory|}(Of T)(value As Integer) As T
+        Public Property {|#5:Value|} As Integer
+
+        Private Class {|#6:Nested|}
+            Public Event NestedChanged As EventHandler
+            Public Delegate Sub NestedCallback()
+        End Class
+    End Class
+End Namespace
+"
+
+        Dim testCase As New AnalyzerTestCase(
+            s_windowsDesktopReferences,
+            New AnalyzerTestSource("Form1.vb", mainSource),
+            New AnalyzerTestSource("Form1.Designer.vb", designerSource))
+        testCase.ExpectedDiagnostics.AddRange(
+        {
+            EventOrDelegate(0, "Event", "SharedChanged"),
+            EventOrDelegate(1, "Event", "Moved"),
+            EventOrDelegate(2, "Event", "Custom"),
+            EventOrDelegate(3, "Event", "Notified"),
+            EventOrDelegate(4, "Delegate", "Factory"),
+            New DiagnosticResult("WFO3001", DiagnosticSeverity.Error).WithLocation(5).WithArguments("Value"),
+            New DiagnosticResult("WFO3001", DiagnosticSeverity.Error).WithLocation(6).WithArguments("Nested")
+        })
+
+        Await AnalyzerTestFactory.CreateVisualBasicAnalyzerTest(Of DesignerFileStructureAnalyzer)(testCase).
+            RunAsync(TestContext.Current.CancellationToken)
+    End Function
+
+    <Fact>
+    Public Async Function UserCode_EventAndDelegateDeclarations_NoDiagnostic() As Task
+        ' Events and delegates declared in user-code partials of a guarded Designer type are legal; only the
+        ' declaration placed in the Designer partial is reported.
+        Const mainSource As String = "
+Imports System
+Imports System.Windows.Forms
+
+Namespace Test
+
+    Partial Class Form1
+        Inherits Form
+
+        Public Sub New()
+            InitializeComponent()
+        End Sub
+
+        Public Event Changed As EventHandler
+        Public Shared Event SharedChanged As EventHandler
+        Public Event Moved(x As Integer)
+
+        Public Custom Event Custom As EventHandler
+            AddHandler(value As EventHandler)
+            End AddHandler
+            RemoveHandler(value As EventHandler)
+            End RemoveHandler
+            RaiseEvent(sender As Object, e As EventArgs)
+            End RaiseEvent
+        End Event
+
+        Public Delegate Function Factory(Of T)(value As Integer) As T
+    End Class
+End Namespace
+"
+
+        Const eventsSource As String = "
+Imports System
+
+Namespace Test
+
+    Partial Class Form1
+        Public Event Closed As EventHandler
+        Public Delegate Sub Callback()
+    End Class
+End Namespace
+"
+
+        Const designerSource As String = "
+Imports System
+
+Namespace Test
+
+    Partial Class Form1
+        Private Sub InitializeComponent()
+        End Sub
+
+        Public Event {|#0:DesignerChanged|} As EventHandler
+    End Class
+End Namespace
+"
+
+        Dim testCase As New AnalyzerTestCase(
+            s_windowsDesktopReferences,
+            New AnalyzerTestSource("Form1.vb", mainSource),
+            New AnalyzerTestSource("Form1.Events.vb", eventsSource),
+            New AnalyzerTestSource("Form1.Designer.vb", designerSource))
+        testCase.ExpectedDiagnostics.Add(EventOrDelegate(0, "Event", "DesignerChanged"))
+
+        Await AnalyzerTestFactory.CreateVisualBasicAnalyzerTest(Of DesignerFileStructureAnalyzer)(testCase).
+            RunAsync(TestContext.Current.CancellationToken)
+    End Function
+
+    <Theory>
+    <InlineData("Form1.vb", "Form1.designer.vb", "Inherits System.Windows.Forms.Form", "Sub InitializeComponent()", True)>
+    <InlineData("Form1.vb", "Form1.g.vb", "Inherits System.Windows.Forms.Form", "Sub InitializeComponent()", False)>
+    <InlineData("Form1.vb", "Form1.Designer.vb", "", "Sub InitializeComponent()", False)>
+    <InlineData("Form1.vb", "Form1.Designer.vb", "Inherits System.Windows.Forms.Form", "Sub InitializeComponent(value As Integer)", False)>
+    <InlineData("Form1.vb", "Form1.Designer.vb", "Inherits System.Windows.Forms.Form", "Shared Sub InitializeComponent()", False)>
+    <InlineData("Form1.vb", "Form1.Designer.vb", "Inherits System.Windows.Forms.Form", "Sub InitializeComponent(Of T)()", False)>
+    <InlineData(Nothing, "Form1.Designer.vb", "Inherits System.Windows.Forms.Form", "Sub InitializeComponent()", False)>
+    Public Async Function EventAndDelegate_DesignerPairGuards_ReportOnlyForGuardedType(
+        userPath As String,
+        designerPath As String,
+        baseClause As String,
+        initializeComponent As String,
+        expected As Boolean) As Task
+        ' Event and delegate declarations are reported only when the file name (case-insensitively), the
+        ' component base type, a separate user partial and a valid InitializeComponent identify a Designer pair.
+        Dim designerBaseClause As String = If(userPath Is Nothing, baseClause, "")
+        Dim eventName As String = If(expected, "{|#0:Changed|}", "Changed")
+        Dim delegateName As String = If(expected, "{|#1:Callback|}", "Callback")
+
+        Dim testCase As New AnalyzerTestCase(
+            s_windowsDesktopReferences,
+            New AnalyzerTestSource(designerPath, $"
+Namespace Test
+    Partial Class Form1
+        {designerBaseClause}
+
+        Private {initializeComponent}
+        End Sub
+
+        Public Event {eventName} As System.EventHandler
+        Public Delegate Sub {delegateName}()
+    End Class
+End Namespace
+"))
+
+        If userPath IsNot Nothing Then
+            testCase.Sources.Add(New AnalyzerTestSource(userPath, $"
+Namespace Test
+    Partial Class Form1
+        {baseClause}
+    End Class
+End Namespace
+"))
+        End If
+
+        If expected Then
+            testCase.ExpectedDiagnostics.AddRange(
+            {
+                EventOrDelegate(0, "Event", "Changed"),
+                EventOrDelegate(1, "Delegate", "Callback")
+            })
+        End If
+
+        Await AnalyzerTestFactory.CreateVisualBasicAnalyzerTest(Of DesignerFileStructureAnalyzer)(testCase).
+            RunAsync(TestContext.Current.CancellationToken)
+    End Function
+
+    <Fact>
+    Public Async Function EventAndDelegate_InitializeComponentOnlyInUserCode_NoDiagnostic() As Task
+        ' A Designer-named partial is not guarded when the only valid InitializeComponent is declared in
+        ' user code, so its event and delegate declarations are not reported.
+        Dim testCase As New AnalyzerTestCase(
+            s_windowsDesktopReferences,
+            New AnalyzerTestSource("Form1.vb", "
+Namespace Test
+    Partial Class Form1
+        Inherits System.Windows.Forms.Form
+
+        Private Sub InitializeComponent()
+        End Sub
+    End Class
+End Namespace
+"),
+            New AnalyzerTestSource("Form1.Designer.vb", "
+Namespace Test
+    Partial Class Form1
+        Public Event Changed As System.EventHandler
+        Public Delegate Sub Callback()
+    End Class
+End Namespace
+"))
+
+        Await AnalyzerTestFactory.CreateVisualBasicAnalyzerTest(Of DesignerFileStructureAnalyzer)(testCase).
+            RunAsync(TestContext.Current.CancellationToken)
+    End Function
+
+    Private Shared Function EventOrDelegate(location As Integer, kind As String, name As String) As DiagnosticResult
+        Return New DiagnosticResult("WFO3003", DiagnosticSeverity.Error).
+            WithLocation(location).
+            WithArguments(kind, name)
     End Function
 End Class

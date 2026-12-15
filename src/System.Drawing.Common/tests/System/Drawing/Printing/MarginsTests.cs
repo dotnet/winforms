@@ -76,23 +76,23 @@ public class MarginsTests
         AssertExtensions.Throws<ArgumentOutOfRangeException, ArgumentException>("bottom", null, () => new Margins(1, 2, 3, -1));
     }
 
-    public static IEnumerable<object[]> Equals_Object_TestData()
+    public static IEnumerable<TheoryDataRow<Margins, object?, bool>> Equals_Object_TestData()
     {
         Margins margins = new(1, 2, 3, 4);
-        yield return new object[] { margins, margins, true };
-        yield return new object[] { margins, new Margins(1, 2, 3, 4), true };
-        yield return new object[] { margins, new Margins(2, 2, 3, 4), false };
-        yield return new object[] { margins, new Margins(1, 3, 3, 4), false };
-        yield return new object[] { margins, new Margins(1, 2, 4, 4), false };
-        yield return new object[] { margins, new Margins(1, 2, 3, 5), false };
+        yield return new(margins, margins, true);
+        yield return new(margins, new Margins(1, 2, 3, 4), true);
+        yield return new(margins, new Margins(2, 2, 3, 4), false);
+        yield return new(margins, new Margins(1, 3, 3, 4), false);
+        yield return new(margins, new Margins(1, 2, 4, 4), false);
+        yield return new(margins, new Margins(1, 2, 3, 5), false);
 
-        yield return new object[] { margins, new(), false };
-        yield return new object[] { margins, null, false };
+        yield return new(margins, new(), false);
+        yield return new(margins, null, false);
     }
 
     [Theory]
     [MemberData(nameof(Equals_Object_TestData))]
-    public void Equals_InvokeObject_ReturnsExpected(Margins margins, object obj, bool expected)
+    public void Equals_InvokeObject_ReturnsExpected(Margins margins, object? obj, bool expected)
     {
         Assert.Equal(expected, margins.Equals(obj));
         if (obj is Margins)
@@ -101,33 +101,33 @@ public class MarginsTests
         }
     }
 
-    public static IEnumerable<object[]> Equals_Margin_TestData()
+    public static IEnumerable<TheoryDataRow<Margins?, Margins?, bool>> Equals_Margin_TestData()
     {
         Margins margins = new(1, 2, 3, 4);
-        yield return new object[] { margins, margins, true };
-        yield return new object[] { margins, new Margins(1, 2, 3, 4), true };
-        yield return new object[] { margins, new Margins(2, 2, 3, 4), false };
-        yield return new object[] { margins, new Margins(1, 3, 3, 4), false };
-        yield return new object[] { margins, new Margins(1, 2, 4, 4), false };
-        yield return new object[] { margins, new Margins(1, 2, 3, 5), false };
+        yield return new(margins, margins, true);
+        yield return new(margins, new Margins(1, 2, 3, 4), true);
+        yield return new(margins, new Margins(2, 2, 3, 4), false);
+        yield return new(margins, new Margins(1, 3, 3, 4), false);
+        yield return new(margins, new Margins(1, 2, 4, 4), false);
+        yield return new(margins, new Margins(1, 2, 3, 5), false);
 
-        yield return new object[] { null, null, true };
-        yield return new object[] { null, new Margins(1, 2, 3, 4), false };
-        yield return new object[] { new Margins(1, 2, 3, 4), null, false };
+        yield return new(null, null, true);
+        yield return new(null, new Margins(1, 2, 3, 4), false);
+        yield return new(new Margins(1, 2, 3, 4), null, false);
     }
 
     [Theory]
     [MemberData(nameof(Equals_Margin_TestData))]
-    public void Equals_InvokeMargin_ReturnsExpected(Margins margins1, Margins margins2, bool expected)
+    public void Equals_InvokeMargin_ReturnsExpected(Margins? margins1, Margins? margins2, bool expected)
     {
         Assert.Equal(expected, margins1 == margins2);
         Assert.Equal(!expected, margins1 != margins2);
     }
 
-    public static IEnumerable<object[]> ToString_TestData()
+    public static IEnumerable<TheoryDataRow<Margins, string>> ToString_TestData()
     {
-        yield return new object[] { new Margins(), "[Margins Left=100 Right=100 Top=100 Bottom=100]" };
-        yield return new object[] { new Margins(1, 2, 3, 4), "[Margins Left=1 Right=2 Top=3 Bottom=4]" };
+        yield return new(new Margins(), "[Margins Left=100 Right=100 Top=100 Bottom=100]");
+        yield return new(new Margins(1, 2, 3, 4), "[Margins Left=1 Right=2 Top=3 Bottom=4]");
     }
 
     [Theory]
@@ -149,11 +149,11 @@ public class MarginsTests
         Assert.Equal(4, clonedMargins.Bottom);
     }
 
-    public static IEnumerable<object[]> Bounds_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int>> Bounds_Set_TestData()
     {
-        yield return new object[] { 0 };
-        yield return new object[] { 10 };
-        yield return new object[] { int.MaxValue };
+        yield return new(0);
+        yield return new(10);
+        yield return new(int.MaxValue);
     }
 
     [Theory]

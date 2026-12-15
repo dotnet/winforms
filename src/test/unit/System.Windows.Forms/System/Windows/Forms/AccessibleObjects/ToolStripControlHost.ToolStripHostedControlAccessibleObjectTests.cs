@@ -30,9 +30,9 @@ public class ToolStripControlHost_ToolStripHostedControlAccessibleObjectTests : 
         _toolStrip.Dispose();
     }
 
-    public static IEnumerable<object[]> ToolStripItemAccessibleObject_TestData()
+    public static IEnumerable<TheoryDataRow<Type>> ToolStripItemAccessibleObject_TestData()
     {
-        return ReflectionHelper.GetPublicNotAbstractClasses<ToolStripControlHost>().Select(type => new object[] { type });
+        return ReflectionHelper.GetPublicNotAbstractClasses<ToolStripControlHost>().Select(type => new TheoryDataRow<Type>(type));
     }
 
     [WinFormsTheory]

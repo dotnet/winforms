@@ -13,11 +13,11 @@ namespace System.Windows.Forms.Tests;
 
 public class TabControlTabPageCollectionTests
 {
-    public static IEnumerable<object[]> Add_TestData()
+    public static IEnumerable<TheoryDataRow<TabAppearance>> Add_TestData()
     {
-        yield return new object[] { TabAppearance.Buttons };
-        yield return new object[] { TabAppearance.FlatButtons };
-        yield return new object[] { TabAppearance.Normal };
+        yield return new(TabAppearance.Buttons);
+        yield return new(TabAppearance.FlatButtons);
+        yield return new(TabAppearance.Normal);
     }
 
     [WinFormsTheory]
@@ -134,15 +134,15 @@ public class TabControlTabPageCollectionTests
         }
     }
 
-    public static IEnumerable<object[]> Add_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<TabAppearance, Size, int>> Add_WithHandle_TestData()
     {
-        yield return new object[] { TabAppearance.Buttons, Size.Empty, 0 };
-        yield return new object[] { TabAppearance.FlatButtons, Size.Empty, 1 };
-        yield return new object[] { TabAppearance.Normal, Size.Empty, 0 };
+        yield return new(TabAppearance.Buttons, Size.Empty, 0);
+        yield return new(TabAppearance.FlatButtons, Size.Empty, 1);
+        yield return new(TabAppearance.Normal, Size.Empty, 0);
 
-        yield return new object[] { TabAppearance.Buttons, new Size(100, 120), 0 };
-        yield return new object[] { TabAppearance.FlatButtons, new Size(100, 120), 1 };
-        yield return new object[] { TabAppearance.Normal, new Size(100, 120), 0 };
+        yield return new(TabAppearance.Buttons, new Size(100, 120), 0);
+        yield return new(TabAppearance.FlatButtons, new Size(100, 120), 1);
+        yield return new(TabAppearance.Normal, new Size(100, 120), 0);
     }
 
     [WinFormsTheory]
@@ -1079,11 +1079,11 @@ public class TabControlTabPageCollectionTests
         }
     }
 
-    public static IEnumerable<object[]> IListAdd_InvalidValue_TestData()
+    public static IEnumerable<TheoryDataRow<object>> IListAdd_InvalidValue_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
-        yield return new object[] { new Control() };
+        yield return new(null);
+        yield return new(new object());
+        yield return new(new Control());
     }
 
     [WinFormsTheory]
@@ -3128,11 +3128,11 @@ public class TabControlTabPageCollectionTests
         }
     }
 
-    public static IEnumerable<object[]> IListInsert_InvalidValue_TestData()
+    public static IEnumerable<TheoryDataRow<object>> IListInsert_InvalidValue_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
-        yield return new object[] { new Control() };
+        yield return new(null);
+        yield return new(new object());
+        yield return new(new Control());
     }
 
     [WinFormsTheory]
@@ -3925,11 +3925,11 @@ public class TabControlTabPageCollectionTests
         Assert.Equal(0, parentCreatedCallCount);
     }
 
-    public static IEnumerable<object[]> IListItem_InvalidValue_TestData()
+    public static IEnumerable<TheoryDataRow<object>> IListItem_InvalidValue_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
-        yield return new object[] { new Control() };
+        yield return new(null);
+        yield return new(new object());
+        yield return new(new Control());
     }
 
     [WinFormsTheory]
@@ -4790,11 +4790,11 @@ public class TabControlTabPageCollectionTests
         }
     }
 
-    public static IEnumerable<object[]> IListRemove_InvalidValue_TestData()
+    public static IEnumerable<TheoryDataRow<object>> IListRemove_InvalidValue_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
-        yield return new object[] { new Control() };
+        yield return new(null);
+        yield return new(new object());
+        yield return new(new Control());
     }
 
     [WinFormsTheory]

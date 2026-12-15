@@ -9,14 +9,14 @@ namespace System.Windows.Forms.Tests;
 
 public class ToolStripItemRenderEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Null_Graphics_ToolStripItem_TestData()
+    public static IEnumerable<TheoryDataRow<Graphics, ToolStripItem>> Ctor_Null_Graphics_ToolStripItem_TestData()
     {
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
 
-        yield return new object[] { null, null };
-        yield return new object[] { null, new ToolStripButton() };
-        yield return new object[] { graphics, null };
+        yield return new(null, null);
+        yield return new(null, new ToolStripButton());
+        yield return new(graphics, null);
     }
 
     [WinFormsTheory]
@@ -26,18 +26,18 @@ public class ToolStripItemRenderEventArgsTests
         Assert.Throws<ArgumentNullException>(() => new ToolStripItemRenderEventArgs(g, toolStripItem));
     }
 
-    public static IEnumerable<object[]> Ctor_Graphics_ToolStripItem_TestData()
+    public static IEnumerable<TheoryDataRow<Graphics, ToolStripItem, ToolStrip>> Ctor_Graphics_ToolStripItem_TestData()
     {
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
 
-        yield return new object[] { graphics, new ToolStripButton(), null };
+        yield return new(graphics, new ToolStripButton(), null);
 
         ToolStripButton toolStripItem = new();
         ToolStrip toolStrip = new();
         toolStrip.Items.Add(toolStripItem);
-        yield return new object[] { graphics, toolStripItem, null };
-        yield return new object[] { graphics, toolStrip.OverflowButton, toolStrip };
+        yield return new(graphics, toolStripItem, null);
+        yield return new(graphics, toolStrip.OverflowButton, toolStrip);
     }
 
     [WinFormsTheory]

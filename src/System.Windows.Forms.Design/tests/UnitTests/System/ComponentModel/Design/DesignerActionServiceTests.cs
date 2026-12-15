@@ -41,13 +41,13 @@ public class DesignerActionServiceTests
         mockDesignerHost.Verify(h => h.AddService(typeof(DesignerActionService), service), Times.Once());
     }
 
-    public static IEnumerable<object[]> Add_ComponentDesignerActionList_TestData()
+    public static IEnumerable<TheoryDataRow<DesignerActionList, DesignerActionListCollection>> Add_ComponentDesignerActionList_TestData()
     {
         CustomDesignerActionList actionList = new(null);
-        yield return new object[] { null, new DesignerActionListCollection() };
-        yield return new object[] { new DesignerActionList(null), new DesignerActionListCollection() };
-        yield return new object[] { new NullCustomDesignerActionList(null), new DesignerActionListCollection() };
-        yield return new object[] { actionList, new DesignerActionListCollection { actionList } };
+        yield return new(null, new DesignerActionListCollection());
+        yield return new(new DesignerActionList(null), new DesignerActionListCollection());
+        yield return new(new NullCustomDesignerActionList(null), new DesignerActionListCollection());
+        yield return new(actionList, new DesignerActionListCollection { actionList });
     }
 
     [Theory]
@@ -308,9 +308,9 @@ public class DesignerActionServiceTests
         mockDesignerHost.Verify(h => h.RemoveService(typeof(DesignerActionService)), Times.Exactly(expectedRemoveCallCount * 2));
     }
 
-    public static IEnumerable<object[]> Dispose_InvalidServiceProvider_TestData()
+    public static IEnumerable<TheoryDataRow<IServiceProvider>> Dispose_InvalidServiceProvider_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Mock<IServiceProvider> nullMockServiceProvider = new(MockBehavior.Strict);
         nullMockServiceProvider
@@ -322,7 +322,7 @@ public class DesignerActionServiceTests
         nullMockServiceProvider
             .Setup(p => p.GetService(typeof(ISelectionService)))
             .Returns((IComponentChangeService)null);
-        yield return new object[] { nullMockServiceProvider.Object };
+        yield return new(nullMockServiceProvider.Object);
 
         Mock<IServiceProvider> invalidMockServiceProvider = new(MockBehavior.Strict);
         invalidMockServiceProvider
@@ -334,7 +334,7 @@ public class DesignerActionServiceTests
         invalidMockServiceProvider
             .Setup(p => p.GetService(typeof(ISelectionService)))
             .Returns(new object());
-        yield return new object[] { invalidMockServiceProvider.Object };
+        yield return new(invalidMockServiceProvider.Object);
     }
 
     [Theory]
@@ -389,26 +389,26 @@ public class DesignerActionServiceTests
         Assert.Throws<ArgumentNullException>("component", () => service.GetComponentActions(null, ComponentActionsType.All));
     }
 
-    public static IEnumerable<object[]> GetComponentDesignerActions_TestData()
+    public static IEnumerable<TheoryDataRow<ISite, DesignerActionListCollection>> GetComponentDesignerActions_TestData()
     {
-        yield return new object[] { null, new DesignerActionListCollection() };
+        yield return new(null, new DesignerActionListCollection());
 
         Mock<ISite> mockSite = new(MockBehavior.Strict);
-        yield return new object[] { mockSite.Object, new DesignerActionListCollection() };
+        yield return new(mockSite.Object, new DesignerActionListCollection());
 
         Mock<ISite> nullMockSite = new(MockBehavior.Strict);
         nullMockSite
             .As<IServiceContainer>()
             .Setup(s => s.GetService(typeof(DesignerCommandSet)))
             .Returns(null);
-        yield return new object[] { nullMockSite.Object, new DesignerActionListCollection() };
+        yield return new(nullMockSite.Object, new DesignerActionListCollection());
 
         Mock<ISite> invalidMockSite = new(MockBehavior.Strict);
         invalidMockSite
             .As<IServiceContainer>()
             .Setup(s => s.GetService(typeof(DesignerCommandSet)))
             .Returns(new object());
-        yield return new object[] { invalidMockSite.Object, new DesignerActionListCollection() };
+        yield return new(invalidMockSite.Object, new DesignerActionListCollection());
 
         Mock<DesignerCommandSet> nullMockDesignerCommandSet = new(MockBehavior.Strict);
         nullMockDesignerCommandSet
@@ -422,7 +422,7 @@ public class DesignerActionServiceTests
             .As<IServiceContainer>()
             .Setup(s => s.GetService(typeof(DesignerCommandSet)))
             .Returns(nullMockDesignerCommandSet.Object);
-        yield return new object[] { nullCommandSetMockSite.Object, new DesignerActionListCollection() };
+        yield return new(nullCommandSetMockSite.Object, new DesignerActionListCollection());
 
         Mock<DesignerCommandSet> emptyMockDesignerCommandSet = new(MockBehavior.Strict);
         emptyMockDesignerCommandSet
@@ -436,7 +436,7 @@ public class DesignerActionServiceTests
             .As<IServiceContainer>()
             .Setup(s => s.GetService(typeof(DesignerCommandSet)))
             .Returns(emptyMockDesignerCommandSet.Object);
-        yield return new object[] { emptyCommandSetMockSite.Object, new DesignerActionListCollection() };
+        yield return new(emptyCommandSetMockSite.Object, new DesignerActionListCollection());
 
         DesignerVerb verb = new(null, null);
         DesignerVerbCollection verbs = new() { null, verb };
@@ -455,7 +455,7 @@ public class DesignerActionServiceTests
             .As<IServiceContainer>()
             .Setup(s => s.GetService(typeof(DesignerCommandSet)))
             .Returns(actionListsMockDesignerCommandSet.Object);
-        yield return new object[] { actionListsCommandSetMockSite.Object, new DesignerActionListCollection { actionList } };
+        yield return new(actionListsCommandSetMockSite.Object, new DesignerActionListCollection { actionList });
     }
 
     [Theory]

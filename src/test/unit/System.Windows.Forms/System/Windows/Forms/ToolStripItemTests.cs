@@ -92,13 +92,13 @@ public class ToolStripItemTests
         Assert.Equal(23, item.Width);
     }
 
-    public static IEnumerable<object[]> Ctor_String_Image_EventHandler_TestData()
+    public static IEnumerable<TheoryDataRow<string, Image, EventHandler>> Ctor_String_Image_EventHandler_TestData()
     {
         EventHandler onClick = (sender, e) => { };
 
-        yield return new object[] { null, null, null };
-        yield return new object[] { string.Empty, new Bitmap(10, 10), onClick };
-        yield return new object[] { "text", new Bitmap(10, 10), onClick };
+        yield return new(null, null, null);
+        yield return new(string.Empty, new Bitmap(10, 10), onClick);
+        yield return new("text", new Bitmap(10, 10), onClick);
     }
 
     [WinFormsTheory]
@@ -187,13 +187,13 @@ public class ToolStripItemTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> Ctor_String_Image_EventHandler_String_TestData()
+    public static IEnumerable<TheoryDataRow<string, Image, EventHandler, string, string>> Ctor_String_Image_EventHandler_String_TestData()
     {
         EventHandler onClick = (sender, e) => { };
 
-        yield return new object[] { null, null, null, null, string.Empty };
-        yield return new object[] { string.Empty, new Bitmap(10, 10), onClick, string.Empty, string.Empty };
-        yield return new object[] { "text", new Bitmap(10, 10), onClick, "name", "name" };
+        yield return new(null, null, null, null, string.Empty);
+        yield return new(string.Empty, new Bitmap(10, 10), onClick, string.Empty, string.Empty);
+        yield return new("text", new Bitmap(10, 10), onClick, "name", "name");
     }
 
     [WinFormsTheory]
@@ -282,10 +282,10 @@ public class ToolStripItemTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> AccessibilityObject_Get_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleObject>> AccessibilityObject_Get_TestData()
     {
-        yield return new object[] { new AccessibleObject() };
-        yield return new object[] { new ToolStripItem.ToolStripItemAccessibleObject(new SubToolStripItem()) };
+        yield return new(new AccessibleObject());
+        yield return new(new ToolStripItem.ToolStripItemAccessibleObject(new SubToolStripItem()));
     }
 
     [WinFormsTheory]
@@ -778,14 +778,14 @@ public class ToolStripItemTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Anchor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<AnchorStyles, AnchorStyles>> Anchor_Set_TestData()
     {
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left };
-        yield return new object[] { AnchorStyles.Top, AnchorStyles.Top };
-        yield return new object[] { AnchorStyles.None, AnchorStyles.None };
-        yield return new object[] { AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right };
-        yield return new object[] { (AnchorStyles)(-1), AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right };
-        yield return new object[] { (AnchorStyles)0x10, AnchorStyles.Top | AnchorStyles.Left };
+        yield return new(AnchorStyles.Top | AnchorStyles.Left, AnchorStyles.Top | AnchorStyles.Left);
+        yield return new(AnchorStyles.Top, AnchorStyles.Top);
+        yield return new(AnchorStyles.None, AnchorStyles.None);
+        yield return new(AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right);
+        yield return new((AnchorStyles)(-1), AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right);
+        yield return new((AnchorStyles)0x10, AnchorStyles.Top | AnchorStyles.Left);
     }
 
     [WinFormsTheory]
@@ -1285,14 +1285,14 @@ public class ToolStripItemTests
         Assert.False(owner.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Available_SetWithOwnerWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Image, bool, int>> Available_SetWithOwnerWithHandle_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
             foreach (Image image in new Image[] { null, new Bitmap(10, 10) })
             {
-                yield return new object[] { enabled, image, true, 0 };
-                yield return new object[] { enabled, image, false, 2 };
+                yield return new(enabled, image, true, 0);
+                yield return new(enabled, image, false, 2);
             }
         }
     }
@@ -1658,10 +1658,10 @@ public class ToolStripItemTests
         Assert.False(parent.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BackColor_SetWithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> BackColor_SetWithParentWithHandle_TestData()
     {
-        yield return new object[] { Color.Empty, Control.DefaultBackColor, 0 };
-        yield return new object[] { Color.Red, Color.Red, 1 };
+        yield return new(Color.Empty, Control.DefaultBackColor, 0);
+        yield return new(Color.Red, Color.Red, 1);
     }
 
     [WinFormsTheory]
@@ -1764,12 +1764,12 @@ public class ToolStripItemTests
         Assert.False(property.ShouldSerializeValue(item));
     }
 
-    public static IEnumerable<object[]> BackgroundImage_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Image>> BackgroundImage_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Bitmap(10, 10) };
-        yield return new object[] { Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")) };
-        yield return new object[] { Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")) };
+        yield return new(null);
+        yield return new(new Bitmap(10, 10));
+        yield return new(Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")));
+        yield return new(Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")));
     }
 
     [WinFormsTheory]
@@ -1860,12 +1860,12 @@ public class ToolStripItemTests
         Assert.False(parent.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BackgroundImage_SetWithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Image, int>> BackgroundImage_SetWithParentWithHandle_TestData()
     {
-        yield return new object[] { null, 0 };
-        yield return new object[] { new Bitmap(10, 10), 1 };
-        yield return new object[] { Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")), 1 };
-        yield return new object[] { Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")), 1 };
+        yield return new(null, 0);
+        yield return new(new Bitmap(10, 10), 1);
+        yield return new(Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")), 1);
+        yield return new(Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")), 1);
     }
 
     [WinFormsTheory]
@@ -2034,13 +2034,13 @@ public class ToolStripItemTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => item.BackgroundImageLayout = value);
     }
 
-    public static IEnumerable<object[]> ContentRectangle_GetWithPadding_ReturnsExpected()
+    public static IEnumerable<TheoryDataRow<Padding, Rectangle>> ContentRectangle_GetWithPadding_ReturnsExpected()
     {
-        yield return new object[] { new Padding(-23), new Rectangle(2, 2, 19, 19) };
-        yield return new object[] { new Padding(-24), new Rectangle(2, 2, 19, 19) };
-        yield return new object[] { new Padding(2), new Rectangle(0, 0, 23, 23) };
-        yield return new object[] { new Padding(23), new Rectangle(-21, -21, 65, 65) };
-        yield return new object[] { new Padding(24), new Rectangle(-22, -22, 67, 67) };
+        yield return new(new Padding(-23), new Rectangle(2, 2, 19, 19));
+        yield return new(new Padding(-24), new Rectangle(2, 2, 19, 19));
+        yield return new(new Padding(2), new Rectangle(0, 0, 23, 23));
+        yield return new(new Padding(23), new Rectangle(-21, -21, 65, 65));
+        yield return new(new Padding(24), new Rectangle(-22, -22, 67, 67));
     }
 
     [WinFormsTheory]
@@ -2505,14 +2505,14 @@ public class ToolStripItemTests
         Assert.Equal(expected, item.Enabled);
     }
 
-    public static IEnumerable<object[]> Enabled_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Image, bool>> Enabled_Set_TestData()
     {
         foreach (bool visible in new bool[] { true, false })
         {
             foreach (Image image in new Image[] { null, new Bitmap(10, 10) })
             {
-                yield return new object[] { visible, image, true };
-                yield return new object[] { visible, image, false };
+                yield return new(visible, image, true);
+                yield return new(visible, image, false);
             }
         }
     }
@@ -2839,14 +2839,14 @@ public class ToolStripItemTests
         Assert.False(parent.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Enabled_SetWithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Image, bool, int>> Enabled_SetWithParentWithHandle_TestData()
     {
         foreach (bool visible in new bool[] { true, false })
         {
             foreach (Image image in new Image[] { null, new Bitmap(10, 10) })
             {
-                yield return new object[] { visible, image, true, 0 };
-                yield return new object[] { visible, image, false, 1 };
+                yield return new(visible, image, true, 0);
+                yield return new(visible, image, false, 1);
             }
         }
     }
@@ -2961,12 +2961,12 @@ public class ToolStripItemTests
         Assert.Same(font, item.Font);
     }
 
-    public static IEnumerable<object[]> Font_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripItemDisplayStyle, Font>> Font_Set_TestData()
     {
         foreach (Enum displayStyle in Enum.GetValues(typeof(ToolStripItemDisplayStyle)))
         {
-            yield return new object[] { displayStyle, null };
-            yield return new object[] { displayStyle, new Font("Arial", 8.25f) };
+            yield return new((ToolStripItemDisplayStyle)displayStyle, null);
+            yield return new((ToolStripItemDisplayStyle)displayStyle, new Font("Arial", 8.25f));
         }
     }
 
@@ -2987,17 +2987,17 @@ public class ToolStripItemTests
         Assert.Equal(value ?? new SubToolStripItem().Font, item.Font);
     }
 
-    public static IEnumerable<object[]> Font_SetWithOwner_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripItemDisplayStyle, Font, int>> Font_SetWithOwner_TestData()
     {
         foreach (Enum displayStyle in Enum.GetValues(typeof(ToolStripItemDisplayStyle)))
         {
-            yield return new object[] { displayStyle, null, 0 };
+            yield return new((ToolStripItemDisplayStyle)displayStyle, null, 0);
         }
 
-        yield return new object[] { ToolStripItemDisplayStyle.None, new Font("Arial", 8.25f), 0 };
-        yield return new object[] { ToolStripItemDisplayStyle.Text, new Font("Arial", 8.25f), 1 };
-        yield return new object[] { ToolStripItemDisplayStyle.Image, new Font("Arial", 8.25f), 0 };
-        yield return new object[] { ToolStripItemDisplayStyle.ImageAndText, new Font("Arial", 8.25f), 1 };
+        yield return new(ToolStripItemDisplayStyle.None, new Font("Arial", 8.25f), 0);
+        yield return new(ToolStripItemDisplayStyle.Text, new Font("Arial", 8.25f), 1);
+        yield return new(ToolStripItemDisplayStyle.Image, new Font("Arial", 8.25f), 0);
+        yield return new(ToolStripItemDisplayStyle.ImageAndText, new Font("Arial", 8.25f), 1);
     }
 
     [WinFormsTheory]
@@ -3348,13 +3348,13 @@ public class ToolStripItemTests
         Assert.False(parent.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ForeColor_SetWithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> ForeColor_SetWithParentWithHandle_TestData()
     {
-        yield return new object[] { Color.Empty, Control.DefaultForeColor, 0 };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1 };
-        yield return new object[] { Color.White, Color.White, 1 };
-        yield return new object[] { Color.Black, Color.Black, 1 };
-        yield return new object[] { Color.Red, Color.Red, 1 };
+        yield return new(Color.Empty, Control.DefaultForeColor, 0);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1);
+        yield return new(Color.White, Color.White, 1);
+        yield return new(Color.Black, Color.Black, 1);
+        yield return new(Color.Red, Color.Red, 1);
     }
 
     [WinFormsTheory]
@@ -3665,10 +3665,10 @@ public class ToolStripItemTests
         }
     }
 
-    public static IEnumerable<object[]> Image_GetWithOwner_TestData()
+    public static IEnumerable<TheoryDataRow<ImageList>> Image_GetWithOwner_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ImageList() };
+        yield return new(null);
+        yield return new(new ImageList());
     }
 
     [WinFormsTheory]
@@ -3731,10 +3731,10 @@ public class ToolStripItemTests
         Assert.Null(item.Image);
     }
 
-    public static IEnumerable<object[]> Image_GetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<ImageList>> Image_GetWithParent_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ImageList() };
+        yield return new(null);
+        yield return new(new ImageList());
     }
 
     [WinFormsTheory]
@@ -3778,14 +3778,14 @@ public class ToolStripItemTests
         Assert.Null(item.Image);
     }
 
-    public static IEnumerable<object[]> Image_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Image>> Image_Set_TestData()
     {
         foreach (Color imageTransparentColor in new Color[] { Color.Empty, Color.Red })
         {
-            yield return new object[] { imageTransparentColor, null };
-            yield return new object[] { imageTransparentColor, new Bitmap(10, 10) };
-            yield return new object[] { imageTransparentColor, Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")) };
-            yield return new object[] { imageTransparentColor, Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")) };
+            yield return new(imageTransparentColor, null);
+            yield return new(imageTransparentColor, new Bitmap(10, 10));
+            yield return new(imageTransparentColor, Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")));
+            yield return new(imageTransparentColor, Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")));
         }
     }
 
@@ -3808,14 +3808,14 @@ public class ToolStripItemTests
         Assert.Equal(-1, item.ImageIndex);
     }
 
-    public static IEnumerable<object[]> Image_SetWithImageIndex_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Image, int>> Image_SetWithImageIndex_TestData()
     {
         foreach (Color imageTransparentColor in new Color[] { Color.Empty, Color.Red })
         {
-            yield return new object[] { imageTransparentColor, null, 1 };
-            yield return new object[] { imageTransparentColor, new Bitmap(10, 10), -1 };
-            yield return new object[] { imageTransparentColor, Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")), -1 };
-            yield return new object[] { imageTransparentColor, Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")), -1 };
+            yield return new(imageTransparentColor, null, 1);
+            yield return new(imageTransparentColor, new Bitmap(10, 10), -1);
+            yield return new(imageTransparentColor, Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")), -1);
+            yield return new(imageTransparentColor, Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")), -1);
         }
     }
 
@@ -3882,14 +3882,14 @@ public class ToolStripItemTests
         Assert.Equal(expectedImageIndex, item.ImageIndex);
     }
 
-    public static IEnumerable<object[]> Image_SetWithOwner_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Image, int>> Image_SetWithOwner_TestData()
     {
         foreach (Color imageTransparentColor in new Color[] { Color.Empty, Color.Red })
         {
-            yield return new object[] { imageTransparentColor, null, 0 };
-            yield return new object[] { imageTransparentColor, new Bitmap(10, 10), 1 };
-            yield return new object[] { imageTransparentColor, Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")), 1 };
-            yield return new object[] { imageTransparentColor, Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")), 1 };
+            yield return new(imageTransparentColor, null, 0);
+            yield return new(imageTransparentColor, new Bitmap(10, 10), 1);
+            yield return new(imageTransparentColor, Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")), 1);
+            yield return new(imageTransparentColor, Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")), 1);
         }
     }
 
@@ -5596,14 +5596,14 @@ public class ToolStripItemTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => item.ImageScaling = value);
     }
 
-    public static IEnumerable<object[]> ImageTransparentColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Image, Color>> ImageTransparentColor_Set_TestData()
     {
         foreach (Color color in new Color[] { Color.Empty, Color.Red })
         {
-            yield return new object[] { null, color };
-            yield return new object[] { new Bitmap(10, 10), color };
-            yield return new object[] { Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")), color };
-            yield return new object[] { Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")), color };
+            yield return new(null, color);
+            yield return new(new Bitmap(10, 10), color);
+            yield return new(Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")), color);
+            yield return new(Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")), color);
         }
     }
 
@@ -5663,16 +5663,16 @@ public class ToolStripItemTests
         Assert.False(owner.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ImageTransparentColor_SetWithOwnerWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Image, Color, int>> ImageTransparentColor_SetWithOwnerWithHandle_TestData()
     {
-        yield return new object[] { null, Color.Empty, 0 };
-        yield return new object[] { null, Color.Red, 0 };
-        yield return new object[] { new Bitmap(10, 10), Color.Empty, 0 };
-        yield return new object[] { new Bitmap(10, 10), Color.Red, 1 };
-        yield return new object[] { Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")), Color.Empty, 0 };
-        yield return new object[] { Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")), Color.Red, 1 };
-        yield return new object[] { Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")), Color.Empty, 0 };
-        yield return new object[] { Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")), Color.Red, 1 };
+        yield return new(null, Color.Empty, 0);
+        yield return new(null, Color.Red, 0);
+        yield return new(new Bitmap(10, 10), Color.Empty, 0);
+        yield return new(new Bitmap(10, 10), Color.Red, 1);
+        yield return new(Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")), Color.Empty, 0);
+        yield return new(Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")), Color.Red, 1);
+        yield return new(Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")), Color.Empty, 0);
+        yield return new(Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")), Color.Red, 1);
     }
 
     [WinFormsTheory]
@@ -5730,16 +5730,16 @@ public class ToolStripItemTests
         Assert.False(parent.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ImageTransparentColor_SetWithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Image, Color, int>> ImageTransparentColor_SetWithParentWithHandle_TestData()
     {
-        yield return new object[] { null, Color.Empty, 0 };
-        yield return new object[] { null, Color.Red, 1 };
-        yield return new object[] { new Bitmap(10, 10), Color.Empty, 0 };
-        yield return new object[] { new Bitmap(10, 10), Color.Red, 1 };
-        yield return new object[] { Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")), Color.Empty, 0 };
-        yield return new object[] { Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")), Color.Red, 1 };
-        yield return new object[] { Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")), Color.Empty, 0 };
-        yield return new object[] { Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")), Color.Red, 1 };
+        yield return new(null, Color.Empty, 0);
+        yield return new(null, Color.Red, 1);
+        yield return new(new Bitmap(10, 10), Color.Empty, 0);
+        yield return new(new Bitmap(10, 10), Color.Red, 1);
+        yield return new(Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")), Color.Empty, 0);
+        yield return new(Image.FromFile(Path.Join("bitmaps", "nature24bits.gif")), Color.Red, 1);
+        yield return new(Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")), Color.Empty, 0);
+        yield return new(Image.FromFile(Path.Join("bitmaps", "10x16_one_entry_32bit.ico")), Color.Red, 1);
     }
 
     [WinFormsTheory]
@@ -6637,10 +6637,10 @@ public class ToolStripItemTests
         Assert.Null(item.OwnerItem);
     }
 
-    public static IEnumerable<object[]> OwnerItem_GetWithDropDown_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripItem>> OwnerItem_GetWithDropDown_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new SubToolStripItem() };
+        yield return new(null);
+        yield return new(new SubToolStripItem());
     }
 
     [WinFormsTheory]
@@ -6732,12 +6732,12 @@ public class ToolStripItemTests
         Assert.Equal(expected, item.Padding);
     }
 
-    public static IEnumerable<object[]> Padding_SetWithOwner_TestData()
+    public static IEnumerable<TheoryDataRow<Padding, Padding, int, int>> Padding_SetWithOwner_TestData()
     {
-        yield return new object[] { default(Padding), default(Padding), 0, 0 };
-        yield return new object[] { new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 4), 1, 1 };
-        yield return new object[] { new Padding(1), new Padding(1), 1, 1 };
-        yield return new object[] { new Padding(-1, -2, -3, -4), Padding.Empty, 1, 2 };
+        yield return new(default, default, 0, 0);
+        yield return new(new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 4), 1, 1);
+        yield return new(new Padding(1), new Padding(1), 1, 1);
+        yield return new(new Padding(-1, -2, -3, -4), Padding.Empty, 1, 2);
     }
 
     [WinFormsTheory]
@@ -6940,7 +6940,7 @@ public class ToolStripItemTests
         Assert.False(property.ShouldSerializeValue(item));
     }
 
-    public static IEnumerable<object[]> Parent_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, Image, bool>> Parent_Set_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
@@ -6950,8 +6950,8 @@ public class ToolStripItemTests
                 {
                     foreach (bool allowDrop in new bool[] { true, false })
                     {
-                        yield return new object[] { enabled, visible, image, allowDrop };
-                        yield return new object[] { enabled, visible, image, allowDrop };
+                        yield return new(enabled, visible, image, allowDrop);
+                        yield return new(enabled, visible, image, allowDrop);
                     }
                 }
             }
@@ -7161,17 +7161,17 @@ public class ToolStripItemTests
         Assert.Equal(value, item.RightToLeft);
     }
 
-    public static IEnumerable<object[]> RightToLeft_SetWithOwner_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, RightToLeft, RightToLeft, int>> RightToLeft_SetWithOwner_TestData()
     {
-        yield return new object[] { RightToLeft.Yes, RightToLeft.Yes, RightToLeft.Yes, 0 };
-        yield return new object[] { RightToLeft.Yes, RightToLeft.No, RightToLeft.No, 1 };
-        yield return new object[] { RightToLeft.Yes, RightToLeft.Inherit, RightToLeft.Yes, 0 };
-        yield return new object[] { RightToLeft.No, RightToLeft.Yes, RightToLeft.Yes, 1 };
-        yield return new object[] { RightToLeft.No, RightToLeft.No, RightToLeft.No, 0 };
-        yield return new object[] { RightToLeft.No, RightToLeft.Inherit, RightToLeft.No, 0 };
-        yield return new object[] { RightToLeft.Inherit, RightToLeft.Yes, RightToLeft.Yes, 1 };
-        yield return new object[] { RightToLeft.Inherit, RightToLeft.No, RightToLeft.No, 0 };
-        yield return new object[] { RightToLeft.Inherit, RightToLeft.Inherit, RightToLeft.No, 0 };
+        yield return new(RightToLeft.Yes, RightToLeft.Yes, RightToLeft.Yes, 0);
+        yield return new(RightToLeft.Yes, RightToLeft.No, RightToLeft.No, 1);
+        yield return new(RightToLeft.Yes, RightToLeft.Inherit, RightToLeft.Yes, 0);
+        yield return new(RightToLeft.No, RightToLeft.Yes, RightToLeft.Yes, 1);
+        yield return new(RightToLeft.No, RightToLeft.No, RightToLeft.No, 0);
+        yield return new(RightToLeft.No, RightToLeft.Inherit, RightToLeft.No, 0);
+        yield return new(RightToLeft.Inherit, RightToLeft.Yes, RightToLeft.Yes, 1);
+        yield return new(RightToLeft.Inherit, RightToLeft.No, RightToLeft.No, 0);
+        yield return new(RightToLeft.Inherit, RightToLeft.Inherit, RightToLeft.No, 0);
     }
 
     [WinFormsTheory]
@@ -7271,17 +7271,17 @@ public class ToolStripItemTests
         }
     }
 
-    public static IEnumerable<object[]> RightToLeft_SetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, RightToLeft, RightToLeft>> RightToLeft_SetWithParent_TestData()
     {
-        yield return new object[] { RightToLeft.Yes, RightToLeft.Yes, RightToLeft.Yes };
-        yield return new object[] { RightToLeft.Yes, RightToLeft.No, RightToLeft.No };
-        yield return new object[] { RightToLeft.Yes, RightToLeft.Inherit, RightToLeft.Yes };
-        yield return new object[] { RightToLeft.No, RightToLeft.Yes, RightToLeft.Yes };
-        yield return new object[] { RightToLeft.No, RightToLeft.No, RightToLeft.No };
-        yield return new object[] { RightToLeft.No, RightToLeft.Inherit, RightToLeft.No };
-        yield return new object[] { RightToLeft.Inherit, RightToLeft.Yes, RightToLeft.Yes };
-        yield return new object[] { RightToLeft.Inherit, RightToLeft.No, RightToLeft.No };
-        yield return new object[] { RightToLeft.Inherit, RightToLeft.Inherit, RightToLeft.No };
+        yield return new(RightToLeft.Yes, RightToLeft.Yes, RightToLeft.Yes);
+        yield return new(RightToLeft.Yes, RightToLeft.No, RightToLeft.No);
+        yield return new(RightToLeft.Yes, RightToLeft.Inherit, RightToLeft.Yes);
+        yield return new(RightToLeft.No, RightToLeft.Yes, RightToLeft.Yes);
+        yield return new(RightToLeft.No, RightToLeft.No, RightToLeft.No);
+        yield return new(RightToLeft.No, RightToLeft.Inherit, RightToLeft.No);
+        yield return new(RightToLeft.Inherit, RightToLeft.Yes, RightToLeft.Yes);
+        yield return new(RightToLeft.Inherit, RightToLeft.No, RightToLeft.No);
+        yield return new(RightToLeft.Inherit, RightToLeft.Inherit, RightToLeft.No);
     }
 
     [WinFormsTheory]
@@ -7824,14 +7824,14 @@ public class ToolStripItemTests
         protected override Size DefaultSize => new(10, 11);
     }
 
-    public static IEnumerable<object[]> Size_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Size>> Size_Set_TestData()
     {
-        yield return new object[] { new Size(-1, -2) };
-        yield return new object[] { new Size(0, 0) };
-        yield return new object[] { new Size(1, 2) };
-        yield return new object[] { new Size(22, 23) };
-        yield return new object[] { new Size(23, 22) };
-        yield return new object[] { new Size(23, 23) };
+        yield return new(new Size(-1, -2));
+        yield return new(new Size(0, 0));
+        yield return new(new Size(1, 2));
+        yield return new(new Size(22, 23));
+        yield return new(new Size(23, 22));
+        yield return new(new Size(23, 23));
     }
 
     [WinFormsTheory]
@@ -7937,14 +7937,14 @@ public class ToolStripItemTests
         }
     }
 
-    public static IEnumerable<object[]> Size_SetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<Size, int>> Size_SetWithParent_TestData()
     {
-        yield return new object[] { new Size(-1, -2), 1 };
-        yield return new object[] { new Size(0, 0), 1 };
-        yield return new object[] { new Size(1, 2), 1 };
-        yield return new object[] { new Size(22, 23), 1 };
-        yield return new object[] { new Size(23, 22), 1 };
-        yield return new object[] { new Size(23, 23), 0 };
+        yield return new(new Size(-1, -2), 1);
+        yield return new(new Size(0, 0), 1);
+        yield return new(new Size(1, 2), 1);
+        yield return new(new Size(22, 23), 1);
+        yield return new(new Size(23, 22), 1);
+        yield return new(new Size(23, 23), 0);
     }
 
     [WinFormsTheory]
@@ -8549,12 +8549,12 @@ public class ToolStripItemTests
         Assert.Equal(ToolStripTextDirection.Vertical270, item.TextDirection);
     }
 
-    public static IEnumerable<object[]> TextDirection_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripTextDirection, ToolStripTextDirection>> TextDirection_Set_TestData()
     {
-        yield return new object[] { ToolStripTextDirection.Inherit, ToolStripTextDirection.Horizontal };
-        yield return new object[] { ToolStripTextDirection.Horizontal, ToolStripTextDirection.Horizontal };
-        yield return new object[] { ToolStripTextDirection.Vertical90, ToolStripTextDirection.Vertical90 };
-        yield return new object[] { ToolStripTextDirection.Vertical270, ToolStripTextDirection.Vertical270 };
+        yield return new(ToolStripTextDirection.Inherit, ToolStripTextDirection.Horizontal);
+        yield return new(ToolStripTextDirection.Horizontal, ToolStripTextDirection.Horizontal);
+        yield return new(ToolStripTextDirection.Vertical90, ToolStripTextDirection.Vertical90);
+        yield return new(ToolStripTextDirection.Vertical270, ToolStripTextDirection.Vertical270);
     }
 
     [WinFormsTheory]
@@ -8572,12 +8572,12 @@ public class ToolStripItemTests
         Assert.Equal(expected, item.TextDirection);
     }
 
-    public static IEnumerable<object[]> TextDirection_SetWithOwner_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripTextDirection, ToolStripTextDirection, ToolStripTextDirection>> TextDirection_SetWithOwner_TestData()
     {
-        yield return new object[] { ToolStripTextDirection.Horizontal, ToolStripTextDirection.Inherit, ToolStripTextDirection.Horizontal };
-        yield return new object[] { ToolStripTextDirection.Horizontal, ToolStripTextDirection.Horizontal, ToolStripTextDirection.Horizontal };
-        yield return new object[] { ToolStripTextDirection.Horizontal, ToolStripTextDirection.Vertical90, ToolStripTextDirection.Vertical90 };
-        yield return new object[] { ToolStripTextDirection.Horizontal, ToolStripTextDirection.Vertical270, ToolStripTextDirection.Vertical270 };
+        yield return new(ToolStripTextDirection.Horizontal, ToolStripTextDirection.Inherit, ToolStripTextDirection.Horizontal);
+        yield return new(ToolStripTextDirection.Horizontal, ToolStripTextDirection.Horizontal, ToolStripTextDirection.Horizontal);
+        yield return new(ToolStripTextDirection.Horizontal, ToolStripTextDirection.Vertical90, ToolStripTextDirection.Vertical90);
+        yield return new(ToolStripTextDirection.Horizontal, ToolStripTextDirection.Vertical270, ToolStripTextDirection.Vertical270);
     }
 
     [WinFormsTheory]
@@ -9019,27 +9019,27 @@ public class ToolStripItemTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => item.TextImageRelation = value);
     }
 
-    public static IEnumerable<object[]> ToolTipText_Get_TestData()
+    public static IEnumerable<TheoryDataRow<bool, string, string>> ToolTipText_Get_TestData()
     {
-        yield return new object[] { true, null, null };
-        yield return new object[] { true, "", "" };
-        yield return new object[] { true, "text", "text" };
-        yield return new object[] { true, "&", "&" };
-        yield return new object[] { true, "&&", "&&" };
-        yield return new object[] { true, "&T", "T" };
-        yield return new object[] { true, "&Text", "Text" };
-        yield return new object[] { true, "&Text1&Text2", "&Text1&Text2" };
-        yield return new object[] { true, "Text1&Text2", "Text1Text2" };
+        yield return new(true, null, null);
+        yield return new(true, "", "");
+        yield return new(true, "text", "text");
+        yield return new(true, "&", "&");
+        yield return new(true, "&&", "&&");
+        yield return new(true, "&T", "T");
+        yield return new(true, "&Text", "Text");
+        yield return new(true, "&Text1&Text2", "&Text1&Text2");
+        yield return new(true, "Text1&Text2", "Text1Text2");
 
-        yield return new object[] { false, null, null };
-        yield return new object[] { false, "", null };
-        yield return new object[] { false, "text", null };
-        yield return new object[] { false, "&", null };
-        yield return new object[] { false, "&&", null };
-        yield return new object[] { false, "&T", null };
-        yield return new object[] { false, "&Text", null };
-        yield return new object[] { false, "&Text1&Text2", null };
-        yield return new object[] { false, "Text1&Text2", null };
+        yield return new(false, null, null);
+        yield return new(false, "", null);
+        yield return new(false, "text", null);
+        yield return new(false, "&", null);
+        yield return new(false, "&&", null);
+        yield return new(false, "&T", null);
+        yield return new(false, "&Text", null);
+        yield return new(false, "&Text1&Text2", null);
+        yield return new(false, "Text1&Text2", null);
     }
 
     [WinFormsTheory]
@@ -9335,14 +9335,14 @@ public class ToolStripItemTests
         Assert.False(owner.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Visible_SetWithOwnerWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Image, bool, int>> Visible_SetWithOwnerWithHandle_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
             foreach (Image image in new Image[] { null, new Bitmap(10, 10) })
             {
-                yield return new object[] { enabled, image, true, 0 };
-                yield return new object[] { enabled, image, false, 2 };
+                yield return new(enabled, image, true, 0);
+                yield return new(enabled, image, false, 2);
             }
         }
     }
@@ -10145,16 +10145,16 @@ public class ToolStripItemTests
         }
     }
 
-    public static IEnumerable<object[]> DoDragDrop_TestData()
+    public static IEnumerable<TheoryDataRow<object, DragDropEffects>> DoDragDrop_TestData()
     {
         foreach (DragDropEffects allowedEffects in Enum.GetValues(typeof(DragDropEffects)))
         {
-            yield return new object[] { "text", allowedEffects };
-            yield return new object[] { new SubToolStripItem(), allowedEffects };
-            yield return new object[] { new DataObject(), allowedEffects };
-            yield return new object[] { new DataObject("data"), allowedEffects };
-            yield return new object[] { new Mock<IDataObject>(MockBehavior.Strict).Object, allowedEffects };
-            yield return new object[] { new Mock<IComDataObject>(MockBehavior.Strict).Object, allowedEffects };
+            yield return new("text", allowedEffects);
+            yield return new(new SubToolStripItem(), allowedEffects);
+            yield return new(new DataObject(), allowedEffects);
+            yield return new(new DataObject("data"), allowedEffects);
+            yield return new(new Mock<IDataObject>(MockBehavior.Strict).Object, allowedEffects);
+            yield return new(new Mock<IComDataObject>(MockBehavior.Strict).Object, allowedEffects);
         }
     }
 
@@ -10295,13 +10295,13 @@ public class ToolStripItemTests
         Assert.Null(item.GetCurrentParent());
     }
 
-    public static IEnumerable<object[]> GetPreferredSize_TestData()
+    public static IEnumerable<TheoryDataRow<Size>> GetPreferredSize_TestData()
     {
-        yield return new object[] { Size.Empty };
-        yield return new object[] { new Size(-1, -2) };
-        yield return new object[] { new Size(10, 20) };
-        yield return new object[] { new Size(30, 40) };
-        yield return new object[] { new Size(int.MaxValue, int.MaxValue) };
+        yield return new(Size.Empty);
+        yield return new(new Size(-1, -2));
+        yield return new(new Size(10, 20));
+        yield return new(new Size(30, 40));
+        yield return new(new Size(int.MaxValue, int.MaxValue));
     }
 
     [WinFormsTheory]
@@ -10468,10 +10468,10 @@ public class ToolStripItemTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Invalidate_Rectangle_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle>> Invalidate_Rectangle_TestData()
     {
-        yield return new object[] { Rectangle.Empty };
-        yield return new object[] { new Rectangle(1, 2, 3, 4) };
+        yield return new(Rectangle.Empty);
+        yield return new(new Rectangle(1, 2, 3, 4));
     }
 
     [WinFormsTheory]
@@ -10987,10 +10987,10 @@ public class ToolStripItemTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> DragEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<DragEventArgs>> DragEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new DragEventArgs(null, 0, 0, 0, DragDropEffects.None, DragDropEffects.None) };
+        yield return new(null);
+        yield return new(new DragEventArgs(null, 0, 0, 0, DragDropEffects.None, DragDropEffects.None));
     }
 
     [WinFormsTheory]
@@ -11089,7 +11089,7 @@ public class ToolStripItemTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnEnabledChanged_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, Image, EventArgs>> OnEnabledChanged_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
@@ -11097,8 +11097,8 @@ public class ToolStripItemTests
             {
                 foreach (Image image in new Image[] { null, new Bitmap(10, 10) })
                 {
-                    yield return new object[] { enabled, visible, image, null };
-                    yield return new object[] { enabled, visible, image, new EventArgs() };
+                    yield return new(enabled, visible, image, null);
+                    yield return new(enabled, visible, image, new EventArgs());
                 }
             }
         }
@@ -11320,12 +11320,12 @@ public class ToolStripItemTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnFontChanged_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripItemDisplayStyle, EventArgs>> OnFontChanged_TestData()
     {
         foreach (ToolStripItemDisplayStyle displayStyle in Enum.GetValues(typeof(ToolStripItemDisplayStyle)))
         {
-            yield return new object[] { displayStyle, null };
-            yield return new object[] { displayStyle, new EventArgs() };
+            yield return new(displayStyle, null);
+            yield return new(displayStyle, new EventArgs());
         }
     }
 
@@ -11344,16 +11344,16 @@ public class ToolStripItemTests
         item.OnFontChanged(eventArgs);
     }
 
-    public static IEnumerable<object[]> OnFontChanged_WithOwner_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripItemDisplayStyle, EventArgs, int>> OnFontChanged_WithOwner_TestData()
     {
-        yield return new object[] { ToolStripItemDisplayStyle.None, null, 0 };
-        yield return new object[] { ToolStripItemDisplayStyle.None, new EventArgs(), 0 };
-        yield return new object[] { ToolStripItemDisplayStyle.Text, null, 1 };
-        yield return new object[] { ToolStripItemDisplayStyle.Text, new EventArgs(), 1 };
-        yield return new object[] { ToolStripItemDisplayStyle.Image, null, 0 };
-        yield return new object[] { ToolStripItemDisplayStyle.Image, new EventArgs(), 0 };
-        yield return new object[] { ToolStripItemDisplayStyle.ImageAndText, null, 1 };
-        yield return new object[] { ToolStripItemDisplayStyle.ImageAndText, new EventArgs(), 1 };
+        yield return new(ToolStripItemDisplayStyle.None, null, 0);
+        yield return new(ToolStripItemDisplayStyle.None, new EventArgs(), 0);
+        yield return new(ToolStripItemDisplayStyle.Text, null, 1);
+        yield return new(ToolStripItemDisplayStyle.Text, new EventArgs(), 1);
+        yield return new(ToolStripItemDisplayStyle.Image, null, 0);
+        yield return new(ToolStripItemDisplayStyle.Image, new EventArgs(), 0);
+        yield return new(ToolStripItemDisplayStyle.ImageAndText, null, 1);
+        yield return new(ToolStripItemDisplayStyle.ImageAndText, new EventArgs(), 1);
     }
 
     [WinFormsTheory]
@@ -11692,10 +11692,10 @@ public class ToolStripItemTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnGiveFeedback_TestData()
+    public static IEnumerable<TheoryDataRow<GiveFeedbackEventArgs>> OnGiveFeedback_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new GiveFeedbackEventArgs(DragDropEffects.None, true) };
+        yield return new(null);
+        yield return new(new GiveFeedbackEventArgs(DragDropEffects.None, true));
     }
 
     [WinFormsTheory]
@@ -11825,14 +11825,14 @@ public class ToolStripItemTests
         Assert.Equal(0, callCount);
     }
 
-    public static IEnumerable<object[]> OnMouseHover_WithOwner_TestData()
+    public static IEnumerable<TheoryDataRow<string, bool, EventArgs>> OnMouseHover_WithOwner_TestData()
     {
         foreach (string toolTipText in new string[] { null, string.Empty, "ToolTipText" })
         {
             foreach (bool showItemToolTips in new bool[] { true, false })
             {
-                yield return new object[] { toolTipText, showItemToolTips, null };
-                yield return new object[] { toolTipText, showItemToolTips, new EventArgs() };
+                yield return new(toolTipText, showItemToolTips, null);
+                yield return new(toolTipText, showItemToolTips, new EventArgs());
             }
         }
     }
@@ -11925,14 +11925,14 @@ public class ToolStripItemTests
         Assert.Equal(0, callCount);
     }
 
-    public static IEnumerable<object[]> OnMouseLeave_WithOwner_TestData()
+    public static IEnumerable<TheoryDataRow<string, bool, EventArgs>> OnMouseLeave_WithOwner_TestData()
     {
         foreach (string toolTipText in new string[] { null, string.Empty, "ToolTipText" })
         {
             foreach (bool showItemToolTips in new bool[] { true, false })
             {
-                yield return new object[] { toolTipText, showItemToolTips, null };
-                yield return new object[] { toolTipText, showItemToolTips, new EventArgs() };
+                yield return new(toolTipText, showItemToolTips, null);
+                yield return new(toolTipText, showItemToolTips, new EventArgs());
             }
         }
     }
@@ -12171,34 +12171,34 @@ public class ToolStripItemTests
         Assert.Equal(new Padding(1, 2, 3, 4), item.Margin);
     }
 
-    public static IEnumerable<object[]> OnOwnerChanged_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, RightToLeft, EventArgs, RightToLeft, int>> OnOwnerChanged_TestData()
     {
-        yield return new object[] { RightToLeft.Yes, RightToLeft.Yes, null, RightToLeft.Yes, 0 };
-        yield return new object[] { RightToLeft.Yes, RightToLeft.Yes, new EventArgs(), RightToLeft.Yes, 0 };
+        yield return new(RightToLeft.Yes, RightToLeft.Yes, null, RightToLeft.Yes, 0);
+        yield return new(RightToLeft.Yes, RightToLeft.Yes, new EventArgs(), RightToLeft.Yes, 0);
 
-        yield return new object[] { RightToLeft.Yes, RightToLeft.No, null, RightToLeft.No, 0 };
-        yield return new object[] { RightToLeft.Yes, RightToLeft.No, new EventArgs(), RightToLeft.No, 0 };
+        yield return new(RightToLeft.Yes, RightToLeft.No, null, RightToLeft.No, 0);
+        yield return new(RightToLeft.Yes, RightToLeft.No, new EventArgs(), RightToLeft.No, 0);
 
-        yield return new object[] { RightToLeft.Yes, RightToLeft.Inherit, null, RightToLeft.Yes, 1 };
-        yield return new object[] { RightToLeft.Yes, RightToLeft.Inherit, new EventArgs(), RightToLeft.Yes, 1 };
+        yield return new(RightToLeft.Yes, RightToLeft.Inherit, null, RightToLeft.Yes, 1);
+        yield return new(RightToLeft.Yes, RightToLeft.Inherit, new EventArgs(), RightToLeft.Yes, 1);
 
-        yield return new object[] { RightToLeft.No, RightToLeft.Yes, null, RightToLeft.Yes, 0 };
-        yield return new object[] { RightToLeft.No, RightToLeft.Yes, new EventArgs(), RightToLeft.Yes, 0 };
+        yield return new(RightToLeft.No, RightToLeft.Yes, null, RightToLeft.Yes, 0);
+        yield return new(RightToLeft.No, RightToLeft.Yes, new EventArgs(), RightToLeft.Yes, 0);
 
-        yield return new object[] { RightToLeft.No, RightToLeft.No, null, RightToLeft.No, 0 };
-        yield return new object[] { RightToLeft.No, RightToLeft.No, new EventArgs(), RightToLeft.No, 0 };
+        yield return new(RightToLeft.No, RightToLeft.No, null, RightToLeft.No, 0);
+        yield return new(RightToLeft.No, RightToLeft.No, new EventArgs(), RightToLeft.No, 0);
 
-        yield return new object[] { RightToLeft.No, RightToLeft.Inherit, null, RightToLeft.No, 1 };
-        yield return new object[] { RightToLeft.No, RightToLeft.Inherit, new EventArgs(), RightToLeft.No, 1 };
+        yield return new(RightToLeft.No, RightToLeft.Inherit, null, RightToLeft.No, 1);
+        yield return new(RightToLeft.No, RightToLeft.Inherit, new EventArgs(), RightToLeft.No, 1);
 
-        yield return new object[] { RightToLeft.Inherit, RightToLeft.Yes, null, RightToLeft.Yes, 0 };
-        yield return new object[] { RightToLeft.Inherit, RightToLeft.Yes, new EventArgs(), RightToLeft.Yes, 0 };
+        yield return new(RightToLeft.Inherit, RightToLeft.Yes, null, RightToLeft.Yes, 0);
+        yield return new(RightToLeft.Inherit, RightToLeft.Yes, new EventArgs(), RightToLeft.Yes, 0);
 
-        yield return new object[] { RightToLeft.Inherit, RightToLeft.No, null, RightToLeft.No, 0 };
-        yield return new object[] { RightToLeft.Inherit, RightToLeft.No, new EventArgs(), RightToLeft.No, 0 };
+        yield return new(RightToLeft.Inherit, RightToLeft.No, null, RightToLeft.No, 0);
+        yield return new(RightToLeft.Inherit, RightToLeft.No, new EventArgs(), RightToLeft.No, 0);
 
-        yield return new object[] { RightToLeft.Inherit, RightToLeft.Inherit, null, RightToLeft.No, 1 };
-        yield return new object[] { RightToLeft.Inherit, RightToLeft.Inherit, new EventArgs(), RightToLeft.No, 1 };
+        yield return new(RightToLeft.Inherit, RightToLeft.Inherit, null, RightToLeft.No, 1);
+        yield return new(RightToLeft.Inherit, RightToLeft.Inherit, new EventArgs(), RightToLeft.No, 1);
     }
 
     [WinFormsTheory]
@@ -12516,7 +12516,7 @@ public class ToolStripItemTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnParentChanged_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, Image, bool, ToolStrip, ToolStrip>> OnParentChanged_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
@@ -12526,10 +12526,10 @@ public class ToolStripItemTests
                 {
                     foreach (bool allowDrop in new bool[] { true, false })
                     {
-                        yield return new object[] { enabled, visible, image, allowDrop, null, null };
-                        yield return new object[] { enabled, visible, image, allowDrop, null, new ToolStrip() };
-                        yield return new object[] { enabled, visible, image, allowDrop, new ToolStrip(), null };
-                        yield return new object[] { enabled, visible, image, allowDrop, new ToolStrip(), new ToolStrip() };
+                        yield return new(enabled, visible, image, allowDrop, null, null);
+                        yield return new(enabled, visible, image, allowDrop, null, new ToolStrip());
+                        yield return new(enabled, visible, image, allowDrop, new ToolStrip(), null);
+                        yield return new(enabled, visible, image, allowDrop, new ToolStrip(), new ToolStrip());
                     }
                 }
             }
@@ -12634,14 +12634,14 @@ public class ToolStripItemTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnParentRightToLeftChanged_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, EventArgs, int>> OnParentRightToLeftChanged_TestData()
     {
-        yield return new object[] { RightToLeft.Inherit, null, 1 };
-        yield return new object[] { RightToLeft.Inherit, new EventArgs(), 1 };
-        yield return new object[] { RightToLeft.Yes, null, 0 };
-        yield return new object[] { RightToLeft.Yes, new EventArgs(), 0 };
-        yield return new object[] { RightToLeft.No, null, 0 };
-        yield return new object[] { RightToLeft.No, new EventArgs(), 0 };
+        yield return new(RightToLeft.Inherit, null, 1);
+        yield return new(RightToLeft.Inherit, new EventArgs(), 1);
+        yield return new(RightToLeft.Yes, null, 0);
+        yield return new(RightToLeft.Yes, new EventArgs(), 0);
+        yield return new(RightToLeft.No, null, 0);
+        yield return new(RightToLeft.No, new EventArgs(), 0);
     }
 
     [WinFormsTheory]
@@ -12671,10 +12671,10 @@ public class ToolStripItemTests
         Assert.Equal(expectedCallCount, callCount);
     }
 
-    public static IEnumerable<object[]> OnQueryContinueDrag_TestData()
+    public static IEnumerable<TheoryDataRow<QueryContinueDragEventArgs>> OnQueryContinueDrag_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new QueryContinueDragEventArgs(0, true, DragAction.Drop) };
+        yield return new(null);
+        yield return new(new QueryContinueDragEventArgs(0, true, DragAction.Drop));
     }
 
     [WinFormsTheory]
@@ -13182,7 +13182,7 @@ public class ToolStripItemTests
         }
     }
 
-    public static IEnumerable<object[]> OnVisibleChanged_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, Image, EventArgs>> OnVisibleChanged_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
@@ -13190,8 +13190,8 @@ public class ToolStripItemTests
             {
                 foreach (Image image in new Image[] { null, new Bitmap(10, 10) })
                 {
-                    yield return new object[] { enabled, visible, image, null };
-                    yield return new object[] { enabled, visible, image, new EventArgs() };
+                    yield return new(enabled, visible, image, null);
+                    yield return new(enabled, visible, image, new EventArgs());
                 }
             }
         }
@@ -13592,12 +13592,12 @@ public class ToolStripItemTests
         }
     }
 
-    public static IEnumerable<object[]> PerformClick_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, int>> PerformClick_TestData()
     {
-        yield return new object[] { true, true, 1 };
-        yield return new object[] { true, false, 0 };
-        yield return new object[] { false, true, 0 };
-        yield return new object[] { false, false, 0 };
+        yield return new(true, true, 1);
+        yield return new(true, false, 0);
+        yield return new(false, true, 0);
+        yield return new(false, false, 0);
     }
 
     [WinFormsTheory]
@@ -14269,10 +14269,10 @@ public class ToolStripItemTests
         Assert.Equal(item.CanSelect, item.Selected);
     }
 
-    public static IEnumerable<object[]> Select_WithoutToolStripItemAccessibleObject_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleObject>> Select_WithoutToolStripItemAccessibleObject_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new AccessibleObject() };
+        yield return new(null);
+        yield return new(new AccessibleObject());
     }
 
     [WinFormsTheory]
@@ -14530,18 +14530,18 @@ public class ToolStripItemTests
         Assert.False(item.Selected);
     }
 
-    public static IEnumerable<object[]> SetBounds_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, int>> SetBounds_TestData()
     {
-        yield return new object[] { new Rectangle(1, 0, 23, 23), 1 };
-        yield return new object[] { new Rectangle(0, 2, 23, 23), 1 };
-        yield return new object[] { new Rectangle(1, 2, 23, 23), 1 };
-        yield return new object[] { new Rectangle(0, 0, -1, -2), 0 };
-        yield return new object[] { new Rectangle(0, 0, 0, 0), 0 };
-        yield return new object[] { new Rectangle(0, 0, 1, 2), 0 };
-        yield return new object[] { new Rectangle(0, 0, 22, 23), 0 };
-        yield return new object[] { new Rectangle(0, 0, 23, 22), 0 };
-        yield return new object[] { new Rectangle(0, 0, 23, 23), 0 };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), 1 };
+        yield return new(new Rectangle(1, 0, 23, 23), 1);
+        yield return new(new Rectangle(0, 2, 23, 23), 1);
+        yield return new(new Rectangle(1, 2, 23, 23), 1);
+        yield return new(new Rectangle(0, 0, -1, -2), 0);
+        yield return new(new Rectangle(0, 0, 0, 0), 0);
+        yield return new(new Rectangle(0, 0, 1, 2), 0);
+        yield return new(new Rectangle(0, 0, 22, 23), 0);
+        yield return new(new Rectangle(0, 0, 23, 22), 0);
+        yield return new(new Rectangle(0, 0, 23, 23), 0);
+        yield return new(new Rectangle(1, 2, 3, 4), 1);
     }
 
     [WinFormsTheory]
@@ -14680,18 +14680,18 @@ public class ToolStripItemTests
         }
     }
 
-    public static IEnumerable<object[]> SetBounds_WithParent_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, int, int>> SetBounds_WithParent_TestData()
     {
-        yield return new object[] { new Rectangle(1, 0, 23, 23), 1, 1 };
-        yield return new object[] { new Rectangle(0, 2, 23, 23), 1, 1 };
-        yield return new object[] { new Rectangle(1, 2, 23, 23), 1, 1 };
-        yield return new object[] { new Rectangle(0, 0, -1, -2), 0, 1 };
-        yield return new object[] { new Rectangle(0, 0, 0, 0), 0, 1 };
-        yield return new object[] { new Rectangle(0, 0, 1, 2), 0, 1 };
-        yield return new object[] { new Rectangle(0, 0, 22, 23), 0, 1 };
-        yield return new object[] { new Rectangle(0, 0, 23, 22), 0, 1 };
-        yield return new object[] { new Rectangle(0, 0, 23, 23), 0, 0 };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), 1, 1 };
+        yield return new(new Rectangle(1, 0, 23, 23), 1, 1);
+        yield return new(new Rectangle(0, 2, 23, 23), 1, 1);
+        yield return new(new Rectangle(1, 2, 23, 23), 1, 1);
+        yield return new(new Rectangle(0, 0, -1, -2), 0, 1);
+        yield return new(new Rectangle(0, 0, 0, 0), 0, 1);
+        yield return new(new Rectangle(0, 0, 1, 2), 0, 1);
+        yield return new(new Rectangle(0, 0, 22, 23), 0, 1);
+        yield return new(new Rectangle(0, 0, 23, 22), 0, 1);
+        yield return new(new Rectangle(0, 0, 23, 23), 0, 0);
+        yield return new(new Rectangle(1, 2, 3, 4), 1, 1);
     }
 
     [WinFormsTheory]
@@ -14815,14 +14815,14 @@ public class ToolStripItemTests
         }
     }
 
-    public static IEnumerable<object[]> SetVisibleCore_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Image, bool>> SetVisibleCore_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
             foreach (Image image in new Image[] { null, new Bitmap(10, 10) })
             {
-                yield return new object[] { enabled, image, true };
-                yield return new object[] { enabled, image, false };
+                yield return new(enabled, image, true);
+                yield return new(enabled, image, false);
             }
         }
     }
@@ -14997,14 +14997,14 @@ public class ToolStripItemTests
         Assert.False(owner.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SetVisibleCore_InvokeWithOwnerWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Image, bool, int>> SetVisibleCore_InvokeWithOwnerWithHandle_TestData()
     {
         foreach (bool enabled in new bool[] { true, false })
         {
             foreach (Image image in new Image[] { null, new Bitmap(10, 10) })
             {
-                yield return new object[] { enabled, image, true, 0 };
-                yield return new object[] { enabled, image, false, 2 };
+                yield return new(enabled, image, true, 0);
+                yield return new(enabled, image, false, 2);
             }
         }
     }

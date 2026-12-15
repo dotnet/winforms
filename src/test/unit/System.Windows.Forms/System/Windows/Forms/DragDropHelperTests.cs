@@ -19,54 +19,54 @@ namespace System.Windows.Forms.Tests;
 
 public class DragDropHelperTests
 {
-    public static IEnumerable<object[]> DragImage_DataObject_Bitmap_Point_bool_TestData()
+    public static IEnumerable<TheoryDataRow<DataObject, Bitmap, Point, bool>> DragImage_DataObject_Bitmap_Point_bool_TestData()
     {
-        yield return new object[] { new DataObject(), new Bitmap(1, 1), new Point(1, 1), false };
-        yield return new object[] { new DataObject(), null, new Point(1, 1), false };
-        yield return new object[] { new DataObject(), new Bitmap(1, 1), new Point(1, 1), true };
+        yield return new(new DataObject(), new Bitmap(1, 1), new Point(1, 1), false);
+        yield return new(new DataObject(), null, new Point(1, 1), false);
+        yield return new(new DataObject(), new Bitmap(1, 1), new Point(1, 1), true);
     }
 
-    public static IEnumerable<object[]> DragImage_DataObject_GiveFeedbackEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<DataObject, GiveFeedbackEventArgs>> DragImage_DataObject_GiveFeedbackEventArgs_TestData()
     {
-        yield return new object[] { new DataObject(), new GiveFeedbackEventArgs(DragDropEffects.All, false, new Bitmap(1, 1), new Point(0, 0), false) };
-        yield return new object[] { new DataObject(), new GiveFeedbackEventArgs(DragDropEffects.All, false, null, new Point(0, 0), false) };
-        yield return new object[] { new DataObject(), new GiveFeedbackEventArgs(DragDropEffects.All, false, new Bitmap(1, 1), new Point(0, 0), true) };
+        yield return new(new DataObject(), new GiveFeedbackEventArgs(DragDropEffects.All, false, new Bitmap(1, 1), new Point(0, 0), false));
+        yield return new(new DataObject(), new GiveFeedbackEventArgs(DragDropEffects.All, false, null, new Point(0, 0), false));
+        yield return new(new DataObject(), new GiveFeedbackEventArgs(DragDropEffects.All, false, new Bitmap(1, 1), new Point(0, 0), true));
     }
 
-    public static IEnumerable<object[]> DropDescription_DragEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<DragEventArgs>> DropDescription_DragEventArgs_TestData()
     {
-        yield return new object[] { new DragEventArgs(new DataObject(), 1, 2, 3, DragDropEffects.Copy, DragDropEffects.Copy, DropImageType.Invalid, string.Empty, string.Empty) };
-        yield return new object[] { new DragEventArgs(new DataObject(), 1, 2, 3, DragDropEffects.Copy, DragDropEffects.Copy, DropImageType.None, string.Empty, string.Empty) };
-        yield return new object[] { new DragEventArgs(new DataObject(), 1, 2, 3, DragDropEffects.Copy, DragDropEffects.Copy, DropImageType.Copy, "Copy to %1", "Documents") };
-        yield return new object[] { new DragEventArgs(new DataObject(), 1, 2, 3, DragDropEffects.Copy, DragDropEffects.Copy, DropImageType.Move, "Move to %1", "Documents") };
-        yield return new object[] { new DragEventArgs(new DataObject(), 1, 2, 3, DragDropEffects.Copy, DragDropEffects.Copy, DropImageType.Link, "Create link in %1", "Documents") };
-        yield return new object[] { new DragEventArgs(new DataObject(), 1, 2, 3, DragDropEffects.Copy, DragDropEffects.Copy, DropImageType.Label, "Update metadata in %1", "Document") };
-        yield return new object[] { new DragEventArgs(new DataObject(), 1, 2, 3, DragDropEffects.Copy, DragDropEffects.Copy, DropImageType.Warning, "A problem has been encountered", string.Empty) };
-        yield return new object[] { new DragEventArgs(new DataObject(), 1, 2, 3, DragDropEffects.Copy, DragDropEffects.Copy, DropImageType.NoImage, "Copy to %1", "Documents") };
+        yield return new(new DragEventArgs(new DataObject(), 1, 2, 3, DragDropEffects.Copy, DragDropEffects.Copy, DropImageType.Invalid, string.Empty, string.Empty));
+        yield return new(new DragEventArgs(new DataObject(), 1, 2, 3, DragDropEffects.Copy, DragDropEffects.Copy, DropImageType.None, string.Empty, string.Empty));
+        yield return new(new DragEventArgs(new DataObject(), 1, 2, 3, DragDropEffects.Copy, DragDropEffects.Copy, DropImageType.Copy, "Copy to %1", "Documents"));
+        yield return new(new DragEventArgs(new DataObject(), 1, 2, 3, DragDropEffects.Copy, DragDropEffects.Copy, DropImageType.Move, "Move to %1", "Documents"));
+        yield return new(new DragEventArgs(new DataObject(), 1, 2, 3, DragDropEffects.Copy, DragDropEffects.Copy, DropImageType.Link, "Create link in %1", "Documents"));
+        yield return new(new DragEventArgs(new DataObject(), 1, 2, 3, DragDropEffects.Copy, DragDropEffects.Copy, DropImageType.Label, "Update metadata in %1", "Document"));
+        yield return new(new DragEventArgs(new DataObject(), 1, 2, 3, DragDropEffects.Copy, DragDropEffects.Copy, DropImageType.Warning, "A problem has been encountered", string.Empty));
+        yield return new(new DragEventArgs(new DataObject(), 1, 2, 3, DragDropEffects.Copy, DragDropEffects.Copy, DropImageType.NoImage, "Copy to %1", "Documents"));
     }
 
-    public static IEnumerable<object[]> DropDescription_DataObject_DropImageType_string_string_TestData()
+    public static IEnumerable<TheoryDataRow<DataObject, DropImageType, string, string>> DropDescription_DataObject_DropImageType_string_string_TestData()
     {
-        yield return new object[] { new DataObject(), DropImageType.Invalid, string.Empty, string.Empty };
-        yield return new object[] { new DataObject(), DropImageType.None, string.Empty, string.Empty };
-        yield return new object[] { new DataObject(), DropImageType.Copy, "Copy to %1", "Documents" };
-        yield return new object[] { new DataObject(), DropImageType.Move, "Move to %1", "Documents" };
-        yield return new object[] { new DataObject(), DropImageType.Link, "Create link in %1", "Documents" };
-        yield return new object[] { new DataObject(), DropImageType.Label, "Update metadata in %1", "Document" };
-        yield return new object[] { new DataObject(), DropImageType.Warning, "A problem has been encountered", string.Empty };
-        yield return new object[] { new DataObject(), DropImageType.NoImage, "Copy to %1", "Documents" };
+        yield return new(new DataObject(), DropImageType.Invalid, string.Empty, string.Empty);
+        yield return new(new DataObject(), DropImageType.None, string.Empty, string.Empty);
+        yield return new(new DataObject(), DropImageType.Copy, "Copy to %1", "Documents");
+        yield return new(new DataObject(), DropImageType.Move, "Move to %1", "Documents");
+        yield return new(new DataObject(), DropImageType.Link, "Create link in %1", "Documents");
+        yield return new(new DataObject(), DropImageType.Label, "Update metadata in %1", "Document");
+        yield return new(new DataObject(), DropImageType.Warning, "A problem has been encountered", string.Empty);
+        yield return new(new DataObject(), DropImageType.NoImage, "Copy to %1", "Documents");
     }
 
-    public static IEnumerable<object[]> DropDescription_LengthExceedsMaxPath_TestData()
+    public static IEnumerable<TheoryDataRow<DataObject, DropImageType, string, string>> DropDescription_LengthExceedsMaxPath_TestData()
     {
-        yield return new object[] { new DataObject(), DropImageType.Copy, new string('*', (int)PInvokeCore.MAX_PATH), string.Empty };
-        yield return new object[] { new DataObject(), DropImageType.Copy, string.Empty, new string('*', (int)PInvokeCore.MAX_PATH) };
+        yield return new(new DataObject(), DropImageType.Copy, new string('*', (int)PInvokeCore.MAX_PATH), string.Empty);
+        yield return new(new DataObject(), DropImageType.Copy, string.Empty, new string('*', (int)PInvokeCore.MAX_PATH));
     }
 
-    public static IEnumerable<object[]> InDragLoop_TestData()
+    public static IEnumerable<TheoryDataRow<DataObject, bool>> InDragLoop_TestData()
     {
-        yield return new object[] { new DataObject(), true };
-        yield return new object[] { new DataObject(), false };
+        yield return new(new DataObject(), true);
+        yield return new(new DataObject(), false);
     }
 
     [Fact]

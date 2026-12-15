@@ -10,11 +10,11 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class HelpEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Point_TestData()
+    public static IEnumerable<TheoryDataRow<Point>> Ctor_Point_TestData()
     {
-        yield return new object[] { Point.Empty };
-        yield return new object[] { new Point(1, 2) };
-        yield return new object[] { new Point(-1, -2) };
+        yield return new(Point.Empty);
+        yield return new(new Point(1, 2));
+        yield return new(new Point(-1, -2));
     }
 
     [Theory]

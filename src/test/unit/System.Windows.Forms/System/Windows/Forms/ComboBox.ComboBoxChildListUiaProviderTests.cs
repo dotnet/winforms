@@ -10,7 +10,7 @@ namespace System.Windows.Forms.Tests;
 
 public class ComboBox_ComboBoxChildListUiaProviderTests
 {
-    public static IEnumerable<object[]> ChildListAccessibleObject_FragmentNavigate_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle, bool, bool>> ChildListAccessibleObject_FragmentNavigate_TestData()
     {
         foreach (ComboBoxStyle comboBoxStyle in Enum.GetValues(typeof(ComboBoxStyle)))
         {
@@ -18,7 +18,7 @@ public class ComboBox_ComboBoxChildListUiaProviderTests
             {
                 foreach (bool droppedDown in new[] { true, false })
                 {
-                    yield return new object[] { comboBoxStyle, createControl, droppedDown };
+                    yield return new(comboBoxStyle, createControl, droppedDown);
                 }
             }
         }
@@ -82,11 +82,11 @@ public class ComboBox_ComboBoxChildListUiaProviderTests
         Assert.True(comboBox.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ChildListAccessibleObject_BoundingRectangle_ReturnsCorrectWidth_IfComboBoxIsScrollable_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle>> ChildListAccessibleObject_BoundingRectangle_ReturnsCorrectWidth_IfComboBoxIsScrollable_TestData()
     {
         foreach (ComboBoxStyle comboBoxStyle in Enum.GetValues(typeof(ComboBoxStyle)))
         {
-            yield return new object[] { comboBoxStyle };
+            yield return new(comboBoxStyle);
         }
     }
 
