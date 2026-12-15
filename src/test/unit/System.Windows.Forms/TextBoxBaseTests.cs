@@ -89,6 +89,13 @@ public partial class TextBoxBaseTests
         using Bitmap actual = new(control.Width, control.Height);
         control.DrawToBitmap(actual, new Rectangle(Point.Empty, control.Size));
 
+        AssertModernBottomEdgePixels(control, actual, focused);
+    }
+
+    private static void AssertModernBottomEdgePixels(Control control, Bitmap actual, bool focused)
+    {
+        int deviceDpi = control.DeviceDpi;
+        Color parentBackColor = control.Parent.BackColor;
         int cornerSize = ScaleHelper.ScaleToDpi(ModernControlVisualStyles.FieldCornerRadius, deviceDpi);
         int borderThickness = ScaleHelper.ScaleToDpi(ModernControlVisualStyles.BorderThickness, deviceDpi);
         Rectangle borderBounds = new(0, 0, control.Width - 1, control.Height - 1);
@@ -100,7 +107,7 @@ public partial class TextBoxBaseTests
         using Bitmap frame = new(control.Width, control.Height);
         using (Graphics graphics = Graphics.FromImage(frame))
         {
-            graphics.Clear(parent.BackColor);
+            graphics.Clear(parentBackColor);
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
             using GraphicsPath body = new();
             body.AddRoundedRectangle(borderBounds, new Size(cornerSize, cornerSize));
@@ -108,7 +115,7 @@ public partial class TextBoxBaseTests
             using Pen pen = new(sideColor, borderThickness);
             graphics.DrawPath(pen, body);
             ParentBackgroundRenderer.PaintRoundedBorderRegionMitigation(
-                control, graphics, borderBounds, new Size(cornerSize, cornerSize), borderThickness, parent.BackColor);
+                control, graphics, borderBounds, new Size(cornerSize, cornerSize), borderThickness, parentBackColor);
         }
 
         bool hasBottomEdge = control is TextBoxBase || focused;
@@ -144,7 +151,7 @@ public partial class TextBoxBaseTests
         {
             Color expected = frame.GetPixel(x, y);
             bool aboveBottomEdge = y < borderBounds.Bottom - cornerExtent / 2;
-            if (expected.ToArgb() == parent.BackColor.ToArgb()
+            if (expected.ToArgb() == parentBackColor.ToArgb()
                 || ((!hasBottomEdge || aboveBottomEdge) && expected.ToArgb() != control.BackColor.ToArgb()))
             {
                 Color rendered = actual.GetPixel(x, y);
@@ -163,6 +170,90 @@ public partial class TextBoxBaseTests
 
         static int Distance(Color first, Color second)
             => Math.Abs(first.R - second.R) + Math.Abs(first.G - second.G) + Math.Abs(first.B - second.B);
+    }
+
+    /// <summary>
+    ///  Verifies native focus and non-client painting on an interactive desktop at its actual DPI.
+    /// </summary>
+    [Collection("Sequential")]
+    public class ModernBottomEdgeWindowTests
+    {
+        [WinFormsTheory]
+        [Trait("Category", "Interactive")]
+        [InlineData(typeof(TextBox), false)]
+        [InlineData(typeof(TextBox), true)]
+        [InlineData(typeof(MaskedTextBox), false)]
+        [InlineData(typeof(MaskedTextBox), true)]
+        public void TextBoxBase_ModernBottomEdge_NativeWindowPreservesRoundedCorners(Type controlType, bool focused)
+        {
+            Assert.SkipUnless(Environment.UserInteractive, "Requires an interactive desktop.");
+
+            using RemoteInvokeHandle handle = RemoteExecutor.Invoke((typeName, focus) =>
+            {
+                Assert.True(Application.SetHighDpiMode(HighDpiMode.PerMonitorV2));
+                using SystemVisualSettingsTestScope settings = new(clientAreaAnimationEnabled: false);
+                using Form form = new()
+                {
+                    AutoScaleMode = AutoScaleMode.None,
+                    BackColor = Color.Red,
+                    ClientSize = new Size(240, 140),
+                    StartPosition = FormStartPosition.CenterScreen
+                };
+                using Button focusTarget = new()
+                {
+                    Location = new Point(20, 90)
+                };
+                using TextBoxBase control = (TextBoxBase)Activator.CreateInstance(Type.GetType(typeName, throwOnError: true));
+                control.AutoSize = false;
+                control.BackColor = Color.White;
+                control.Location = new Point(20, 20);
+                control.Size = new Size(180, 50);
+                control.VisualStylesMode = VisualStylesMode.Net11;
+                form.Controls.Add(focusTarget);
+                form.Controls.Add(control);
+                form.Show();
+                form.Activate();
+
+                Assert.Equal((int)PInvoke.GetDpiForWindow(control), control.DeviceDpi);
+                Assert.Equal(form.DeviceDpi, control.DeviceDpi);
+                Assert.True(focusTarget.Focus());
+                Assert.True(control.Focus());
+                bool expectedFocus = bool.Parse(focus);
+                if (!expectedFocus)
+                {
+                    Assert.True(focusTarget.Focus());
+                }
+
+                Assert.Equal(expectedFocus, control.Focused);
+                control.Refresh();
+                Application.DoEvents();
+
+                using Bitmap actual = new(control.Width, control.Height);
+                using (Graphics graphics = Graphics.FromImage(actual))
+                {
+                    graphics.Clear(form.BackColor);
+                    using GetDcScope windowDc = new(
+                        (HWND)control.Handle,
+                        HRGN.Null,
+                        GET_DCX_FLAGS.DCX_WINDOW | GET_DCX_FLAGS.DCX_CACHE);
+                    Assert.False(windowDc.IsNull);
+                    IntPtr bitmapDc = graphics.GetHdc();
+                    try
+                    {
+                        Assert.True(PInvokeCore.BitBlt(
+                            (HDC)bitmapDc, 0, 0, control.Width, control.Height, windowDc, 0, 0, ROP_CODE.SRCCOPY));
+                    }
+                    finally
+                    {
+                        graphics.ReleaseHdc(bitmapDc);
+                    }
+                }
+
+                AssertModernBottomEdgePixels(control, actual, expectedFocus);
+            }, controlType.AssemblyQualifiedName, focused.ToString());
+
+            Assert.Equal(RemoteExecutor.SuccessExitCode, handle.ExitCode);
+        }
     }
 
     [WinFormsTheory]
