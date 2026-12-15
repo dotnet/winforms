@@ -1158,8 +1158,15 @@ public partial class GraphicsTests
     [InlineData(PixelOffsetMode.None)]
     public void PixelOffsetMode_SetValid_GetReturnsExpected(PixelOffsetMode pixelOffsetMode)
     {
+        // A new Graphics starts in Default, and every declared mode other than the Invalid sentinel is
+        // accepted by GDI+ and read back unchanged, including when set twice.
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        Assert.Equal(PixelOffsetMode.Default, graphics.PixelOffsetMode);
+
+        graphics.PixelOffsetMode = pixelOffsetMode;
+        Assert.Equal(pixelOffsetMode, graphics.PixelOffsetMode);
+
         graphics.PixelOffsetMode = pixelOffsetMode;
         Assert.Equal(pixelOffsetMode, graphics.PixelOffsetMode);
     }
@@ -1167,47 +1174,211 @@ public partial class GraphicsTests
     [Theory]
     [InlineData(PixelOffsetMode.Invalid - 1)]
     [InlineData(PixelOffsetMode.Half + 1)]
+    [InlineData((PixelOffsetMode)int.MinValue)]
+    [InlineData((PixelOffsetMode)int.MaxValue)]
     public void PixelOffsetMode_SetInvalid_ThrowsInvalidEnumArgumentException(PixelOffsetMode pixelOffsetMode)
     {
+        // Values outside the declared range are rejected before reaching GDI+, and the previously set
+        // mode is kept.
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.PixelOffsetMode = PixelOffsetMode.Half;
+
         AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => graphics.PixelOffsetMode = pixelOffsetMode);
+        Assert.Equal(PixelOffsetMode.Half, graphics.PixelOffsetMode);
     }
 
     [Fact]
     public void PixelOffsetMode_SetToInvalid_ThrowsArgumentException()
     {
+        // The Invalid sentinel passes the managed range check but GDI+ rejects it, leaving the previously
+        // set mode in place and the Graphics usable.
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.PixelOffsetMode = PixelOffsetMode.Invalid);
+        Assert.Equal(PixelOffsetMode.HighQuality, graphics.PixelOffsetMode);
+
+        graphics.PixelOffsetMode = PixelOffsetMode.None;
+        Assert.Equal(PixelOffsetMode.None, graphics.PixelOffsetMode);
     }
 
-    [Fact]
-    public void PixelOffsetMode_GetSetWhenBusy_ThrowsInvalidOperationException()
+    [Theory]
+    [InlineData(PixelOffsetMode.Invalid)]
+    [InlineData(PixelOffsetMode.Default)]
+    [InlineData(PixelOffsetMode.HighSpeed)]
+    [InlineData(PixelOffsetMode.HighQuality)]
+    [InlineData(PixelOffsetMode.None)]
+    [InlineData(PixelOffsetMode.Half)]
+    public void PixelOffsetMode_GetSetWhenBusy_ThrowsInvalidOperationException(PixelOffsetMode pixelOffsetMode)
     {
+        // While the device context is lent out, reading the mode and setting any declared value, including
+        // the Invalid sentinel, is rejected as busy. The mode is unchanged once the device context is released.
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
         graphics.GetHdc();
         try
         {
             Assert.Throws<InvalidOperationException>(() => graphics.PixelOffsetMode);
-            Assert.Throws<InvalidOperationException>(() => graphics.PixelOffsetMode = PixelOffsetMode.Default);
+            Assert.Throws<InvalidOperationException>(() => graphics.PixelOffsetMode = pixelOffsetMode);
         }
         finally
         {
             graphics.ReleaseHdc();
         }
+
+        Assert.Equal(PixelOffsetMode.Default, graphics.PixelOffsetMode);
     }
 
-    [Fact]
-    public void PixelOffsetMode_GetSetWhenDisposed_ThrowsArgumentException()
+    [Theory]
+    [InlineData(PixelOffsetMode.Invalid)]
+    [InlineData(PixelOffsetMode.Default)]
+    [InlineData(PixelOffsetMode.HighSpeed)]
+    [InlineData(PixelOffsetMode.HighQuality)]
+    [InlineData(PixelOffsetMode.None)]
+    [InlineData(PixelOffsetMode.Half)]
+    public void PixelOffsetMode_GetSetWhenDisposed_ThrowsArgumentException(PixelOffsetMode pixelOffsetMode)
     {
+        // A disposed Graphics rejects reading the mode and setting any declared value as an invalid argument.
         using Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
         graphics.Dispose();
 
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.PixelOffsetMode);
-        AssertExtensions.Throws<ArgumentException>(null, () => graphics.PixelOffsetMode = PixelOffsetMode.Default);
+        AssertExtensions.Throws<ArgumentException>(null, () => graphics.PixelOffsetMode = pixelOffsetMode);
+    }
+
+    [Theory]
+    [InlineData(PixelOffsetMode.Invalid - 1)]
+    [InlineData(PixelOffsetMode.Half + 1)]
+    public void PixelOffsetMode_SetUndefinedWhenBusyOrDisposed_ThrowsInvalidEnumArgumentException(PixelOffsetMode pixelOffsetMode)
+    {
+        // The managed range check runs before GDI+ is called, so undefined values are reported as invalid
+        // enum arguments even when the Graphics is busy or disposed.
+        using Bitmap image = new(10, 10);
+        using (Graphics graphics = Graphics.FromImage(image))
+        {
+            graphics.GetHdc();
+            try
+            {
+                AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => graphics.PixelOffsetMode = pixelOffsetMode);
+            }
+            finally
+            {
+                graphics.ReleaseHdc();
+            }
+        }
+
+        Graphics disposed = Graphics.FromImage(image);
+        disposed.Dispose();
+        AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => disposed.PixelOffsetMode = pixelOffsetMode);
+    }
+
+    [Theory]
+    [InlineData(PixelOffsetMode.Default, 3)]
+    [InlineData(PixelOffsetMode.HighSpeed, 3)]
+    [InlineData(PixelOffsetMode.None, 3)]
+    [InlineData(PixelOffsetMode.HighQuality, 2)]
+    [InlineData(PixelOffsetMode.Half, 2)]
+    public void PixelOffsetMode_FillRectangleAtHalfPixel_AppliesModeOffset(PixelOffsetMode pixelOffsetMode, int expectedStart)
+    {
+        // An aliased 3x3 fill starting at (2.5, 2.5) lands on pixels 3..5 when no offset is applied
+        // (Default, HighSpeed and None), and on pixels 2..4 when coordinates are offset by half a pixel
+        // (HighQuality and Half). An integer-aligned fill paints pixels 2..4 in every mode.
+        using Bitmap fractional = new(8, 8, PixelFormat.Format32bppArgb);
+        using Bitmap aligned = new(8, 8, PixelFormat.Format32bppArgb);
+        using (Graphics graphics = Graphics.FromImage(fractional))
+        {
+            graphics.SmoothingMode = SmoothingMode.None;
+            graphics.PixelOffsetMode = pixelOffsetMode;
+            graphics.FillRectangle(Brushes.Red, 2.5f, 2.5f, 3, 3);
+        }
+
+        using (Graphics graphics = Graphics.FromImage(aligned))
+        {
+            graphics.SmoothingMode = SmoothingMode.None;
+            graphics.PixelOffsetMode = pixelOffsetMode;
+            graphics.FillRectangle(Brushes.Red, 2, 2, 3, 3);
+        }
+
+        AssertFilledSquare(fractional, expectedStart);
+        AssertFilledSquare(aligned, 2);
+
+        static void AssertFilledSquare(Bitmap bitmap, int start)
+        {
+            for (int y = 0; y < bitmap.Height; y++)
+            {
+                for (int x = 0; x < bitmap.Width; x++)
+                {
+                    bool inside = x >= start && x < start + 3 && y >= start && y < start + 3;
+                    Assert.Equal(inside ? Color.Red.ToArgb() : Color.Empty.ToArgb(), bitmap.GetPixel(x, y).ToArgb());
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void PixelOffsetMode_SetOnRecordingMetafile_RecordsEachModeChange()
+    {
+        // A Graphics recording into a metafile writes SetPixelOffsetMode records carrying the mode in the
+        // low byte of their flags. Replaying those records from the initial Default yields exactly the
+        // sequence of modes that were set; repeated assignments of the current mode add no transition.
+        using Bitmap reference = new(1, 1);
+        using Graphics referenceGraphics = Graphics.FromImage(reference);
+        IntPtr hdc = referenceGraphics.GetHdc();
+        using MemoryStream stream = new();
+        try
+        {
+            using Metafile recording = new(stream, hdc, new Rectangle(0, 0, 16, 16), MetafileFrameUnit.Pixel, EmfType.EmfPlusOnly);
+            using Graphics recorder = Graphics.FromImage(recording);
+            recorder.PixelOffsetMode = PixelOffsetMode.Default;
+            recorder.PixelOffsetMode = PixelOffsetMode.HighSpeed;
+            recorder.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            recorder.PixelOffsetMode = PixelOffsetMode.None;
+            recorder.PixelOffsetMode = PixelOffsetMode.Half;
+            recorder.PixelOffsetMode = PixelOffsetMode.Half;
+            recorder.PixelOffsetMode = PixelOffsetMode.Default;
+        }
+        finally
+        {
+            referenceGraphics.ReleaseHdc(hdc);
+        }
+
+        stream.Position = 0;
+        using Metafile metafile = new(stream);
+        using Bitmap target = new(16, 16);
+        List<PixelOffsetMode> transitions = [];
+        PixelOffsetMode current = PixelOffsetMode.Default;
+        using (Graphics graphics = Graphics.FromImage(target))
+        {
+            Graphics.EnumerateMetafileProc callback = (type, flags, size, data, _) =>
+            {
+                if (type == EmfPlusRecordType.SetPixelOffsetMode)
+                {
+                    PixelOffsetMode recorded = (PixelOffsetMode)(flags & 0xFF);
+                    if (recorded != current)
+                    {
+                        transitions.Add(recorded);
+                        current = recorded;
+                    }
+                }
+
+                return true;
+            };
+            graphics.EnumerateMetafile(metafile, Point.Empty, callback);
+            GC.KeepAlive(callback);
+        }
+
+        Assert.Equal(
+            [
+                PixelOffsetMode.HighSpeed,
+                PixelOffsetMode.HighQuality,
+                PixelOffsetMode.None,
+                PixelOffsetMode.Half,
+                PixelOffsetMode.Default
+            ],
+            transitions);
     }
 
     public static IEnumerable<TheoryDataRow<Point, Color[][]>> RenderingOrigin_TestData()
