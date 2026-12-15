@@ -720,6 +720,71 @@ public class ScrollBarTests
         Assert.False(control.IsHandleCreated);
     }
 
+    [WinFormsFact]
+    public void ScrollBar_Range_NarrowThenWidenWithHandle_UpdatesNativeScrollInfo()
+    {
+        // Narrowing the range caps both increments and the native position without losing their configured values.
+        using HScrollBar control = new()
+        {
+            Minimum = 10,
+            Maximum = 46,
+            LargeChange = 8,
+            SmallChange = 6,
+            Value = 12
+        };
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        AssertNativeScrollInfo(control, minimum: 10, maximum: 46, page: 8, position: 12);
+
+        control.Maximum = 13;
+
+        Assert.Equal(4, control.LargeChange);
+        Assert.Equal(4, control.SmallChange);
+        Assert.Equal(12, control.Value);
+        AssertNativeScrollInfo(control, minimum: 10, maximum: 13, page: 4, position: 10);
+
+        control.Maximum = 46;
+
+        Assert.Equal(8, control.LargeChange);
+        Assert.Equal(6, control.SmallChange);
+        Assert.Equal(12, control.Value);
+        AssertNativeScrollInfo(control, minimum: 10, maximum: 46, page: 8, position: 12);
+    }
+
+    [WinFormsTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ScrollBar_Range_ExcludingCurrentValue_ClampsManagedAndNativePositions(bool raiseMinimum)
+    {
+        // Moving either bound past Value clamps both positions; lowering Maximum also raises ValueChanged.
+        using HScrollBar control = new()
+        {
+            Minimum = 10,
+            Maximum = 46,
+            LargeChange = 8,
+            Value = 22
+        };
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        List<int> notifiedValues = [];
+        control.ValueChanged += (sender, e) => notifiedValues.Add(control.Value);
+
+        if (raiseMinimum)
+        {
+            control.Minimum = 25;
+
+            Assert.Equal(25, control.Value);
+            AssertNativeScrollInfo(control, minimum: 25, maximum: 46, page: 8, position: 25);
+            Assert.Empty(notifiedValues);
+        }
+        else
+        {
+            control.Maximum = 18;
+
+            Assert.Equal(18, control.Value);
+            AssertNativeScrollInfo(control, minimum: 10, maximum: 18, page: 8, position: 11);
+            Assert.Equal(18, Assert.Single(notifiedValues));
+        }
+    }
+
     [WinFormsTheory]
     [InlineData(0, int.MaxValue, 10, 10)]
     [InlineData(0, int.MaxValue, int.MaxValue, int.MaxValue)]
@@ -1629,8 +1694,9 @@ public class ScrollBarTests
     [InlineData(90, 90)]
     [InlineData(91, 91)]
     [InlineData(100, 91)]
-    public unsafe void ScrollBar_Value_SetWithHandle_GetReturnsExpected(int value, int expectedPos)
+    public void ScrollBar_Value_SetWithHandle_GetReturnsExpected(int value, int expectedPos)
     {
+        // A programmatic change notifies after updating both positions, without raising Scroll.
         using SubScrollBar control = new();
         Assert.NotEqual(IntPtr.Zero, control.Handle);
         int invalidatedCallCount = 0;
@@ -1639,6 +1705,18 @@ public class ScrollBarTests
         control.StyleChanged += (sender, e) => styleChangedCallCount++;
         int createdCallCount = 0;
         control.HandleCreated += (sender, e) => createdCallCount++;
+        int scrollCallCount = 0;
+        control.Scroll += (sender, e) => scrollCallCount++;
+        int valueChangedCallCount = 0;
+        control.ValueChanged += (sender, e) =>
+        {
+            Assert.Same(control, sender);
+            Assert.Same(EventArgs.Empty, e);
+            Assert.Equal(value, control.Value);
+            AssertNativeScrollInfo(control, minimum: 0, maximum: 100, page: 10, position: expectedPos);
+            valueChangedCallCount++;
+        };
+        int expectedValueChangedCallCount = value == control.Value ? 0 : 1;
 
         control.Value = value;
         Assert.Equal(100, control.Maximum);
@@ -1646,16 +1724,9 @@ public class ScrollBarTests
         Assert.Equal(value, control.Value);
         Assert.Equal(10, control.LargeChange);
         Assert.Equal(1, control.SmallChange);
-        SCROLLINFO si = new()
-        {
-            cbSize = (uint)sizeof(SCROLLINFO),
-            fMask = SCROLLINFO_MASK.SIF_ALL
-        };
-        Assert.True(PInvoke.GetScrollInfo((HWND)control.Handle, SCROLLBAR_CONSTANTS.SB_CTL, ref si));
-        Assert.Equal(100, si.nMax);
-        Assert.Equal(0, si.nMin);
-        Assert.Equal(expectedPos, si.nPos);
-        Assert.Equal(10u, si.nPage);
+        AssertNativeScrollInfo(control, minimum: 0, maximum: 100, page: 10, position: expectedPos);
+        Assert.Equal(expectedValueChangedCallCount, valueChangedCallCount);
+        Assert.Equal(0, scrollCallCount);
         Assert.True(control.IsHandleCreated);
         Assert.Equal(0, invalidatedCallCount);
         Assert.Equal(0, styleChangedCallCount);
@@ -1668,16 +1739,9 @@ public class ScrollBarTests
         Assert.Equal(value, control.Value);
         Assert.Equal(10, control.LargeChange);
         Assert.Equal(1, control.SmallChange);
-        si = new SCROLLINFO
-        {
-            cbSize = (uint)sizeof(SCROLLINFO),
-            fMask = SCROLLINFO_MASK.SIF_ALL
-        };
-        Assert.True(PInvoke.GetScrollInfo((HWND)control.Handle, SCROLLBAR_CONSTANTS.SB_CTL, ref si));
-        Assert.Equal(100, si.nMax);
-        Assert.Equal(0, si.nMin);
-        Assert.Equal(expectedPos, si.nPos);
-        Assert.Equal(10u, si.nPage);
+        AssertNativeScrollInfo(control, minimum: 0, maximum: 100, page: 10, position: expectedPos);
+        Assert.Equal(expectedValueChangedCallCount, valueChangedCallCount);
+        Assert.Equal(0, scrollCallCount);
         Assert.True(control.IsHandleCreated);
         Assert.Equal(0, invalidatedCallCount);
         Assert.Equal(0, styleChangedCallCount);
@@ -2877,6 +2941,99 @@ public class ScrollBarTests
         Assert.Equal(expectedValue, control.Value);
     }
 
+    [WinFormsTheory]
+    [InlineData(ScrollOrientation.HorizontalScroll, (int)SCROLLBAR_COMMAND.SB_LINERIGHT, ScrollEventType.SmallIncrement, 22, 25, null)]
+    [InlineData(ScrollOrientation.VerticalScroll, (int)SCROLLBAR_COMMAND.SB_PAGEDOWN, ScrollEventType.LargeIncrement, 22, 30, null)]
+    [InlineData(ScrollOrientation.HorizontalScroll, (int)SCROLLBAR_COMMAND.SB_PAGELEFT, ScrollEventType.LargeDecrement, 14, 10, null)]
+    [InlineData(ScrollOrientation.VerticalScroll, (int)SCROLLBAR_COMMAND.SB_LINEUP, ScrollEventType.SmallDecrement, 12, 10, null)]
+    [InlineData(ScrollOrientation.HorizontalScroll, (int)SCROLLBAR_COMMAND.SB_PAGERIGHT, ScrollEventType.LargeIncrement, 36, 39, null)]
+    [InlineData(ScrollOrientation.VerticalScroll, (int)SCROLLBAR_COMMAND.SB_LINEDOWN, ScrollEventType.SmallIncrement, 39, 39, null)]
+    [InlineData(ScrollOrientation.VerticalScroll, (int)SCROLLBAR_COMMAND.SB_TOP, ScrollEventType.First, 22, 10, null)]
+    [InlineData(ScrollOrientation.VerticalScroll, (int)SCROLLBAR_COMMAND.SB_BOTTOM, ScrollEventType.Last, 46, 39, null)]
+    [InlineData(ScrollOrientation.HorizontalScroll, (int)SCROLLBAR_COMMAND.SB_LINERIGHT, ScrollEventType.SmallIncrement, 22, 25, 46)]
+    [InlineData(ScrollOrientation.VerticalScroll, (int)SCROLLBAR_COMMAND.SB_PAGEDOWN, ScrollEventType.LargeIncrement, 22, 30, 22)]
+    [InlineData(ScrollOrientation.VerticalScroll, (int)SCROLLBAR_COMMAND.SB_PAGEUP, ScrollEventType.LargeDecrement, 22, 14, 27)]
+    [InlineData(ScrollOrientation.VerticalScroll, (int)SCROLLBAR_COMMAND.SB_ENDSCROLL, ScrollEventType.EndScroll, 22, 22, null)]
+    public void ScrollBar_WndProc_ReflectScroll_ReportsAndCommitsValue(
+        ScrollOrientation orientation, int nativeCommand, ScrollEventType type, int originalValue, int proposedValue, int? replacementValue)
+    {
+        // A reflected scroll proposes a value within the usable range; a handler can replace it before the commit.
+        bool horizontal = orientation == ScrollOrientation.HorizontalScroll;
+        using ScrollBar control = horizontal ? new HScrollBar() : new VScrollBar();
+        control.Minimum = 10;
+        control.Maximum = 46;
+        control.LargeChange = 8;
+        control.SmallChange = 3;
+        control.Value = originalValue;
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        const int NativeMaximum = 39; // An eight-position page must fit within the range ending at 46.
+        int committedValue = replacementValue ?? proposedValue;
+        List<(string EventName, int Value, int? NativePosition)> events = [];
+        object scrollSender = null;
+        (ScrollEventType Type, ScrollOrientation Orientation, int OldValue, int NewValue) proposal = default;
+        control.Scroll += (sender, e) =>
+        {
+            scrollSender = sender;
+            proposal = (e.Type, e.ScrollOrientation, e.OldValue, e.NewValue);
+            events.Add((nameof(control.Scroll), control.Value, ReadNativePosition()));
+            if (replacementValue is int replacement)
+            {
+                e.NewValue = replacement;
+            }
+        };
+        control.ValueChanged += (sender, e) => events.Add((nameof(control.ValueChanged), control.Value, ReadNativePosition()));
+
+        uint message = horizontal ? MessageId.WM_REFLECT_HSCROLL : MessageId.WM_REFLECT_VSCROLL;
+        PInvokeCore.SendMessage(control, message, (WPARAM)nativeCommand);
+
+        Assert.Same(control, scrollSender);
+        Assert.Equal((type, orientation, originalValue, proposedValue), proposal);
+        List<(string EventName, int Value, int? NativePosition)> expectedEvents =
+            [(nameof(control.Scroll), originalValue, Math.Min(originalValue, NativeMaximum))];
+        if (committedValue != originalValue)
+        {
+            expectedEvents.Add((nameof(control.ValueChanged), committedValue, Math.Min(committedValue, NativeMaximum)));
+        }
+
+        Assert.Equal(expectedEvents, events);
+        Assert.Equal(committedValue, control.Value);
+        AssertNativeScrollInfo(control, minimum: 10, maximum: 46, page: 8, position: Math.Min(committedValue, NativeMaximum));
+
+        int? ReadNativePosition() => TryGetNativeScrollInfo(control, out SCROLLINFO info) ? info.nPos : null;
+    }
+
+    [WinFormsFact]
+    public void ScrollBar_WndProc_ReflectScrollWithOutOfRangeNewValue_ThrowsWithoutCommitting()
+    {
+        // A Scroll handler cannot set a value outside the managed range, even when the proposed step is valid.
+        using SubScrollBar control = new()
+        {
+            Value = 10
+        };
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        int scrollCallCount = 0;
+        control.Scroll += (sender, e) =>
+        {
+            scrollCallCount++;
+            e.NewValue = control.Maximum + 1;
+        };
+        int valueChangedCallCount = 0;
+        control.ValueChanged += (sender, e) => valueChangedCallCount++;
+
+        Message message = new()
+        {
+            Msg = (int)MessageId.WM_REFLECT_HSCROLL,
+            WParam = (IntPtr)SCROLLBAR_COMMAND.SB_LINERIGHT
+        };
+
+        Assert.Throws<ArgumentOutOfRangeException>("value", () => control.WndProc(ref message));
+        Assert.Equal(1, scrollCallCount);
+        Assert.Equal(0, valueChangedCallCount);
+        Assert.Equal(10, control.Value);
+        AssertNativeScrollInfo(control, minimum: 0, maximum: 100, page: 10, position: 10);
+    }
+
     [WinFormsFact]
     public void Control_WndProc_InvokeSizeWithoutHandle_Success()
     {
@@ -3163,6 +3320,25 @@ public class ScrollBarTests
 
     private ScrollBar.ScrollBarLastPageButtonAccessibleObject HLastPageButton(HScrollBar hScrollBar)
         => ((ScrollBar.ScrollBarAccessibleObject)hScrollBar.AccessibilityObject).LastPageButtonAccessibleObject;
+
+    private static void AssertNativeScrollInfo(ScrollBar control, int minimum, int maximum, uint page, int position)
+    {
+        Assert.True(TryGetNativeScrollInfo(control, out SCROLLINFO info));
+        Assert.Equal(minimum, info.nMin);
+        Assert.Equal(maximum, info.nMax);
+        Assert.Equal(page, info.nPage);
+        Assert.Equal(position, info.nPos);
+    }
+
+    private static unsafe bool TryGetNativeScrollInfo(ScrollBar control, out SCROLLINFO info)
+    {
+        info = new()
+        {
+            cbSize = (uint)sizeof(SCROLLINFO),
+            fMask = SCROLLINFO_MASK.SIF_RANGE | SCROLLINFO_MASK.SIF_PAGE | SCROLLINFO_MASK.SIF_POS
+        };
+        return PInvoke.GetScrollInfo((HWND)control.Handle, SCROLLBAR_CONSTANTS.SB_CTL, ref info);
+    }
 
     private class VerticalScrollBar : ScrollBar
     {

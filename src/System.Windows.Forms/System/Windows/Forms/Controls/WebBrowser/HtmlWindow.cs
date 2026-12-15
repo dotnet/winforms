@@ -20,7 +20,6 @@ public sealed unsafe partial class HtmlWindow
 
     private readonly HtmlShimManager _shimManager;
     private readonly AgileComPointer<IHTMLWindow2> _htmlWindow2;
-    private readonly int _hashCode;
 
     internal HtmlWindow(HtmlShimManager shimManager, IHTMLWindow2* window)
     {
@@ -30,9 +29,6 @@ public sealed unsafe partial class HtmlWindow
         _htmlWindow2 = new(window, takeOwnership: true);
 #endif
         Debug.Assert(NativeHtmlWindow is not null, "The window object should implement IHTMLWindow2");
-        using var scope = _htmlWindow2.GetInterface<IUnknown>();
-        _hashCode = HashCode.Combine((nint)scope.Value);
-
         _shimManager = shimManager;
     }
 
@@ -471,13 +467,27 @@ public sealed unsafe partial class HtmlWindow
             return false;
         }
 
+        if (ReferenceEquals(left, right))
+        {
+            return true;
+        }
+
+        // A revoked registration can no longer be queried for its identity.
+        if (left.NativeHtmlWindow.IsDisposed || right.NativeHtmlWindow.IsDisposed)
+        {
+            return false;
+        }
+
         // Neither are null. Compare their native pointers.
         return left.NativeHtmlWindow.IsSameNativeObject(right.NativeHtmlWindow);
     }
 
     public static bool operator !=(HtmlWindow? left, HtmlWindow? right) => !(left == right);
 
-    public override int GetHashCode() => _hashCode;
+    // MSHTML hands out a transient IUnknown tear-off for windows, so its address is only stable while a
+    // reference to it is held. Equal wrappers created at different times can observe different addresses,
+    // which means no identity-derived value can satisfy the GetHashCode contract.
+    public override int GetHashCode() => typeof(HtmlWindow).GetHashCode();
 
-    public override bool Equals(object? obj) => this == (HtmlWindow?)obj;
+    public override bool Equals(object? obj) => obj is HtmlWindow other && this == other;
 }

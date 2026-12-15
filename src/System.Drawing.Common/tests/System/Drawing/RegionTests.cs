@@ -27,7 +27,7 @@ using System.Runtime.InteropServices;
 
 namespace System.Drawing.Tests;
 
-public class RegionTests
+public partial class RegionTests
 {
     private static readonly Graphics s_graphic = Graphics.FromImage(new Bitmap(1, 1));
 
@@ -322,6 +322,13 @@ public class RegionTests
             new Region(),
             new RectangleF[] { new(1, 2, 3, 4) },
             Array.Empty<RectangleF>()
+        );
+
+        // Complementing an empty region keeps the whole operand.
+        yield return new(
+            new Region(new Rectangle(0, 0, 0, 0)),
+            new RectangleF[] { new(1, 2, 3, 4) },
+            new RectangleF[] { new(1, 2, 3, 4) }
         );
     }
 
@@ -744,6 +751,13 @@ public class RegionTests
                 new(130, 30, 60, 10),
                 new(130, 40, 40, 70)
             }
+        );
+
+        // Excluding anything from an empty region leaves it empty.
+        yield return new(
+            new Region(new Rectangle(0, 0, 0, 0)),
+            new RectangleF[] { new(1, 2, 3, 4) },
+            Array.Empty<RectangleF>()
         );
     }
 
@@ -1498,6 +1512,13 @@ public class RegionTests
             new RectangleF[] { new Rectangle(-4194304, -4194304, 8388608, 8388608) }
         );
 
+        // Uniting an empty region with a rectangle produces just that rectangle.
+        yield return new(
+            new Region(new Rectangle(0, 0, 0, 0)),
+            new RectangleF[] { new(1, 2, 3, 4) },
+            new RectangleF[] { new(1, 2, 3, 4) }
+        );
+
         // No intersecting rects.
         yield return new(
             new Region(new Rectangle(20, 20, 20, 20)),
@@ -1844,8 +1865,9 @@ public class RegionTests
     [InlineData(0, 0)]
     [InlineData(2, 3)]
     [InlineData(-2, -3)]
-    public void Translate_Int_Success(float dx, float dy)
+    public void Translate_Int_Success(int dx, int dy)
     {
+        // Integer offsets must go through the Translate(int, int) overload and move the region by whole pixels.
         using Region region = new(new RectangleF(1, 2, 3, 4));
         using Matrix matrix = new();
         region.Translate(dx, dy);
@@ -1867,8 +1889,10 @@ public class RegionTests
     [Theory]
     [InlineData(0, 0)]
     [InlineData(2, 3)]
-    public void Translate_Float_Success(int dx, int dy)
+    [InlineData(-2, -3)]
+    public void Translate_Float_Success(float dx, float dy)
     {
+        // Whole-number float offsets must go through the Translate(float, float) overload and move the region exactly.
         using Region region = new(new RectangleF(1, 2, 3, 4));
         using Matrix matrix = new();
         region.Translate(dx, dy);
