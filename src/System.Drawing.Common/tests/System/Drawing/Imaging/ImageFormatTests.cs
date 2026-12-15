@@ -263,7 +263,8 @@ public class ImageFormatTests
             if (formatName == "Heif")
             {
                 // HEIF files start with an ISO base media "ftyp" box whose major or compatible brands include a
-                // HEIF brand; other ISO media files such as MP4 use different brands.
+                // HEIF brand (structural, HEVC image/sequence/multi-layer, or AV1-based AVIF brands); other ISO
+                // media files such as MP4 use different brands.
                 Assert.Equal("ftyp"u8.ToArray(), bytes[4..8]);
                 int boxSize = BinaryPrimitives.ReadInt32BigEndian(bytes);
                 Assert.InRange(boxSize, 16, bytes.Length);
@@ -273,7 +274,10 @@ public class ImageFormatTests
                     brands.Add(Encoding.ASCII.GetString(bytes, offset, 4));
                 }
 
-                Assert.Contains(brands, brand => brand is "mif1" or "msf1" or "heic" or "heix");
+                Assert.Contains(brands, brand => brand is "mif1" or "mif2" or "mif3" or "msf1"
+                    or "heic" or "heix" or "heim" or "heis"
+                    or "hevc" or "hevx" or "hevm" or "hevs"
+                    or "avif" or "avis");
             }
             else
             {
