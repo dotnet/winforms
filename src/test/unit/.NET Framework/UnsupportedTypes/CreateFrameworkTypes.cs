@@ -329,6 +329,20 @@ public sealed class CreateFrameworkTypes : IDisposable
         }
     }
 
+    public static (bool BeganEdit, bool EndedEdit) InvokeGridEditingInterfaces(
+        IDataGridEditingService editingService,
+        IDataGridColumnStyleEditingNotificationService notificationService,
+        int rowNumber,
+        bool shouldAbort)
+    {
+        // Use null only as a binary-binding sentinel; no real editing service receives these arguments.
+        bool beganEdit = editingService.BeginEdit(null, rowNumber);
+        notificationService.ColumnStartedEditing(null);
+        bool endedEdit = editingService.EndEdit(null, rowNumber, shouldAbort);
+
+        return (beganEdit, endedEdit);
+    }
+
     public static bool InteropWithUnsupportedEnums(
         DataGrid.HitTestType hitTestType,
         DataGridLineStyle dataGridLineStyle,
