@@ -1780,6 +1780,18 @@ public partial class ToolStripDropDown : ToolStrip
             _state[s_stateInSetVisibleCore] = false;
             _saveSourceControl = false;
         }
+
+        // Drop-downs are top-level windows and do not receive WM_DPICHANGED_BEFOREPARENT.
+        // When hidden, their owner can be a parking window on a different-DPI monitor.
+        // Recreate the handle after showing so it is initialized for the current monitor.
+        if (visible
+            && Visible
+            && IsHandleCreated
+            && ScaleHelper.IsThreadPerMonitorV2Aware
+            && DeviceDpi != (int)PInvoke.GetDpiForWindow(this))
+        {
+            RecreateHandle();
+        }
     }
 
     private bool ShouldSerializeDefaultDropDownDirection()

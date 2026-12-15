@@ -6,6 +6,7 @@
 using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms.TestUtilities;
+using Microsoft.DotNet.RemoteExecutor;
 using Moq;
 using Point = System.Drawing.Point;
 using Size = System.Drawing.Size;
@@ -5000,6 +5001,54 @@ public class ToolStripDropDownTests
         }
 
         control.Visible.Should().BeFalse();
+    }
+
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ToolStripDropDown_Show_ReopenedWithDifferentDpi_UpdatesDpi(bool contextMenu, bool differentDpi)
+    {
+        using RemoteInvokeHandle handle = RemoteExecutor.Invoke((contextMenuValue, differentDpiValue) =>
+        {
+            Assert.True(Application.SetHighDpiMode(HighDpiMode.PerMonitorV2));
+            Assert.True(ScaleHelper.IsThreadPerMonitorV2Aware);
+
+            using ToolStripDropDown dropDown = bool.Parse(contextMenuValue) ? new ContextMenuStrip() : new ToolStripDropDown();
+            dropDown.Items.Add(new ToolStripMenuItem("Item"));
+            Point location = Screen.PrimaryScreen.WorkingArea.Location;
+            dropDown.Show(location);
+            Assert.True(dropDown.Visible);
+            int expectedDpi = (int)PInvoke.GetDpiForWindow(dropDown);
+            dropDown.Close();
+            Assert.False(dropDown.Visible);
+
+            bool mismatch = bool.Parse(differentDpiValue);
+            dropDown.DeviceDpiInternal = mismatch ? expectedDpi * 2 : expectedDpi;
+            int handleCreatedCount = 0;
+            dropDown.HandleCreated += (_, _) => handleCreatedCount++;
+
+            if (!bool.Parse(contextMenuValue) && mismatch)
+            {
+                CancelEventHandler cancelOpening = (_, e) => e.Cancel = true;
+                dropDown.Opening += cancelOpening;
+                dropDown.Show(location);
+                Assert.False(dropDown.Visible);
+                Assert.Equal(0, handleCreatedCount);
+                Assert.Equal(expectedDpi * 2, dropDown.DeviceDpi);
+                dropDown.Opening -= cancelOpening;
+            }
+
+            dropDown.Show(location);
+
+            Assert.True(dropDown.Visible);
+            Assert.Equal(mismatch ? 1 : 0, handleCreatedCount);
+            Assert.Equal(expectedDpi, (int)PInvoke.GetDpiForWindow(dropDown));
+            Assert.Equal(expectedDpi, dropDown.DeviceDpi);
+        }, contextMenu.ToString(), differentDpi.ToString());
+
+        Assert.Equal(RemoteExecutor.SuccessExitCode, handle.ExitCode);
     }
 
     [WinFormsTheory]
