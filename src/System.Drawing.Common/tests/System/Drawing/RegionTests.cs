@@ -1844,8 +1844,9 @@ public partial class RegionTests
     [InlineData(0, 0)]
     [InlineData(2, 3)]
     [InlineData(-2, -3)]
-    public void Translate_Int_Success(float dx, float dy)
+    public void Translate_Int_Success(int dx, int dy)
     {
+        // Integer offsets must go through the Translate(int, int) overload and move the region by whole pixels.
         using Region region = new(new RectangleF(1, 2, 3, 4));
         using Matrix matrix = new();
         region.Translate(dx, dy);
@@ -1867,8 +1868,10 @@ public partial class RegionTests
     [Theory]
     [InlineData(0, 0)]
     [InlineData(2, 3)]
-    public void Translate_Float_Success(int dx, int dy)
+    [InlineData(-2, -3)]
+    public void Translate_Float_Success(float dx, float dy)
     {
+        // Whole-number float offsets must go through the Translate(float, float) overload and move the region exactly.
         using Region region = new(new RectangleF(1, 2, 3, 4));
         using Matrix matrix = new();
         region.Translate(dx, dy);
