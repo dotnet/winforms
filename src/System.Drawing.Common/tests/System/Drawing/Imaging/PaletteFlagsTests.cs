@@ -14,12 +14,10 @@ public class PaletteFlagsTests
     [Fact]
     public void PaletteFlags_DeclaresThreeNamedInt32Flags()
     {
-        // The public enum declares three individual bits and no named zero or composite.
+        // Pin the three public spellings so a source rename cannot update the expected names.
         Assert.True(typeof(PaletteFlags).IsDefined(typeof(FlagsAttribute), inherit: false));
         Assert.Equal(typeof(int), Enum.GetUnderlyingType(typeof(PaletteFlags)));
-        Assert.Equal(
-            [nameof(PaletteFlags.HasAlpha), nameof(PaletteFlags.GrayScale), nameof(PaletteFlags.Halftone)],
-            Enum.GetNames<PaletteFlags>());
+        Assert.Equal(["HasAlpha", "GrayScale", "Halftone"], Enum.GetNames<PaletteFlags>());
     }
 
     [Theory]
@@ -37,7 +35,7 @@ public class PaletteFlagsTests
     public void ColorPalette_Flags_IsInt32WithNoPublicSetter()
     {
         // Callers can read the entire flags word but cannot set it through the public property.
-        PropertyInfo? property = typeof(ColorPalette).GetProperty(nameof(ColorPalette.Flags));
+        PropertyInfo? property = typeof(ColorPalette).GetProperty("Flags");
         Assert.NotNull(property);
         Assert.Equal(typeof(int), property.PropertyType);
         Assert.NotNull(property.GetGetMethod());
