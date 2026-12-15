@@ -24,6 +24,7 @@
 //
 
 using System.Drawing.Drawing2D;
+using System.Drawing.Text;
 using System.Runtime.InteropServices;
 
 namespace System.Drawing.Imaging.Tests;
@@ -95,43 +96,67 @@ public class ImageAttributesTests
     [Fact]
     public void Clone_PreservesIndependentPerTypeState()
     {
-        // A clone copies the default, bitmap, brush and pen adjustments, and later changes to either
+        // A clone copies the default, bitmap, brush, pen and text adjustments, and later changes to either
         // instance (or disposing the original) never leak into the other one.
         Color blue = Color.FromArgb(255, 0, 0, 255);
         using Metafile metafile = CreatePerTypeMetafile();
+        using Metafile textMetafile = CreateTextMetafile();
         using ImageAttributes original = new();
         original.SetRemapTable(_yellowToRedColorMap);
         original.SetBrushRemapTable(new ColorMap { OldColor = _actualYellow, NewColor = blue });
         original.SetNoOp(ColorAdjustType.Pen);
+        original.SetRemapTable([new ColorMap { OldColor = _actualYellow, NewColor = _actualGreen }], ColorAdjustType.Text);
 
-        // Brush and pen use their own settings; the bitmap falls back to the default remap.
+        // Brush, pen and text use their own settings; the bitmap falls back to the default remap.
         AssertPerType(metafile, original, blue, _actualYellow, _expectedRed);
+        AssertText(textMetafile, original, _actualGreen);
 
         ImageAttributes clone = Assert.IsAssignableFrom<ImageAttributes>(original.Clone());
         try
         {
             Assert.NotEqual(NativeHandle(original), NativeHandle(clone));
             AssertPerType(metafile, clone, blue, _actualYellow, _expectedRed);
+            AssertText(textMetafile, clone, _actualGreen);
 
             original.ClearRemapTable();
             original.SetBrushRemapTable(new ColorMap { OldColor = _actualYellow, NewColor = _actualGreen });
+            original.SetRemapTable([new ColorMap { OldColor = _actualYellow, NewColor = blue }], ColorAdjustType.Text);
             AssertPerType(metafile, original, _actualGreen, _actualYellow, _actualYellow);
+            AssertText(textMetafile, original, blue);
             AssertPerType(metafile, clone, blue, _actualYellow, _expectedRed);
+            AssertText(textMetafile, clone, _actualGreen);
+
+            // Clearing the text remap leaves text unadjusted even though the default remap still applies to bitmaps.
+            clone.ClearRemapTable(ColorAdjustType.Text);
+            AssertPerType(metafile, clone, blue, _actualYellow, _expectedRed);
+            AssertText(textMetafile, clone, _actualYellow);
 
             clone.SetRemapTable([new ColorMap { OldColor = _actualYellow, NewColor = _actualGreen }], ColorAdjustType.Bitmap);
             AssertPerType(metafile, clone, blue, _actualYellow, _actualGreen);
+            AssertText(textMetafile, clone, _actualYellow);
             AssertPerType(metafile, original, _actualGreen, _actualYellow, _actualYellow);
+            AssertText(textMetafile, original, blue);
 
             original.Dispose();
             AssertPerType(metafile, clone, blue, _actualYellow, _actualGreen);
+            AssertText(textMetafile, clone, _actualYellow);
 
-            // An explicit bitmap override (not just the default fallback) is copied and stays independent.
+            // An explicit bitmap or text override (not just the default fallback) is copied and stays independent.
+            Color magenta = Color.FromArgb(255, 255, 0, 255);
+            clone.SetRemapTable([new ColorMap { OldColor = _actualYellow, NewColor = magenta }], ColorAdjustType.Text);
             using ImageAttributes secondClone = Assert.IsAssignableFrom<ImageAttributes>(clone.Clone());
             AssertPerType(metafile, secondClone, blue, _actualYellow, _actualGreen);
+            AssertText(textMetafile, secondClone, magenta);
 
             clone.SetRemapTable([new ColorMap { OldColor = _actualYellow, NewColor = blue }], ColorAdjustType.Bitmap);
             AssertPerType(metafile, clone, blue, _actualYellow, blue);
+            AssertText(textMetafile, clone, magenta);
+
+            clone.SetRemapTable(_yellowToRedColorMap, ColorAdjustType.Text);
+            AssertPerType(metafile, clone, blue, _actualYellow, blue);
+            AssertText(textMetafile, clone, _expectedRed);
             AssertPerType(metafile, secondClone, blue, _actualYellow, _actualGreen);
+            AssertText(textMetafile, secondClone, magenta);
         }
         finally
         {
@@ -145,13 +170,17 @@ public class ImageAttributesTests
         // Cloning untouched attributes yields another no-adjustment pipeline, and adjusting the clone
         // leaves the original pipeline untouched.
         using Metafile metafile = CreatePerTypeMetafile();
+        using Metafile textMetafile = CreateTextMetafile();
         using ImageAttributes original = new();
         using ImageAttributes clone = Assert.IsAssignableFrom<ImageAttributes>(original.Clone());
         AssertPerType(metafile, clone, _actualYellow, _actualYellow, _actualYellow);
+        AssertText(textMetafile, clone, _actualYellow);
 
         clone.SetRemapTable(_yellowToRedColorMap);
         AssertPerType(metafile, clone, _expectedRed, _expectedRed, _expectedRed);
+        AssertText(textMetafile, clone, _expectedRed);
         AssertPerType(metafile, original, _actualYellow, _actualYellow, _actualYellow);
+        AssertText(textMetafile, original, _actualYellow);
     }
 
     [Fact]
@@ -188,8 +217,8 @@ public class ImageAttributesTests
     [Fact]
     public void DefaultAttributes_DrawImage_LeavesPixelsUnchanged()
     {
-        // Untouched attributes apply no color adjustment: bitmaps, brushes and pens render exactly as
-        // they would without attributes, including translucent and fully transparent pixels.
+        // Untouched attributes apply no color adjustment: bitmaps, brushes, pens and text render exactly
+        // as they would without attributes, including translucent and fully transparent pixels.
         Color[] colors =
         [
             _actualYellow,
@@ -226,6 +255,9 @@ public class ImageAttributesTests
 
         using Metafile metafile = CreatePerTypeMetafile();
         AssertPerType(metafile, imageAttr, _actualYellow, _actualYellow, _actualYellow);
+
+        using Metafile textMetafile = CreateTextMetafile();
+        AssertText(textMetafile, imageAttr, _actualYellow);
     }
 
     private static unsafe nint NativeHandle(ImageAttributes imageAttr) => (nint)imageAttr._nativeImageAttributes;
@@ -307,6 +339,69 @@ public class ImageAttributesTests
         Assert.Equal(brush, target.GetPixel(10, 10));
         Assert.Equal(pen, target.GetPixel(30, 10));
         Assert.Equal(bitmap, target.GetPixel(50, 10));
+    }
+
+    // Records yellow aliased text in an EMF-only metafile. GDI+ applies the text adjustment type when it
+    // plays back GDI text records (EMF+ text records use the brush adjustment instead), and aliased
+    // glyphs make every text pixel the exact text color regardless of the glyph shapes.
+    private Metafile CreateTextMetafile()
+    {
+        using Bitmap reference = new(60, 40);
+        using Graphics referenceGraphics = Graphics.FromImage(reference);
+        IntPtr hdc = referenceGraphics.GetHdc();
+        Metafile metafile;
+        try
+        {
+            metafile = new Metafile(hdc, new Rectangle(0, 0, 60, 40), MetafileFrameUnit.Pixel, EmfType.EmfOnly);
+        }
+        finally
+        {
+            referenceGraphics.ReleaseHdc(hdc);
+        }
+
+        using (Graphics recording = Graphics.FromImage(metafile))
+        using (SolidBrush brush = new(_actualYellow))
+        using (Font font = new(FontFamily.GenericSansSerif, 24, FontStyle.Bold, GraphicsUnit.Pixel))
+        {
+            recording.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
+            recording.DrawString("MW", font, brush, 0, 0);
+        }
+
+        return metafile;
+    }
+
+    // Plays the text metafile with and without the attributes and checks that exactly the glyph pixels of the
+    // unadjusted rendering take the expected color while the background stays white.
+    private static void AssertText(Metafile metafile, ImageAttributes imageAttr, Color expected)
+    {
+        using Bitmap baseline = RenderText(metafile, null);
+        using Bitmap target = RenderText(metafile, imageAttr);
+        int white = Color.White.ToArgb();
+        int glyphPixels = 0;
+        for (int y = 0; y < target.Height; y++)
+        {
+            for (int x = 0; x < target.Width; x++)
+            {
+                int baselineArgb = baseline.GetPixel(x, y).ToArgb();
+                if (baselineArgb != white)
+                {
+                    glyphPixels++;
+                }
+
+                Assert.Equal(baselineArgb == white ? white : expected.ToArgb(), target.GetPixel(x, y).ToArgb());
+            }
+        }
+
+        Assert.True(glyphPixels > 0);
+    }
+
+    private static Bitmap RenderText(Metafile metafile, ImageAttributes imageAttr)
+    {
+        Bitmap target = new(60, 40, PixelFormat.Format32bppArgb);
+        using Graphics graphics = Graphics.FromImage(target);
+        graphics.Clear(Color.White);
+        graphics.DrawImage(metafile, new Rectangle(0, 0, 60, 40), 0, 0, 60, 40, GraphicsUnit.Pixel, imageAttr);
+        return target;
     }
 
     [Fact]
