@@ -90,8 +90,10 @@ public class BrightnessContrastEffectTests
         { -255, 100, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
         { -255, -100, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
 
-        // Brightness and contrast combine into a single mapping.
-        { 64, 50, [0, 0, 32, 96, 222, 224, 255, 255, 255, 255] },
+        // Brightness and contrast combine into a single mapping. These combinations produce identical results with x86
+        // and x64 GDI+; others (for example 64 and 50) round differently between them.
+        { 32, 50, [0, 0, 0, 49, 175, 177, 255, 255, 255, 255] },
+        { -64, -50, [16, 16, 32, 48, 79, 80, 111, 127, 143, 143] },
     };
 
     // Applying the effect to a black-to-white gray ramp maps each level to the expected value. A second row with
