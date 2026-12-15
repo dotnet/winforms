@@ -32,22 +32,78 @@ public class FontFamilyTests
     }
 
     [Fact]
-    public void Ctor_Name_FontCollection()
+    public unsafe void Ctor_Name_FontCollection()
     {
-        using PrivateFontCollection fontCollection = new();
-        fontCollection.AddFontFile(Helpers.GetTestFontPath("CodeNewRoman.otf"));
+        // Loading a private font enables collection lookup without changing what installed lookup returns.
+        const string FamilyName = "Code New Roman";
+        string? installedName = GetInstalledName();
+        byte[] fontData = File.ReadAllBytes(Helpers.GetTestFontPath("CodeNewRoman.ttf"));
+        fixed (byte* fontBuffer = fontData)
+        {
+            using PrivateFontCollection fontCollection = new();
+            fontCollection.AddMemoryFont((nint)fontBuffer, fontData.Length);
 
-        using FontFamily fontFamily = new("Code New Roman", fontCollection);
-        Assert.Equal("Code New Roman", fontFamily.Name);
+            using FontFamily fontFamily = new(FamilyName, fontCollection);
+            Assert.Equal("Bonjour", fontFamily.GetName(FrenchLCID));
+            Assert.Equal(installedName, GetInstalledName());
+        }
+
+        static string? GetInstalledName()
+        {
+            FontFamily family;
+            try
+            {
+                family = new(FamilyName);
+            }
+            catch (ArgumentException)
+            {
+                return null;
+            }
+
+            using (family)
+            {
+                return family.GetName(FrenchLCID);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Ctor_Name_InstalledOrNullCollection(bool useInstalledCollection)
+    {
+        // An explicit installed collection and a null collection both resolve an installed font.
+        using InstalledFontCollection? fontCollection = useInstalledCollection ? new() : null;
+        using FontFamily family = new("Times New Roman", fontCollection);
+        Assert.Equal("Times New Roman", family.Name);
+    }
+
+    [Fact]
+    public void Ctor_Name_DisposedPrivateCollection_UsesInstalledFonts()
+    {
+        // A disposed private collection no longer supplies a native collection, so an installed name still works.
+        using PrivateFontCollection fontCollection = new();
+        fontCollection.Dispose();
+
+        using FontFamily family = new("Times New Roman", fontCollection);
+        Assert.Equal("Times New Roman", family.Name);
     }
 
     [Theory]
     [InlineData("NoSuchFont")]
     [InlineData("Serif")]
+    [InlineData("")]
     public void Ctor_NoSuchFontName_ThrowsArgumentException(string? name)
     {
-        AssertExtensions.Throws<ArgumentException>(null, () => new FontFamily(name));
-        AssertExtensions.Throws<ArgumentException>(null, () => new FontFamily(name, null));
+        // Neither name-based overload substitutes a family for an unknown or empty name.
+        AssertExtensions.Throws<ArgumentException>(null, () =>
+        {
+            using FontFamily unexpected = new(name);
+        });
+        AssertExtensions.Throws<ArgumentException>(null, () =>
+        {
+            using FontFamily unexpected = new(name, null);
+        });
     }
 
     [Fact]
@@ -209,32 +265,43 @@ public class FontFamilyTests
     }
 
     private const int FrenchLCID = 1036;
+    private const int GermanLCID = 1031;
 
     [Theory]
     [InlineData(-1, "Code New Roman")]
     [InlineData(0, "Code New Roman")]
     [InlineData(int.MaxValue, "Code New Roman")]
-    // This font has been modified to change the name to "Bonjour" if the language is French.
+    [InlineData(GermanLCID, "Code New Roman")]
     [InlineData(FrenchLCID, "Bonjour")]
-    public void GetName_LanguageCode_ReturnsExpected(int languageCode, string expectedName)
+    public unsafe void GetName_LanguageCode_ReturnsExpected(int languageCode, string expectedName)
     {
-        using PrivateFontCollection fontCollection = new();
-        fontCollection.AddFontFile(Helpers.GetTestFontPath("CodeNewRoman.ttf"));
+        // The font supplies a French name but falls back to its default name for German.
+        byte[] fontData = File.ReadAllBytes(Helpers.GetTestFontPath("CodeNewRoman.ttf"));
+        fixed (byte* fontBuffer = fontData)
+        {
+            using PrivateFontCollection fontCollection = new();
+            fontCollection.AddMemoryFont((nint)fontBuffer, fontData.Length);
 
-        using FontFamily fontFamily = new("Code New Roman", fontCollection);
-        Assert.Equal(expectedName, fontFamily.GetName(languageCode));
+            using FontFamily fontFamily = new("Code New Roman", fontCollection);
+            Assert.Equal(expectedName, fontFamily.GetName(languageCode));
+        }
     }
 
     [Fact]
-    public void GetName_Disposed_ThrowsArgumentException()
+    public unsafe void GetName_Disposed_ThrowsArgumentException()
     {
-        using PrivateFontCollection collection = new();
-        collection.AddFontFile(Helpers.GetTestFontPath("CodeNewRoman.otf"));
+        // A disposed private family cannot return a name, even while its collection is still alive.
+        byte[] fontData = File.ReadAllBytes(Helpers.GetTestFontPath("CodeNewRoman.ttf"));
+        fixed (byte* fontBuffer = fontData)
+        {
+            using PrivateFontCollection fontCollection = new();
+            fontCollection.AddMemoryFont((nint)fontBuffer, fontData.Length);
 
-        FontFamily family = new("Code New Roman", collection);
-        family.Dispose();
+            FontFamily family = new("Code New Roman", fontCollection);
+            family.Dispose();
 
-        AssertExtensions.Throws<ArgumentException>(null, () => family.GetName(0));
+            AssertExtensions.Throws<ArgumentException>(null, () => family.GetName(0));
+        }
     }
 
     [Fact]
