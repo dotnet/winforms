@@ -3248,10 +3248,11 @@ public sealed unsafe partial class Graphics : MarshalByRefObject, IDisposable, I
             // Context only stores clips if they are not infinite. Intersecting a clip with an infinite clip is a no-op.
             if (calculateClip && context.Clip is not null)
             {
-                // Intersecting an infinite clip with another is just a copy of the second clip.
+                // Intersecting an infinite clip with another is just a copy of the second clip. The context keeps
+                // its clip, and the caller owns and may dispose the returned region.
                 if (cumulativeClip is null)
                 {
-                    cumulativeClip = context.Clip;
+                    cumulativeClip = context.Clip.Clone();
                 }
                 else
                 {
