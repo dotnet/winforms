@@ -35,6 +35,109 @@ public class FontNameConverterTest
         Assert.Throws<NotSupportedException>(() => converter.ConvertFrom(null));
         Assert.Throws<NotSupportedException>(() => converter.ConvertFrom(1));
     }
+
+    [Fact]
+    public void FontNameConverter_GetStandardValues_ReturnsSortedInstalledFamilyNames()
+    {
+        // The name drop-down lists every installed font family exactly once, sorted with the default comparer.
+        FontNameConverter converter = new();
+        string[] values = converter.GetStandardValues().Cast<string>().ToArray();
+
+        string[] installedNames;
+        using (InstalledFontCollection installedFonts = new())
+        {
+            installedNames = installedFonts.Families.Select(f => f.Name).ToArray();
+        }
+
+        Assert.Equal(installedNames.Length, values.Length);
+        Assert.Equal(installedNames.Order(StringComparer.Ordinal), values.Order(StringComparer.Ordinal));
+        for (int i = 1; i < values.Length; i++)
+        {
+            Assert.True(Collections.Comparer.Default.Compare(values[i - 1], values[i]) <= 0, $"'{values[i - 1]}' sorts after '{values[i]}'");
+        }
+
+        Assert.Contains("Arial", values);
+        Assert.Contains("Courier New", values);
+        Assert.Contains("Times New Roman", values);
+    }
+
+    [Theory]
+    [InlineData("Arial", "Arial")]
+    [InlineData("arial", "Arial")]
+    [InlineData("ARIAL", "Arial")]
+    [InlineData("cOURIER nEW", "Courier New")]
+    [InlineData("Courier Ne", "Courier New")]
+    [InlineData("times new", "Times New Roman")]
+    [InlineData("Segoe UI", "Segoe UI")]
+    [InlineData("segoe u", "Segoe UI")]
+    [InlineData("No Such Font Family", "No Such Font Family")]
+    [InlineData("nO sUCH fONT", "nO sUCH fONT")]
+    [InlineData(" Arial", " Arial")]
+    [InlineData("Arial\t", "Arial\t")]
+    public void FontNameConverter_ConvertFrom_MatchesInstalledNameOrPreservesText(string input, string expected)
+    {
+        // Exact and prefix matches are case-insensitive and return the installed family's casing; when several
+        // families share the prefix the shortest wins; text that matches nothing is returned unchanged.
+        FontNameConverter converter = new();
+        Assert.Equal(expected, converter.ConvertFrom(input));
+        Assert.Equal(expected, converter.ConvertFrom(context: null, CultureInfo.InvariantCulture, input));
+    }
+
+    [Fact]
+    public void FontNameConverter_ConvertFrom_EmptyString_ReturnsShortestInstalledName()
+    {
+        // An empty name is a prefix of every family, so the converter picks one of the shortest installed names.
+        FontNameConverter converter = new();
+        string[] values = converter.GetStandardValues().Cast<string>().ToArray();
+
+        string result = Assert.IsType<string>(converter.ConvertFrom(string.Empty));
+
+        Assert.Contains(result, values);
+        Assert.Equal(values.Min(v => v.Length), result.Length);
+    }
+
+    [Fact]
+    public void FontNameConverter_Dispose_IsNoOpAndConverterRemainsUsable()
+    {
+        // Disposing the converter (even repeatedly) releases nothing; matching and standard values keep working.
+        FontNameConverter converter = new();
+        int count = converter.GetStandardValues().Count;
+
+        ((IDisposable)converter).Dispose();
+        ((IDisposable)converter).Dispose();
+
+        Assert.Equal(count, converter.GetStandardValues().Count);
+        Assert.Equal("Arial", converter.ConvertFrom("arial"));
+        Assert.Equal("Unknown Font", converter.ConvertFrom("Unknown Font"));
+        Assert.True(converter.GetStandardValuesSupported());
+    }
+
+    [Fact]
+    public void FontNameConverter_CapabilityFlags()
+    {
+        // Names convert from strings (and instance descriptors via the base converter), not from other types,
+        // and the standard list is a non-exclusive suggestion.
+        FontNameConverter converter = new();
+
+        Assert.True(converter.CanConvertFrom(typeof(string)));
+        Assert.True(converter.CanConvertFrom(typeof(InstanceDescriptor)));
+        Assert.False(converter.CanConvertFrom(typeof(int)));
+        Assert.False(converter.CanConvertFrom(typeof(Font)));
+        Assert.True(converter.CanConvertTo(typeof(string)));
+        Assert.True(converter.GetStandardValuesSupported(context: null));
+        Assert.False(converter.GetStandardValuesExclusive(context: null));
+    }
+
+    [Fact]
+    public void Font_NameAndUnitProperties_UseNestedConverters()
+    {
+        // The Font.Name and Font.Unit properties expose the nested converters to property grids.
+        using Font font = new("Arial", 10f);
+        PropertyDescriptorCollection properties = TypeDescriptor.GetProperties(font);
+
+        Assert.IsType<FontNameConverter>(properties[nameof(Font.Name)].Converter);
+        Assert.IsType<FontUnitConverter>(properties[nameof(Font.Unit)].Converter);
+    }
 }
 
 public class FontConverterTest
@@ -220,6 +323,8 @@ public class FontUnitConverterTest
     [Fact]
     public void GetStandardValuesTest()
     {
+        // Fonts can't be measured in Display units, so that value is filtered out of the drop-down; the
+        // filtered collection is computed once and reused on later calls.
         FontUnitConverter converter = new();
         var values = converter.GetStandardValues();
         Assert.Equal(6, values.Count); // The six supported values of Graphics unit: World, Pixel, Point, Inch, Document, Millimeter.
@@ -228,6 +333,12 @@ public class FontUnitConverterTest
         {
             Assert.NotEqual(GraphicsUnit.Display, item);
         }
+
+        Assert.Equal(
+            [GraphicsUnit.World, GraphicsUnit.Pixel, GraphicsUnit.Point, GraphicsUnit.Inch, GraphicsUnit.Document, GraphicsUnit.Millimeter],
+            values.Cast<GraphicsUnit>());
+        Assert.Same(values, converter.GetStandardValues());
+        Assert.Same(values, converter.GetStandardValues(context: null));
     }
 
     [Theory]
@@ -243,5 +354,56 @@ public class FontUnitConverterTest
         FontUnitConverter converter = new();
         GraphicsUnit value = (GraphicsUnit)converter.ConvertFrom(input);
         Assert.Equal(expected, value);
+    }
+
+    [Fact]
+    public void FontUnitConverter_CapabilityFlags()
+    {
+        // The unit list is exclusive, and Display is still a valid enum value even though it isn't offered.
+        FontUnitConverter converter = new();
+
+        Assert.True(converter.GetStandardValuesSupported(context: null));
+        Assert.True(converter.GetStandardValuesExclusive(context: null));
+        Assert.True(converter.CanConvertFrom(typeof(string)));
+        Assert.False(converter.CanConvertFrom(typeof(int)));
+        Assert.True(converter.CanConvertTo(typeof(string)));
+        Assert.True(converter.CanConvertTo(typeof(InstanceDescriptor)));
+        Assert.True(converter.IsValid(GraphicsUnit.Display));
+        Assert.True(converter.IsValid(GraphicsUnit.Millimeter));
+        Assert.False(converter.IsValid((GraphicsUnit)42));
+    }
+
+    [Theory]
+    [InlineData(GraphicsUnit.World, "World")]
+    [InlineData(GraphicsUnit.Display, "Display")]
+    [InlineData(GraphicsUnit.Point, "Point")]
+    [InlineData(GraphicsUnit.Millimeter, "Millimeter")]
+    public void FontUnitConverter_ConvertTo_String(GraphicsUnit unit, string expected)
+    {
+        // Units, including the filtered Display value, render as their enum names.
+        FontUnitConverter converter = new();
+        Assert.Equal(expected, converter.ConvertTo(unit, typeof(string)));
+        Assert.Equal(expected, converter.ConvertToInvariantString(unit));
+    }
+
+    [Theory]
+    [InlineData("point", GraphicsUnit.Point)]
+    [InlineData("PIXEL", GraphicsUnit.Pixel)]
+    [InlineData(" Inch ", GraphicsUnit.Inch)]
+    public void FontUnitConverter_ConvertFrom_IgnoresCaseAndSurroundingWhitespace(string input, GraphicsUnit expected)
+    {
+        // Unit names are parsed case-insensitively and tolerate surrounding whitespace.
+        FontUnitConverter converter = new();
+        Assert.Equal(expected, converter.ConvertFrom(input));
+    }
+
+    [Theory]
+    [InlineData("Furlong")]
+    [InlineData("Points")]
+    public void FontUnitConverter_ConvertFrom_UnknownName_ThrowsFormatException(string input)
+    {
+        // Text that isn't a GraphicsUnit name is rejected rather than mapped to a default unit.
+        FontUnitConverter converter = new();
+        Assert.Throws<FormatException>(() => converter.ConvertFrom(input));
     }
 }
