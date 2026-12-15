@@ -631,6 +631,60 @@ public partial class GraphicsTests
         return bitmap;
     }
 
+    [Theory]
+    [InlineData(CompositingQuality.Invalid, -1)]
+    [InlineData(CompositingQuality.Default, 0)]
+    [InlineData(CompositingQuality.HighSpeed, 1)]
+    [InlineData(CompositingQuality.HighQuality, 2)]
+    [InlineData(CompositingQuality.GammaCorrected, 3)]
+    [InlineData(CompositingQuality.AssumeLinear, 4)]
+    public void CompositingQuality_Values_HaveExpectedNumbers(CompositingQuality quality, int expected)
+    {
+        // Each declared quality has a stable numeric value.
+        Assert.Equal(expected, (int)quality);
+    }
+
+    [Fact]
+    public void CompositingQuality_Declaration_HasExpectedNamesAndAliases()
+    {
+        // The quality modes are individual choices, not a flags enum, and the shared modes align.
+        Assert.False(Attribute.IsDefined(typeof(CompositingQuality), typeof(FlagsAttribute)));
+        Assert.Equal(
+            ["AssumeLinear", "Default", "GammaCorrected", "HighQuality", "HighSpeed", "Invalid"],
+            Enum.GetNames<CompositingQuality>().OrderBy(name => name, StringComparer.Ordinal));
+        Assert.Equal((int)QualityMode.Invalid, (int)CompositingQuality.Invalid);
+        Assert.Equal((int)QualityMode.Default, (int)CompositingQuality.Default);
+        Assert.Equal((int)QualityMode.Low, (int)CompositingQuality.HighSpeed);
+        Assert.Equal((int)QualityMode.High, (int)CompositingQuality.HighQuality);
+    }
+
+    [Theory]
+    [InlineData(CompositingQuality.Invalid)]
+    [InlineData(CompositingQuality.Default)]
+    [InlineData(CompositingQuality.HighSpeed)]
+    [InlineData(CompositingQuality.HighQuality)]
+    [InlineData(CompositingQuality.GammaCorrected)]
+    [InlineData(CompositingQuality.AssumeLinear)]
+    public void CompositingQuality_SaveRestore_RestoresEachValue(CompositingQuality quality)
+    {
+        // Saving a quality and changing it restores the original value, including Invalid.
+        using Bitmap image = new(10, 10);
+        using Graphics graphics = Graphics.FromImage(image);
+        CompositingQuality replacement = quality == CompositingQuality.HighQuality
+            ? CompositingQuality.HighSpeed
+            : CompositingQuality.HighQuality;
+        graphics.CompositingQuality = replacement;
+        Assert.Equal(replacement, graphics.CompositingQuality);
+        graphics.CompositingQuality = quality;
+        Assert.Equal(quality, graphics.CompositingQuality);
+        GraphicsState state = graphics.Save();
+        graphics.CompositingQuality = replacement;
+        Assert.Equal(replacement, graphics.CompositingQuality);
+
+        graphics.Restore(state);
+        Assert.Equal(quality, graphics.CompositingQuality);
+    }
+
     public static IEnumerable<TheoryDataRow<CompositingQuality, Color[][]>> CompositingQuality_TestData()
     {
         Color transparentBlack = Color.FromArgb(160, 0, 0, 0);
