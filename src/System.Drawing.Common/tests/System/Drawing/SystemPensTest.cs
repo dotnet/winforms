@@ -174,8 +174,9 @@ public class SystemPensTests
     {
         Pen pen = SystemPens.FromSystemColor(SystemColors.Highlight);
 
-        Pen clone = Assert.IsType<Pen>(pen.Clone());
-        Assert.NotSame(pen, clone);
+        object cloneObject = pen.Clone();
+        Assert.NotSame(pen, cloneObject);
+        using Pen clone = Assert.IsType<Pen>(cloneObject);
         Assert.Equal(SystemColors.Highlight.ToArgb(), clone.Color.ToArgb());
         Assert.Equal(1.0f, clone.Width);
 
@@ -191,6 +192,78 @@ public class SystemPensTests
         Assert.Equal(SystemColors.Highlight, pen.Color);
         Assert.Equal(1.0f, pen.Width);
         Assert.Equal(SystemColors.Highlight.ToArgb(), DrawPixel(pen));
+    }
+
+    public static IEnumerable<TheoryDataRow<Action<Pen>, float[]>> TransformMethods_TestData()
+    {
+        yield return new(pen => pen.TranslateTransform(1, 2), [1, 0, 0, 1, 1, 2]);
+        yield return new(pen => pen.TranslateTransform(1, 2, MatrixOrder.Append), [1, 0, 0, 1, 1, 2]);
+        yield return new(pen => pen.ScaleTransform(2, 3), [2, 0, 0, 3, 0, 0]);
+        yield return new(pen => pen.ScaleTransform(2, 3, MatrixOrder.Append), [2, 0, 0, 3, 0, 0]);
+        yield return new(pen => pen.RotateTransform(90), [0, 1, -1, 0, 0, 0]);
+        yield return new(pen => pen.RotateTransform(90, MatrixOrder.Append), [0, 1, -1, 0, 0, 0]);
+        yield return new(pen =>
+        {
+            using Matrix matrix = new(1, 0, 0, 1, 3, 4);
+            pen.MultiplyTransform(matrix);
+        }, [1, 0, 0, 1, 3, 4]);
+        yield return new(pen =>
+        {
+            using Matrix matrix = new(1, 0, 0, 1, 3, 4);
+            pen.MultiplyTransform(matrix, MatrixOrder.Append);
+        }, [1, 0, 0, 1, 3, 4]);
+    }
+
+    // The Transform setter is read-only on a shared system pen, but the transform methods have never checked
+    // the read-only flag, so they change the one shared pen that every caller on this thread gets back. This
+    // pins that long-standing behavior so that any change to it is deliberate. Resetting the copy returned by
+    // the Transform getter doesn't undo the change; ResetTransform restores the identity transform, after which
+    // the shared pen again draws its system color. Cleanup sets the identity transform directly through GDI+
+    // so a failure in ResetTransform can't leave the shared pen transformed for later tests on this thread.
+    [Theory]
+    [MemberData(nameof(TransformMethods_TestData))]
+    public unsafe void SystemPens_TransformMethods_ChangeSharedPenUntilReset(Action<Pen> transform, float[] expectedElements)
+    {
+        Pen pen = SystemPens.Highlight;
+        AssertTransform(pen, [1, 0, 0, 1, 0, 0]);
+
+        try
+        {
+            transform(pen);
+
+            Pen sharedPen = SystemPens.FromSystemColor(SystemColors.Highlight);
+            Assert.Same(pen, sharedPen);
+            AssertTransform(sharedPen, expectedElements);
+
+            using (Matrix copy = sharedPen.Transform)
+            {
+                copy.Reset();
+            }
+
+            AssertTransform(sharedPen, expectedElements);
+            AssertExtensions.Throws<ArgumentException>(null, () => sharedPen.Transform = null);
+            AssertTransform(sharedPen, expectedElements);
+
+            pen.ResetTransform();
+            AssertTransform(pen, [1, 0, 0, 1, 0, 0]);
+            Assert.Equal(SystemColors.Highlight.ToArgb(), DrawPixel(pen));
+        }
+        finally
+        {
+            using Matrix identity = new();
+            Assert.Equal(Status.Ok, PInvokeGdiPlus.GdipSetPenTransform(pen.NativePen, identity.NativeMatrix));
+        }
+
+        static void AssertTransform(Pen pen, float[] expected)
+        {
+            using Matrix matrix = pen.Transform;
+            float[] elements = matrix.Elements;
+            Assert.Equal(expected.Length, elements.Length);
+            for (int i = 0; i < expected.Length; i++)
+            {
+                Assert.Equal(expected[i], elements[i], 0.0001f);
+            }
+        }
     }
 
     // The shared pens are cached per thread so that threads never use the same GDI+ pen at once.
@@ -229,7 +302,7 @@ public class SystemPensTests
     // When Windows reports a color preference change, the shared pen reapplies the current system color to
     // its existing native GDI+ pen rather than allocating a replacement. The native color is made stale first
     // so the refresh is observable without changing any operating system setting; other preference
-    // categories leave the pen untouched.
+    // categories leave the pen untouched. Cleanup writes the current system color back to the native pen.
     [Fact]
     public unsafe void FromSystemColor_ColorPreferenceChanged_RefreshesNativeColor()
     {
@@ -238,7 +311,6 @@ public class SystemPensTests
         uint expected = (uint)SystemColors.Highlight.ToArgb();
         uint stale = expected ^ 0x00FFFFFF;
         dynamic tracker = typeof(SystemColorTracker).TestAccessor.Dynamic;
-        uint original = GetNativeColor(pen);
 
         try
         {
@@ -259,7 +331,7 @@ public class SystemPensTests
         }
         finally
         {
-            SetNativeColor(pen, original);
+            SetNativeColor(pen, (uint)SystemColors.Highlight.ToArgb());
         }
 
         static void SetNativeColor(Pen pen, uint color) =>
