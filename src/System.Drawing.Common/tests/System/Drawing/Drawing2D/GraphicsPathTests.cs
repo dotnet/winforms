@@ -23,6 +23,9 @@
 // WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 //
 
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+
 namespace System.Drawing.Drawing2D.Tests;
 
 public class GraphicsPathTests
@@ -123,14 +126,246 @@ public class GraphicsPathTests
         Assert.Equal(FillMode.Winding, gp.FillMode);
     }
 
+    // The setter rejects every value outside the declared range with InvalidEnumArgumentException
+    // naming the value parameter, and a rejected assignment leaves the previous fill mode in place.
     [Theory]
     [InlineData(FillMode.Alternate - 1)]
     [InlineData(FillMode.Winding + 1)]
+    [InlineData((FillMode)int.MinValue)]
+    [InlineData((FillMode)int.MaxValue)]
     public void GraphicsPath_InvalidFillMode_ThrowsInvalidEnumArgumentException(FillMode fillMode)
     {
-        using GraphicsPath gp = new();
-        Assert.ThrowsAny<ArgumentException>(() => gp.FillMode = fillMode);
+        using GraphicsPath gp = new(FillMode.Winding);
+        InvalidEnumArgumentException exception = Assert.Throws<InvalidEnumArgumentException>(() => gp.FillMode = fillMode);
+        Assert.Equal("value", exception.ParamName);
+        Assert.Equal(FillMode.Winding, gp.FillMode);
     }
+
+    // FillMode declares exactly two non-flag members whose numeric values match the GDI+ constants
+    // they alias, so they can be passed straight through to the native fill-mode parameter.
+    [Fact]
+    public void FillMode_DeclaredMembers_MatchGdiPlusValues()
+    {
+        Assert.Equal(["Alternate", "Winding"], Enum.GetNames<FillMode>());
+        Assert.Equal([FillMode.Alternate, FillMode.Winding], Enum.GetValues<FillMode>());
+        Assert.Equal(0, (int)FillMode.Alternate);
+        Assert.Equal(1, (int)FillMode.Winding);
+        Assert.Equal(typeof(int), Enum.GetUnderlyingType(typeof(FillMode)));
+        Assert.False(typeof(FillMode).IsDefined(typeof(FlagsAttribute), inherit: false));
+    }
+
+    // Every point-and-type constructor stores the requested fill mode on the new path, for both declared values.
+    [Theory]
+    [InlineData(FillMode.Alternate)]
+    [InlineData(FillMode.Winding)]
+    public void Ctor_PointsTypesFillMode_StoresFillMode(FillMode fillMode)
+    {
+        Point[] points = [new(0, 0), new(10, 0), new(10, 10)];
+        PointF[] pointsF = [new(0, 0), new(10, 0), new(10, 10)];
+        byte[] types = [(byte)PathPointType.Start, (byte)PathPointType.Line, (byte)PathPointType.Line];
+
+        using GraphicsPath fromPoints = new(points, types, fillMode);
+        using GraphicsPath fromPointsF = new(pointsF, types, fillMode);
+        using GraphicsPath fromPointSpan = new((ReadOnlySpan<Point>)points, types, fillMode);
+        using GraphicsPath fromPointFSpan = new((ReadOnlySpan<PointF>)pointsF, types, fillMode);
+
+        foreach (GraphicsPath path in (GraphicsPath[])[fromPoints, fromPointsF, fromPointSpan, fromPointFSpan])
+        {
+            Assert.Equal(fillMode, path.FillMode);
+            Assert.Equal(3, path.PointCount);
+        }
+    }
+
+    // Unlike the setter, the fill-mode-only constructor does no range check. GDI+ stores an undefined
+    // value as is, reports it back through the getter and clones, and fills or hit tests it like winding.
+    // Reset discards it and restores the default alternate rule.
+    [Theory]
+    [InlineData(FillMode.Alternate - 1)]
+    [InlineData(FillMode.Winding + 1)]
+    [InlineData((FillMode)int.MinValue)]
+    [InlineData((FillMode)int.MaxValue)]
+    public void Ctor_FillModeUndefinedValue_IsStoredAndFilledLikeWinding(FillMode fillMode)
+    {
+        using GraphicsPath path = new(fillMode);
+        path.AddPolygon(CreatePentagram());
+
+        Assert.Equal(fillMode, path.FillMode);
+        Assert.True(path.IsVisible(50, 50));
+        Assert.True(path.IsVisible(50, 15));
+        Assert.False(path.IsVisible(2, 2));
+
+        using (GraphicsPath clone = Assert.IsType<GraphicsPath>(path.Clone()))
+        {
+            Assert.Equal(fillMode, clone.FillMode);
+            Assert.True(clone.IsVisible(50, 50));
+        }
+
+        using (Bitmap bitmap = new(100, 100))
+        using (Graphics graphics = Graphics.FromImage(bitmap))
+        using (SolidBrush brush = new(Color.Red))
+        {
+            graphics.FillPath(brush, path);
+
+            Assert.Equal(Color.Red.ToArgb(), bitmap.GetPixel(50, 50).ToArgb());
+            Assert.Equal(Color.Red.ToArgb(), bitmap.GetPixel(50, 15).ToArgb());
+            Assert.Equal(0, bitmap.GetPixel(2, 2).ToArgb());
+        }
+
+        path.Reset();
+        Assert.Equal(FillMode.Alternate, path.FillMode);
+    }
+
+    // The point-and-type constructors also skip the managed range check, but GDI+ refuses to create a
+    // path from points with an undefined fill mode, which surfaces as an ExternalException.
+    [Theory]
+    [InlineData(FillMode.Alternate - 1)]
+    [InlineData(FillMode.Winding + 1)]
+    [InlineData((FillMode)int.MinValue)]
+    [InlineData((FillMode)int.MaxValue)]
+    public void Ctor_PointsTypesUndefinedFillMode_ThrowsExternalException(FillMode fillMode)
+    {
+        Point[] points = [new(0, 0), new(10, 0), new(10, 10)];
+        PointF[] pointsF = [new(0, 0), new(10, 0), new(10, 10)];
+        byte[] types = [(byte)PathPointType.Start, (byte)PathPointType.Line, (byte)PathPointType.Line];
+
+        Assert.Throws<ExternalException>(() => new GraphicsPath(points, types, fillMode));
+        Assert.Throws<ExternalException>(() => new GraphicsPath(pointsF, types, fillMode));
+        Assert.Throws<ExternalException>(() => new GraphicsPath((ReadOnlySpan<Point>)points, types, fillMode));
+        Assert.Throws<ExternalException>(() => new GraphicsPath((ReadOnlySpan<PointF>)pointsF, types, fillMode));
+    }
+
+    // Widening replaces the figures with the outline a pen would stroke, and GDI+ always marks that
+    // outline as a winding path, regardless of the fill mode the path started with, even an undefined one.
+    [Theory]
+    [InlineData(FillMode.Alternate)]
+    [InlineData(FillMode.Winding)]
+    [InlineData(FillMode.Alternate - 1)]
+    [InlineData(FillMode.Winding + 1)]
+    public void Widen_NonEmptyPath_SwitchesToWinding(FillMode fillMode)
+    {
+        using GraphicsPath path = new(fillMode);
+        path.AddPolygon(CreatePentagram());
+        using Pen pen = new(Color.Black, 4);
+
+        path.Widen(pen);
+
+        Assert.Equal(FillMode.Winding, path.FillMode);
+    }
+
+    // Widening an empty path is a no-op, so it does not switch the path to the winding rule.
+    [Theory]
+    [InlineData(FillMode.Alternate)]
+    [InlineData(FillMode.Winding + 1)]
+    public void Widen_EmptyPath_PreservesFillMode(FillMode fillMode)
+    {
+        using GraphicsPath path = new(fillMode);
+        using Pen pen = new(Color.Black, 4);
+
+        path.Widen(pen);
+
+        Assert.Equal(fillMode, path.FillMode);
+        Assert.Equal(0, path.PointCount);
+    }
+
+    // Flattening only replaces curves with line segments, so it keeps the path's fill mode,
+    // including an undefined value stored by the constructor.
+    [Theory]
+    [InlineData(FillMode.Alternate)]
+    [InlineData(FillMode.Winding)]
+    [InlineData(FillMode.Alternate - 1)]
+    [InlineData(FillMode.Winding + 1)]
+    public void Flatten_AnyFillMode_PreservesFillMode(FillMode fillMode)
+    {
+        using GraphicsPath path = new(fillMode);
+        path.AddEllipse(10, 10, 80, 60);
+
+        path.Flatten();
+
+        Assert.Equal(fillMode, path.FillMode);
+    }
+
+    // A pentagram drawn as one self-intersecting figure winds twice around its center. The winding
+    // rule fills the center pentagon, the alternate rule leaves it as a hole, and both fill the tips.
+    [Theory]
+    [InlineData(FillMode.Alternate, false)]
+    [InlineData(FillMode.Winding, true)]
+    public void IsVisible_SelfIntersectingPentagram_HonorsFillMode(FillMode fillMode, bool centerVisible)
+    {
+        using GraphicsPath path = new(fillMode);
+        path.AddPolygon(CreatePentagram());
+
+        Assert.Equal(centerVisible, path.IsVisible(50, 50));
+        Assert.Equal(centerVisible, path.IsVisible(50f, 50f));
+        Assert.True(path.IsVisible(50, 15));
+        Assert.True(path.IsVisible(50f, 15f));
+        Assert.False(path.IsVisible(2, 2));
+        Assert.False(path.IsVisible(50, 95));
+    }
+
+    // Changing FillMode on an existing path immediately changes hit testing without touching its points.
+    [Fact]
+    public void FillMode_Set_ChangesIsVisibleForExistingPath()
+    {
+        using GraphicsPath path = new();
+        path.AddPolygon(CreatePentagram());
+        PointF[] pointsBefore = path.PathPoints;
+
+        Assert.False(path.IsVisible(50, 50));
+        path.FillMode = FillMode.Winding;
+        Assert.True(path.IsVisible(50, 50));
+        path.FillMode = FillMode.Alternate;
+        Assert.False(path.IsVisible(50, 50));
+        Assert.Equal(pointsBefore, path.PathPoints);
+    }
+
+    // Two nested rectangles with the same orientation form separate figures. Winding fills the inner
+    // rectangle because both figures add to the winding count, while alternate treats it as a hole.
+    [Theory]
+    [InlineData(FillMode.Alternate, false)]
+    [InlineData(FillMode.Winding, true)]
+    public void IsVisible_NestedSameDirectionRectangles_HonorsFillMode(FillMode fillMode, bool innerVisible)
+    {
+        using GraphicsPath path = new(fillMode);
+        path.AddRectangle(new Rectangle(10, 10, 80, 80));
+        path.AddRectangle(new Rectangle(40, 40, 20, 20));
+
+        Assert.Equal(innerVisible, path.IsVisible(50, 50));
+        Assert.True(path.IsVisible(20, 20));
+        Assert.False(path.IsVisible(5, 5));
+    }
+
+    // Clone copies a non-default fill mode, and the copy is independent of later changes to the original.
+    [Fact]
+    public void Clone_WindingFillMode_CopiesFillModeIndependently()
+    {
+        using GraphicsPath path = new(FillMode.Winding);
+        path.AddPolygon(CreatePentagram());
+        using GraphicsPath clone = Assert.IsType<GraphicsPath>(path.Clone());
+
+        path.FillMode = FillMode.Alternate;
+
+        Assert.Equal(FillMode.Winding, clone.FillMode);
+        Assert.True(clone.IsVisible(50, 50));
+        Assert.False(path.IsVisible(50, 50));
+    }
+
+    // Reset clears the figures and restores the default alternate fill mode, even for a winding path.
+    [Fact]
+    public void Reset_WindingFillMode_RestoresAlternate()
+    {
+        using GraphicsPath path = new(FillMode.Winding);
+        path.AddPolygon(CreatePentagram());
+
+        path.Reset();
+
+        Assert.Equal(FillMode.Alternate, path.FillMode);
+        AssertEmptyGraphicsPath(path);
+    }
+
+    private static Point[] CreatePentagram() =>
+    [
+        new(50, 10), new(74, 82), new(12, 37), new(88, 37), new(26, 82)
+    ];
 
     [Fact]
     public void PathData_ReturnsExpected()
@@ -1298,14 +1533,125 @@ public class GraphicsPathTests
         Assert.Equal(0, gp.PointCount);
     }
 
-    [Fact]
-    public void Warp_WarpModeInvalid_Success()
+    // Undefined warp modes are passed straight to GDI+, which does not reject them: the call succeeds
+    // and leaves the path empty, both for a degenerate destination and for a well-formed quadrilateral.
+    [Theory]
+    [InlineData(int.MinValue)]
+    [InlineData(-1)]
+    [InlineData(2)]
+    [InlineData(int.MaxValue)]
+    public void Warp_WarpModeInvalid_Success(int warpMode)
     {
         using GraphicsPath gp = new();
         using Matrix matrix = new();
         gp.AddPolygon([new(5, 5), new(15, 5), new(10, 15)]);
-        gp.Warp([new(0, 0)], new RectangleF(10, 20, 30, 40), matrix, (WarpMode)int.MinValue);
+        gp.Warp([new(0, 0)], new RectangleF(10, 20, 30, 40), matrix, (WarpMode)warpMode);
         Assert.Equal(0, gp.PointCount);
+
+        using GraphicsPath line = new();
+        line.AddLine(25, 25, 75, 75);
+        line.Warp(s_warpTrapezoid, new RectangleF(0, 0, 100, 100), null, (WarpMode)warpMode);
+        Assert.Equal(0, line.PointCount);
+    }
+
+    // The public warp modes keep their documented numeric values, and no other values are defined.
+    [Theory]
+    [InlineData(WarpMode.Perspective, 0)]
+    [InlineData(WarpMode.Bilinear, 1)]
+    public void WarpMode_Values_MatchDeclaredConstants(WarpMode warpMode, int expected)
+    {
+        Assert.Equal(expected, (int)warpMode);
+        Assert.Equal([WarpMode.Perspective, WarpMode.Bilinear], Enum.GetValues<WarpMode>());
+    }
+
+    // Warping the unit square onto a symmetric trapezoid in perspective mode is the projective map
+    // x' = (200u + 100v) / (1 + v), y' = 200v / (1 + v), which keeps straight lines straight.
+    [Fact]
+    public void Warp_PerspectiveMode_KeepsLineStraight()
+    {
+        using GraphicsPath gp = new();
+        gp.AddLine(25, 25, 75, 75);
+        gp.Warp(s_warpTrapezoid, new RectangleF(0, 0, 100, 100), null, WarpMode.Perspective);
+
+        AssertPointsEqual([new(60, 40), new(900f / 7, 600f / 7)], gp.PathPoints);
+        Assert.Equal([(byte)PathPointType.Start, (byte)PathPointType.Line], gp.PathTypes);
+    }
+
+    // In bilinear mode the same trapezoid uses x' = 200u - 100uv + 50v, y' = 100v, which bends the
+    // diagonal into a curve that GDI+ flattens into points at evenly spaced steps along the line.
+    [Fact]
+    public void Warp_BilinearMode_CurvesDiagonalLine()
+    {
+        using GraphicsPath gp = new();
+        gp.AddLine(25, 25, 75, 75);
+        gp.Warp(s_warpTrapezoid, new RectangleF(0, 0, 100, 100), null, WarpMode.Bilinear);
+
+        AssertPointsEqual(
+            [new(56.25f, 25), new(79.6875f, 37.5f), new(100, 50), new(117.1875f, 62.5f), new(131.25f, 75)],
+            gp.PathPoints);
+        Assert.Equal(
+            [(byte)PathPointType.Start, (byte)PathPointType.Line, (byte)PathPointType.Line, (byte)PathPointType.Line, (byte)PathPointType.Line],
+            gp.PathTypes);
+    }
+
+    // A three-point destination describes a parallelogram, which is an affine map; both warp modes
+    // must then produce the same straight line.
+    [Theory]
+    [InlineData(WarpMode.Perspective)]
+    [InlineData(WarpMode.Bilinear)]
+    public void Warp_ParallelogramDestination_ModesAgree(WarpMode warpMode)
+    {
+        using GraphicsPath gp = new();
+        gp.AddLine(25, 25, 75, 75);
+        gp.Warp([new(10, 20), new(110, 40), new(30, 120)], new RectangleF(0, 0, 100, 100), null, warpMode);
+
+        AssertPointsEqual([new(40, 50), new(100, 110)], gp.PathPoints);
+        Assert.Equal([(byte)PathPointType.Start, (byte)PathPointType.Line], gp.PathTypes);
+    }
+
+    // Overloads that omit the warp mode, including the span overload's optional default, use
+    // perspective mode, not bilinear mode.
+    [Fact]
+    public void Warp_WarpModeOmitted_UsesPerspective()
+    {
+        RectangleF srcRect = new(0, 0, 100, 100);
+
+        using GraphicsPath perspective = new();
+        perspective.AddLine(25, 25, 75, 75);
+        perspective.Warp(s_warpTrapezoid, srcRect, null, WarpMode.Perspective);
+
+        using GraphicsPath noMatrix = new();
+        noMatrix.AddLine(25, 25, 75, 75);
+        noMatrix.Warp(s_warpTrapezoid, srcRect);
+
+        using GraphicsPath nullMatrix = new();
+        nullMatrix.AddLine(25, 25, 75, 75);
+        nullMatrix.Warp(s_warpTrapezoid, srcRect, null);
+
+        using GraphicsPath span = new();
+        span.AddLine(25, 25, 75, 75);
+        span.Warp(s_warpTrapezoid.AsSpan(), srcRect);
+
+        using GraphicsPath bilinear = new();
+        bilinear.AddLine(25, 25, 75, 75);
+        bilinear.Warp(s_warpTrapezoid, srcRect, null, WarpMode.Bilinear);
+
+        Assert.Equal(perspective.PathPoints, noMatrix.PathPoints);
+        Assert.Equal(perspective.PathPoints, nullMatrix.PathPoints);
+        Assert.Equal(perspective.PathPoints, span.PathPoints);
+        Assert.NotEqual(bilinear.PointCount, perspective.PointCount);
+    }
+
+    private static readonly PointF[] s_warpTrapezoid = [new(0, 0), new(200, 0), new(50, 100), new(150, 100)];
+
+    private static void AssertPointsEqual(PointF[] expected, PointF[] actual)
+    {
+        Assert.Equal(expected.Length, actual.Length);
+        for (int i = 0; i < expected.Length; i++)
+        {
+            Assert.Equal(expected[i].X, actual[i].X, 0.001f);
+            Assert.Equal(expected[i].Y, actual[i].Y, 0.001f);
+        }
     }
 
     [Fact]
@@ -1320,8 +1666,10 @@ public class GraphicsPathTests
     [Fact]
     public void SetMarkers_EmptyPath_Success()
     {
+        // Calling SetMarkers on an empty path succeeds and leaves the path empty.
         using GraphicsPath gp = new();
         gp.SetMarkers();
+        AssertEmptyGraphicsPath(gp);
     }
 
     [Fact]
@@ -1352,8 +1700,10 @@ public class GraphicsPathTests
     [Fact]
     public void ClearMarkers_EmptyPath_Success()
     {
+        // Calling ClearMarkers on an empty path succeeds and leaves the path empty.
         using GraphicsPath gp = new();
         gp.ClearMarkers();
+        AssertEmptyGraphicsPath(gp);
     }
 
     [Fact]
@@ -1370,8 +1720,10 @@ public class GraphicsPathTests
     [Fact]
     public void CloseFigure_EmptyPath_Success()
     {
+        // Calling CloseFigure on an empty path succeeds and leaves the path empty.
         using GraphicsPath gp = new();
         gp.CloseFigure();
+        AssertEmptyGraphicsPath(gp);
     }
 
     [Fact]
@@ -1392,8 +1744,10 @@ public class GraphicsPathTests
     [Fact]
     public void CloseAllFigures_EmptyPath_Success()
     {
+        // Calling CloseAllFigures on an empty path succeeds and leaves the path empty.
         using GraphicsPath gp = new();
         gp.CloseAllFigures();
+        AssertEmptyGraphicsPath(gp);
     }
 
     [Fact]
@@ -2202,7 +2556,8 @@ public class GraphicsPathTests
         flat.PointCount.Should().BeGreaterThanOrEqualTo(original.PointCount);
         for (int i = 0; i < flat.PointCount; i++)
         {
-            flat.PathTypes[i].Should().NotBe(3);
+            // Mask off the marker and close flags so that a closing Bezier point is also detected.
+            (flat.PathTypes[i] & (byte)PathPointType.PathTypeMask).Should().NotBe((byte)PathPointType.Bezier3);
         }
     }
 

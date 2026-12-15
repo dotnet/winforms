@@ -5129,6 +5129,304 @@ public partial class ControlTests
         Assert.Throws<TargetParameterCountException>(() => control.Invoke(method, Array.Empty<object>()));
     }
 
+    // Scenario: each synchronous Invoke overload called from a worker runs the delegate on the thread that owns the
+    // handle with the worker's execution context, and returns only after the delegate has produced its result.
+    [WinFormsTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Control_Invoke_FromWorkerThread_RunsOnOwningThreadAndReturnsResult(int overload)
+    {
+        using Control control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        int ownerThread = Environment.CurrentManagedThreadId;
+        AsyncLocal<string> flowedValue = new();
+        int callbackCount = 0;
+        int callbackThread = 0;
+        bool callbackInvokeRequired = true;
+        string callbackFlowedValue = null;
+        SynchronizationContext callbackContext = null;
+
+        void RecordCallback()
+        {
+            callbackCount++;
+            callbackThread = Environment.CurrentManagedThreadId;
+            callbackInvokeRequired = control.InvokeRequired;
+            callbackFlowedValue = flowedValue.Value;
+            callbackContext = SynchronizationContext.Current;
+        }
+
+        (int workerThread, bool workerInvokeRequired, object result, int countAtReturn) = await WaitForInvokeWorkerAsync(
+            control,
+            Task.Run(() =>
+            {
+                flowedValue.Value = "worker";
+                bool invokeRequired = control.InvokeRequired;
+                object result;
+                switch (overload)
+                {
+                    case 0:
+                        control.Invoke(() => RecordCallback());
+                        result = null;
+                        break;
+                    case 1:
+                        result = control.Invoke(() =>
+                        {
+                            RecordCallback();
+                            return "result";
+                        });
+                        break;
+                    case 2:
+                        result = control.Invoke((Delegate)(Func<string>)(() =>
+                        {
+                            RecordCallback();
+                            return "result";
+                        }));
+                        break;
+                    default:
+                        result = control.Invoke(
+                            (Func<string, int, string>)((text, number) =>
+                            {
+                                RecordCallback();
+                                return $"{text}{number}";
+                            }),
+                            "result",
+                            42);
+                        break;
+                }
+
+                return (Environment.CurrentManagedThreadId, invokeRequired, result, callbackCount);
+            }, TestContext.Current.CancellationToken));
+
+        object expectedResult = overload switch
+        {
+            0 => null,
+            3 => "result42",
+            _ => "result"
+        };
+
+        Assert.NotEqual(ownerThread, workerThread);
+        Assert.True(workerInvokeRequired);
+        Assert.Equal(expectedResult, result);
+        Assert.Equal(1, countAtReturn);
+        Assert.Equal(1, callbackCount);
+        Assert.Equal(ownerThread, callbackThread);
+        Assert.False(callbackInvokeRequired);
+        Assert.Equal("worker", callbackFlowedValue);
+        Assert.IsType<WindowsFormsSynchronizationContext>(callbackContext);
+        Assert.Null(flowedValue.Value);
+    }
+
+    // Scenario: a synchronous Invoke rethrows the innermost exception of a failing delegate to the caller on either
+    // thread and never reports it through Application.ThreadException.
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Control_Invoke_CallbackThrowsNestedException_ThrowsBaseExceptionToCaller(bool fromWorkerThread)
+    {
+        using ThreadExceptionCapture exceptions = new();
+        using Control control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        ArgumentException innerException = new("Inner failure.");
+        InvalidOperationException outerException = new("Outer failure.", innerException);
+        int callbackCount = 0;
+        Action callback = () =>
+        {
+            callbackCount++;
+            throw outerException;
+        };
+
+        Exception exception = fromWorkerThread
+            ? await WaitForInvokeWorkerAsync(
+                control,
+                Task.Run(() => Record.Exception(() => control.Invoke(callback)), TestContext.Current.CancellationToken))
+            : Record.Exception(() => control.Invoke(callback));
+
+        Assert.Same(innerException, exception);
+        Assert.Equal(1, callbackCount);
+        Assert.Equal(0, exceptions.Count);
+        Assert.Null(exceptions.Exception);
+    }
+
+    // Scenario: an uncreated child reports that a worker must invoke because its parent owns a handle, and Invoke
+    // runs the delegate on the parent's thread without creating the child's handle.
+    [WinFormsFact]
+    public async Task Control_Invoke_UncreatedChildFromWorkerThread_UsesParentHandle()
+    {
+        using Control parent = new();
+        using Control child = new() { Visible = false };
+        parent.Controls.Add(child);
+        Assert.NotEqual(IntPtr.Zero, parent.Handle);
+        Assert.False(child.IsHandleCreated);
+        Assert.False(child.InvokeRequired);
+        int ownerThread = Environment.CurrentManagedThreadId;
+        int callbackThread = 0;
+
+        (bool invokeRequired, int result) = await WaitForInvokeWorkerAsync(
+            parent,
+            Task.Run(
+                () => (child.InvokeRequired, child.Invoke(() =>
+                {
+                    callbackThread = Environment.CurrentManagedThreadId;
+                    return 42;
+                })),
+                TestContext.Current.CancellationToken));
+
+        Assert.True(invokeRequired);
+        Assert.Equal(42, result);
+        Assert.Equal(ownerThread, callbackThread);
+        Assert.True(parent.IsHandleCreated);
+        Assert.False(child.IsHandleCreated);
+    }
+
+    // Scenario: Invoke called from a delegate that is already running on the owning thread runs the nested delegate
+    // inline instead of waiting for the blocked message loop. The control is owned by a separate background UI
+    // thread so that, if the nested call ever waited, only that thread would block and this test would time out.
+    [WinFormsFact]
+    public async Task Control_Invoke_NestedInvokeOnOwningThread_RunsInline()
+    {
+        TaskCompletionSource<Control> created = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Thread ownerThread = new(() =>
+        {
+            Control owned = new();
+            _ = owned.Handle;
+            created.SetResult(owned);
+            Application.Run();
+            owned.Dispose();
+        })
+        {
+            IsBackground = true
+        };
+
+        ownerThread.SetApartmentState(ApartmentState.STA);
+        ownerThread.Start();
+
+        List<string> calls = [];
+        int nestedThread = 0;
+        int result;
+        try
+        {
+            Control control = await created.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            Task<int> worker = Task.Run(
+                () => control.Invoke(() =>
+                {
+                    calls.Add("outer start");
+                    int nestedResult = control.Invoke(() =>
+                    {
+                        calls.Add("nested");
+                        nestedThread = Environment.CurrentManagedThreadId;
+                        return 21;
+                    });
+                    calls.Add("outer end");
+                    return nestedResult * 2;
+                }),
+                TestContext.Current.CancellationToken);
+
+            result = await worker.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            // Stop the owner thread's message loop even if it finishes starting only after the wait above failed.
+            _ = created.Task.ContinueWith(
+                static task => task.Result.BeginInvoke(Application.ExitThread),
+                CancellationToken.None,
+                TaskContinuationOptions.OnlyOnRanToCompletion | TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
+        }
+
+        Assert.True(ownerThread.Join(TimeSpan.FromSeconds(10)));
+        Assert.Equal(42, result);
+        Assert.Equal(["outer start", "nested", "outer end"], calls);
+        Assert.Equal(ownerThread.ManagedThreadId, nestedThread);
+    }
+
+    // Scenario: many workers that start invoking on a control at the same time, including its first queued call,
+    // each get every result back in order and every delegate runs exactly once on the owning thread.
+    [WinFormsFact]
+    public async Task Control_Invoke_ConcurrentWorkerThreads_RunsEachCallbackOnceOnOwningThread()
+    {
+        const int WorkerCount = 8;
+        const int CallsPerWorker = 25;
+
+        using ThreadExceptionCapture exceptions = new();
+        using Control control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        int ownerThread = Environment.CurrentManagedThreadId;
+        int callbackCount = 0;
+        int wrongThreadCount = 0;
+        int startedTogetherCount = 0;
+        using Barrier start = new(WorkerCount);
+
+        Task<int[]>[] workers = new Task<int[]>[WorkerCount];
+        for (int worker = 0; worker < WorkerCount; worker++)
+        {
+            int workerId = worker;
+            workers[worker] = Task.Factory.StartNew(
+                () =>
+                {
+                    if (start.SignalAndWait(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken))
+                    {
+                        Interlocked.Increment(ref startedTogetherCount);
+                    }
+
+                    int[] results = new int[CallsPerWorker];
+                    for (int call = 0; call < CallsPerWorker; call++)
+                    {
+                        int value = (workerId * CallsPerWorker) + call;
+                        results[call] = control.Invoke(() =>
+                        {
+                            callbackCount++;
+                            if (Environment.CurrentManagedThreadId != ownerThread)
+                            {
+                                wrongThreadCount++;
+                            }
+
+                            return value;
+                        });
+                    }
+
+                    return results;
+                },
+                TestContext.Current.CancellationToken,
+                TaskCreationOptions.LongRunning,
+                TaskScheduler.Default);
+        }
+
+        int[][] results = await WaitForInvokeWorkerAsync(control, Task.WhenAll(workers));
+
+        for (int worker = 0; worker < WorkerCount; worker++)
+        {
+            Assert.Equal(Enumerable.Range(worker * CallsPerWorker, CallsPerWorker), results[worker]);
+        }
+
+        Assert.Equal(WorkerCount, startedTogetherCount);
+        Assert.Equal(WorkerCount * CallsPerWorker, callbackCount);
+        Assert.Equal(0, wrongThreadCount);
+        Assert.Equal(0, exceptions.Count);
+    }
+
+    /// <summary>
+    ///  Waits for a worker that synchronously invokes on <paramref name="marshalingControl"/>, destroying the
+    ///  marshaling handle to release the worker if it does not finish in time.
+    /// </summary>
+    private static async Task<T> WaitForInvokeWorkerAsync<T>(Control marshalingControl, Task<T> worker)
+    {
+        try
+        {
+            return await worker.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            if (!worker.IsCompleted)
+            {
+                marshalingControl.Dispose();
+                await Task.WhenAny(worker, Task.Delay(TimeSpan.FromSeconds(10)));
+                _ = worker.Exception;
+            }
+        }
+    }
+
     [WinFormsTheory]
     [NewAndDefaultData<EventArgs>]
     public void Control_InvokeGotFocus_Invoke_CallsGotFocus(EventArgs eventArgs)

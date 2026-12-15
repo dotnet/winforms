@@ -52,6 +52,11 @@ public class BindingMemberInfoTests
         yield return new(default, new BindingMemberInfo(""), true);
         yield return new(default, new BindingMemberInfo("Some.Other"), false);
 
+        // Equality compares the normalized BindingMember, so an empty path segment is ignored.
+        yield return new(new BindingMemberInfo(".Other"), new BindingMemberInfo("Other"), true);
+        yield return new(new BindingMemberInfo("."), default(BindingMemberInfo), true);
+        yield return new(new BindingMemberInfo("Some."), new BindingMemberInfo("Some"), false);
+
         yield return new(new BindingMemberInfo("Some.Other"), new object(), false);
         yield return new(new BindingMemberInfo("Some.Other"), null, false);
     }
@@ -81,5 +86,29 @@ public class BindingMemberInfoTests
     public void GetHashCode_Invoke_ReturnsExpected(BindingMemberInfo info)
     {
         Assert.Equal(info.GetHashCode(), info.GetHashCode());
+    }
+
+    public static IEnumerable<TheoryDataRow<BindingMemberInfo, BindingMemberInfo>> GetHashCode_EqualValues_TestData()
+    {
+        yield return new(new BindingMemberInfo("Some.Other"), new BindingMemberInfo("Some.Other"));
+        yield return new(new BindingMemberInfo("Some.Other"), new BindingMemberInfo("SOME.OTHER"));
+        yield return new(new BindingMemberInfo("Some"), new BindingMemberInfo("some"));
+        yield return new(new BindingMemberInfo(".Other"), new BindingMemberInfo("Other"));
+        yield return new(default, new BindingMemberInfo(""));
+        yield return new(default, new BindingMemberInfo(null));
+        yield return new(default, new BindingMemberInfo("."));
+    }
+
+    [Theory]
+    [MemberData(nameof(GetHashCode_EqualValues_TestData))]
+    public void GetHashCode_EqualValues_ReturnsSameHashCode(BindingMemberInfo info, BindingMemberInfo other)
+    {
+        // Values that compare equal (case-insensitively, after normalization) must hash identically
+        // so they behave as the same key in hash-based collections.
+        Assert.True(info.Equals(other));
+        Assert.Equal(info.GetHashCode(), other.GetHashCode());
+
+        HashSet<BindingMemberInfo> set = [info];
+        Assert.Contains(other, set);
     }
 }

@@ -158,6 +158,24 @@ public class MessageTests
     }
 
     [Fact]
+    public void Message_Default_EqualsZeroCreatedMessage()
+    {
+        // A default Message carries zero in every field and is indistinguishable from one created from zeros.
+        Message message = default;
+        Assert.Equal(IntPtr.Zero, message.HWnd);
+        Assert.Equal(0, message.Msg);
+        Assert.Equal(IntPtr.Zero, message.WParam);
+        Assert.Equal(IntPtr.Zero, message.LParam);
+        Assert.Equal(IntPtr.Zero, message.Result);
+
+        Message created = Message.Create(IntPtr.Zero, 0, IntPtr.Zero, IntPtr.Zero);
+        Assert.True(message.Equals(created));
+        Assert.True(message == created);
+        Assert.Equal(message.GetHashCode(), created.GetHashCode());
+        Assert.Equal(message.ToString(), created.ToString());
+    }
+
+    [Fact]
     public void Message_GetHashCode_Invoke_ReturnsExpected()
     {
         Message message = Message.Create(1, 1, 1, 1);

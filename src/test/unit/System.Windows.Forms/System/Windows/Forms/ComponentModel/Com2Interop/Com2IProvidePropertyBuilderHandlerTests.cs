@@ -243,6 +243,60 @@ public unsafe class Com2IProvidePropertyBuilderHandlerTests
         Assert.Equal(1, owner.ExecuteBuilderCalls);
     }
 
+    // Scenario: When no host owner window is available (no IUIService, or the host's GetDialogOwnerWindow returns null),
+    // the builder is not given a host-supplied owner; it falls back to the calling thread's focus window, which is
+    // none on this windowless test thread.
+    [StaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EditValue_NoHostDialogOwner_PassesNoOwnerOnWindowlessThread(bool hasUIService)
+    {
+        PropertyBuilderFixture fixture = new()
+        {
+            BuilderType = InternalBuilder,
+            BuilderAvailable = true,
+            Commit = true,
+            NewValue = "new value"
+        };
+
+        UITypeEditor editor = CreateBuilderEditor(fixture);
+        Mock<IUIService> uiService = new();
+        uiService.Setup(u => u.GetDialogOwnerWindow()).Returns((IWin32Window)null!);
+        IServiceProvider provider = hasUIService ? new TestUIServiceProvider(uiService.Object) : new TestUIServiceProvider();
+        Assert.Equal(IntPtr.Zero, (IntPtr)PInvoke.GetFocus());
+
+        object? result = editor.EditValue(context: null, provider, "original");
+
+        Assert.Equal("new value", result);
+        Assert.Equal(IntPtr.Zero, fixture.ExecuteBuilderOwner);
+        Assert.Equal(1, fixture.ExecuteBuilderCalls);
+        uiService.Verify(u => u.GetDialogOwnerWindow(), hasUIService ? Times.Once() : Times.Never());
+    }
+
+    // Scenario: A failure inside the host's GetDialogOwnerWindow callback propagates before the builder is executed.
+    [StaFact]
+    public void EditValue_HostDialogOwnerThrows_PropagatesWithoutExecutingBuilder()
+    {
+        PropertyBuilderFixture fixture = new()
+        {
+            BuilderType = InternalBuilder,
+            BuilderAvailable = true,
+            Commit = true,
+            NewValue = "new value"
+        };
+
+        UITypeEditor editor = CreateBuilderEditor(fixture);
+        InvalidOperationException failure = new("host failure");
+        Mock<IUIService> uiService = new();
+        uiService.Setup(u => u.GetDialogOwnerWindow()).Throws(failure);
+
+        InvalidOperationException thrown = Assert.Throws<InvalidOperationException>(
+            () => editor.EditValue(context: null, new TestUIServiceProvider(uiService.Object), "original"));
+
+        Assert.Same(failure, thrown);
+        Assert.Equal(0, fixture.ExecuteBuilderCalls);
+    }
+
     // Scenario: Using the handler and editor against a COM object releases every native reference they acquired, so
     // the object can be collected afterwards.
     [StaFact]
@@ -295,7 +349,13 @@ public unsafe class Com2IProvidePropertyBuilderHandlerTests
 
     private sealed class TestUIServiceProvider : IServiceProvider
     {
-        private readonly IUIService _uiService;
+        private readonly IUIService? _uiService;
+
+        public TestUIServiceProvider()
+        {
+        }
+
+        public TestUIServiceProvider(IUIService uiService) => _uiService = uiService;
 
         public TestUIServiceProvider(IntPtr ownerHandle)
         {

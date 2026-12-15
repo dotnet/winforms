@@ -81,10 +81,19 @@ public class ColumnHeaderConverterTests
     [MemberData(nameof(ConvertTo_InstanceDescriptor_TestData))]
     public void ColumnHeaderConverter_ConvertTo_InstanceDescriptor_ReturnsExpected(ColumnHeader value, Type[] parameterTypes, object[] arguments)
     {
+        // Invoke the selected public constructor, including derived-type fallback constructors.
         ColumnHeaderConverter converter = new();
         InstanceDescriptor descriptor = Assert.IsType<InstanceDescriptor>(converter.ConvertTo(value, typeof(InstanceDescriptor)));
         Assert.Equal(value.GetType().GetConstructor(parameterTypes), descriptor.MemberInfo);
         Assert.Equal(arguments, descriptor.Arguments);
+        Assert.False(descriptor.IsComplete);
+        using ColumnHeader restored = Assert.IsAssignableFrom<ColumnHeader>(descriptor.Invoke());
+        Assert.Equal(value.GetType(), restored.GetType());
+        if (parameterTypes.Length > 0)
+        {
+            Assert.Equal(value.ImageIndex, restored.ImageIndex);
+            Assert.Equal(value.ImageKey, restored.ImageKey);
+        }
     }
 
     [WinFormsFact]

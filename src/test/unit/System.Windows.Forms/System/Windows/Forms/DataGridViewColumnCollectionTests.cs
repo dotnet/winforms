@@ -542,6 +542,8 @@ public class DataGridViewColumnCollectionTests
         Assert.Throws<InvalidOperationException>(() => control.Columns.Add(column));
     }
 
+    // Scenario: once rows with values exist, a column without a cell type is rejected without
+    // partially updating the columns or the cells, values and placeholder of the existing rows.
     [WinFormsFact]
     public void DataGridViewColumnCollection_Add_ColumnHasNoCellTemplateNotEmpty_ThrowsInvalidOperationException()
     {
@@ -549,8 +551,199 @@ public class DataGridViewColumnCollectionTests
         {
             RowCount = 1
         };
+        control.Rows.Add("a");
+        string before = GetRowsSnapshot(control);
         using DataGridViewColumn column = new();
         Assert.Throws<InvalidOperationException>(() => control.Columns.Add(column));
+        Assert.Equal(1, control.ColumnCount);
+        Assert.Equal(1, control.NewRowIndex);
+        Assert.Equal("[a];*[<null>]", before);
+        Assert.Equal(before, GetRowsSnapshot(control));
+        Assert.Null(column.DataGridView);
+        Assert.Equal(-1, column.Index);
+    }
+
+    private static string GetRowsSnapshot(DataGridView control)
+    {
+        List<string> rows = [];
+        foreach (DataGridViewRow row in control.Rows)
+        {
+            List<string> cells = [];
+            for (int i = 0; i < row.Cells.Count; i++)
+            {
+                Assert.Same(control.Columns[i], row.Cells[i].OwningColumn);
+                cells.Add(row.Cells[i].Value?.ToString() ?? "<null>");
+            }
+
+            rows.Add($"{(row.IsNewRow ? "*" : string.Empty)}[{string.Join(",", cells)}]");
+        }
+
+        return string.Join(";", rows);
+    }
+
+    // Scenario: a rejected column insertion into an unbound grid with rows (invalid index, column
+    // owned by another grid, or missing cell type) leaves the columns, row cells, values and
+    // placeholder unchanged, and the rejected column stays detached.
+    [WinFormsTheory]
+    [InlineData("NegativeIndex")]
+    [InlineData("IndexPastEnd")]
+    [InlineData("OwnedByOtherGrid")]
+    [InlineData("NoCellTemplate")]
+    public void DataGridViewColumnCollection_Insert_InvalidWithUnboundRows_KeepsCollections(string invalidKind)
+    {
+        using DataGridView control = new() { ColumnCount = 2 };
+        using DataGridView otherControl = new();
+        control.Rows.Add("a", "1");
+        control.Rows.Add("b", "2");
+        string before = GetRowsSnapshot(control);
+        DataGridViewColumn[] columnsBefore = control.Columns.Cast<DataGridViewColumn>().ToArray();
+
+        using DataGridViewColumn column = invalidKind == "NoCellTemplate" ? new DataGridViewColumn() : new DataGridViewTextBoxColumn();
+        if (invalidKind == "OwnedByOtherGrid")
+        {
+            otherControl.Columns.Add(column);
+        }
+
+        int columnIndex = invalidKind switch
+        {
+            "NegativeIndex" => -1,
+            "IndexPastEnd" => control.ColumnCount + 1,
+            _ => 1
+        };
+
+        if (invalidKind is "NegativeIndex" or "IndexPastEnd")
+        {
+            // Suppress the Debug-only index assertion so the test observes the same exception as Release builds.
+            using NoAssertContext noAssertContext = new();
+            Assert.Throws<ArgumentOutOfRangeException>(() => control.Columns.Insert(columnIndex, column));
+        }
+        else
+        {
+            Assert.Throws<InvalidOperationException>(() => control.Columns.Insert(columnIndex, column));
+        }
+
+        Assert.Equal(columnsBefore, control.Columns.Cast<DataGridViewColumn>().ToArray());
+        Assert.Equal(before, GetRowsSnapshot(control));
+        Assert.Equal(2, control.NewRowIndex);
+        Assert.All(control.Rows.Cast<DataGridViewRow>(), row => Assert.Equal(2, row.Cells.Count));
+        if (invalidKind == "OwnedByOtherGrid")
+        {
+            Assert.Same(otherControl, column.DataGridView);
+            Assert.Equal(0, column.Index);
+        }
+        else
+        {
+            Assert.Null(column.DataGridView);
+            Assert.Equal(-1, column.Index);
+            Assert.Equal(-1, column.DisplayIndex);
+        }
+    }
+
+    // Scenario: if creating a cell for one of the existing rows fails part-way through a column
+    // insertion, the cells already added to earlier rows are rolled back and the column is not added.
+    [WinFormsFact]
+    public void DataGridViewColumnCollection_Insert_CellCloneFailsPartWay_RollsBackRowCells()
+    {
+        using DataGridView control = new() { ColumnCount = 2 };
+        control.Rows.Add("a", "1");
+        control.Rows.Add("b", "2");
+        string before = GetRowsSnapshot(control);
+        FailingCloneCell template = new(successfulClones: 1);
+        using DataGridViewColumn column = new(template);
+
+        Assert.Throws<InvalidOperationException>(() => control.Columns.Insert(1, column));
+
+        // One row received a cell before the failing clone, so the rollback path was exercised.
+        Assert.Equal(2, template.CloneCount);
+        Assert.Equal(2, control.ColumnCount);
+        Assert.Equal(before, GetRowsSnapshot(control));
+        Assert.All(control.Rows.Cast<DataGridViewRow>(), row => Assert.Equal(2, row.Cells.Count));
+        Assert.Null(column.DataGridView);
+        Assert.Equal(-1, column.Index);
+    }
+
+    private class FailingCloneCell : DataGridViewTextBoxCell
+    {
+        private readonly int _successfulClones;
+
+        public FailingCloneCell(int successfulClones) => _successfulClones = successfulClones;
+
+        public int CloneCount { get; private set; }
+
+        public override object Clone()
+        {
+            if (++CloneCount > _successfulClones)
+            {
+                throw new InvalidOperationException("Clone failed.");
+            }
+
+            return new DataGridViewTextBoxCell();
+        }
+    }
+
+    // Scenario: inserting a column into an unbound grid that already has rows adds a cell at that
+    // position to every row, including the new-row placeholder, and existing values shift right.
+    [WinFormsFact]
+    public void DataGridViewColumnCollection_Insert_WithUnboundRows_AddsCellToEveryRow()
+    {
+        using DataGridView control = new() { ColumnCount = 2 };
+        control.Rows.Add("a", "1");
+        control.Rows.Add("b", "2");
+        using DataGridViewTextBoxColumn column = new();
+
+        control.Columns.Insert(1, column);
+
+        Assert.Equal(1, column.Index);
+        Assert.Equal(3, control.RowCount);
+        Assert.Equal(2, control.NewRowIndex);
+        foreach (DataGridViewRow row in control.Rows)
+        {
+            Assert.Equal(3, row.Cells.Count);
+            Assert.Same(column, row.Cells[1].OwningColumn);
+            Assert.Null(row.Cells[1].Value);
+        }
+
+        Assert.Equal("a", control[0, 0].Value);
+        Assert.Equal("1", control[2, 0].Value);
+        Assert.Equal("2", control[2, 1].Value);
+    }
+
+    // Scenario: changing ColumnCount on an unbound grid appends text box columns or removes trailing
+    // columns, keeping every row's cell count and the remaining values in step with the columns.
+    [WinFormsFact]
+    public void DataGridViewColumnCollection_ColumnCountSet_KeepsRowCellsInStep()
+    {
+        using DataGridView control = new() { ColumnCount = 2 };
+        control.Rows.Add("a", "1");
+
+        control.ColumnCount = 3;
+        Assert.IsType<DataGridViewTextBoxColumn>(control.Columns[2]);
+        Assert.Equal(2, control.RowCount);
+        Assert.All(control.Rows.Cast<DataGridViewRow>(), row => Assert.Equal(3, row.Cells.Count));
+        Assert.Equal("1", control[1, 0].Value);
+
+        control.ColumnCount = 1;
+        Assert.Equal(2, control.RowCount);
+        Assert.All(control.Rows.Cast<DataGridViewRow>(), row => Assert.Single(row.Cells));
+        Assert.Equal("a", control[0, 0].Value);
+    }
+
+    // Scenario: removing every column of an unbound grid also removes all rows, including the
+    // placeholder, and a negative ColumnCount is rejected without changes.
+    [WinFormsFact]
+    public void DataGridViewColumnCollection_ColumnCountSetZeroOrNegative_ClearsRowsOrThrows()
+    {
+        using DataGridView control = new() { ColumnCount = 2 };
+        control.Rows.Add("a", "1");
+
+        Assert.Throws<ArgumentOutOfRangeException>("value", () => control.ColumnCount = -1);
+        Assert.Equal(2, control.ColumnCount);
+        Assert.Equal(2, control.RowCount);
+
+        control.ColumnCount = 0;
+        Assert.Equal(0, control.RowCount);
+        Assert.Equal(-1, control.NewRowIndex);
+        Assert.Equal(0, control.ColumnCount);
     }
 
     private class SubDataGridView : DataGridView

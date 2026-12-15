@@ -3,6 +3,7 @@
 
 using System.ComponentModel;
 using System.Drawing;
+using System.Globalization;
 using static System.ComponentModel.TypeConverter;
 
 namespace System.Windows.Forms.Tests;
@@ -10,6 +11,47 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class TreeViewImageIndexConverterTests
 {
+    [Theory]
+    [InlineData("en-US")]
+    [InlineData("fr-FR")]
+    public void ConvertFrom_ResourceLabels_IgnoresCase(string uiCulture)
+    {
+        // Resource labels accept either case under explicit UI cultures, including neutral-resource fallback.
+        using ThreadCultureChange culture = new(CultureInfo.InvariantCulture, CultureInfo.GetCultureInfo(uiCulture));
+        CultureInfo parsingCulture = CultureInfo.GetCultureInfo("tr-TR");
+        TreeViewImageIndexConverter converter = new();
+        string defaultLabel = SR.toStringDefault;
+        string noneLabel = SR.toStringNone;
+
+        if (uiCulture == "en-US")
+        {
+            defaultLabel.Should().Be("(default)");
+            noneLabel.Should().Be("(none)");
+        }
+
+        converter.ConvertFrom(null, parsingCulture, defaultLabel.ToUpper(parsingCulture)).Should().Be(-1);
+        converter.ConvertFrom(null, parsingCulture, defaultLabel.ToLower(parsingCulture)).Should().Be(-1);
+        converter.ConvertFrom(null, parsingCulture, noneLabel.ToUpper(parsingCulture)).Should().Be(-2);
+        converter.ConvertFrom(null, parsingCulture, noneLabel.ToLower(parsingCulture)).Should().Be(-2);
+        converter.ConvertTo(null, parsingCulture, -1, typeof(string)).Should().Be(defaultLabel);
+        converter.ConvertTo(null, parsingCulture, -2, typeof(string)).Should().Be(noneLabel);
+    }
+
+    [Theory]
+    [InlineData(-3)]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(int.MaxValue)]
+    public void ConvertFrom_OrdinaryIndex_RoundTrips(int index)
+    {
+        // Values outside the two display sentinels retain ordinary Int32 conversion semantics.
+        TreeViewImageIndexConverter converter = new();
+        string text = index.ToString(CultureInfo.InvariantCulture);
+
+        converter.ConvertFrom(null, CultureInfo.InvariantCulture, text).Should().Be(index);
+        converter.ConvertTo(null, CultureInfo.InvariantCulture, index, typeof(string)).Should().Be(text);
+    }
+
     [Fact]
     public void TreeViewImageIndexConverter_IncludeNoneAsStandardValue_ReturnsFalse()
     {

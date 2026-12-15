@@ -83,6 +83,78 @@ public class PaddingConverterTests
         Assert.Equal("1, 2, 3, 4", converter.ConvertTo(null, CultureInfo.InvariantCulture, new Padding(1, 2, 3, 4), typeof(string)));
     }
 
+    private static CultureInfo CreateSemicolonListSeparatorCulture()
+    {
+        CultureInfo culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        culture.TextInfo.ListSeparator = ";";
+        return culture;
+    }
+
+    public static IEnumerable<TheoryDataRow<Padding, string, string>> ConvertToString_RoundTrip_TestData()
+    {
+        yield return new(new Padding(1, 2, 3, 4), "1, 2, 3, 4", "1; 2; 3; 4");
+        yield return new(new Padding(5), "5, 5, 5, 5", "5; 5; 5; 5");
+        yield return new(new Padding(-1, -2, -3, -4), "-1, -2, -3, -4", "-1; -2; -3; -4");
+        yield return new(Padding.Empty, "0, 0, 0, 0", "0; 0; 0; 0");
+        yield return new(default, "0, 0, 0, 0", "0; 0; 0; 0");
+    }
+
+    [Theory]
+    [MemberData(nameof(ConvertToString_RoundTrip_TestData))]
+    public void PaddingConverter_ConvertToString_RoundTripsWithCultureListSeparator(Padding padding, string invariantText, string semicolonText)
+    {
+        // The string form is joined and parsed with the supplied culture's list separator, so text produced
+        // for a culture converts back to an equal Padding with that same culture, including negative and empty values.
+        // The numbers themselves are formatted with the current thread culture, which is pinned for the exact-text checks.
+        using ThreadCultureChange cultureChange = new(CultureInfo.InvariantCulture);
+        PaddingConverter converter = new();
+        CultureInfo semicolonCulture = CreateSemicolonListSeparatorCulture();
+
+        foreach ((CultureInfo culture, string expectedText) in new[] { (CultureInfo.InvariantCulture, invariantText), (semicolonCulture, semicolonText) })
+        {
+            string text = Assert.IsType<string>(converter.ConvertTo(null, culture, padding, typeof(string)));
+            Assert.Equal(expectedText, text);
+
+            Padding result = Assert.IsType<Padding>(converter.ConvertFrom(null, culture, text));
+            Assert.Equal(padding, result);
+            Assert.Equal(padding.GetHashCode(), result.GetHashCode());
+
+            // Parsing goes through the four-side constructor, which collapses equal sides into a uniform All value.
+            Assert.Equal(padding.Left == padding.Top && padding.Top == padding.Right && padding.Right == padding.Bottom ? padding.Left : -1, result.All);
+        }
+    }
+
+    [Fact]
+    public void PaddingConverter_ConvertFrom_TextWithOtherCultureSeparator_ThrowsArgumentException()
+    {
+        // Comma-separated text is not split by a culture whose list separator is a semicolon.
+        PaddingConverter converter = new();
+        Assert.Throws<ArgumentException>("value", () => converter.ConvertFrom(null, CreateSemicolonListSeparatorCulture(), "1, 2, 3, 4"));
+    }
+
+    public static IEnumerable<TheoryDataRow<Padding, int>> ConvertToInstanceDescriptor_RoundTrip_TestData()
+    {
+        yield return new(default, 0);
+        yield return new(Padding.Empty, 0);
+        yield return new(new Padding(5), 5);
+        yield return new(new Padding(1, 2, 3, 4), -1);
+        yield return new(new Padding(-1, -2, -3, -4), -1);
+    }
+
+    [Theory]
+    [MemberData(nameof(ConvertToInstanceDescriptor_RoundTrip_TestData))]
+    public void PaddingConverter_ConvertToInstanceDescriptor_InvokeRecreatesEqualPadding(Padding padding, int expectedAll)
+    {
+        // Designer code generated from the descriptor must rebuild an equal Padding. Default padding is emitted
+        // through the four-side constructor, which collapses equal sides, so the rebuilt value reports All = 0.
+        PaddingConverter converter = new();
+        InstanceDescriptor descriptor = Assert.IsType<InstanceDescriptor>(converter.ConvertTo(padding, typeof(InstanceDescriptor)));
+
+        Padding result = Assert.IsType<Padding>(descriptor.Invoke());
+        Assert.Equal(padding, result);
+        Assert.Equal(expectedAll, result.All);
+    }
+
     [Fact]
     public void PaddingConverter_ConvertTo_InstanceDescriptor_ReturnsExpected()
     {

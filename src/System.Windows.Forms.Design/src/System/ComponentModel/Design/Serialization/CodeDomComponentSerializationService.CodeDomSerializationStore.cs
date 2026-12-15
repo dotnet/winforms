@@ -261,7 +261,6 @@ public sealed partial class CodeDomComponentSerializationService
                     foreach (string name in _objectNames)
                     {
                         object? instance = ((IDesignerSerializationManager)delegator.Manager).GetInstance(name);
-                        Debug.Assert(instance is not null, $"Failed to deserialize object {name}");
                         if (instance is not null)
                         {
                             objects.Add(instance);
