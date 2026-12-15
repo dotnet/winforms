@@ -751,6 +751,16 @@ public class BitmapTests : FileCleanupTestBase
         AssertExtensions.Throws<ArgumentException>(null, () => bitmap.GetFrameCount(FrameDimension.Page));
     }
 
+    [Fact]
+    public void FrameDimensionsList_Disposed_ThrowsArgumentException()
+    {
+        // Once the image is disposed it can no longer report which frame dimensions it supports.
+        Bitmap bitmap = new(1, 1);
+        bitmap.Dispose();
+
+        AssertExtensions.Throws<ArgumentException>(null, () => bitmap.FrameDimensionsList);
+    }
+
     [Theory]
     [InlineData(-1)]
     [InlineData(0)]
