@@ -28,7 +28,7 @@ using System.Runtime.InteropServices;
 
 namespace System.Drawing.Imaging.Tests;
 
-public class ImageAttributesTests
+public partial class ImageAttributesTests
 {
     private readonly Rectangle _rectangle = new(0, 0, 64, 64);
     private readonly Color _actualYellow = Color.FromArgb(255, 255, 255, 0);
