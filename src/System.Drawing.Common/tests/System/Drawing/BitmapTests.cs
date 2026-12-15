@@ -1875,6 +1875,10 @@ public class BitmapTests : FileCleanupTestBase
             supplied.Reserved = staleReserved;
 
             BitmapData data = bitmap.LockBits(rectangle, mode, format, supplied);
+
+            // Check the pointer before unlocking so a stale address is never handed back to GDI+.
+            Assert.NotEqual(IntPtr.Zero, data.Scan0);
+            Assert.NotEqual((IntPtr)12345, data.Scan0);
             try
             {
                 Assert.Same(supplied, data);
@@ -1882,8 +1886,6 @@ public class BitmapTests : FileCleanupTestBase
                 Assert.Equal(rectangle.Height, data.Height);
                 Assert.Equal(expectedStride, data.Stride);
                 Assert.Equal(format, data.PixelFormat);
-                Assert.NotEqual(IntPtr.Zero, data.Scan0);
-                Assert.NotEqual((IntPtr)12345, data.Scan0);
                 Assert.Equal(expectedReserved, data.Reserved);
             }
             finally
