@@ -2,6 +2,11 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Drawing.Drawing2D;
+using System.Drawing.Internal;
+using Microsoft.Win32;
+using Windows.Win32;
+using PixelFormat = System.Drawing.Imaging.PixelFormat;
+using Status = Windows.Win32.Graphics.GdiPlus.Status;
 
 namespace System.Drawing.Tests;
 
@@ -46,6 +51,20 @@ public class SystemPensTests
 
     public static TheoryDataRow<Func<Pen>, Color> Pen(Func<Pen> getPen, Color expectedColor) => new(getPen, expectedColor);
 
+    public static IEnumerable<TheoryDataRow<KnownColor>> SystemKnownColors_TestData()
+    {
+        foreach (KnownColor knownColor in Enum.GetValues<KnownColor>())
+        {
+            if (Color.FromKnownColor(knownColor).IsSystemColor)
+            {
+                yield return knownColor;
+            }
+        }
+    }
+
+    // Each SystemPens property returns a cached, immutable one-pixel solid pen for the matching system color.
+    // The shared pen is the same object FromSystemColor returns, rejects every mutation and disposal, and
+    // still has its original width and color and draws the system color after those rejected changes.
     [Theory]
     [MemberData(nameof(SystemPens_TestData))]
     public void SystemPens_Get_ReturnsExpected(Func<Pen> getPen, Color expectedColor)
@@ -53,7 +72,9 @@ public class SystemPensTests
         Pen pen = getPen();
         Assert.Equal(expectedColor, pen.Color);
         Assert.Equal(PenType.SolidColor, pen.PenType);
+        Assert.Equal(1.0f, pen.Width);
         Assert.Same(pen, getPen());
+        Assert.Same(pen, SystemPens.FromSystemColor(expectedColor));
 
         AssertExtensions.Throws<ArgumentException>(null, pen.Dispose);
         AssertExtensions.Throws<ArgumentException>(null, () => pen.SetLineCap(LineCap.ArrowAnchor, LineCap.Custom, DashCap.Round));
@@ -62,12 +83,16 @@ public class SystemPensTests
         AssertExtensions.Throws<ArgumentException>(null, () => pen.Brush = null);
         AssertExtensions.Throws<ArgumentException>(null, () => pen.Color = Color.AliceBlue);
         AssertExtensions.Throws<ArgumentException>(null, () => pen.CompoundArray = null);
-        AssertExtensions.Throws<ArgumentException>(null, () => pen.CustomEndCap = null);
-        AssertExtensions.Throws<ArgumentException>(null, () => pen.CustomStartCap = null);
+        using (AdjustableArrowCap cap = new(1, 1))
+        {
+            AssertExtensions.Throws<ArgumentException>(null, () => pen.CustomEndCap = cap);
+            AssertExtensions.Throws<ArgumentException>(null, () => pen.CustomStartCap = cap);
+        }
+
         AssertExtensions.Throws<ArgumentException>(null, () => pen.DashCap = DashCap.Flat);
         AssertExtensions.Throws<ArgumentException>(null, () => pen.DashStyle = DashStyle.Custom);
         AssertExtensions.Throws<ArgumentException>(null, () => pen.DashOffset = 10);
-        AssertExtensions.Throws<ArgumentException>(null, () => pen.DashPattern = null);
+        AssertExtensions.Throws<ArgumentException>(null, () => pen.DashPattern = [2.0f, 1.0f]);
         AssertExtensions.Throws<ArgumentException>(null, () => pen.EndCap = LineCap.RoundAnchor);
         AssertExtensions.Throws<ArgumentException>(null, () => pen.LineJoin = LineJoin.MiterClipped);
         AssertExtensions.Throws<ArgumentException>(null, () => pen.MiterLimit = 10);
@@ -78,11 +103,184 @@ public class SystemPensTests
         }
 
         AssertExtensions.Throws<ArgumentException>(null, () => pen.Width = 10);
+
+        Assert.Same(pen, getPen());
+        Assert.Equal(expectedColor, pen.Color);
+        Assert.Equal(1.0f, pen.Width);
+        Assert.Equal(PenType.SolidColor, pen.PenType);
+        Assert.Equal(DashStyle.Solid, pen.DashStyle);
+        Assert.Equal(LineCap.Flat, pen.StartCap);
+        Assert.Equal(LineCap.Flat, pen.EndCap);
+        Assert.Equal(expectedColor.ToArgb(), DrawPixel(pen));
     }
 
-    [Fact]
-    public void FromSystemColor_NotSystemColor_ThrowsArgumentException()
+    // Every system KnownColor, including the ones that come after the named web colors, maps to its own
+    // cached one-pixel pen whose color is that system color.
+    [Theory]
+    [MemberData(nameof(SystemKnownColors_TestData))]
+    public void FromSystemColor_SystemKnownColor_ReturnsCachedPenForColor(KnownColor knownColor)
     {
-        AssertExtensions.Throws<ArgumentException>(null, () => SystemPens.FromSystemColor(Color.Blue));
+        Color color = Color.FromKnownColor(knownColor);
+
+        Pen pen = SystemPens.FromSystemColor(color);
+        Assert.Equal(color, pen.Color);
+        Assert.Equal(knownColor, pen.Color.ToKnownColor());
+        Assert.True(pen.Color.IsSystemColor);
+        Assert.Equal(1.0f, pen.Width);
+        Assert.Equal(PenType.SolidColor, pen.PenType);
+        Assert.Same(pen, SystemPens.FromSystemColor(color));
+    }
+
+    // All system colors share one per-thread cache, so each color must land in a distinct slot.
+    [Fact]
+    public void FromSystemColor_AllSystemColors_ReturnDistinctPens()
+    {
+        HashSet<Pen> pens = new(ReferenceEqualityComparer.Instance);
+
+        foreach (KnownColor knownColor in SystemKnownColors_TestData().Select(row => row.Data))
+        {
+            Assert.True(pens.Add(SystemPens.FromSystemColor(Color.FromKnownColor(knownColor))), knownColor.ToString());
+        }
+
+        Assert.Equal(33, pens.Count);
+    }
+
+    public static IEnumerable<TheoryDataRow<Color>> NotSystemColor_TestData()
+    {
+        yield return Color.Blue;
+        yield return Color.Empty;
+        yield return Color.Transparent;
+        yield return Color.FromKnownColor(KnownColor.YellowGreen);
+        yield return Color.FromKnownColor(KnownColor.RebeccaPurple);
+        yield return Color.FromName("NotAColor");
+        yield return Color.FromArgb(SystemColors.Control.ToArgb());
+        yield return Color.FromArgb(SystemColors.WindowText.ToArgb());
+    }
+
+    // Only system colors are accepted; named, empty, unknown, and ARGB colors that merely match a system
+    // color's current value are rejected with a message naming the color.
+    [Theory]
+    [MemberData(nameof(NotSystemColor_TestData))]
+    public void FromSystemColor_NotSystemColor_ThrowsArgumentException(Color color)
+    {
+        ArgumentException exception = AssertExtensions.Throws<ArgumentException>(null, () => SystemPens.FromSystemColor(color));
+        Assert.Contains(color.ToString(), exception.Message);
+    }
+
+    // Cloning a shared system pen gives the caller an independent pen that it owns: the clone can be
+    // recolored, widened, and disposed without affecting the shared pen.
+    [Fact]
+    public void FromSystemColor_Clone_ReturnsIndependentMutablePen()
+    {
+        Pen pen = SystemPens.FromSystemColor(SystemColors.Highlight);
+
+        Pen clone = Assert.IsType<Pen>(pen.Clone());
+        Assert.NotSame(pen, clone);
+        Assert.Equal(SystemColors.Highlight.ToArgb(), clone.Color.ToArgb());
+        Assert.Equal(1.0f, clone.Width);
+
+        clone.Color = Color.Red;
+        clone.Width = 3.0f;
+        Assert.Equal(Color.Red, clone.Color);
+        Assert.Equal(3.0f, clone.Width);
+        Assert.Equal(Color.Red.ToArgb(), DrawPixel(clone));
+        clone.Dispose();
+        AssertExtensions.Throws<ArgumentException>(null, clone.Clone);
+
+        Assert.Same(pen, SystemPens.FromSystemColor(SystemColors.Highlight));
+        Assert.Equal(SystemColors.Highlight, pen.Color);
+        Assert.Equal(1.0f, pen.Width);
+        Assert.Equal(SystemColors.Highlight.ToArgb(), DrawPixel(pen));
+    }
+
+    // The shared pens are cached per thread so that threads never use the same GDI+ pen at once.
+    [Fact]
+    public void FromSystemColor_DifferentThread_ReturnsDifferentPen()
+    {
+        Pen pen = SystemPens.FromSystemColor(SystemColors.Window);
+        Pen otherThreadPen = null;
+        Pen otherThreadSecondPen = null;
+        Exception workerException = null;
+
+        Thread thread = new(() =>
+        {
+            try
+            {
+                otherThreadPen = SystemPens.Window;
+                otherThreadSecondPen = SystemPens.FromSystemColor(SystemColors.Window);
+            }
+            catch (Exception ex)
+            {
+                workerException = ex;
+            }
+        });
+        thread.Start();
+        thread.Join();
+
+        Assert.Null(workerException);
+        Assert.NotNull(otherThreadPen);
+        Assert.NotSame(pen, otherThreadPen);
+        Assert.Same(otherThreadPen, otherThreadSecondPen);
+        Assert.Equal(SystemColors.Window, otherThreadPen.Color);
+        Assert.Equal(1.0f, otherThreadPen.Width);
+        Assert.Same(pen, SystemPens.Window);
+    }
+
+    // When Windows reports a color preference change, the shared pen reapplies the current system color to
+    // its existing native GDI+ pen rather than allocating a replacement. The native color is made stale first
+    // so the refresh is observable without changing any operating system setting; other preference
+    // categories leave the pen untouched.
+    [Fact]
+    public unsafe void FromSystemColor_ColorPreferenceChanged_RefreshesNativeColor()
+    {
+        Pen pen = SystemPens.FromSystemColor(SystemColors.Highlight);
+        nint nativePen = (nint)pen.NativePen;
+        uint expected = (uint)SystemColors.Highlight.ToArgb();
+        uint stale = expected ^ 0x00FFFFFF;
+        dynamic tracker = typeof(SystemColorTracker).TestAccessor.Dynamic;
+        uint original = GetNativeColor(pen);
+
+        try
+        {
+            SetNativeColor(pen, stale);
+            Assert.Equal(stale, GetNativeColor(pen));
+
+            tracker.OnUserPreferenceChanged(null, new UserPreferenceChangedEventArgs(UserPreferenceCategory.General));
+            Assert.Equal(stale, GetNativeColor(pen));
+
+            tracker.OnUserPreferenceChanged(null, new UserPreferenceChangedEventArgs(UserPreferenceCategory.Color));
+            Assert.Equal(expected, GetNativeColor(pen));
+            Assert.Equal(nativePen, (nint)pen.NativePen);
+            Assert.Same(pen, SystemPens.FromSystemColor(SystemColors.Highlight));
+            Assert.Same(pen, SystemPens.Highlight);
+            Assert.Equal(SystemColors.Highlight, pen.Color);
+            Assert.Equal(1.0f, pen.Width);
+            Assert.Equal((int)expected, DrawPixel(pen));
+        }
+        finally
+        {
+            SetNativeColor(pen, original);
+        }
+
+        static void SetNativeColor(Pen pen, uint color) =>
+            Assert.Equal(Status.Ok, PInvokeGdiPlus.GdipSetPenColor(pen.NativePen, color));
+
+        static uint GetNativeColor(Pen pen)
+        {
+            uint color;
+            Assert.Equal(Status.Ok, PInvokeGdiPlus.GdipGetPenColor(pen.NativePen, &color));
+            return color;
+        }
+    }
+
+    private static int DrawPixel(Pen pen)
+    {
+        using Bitmap bitmap = new(5, 5, PixelFormat.Format32bppArgb);
+        using (Graphics graphics = Graphics.FromImage(bitmap))
+        {
+            graphics.DrawLine(pen, 0, 2, 5, 2);
+        }
+
+        return bitmap.GetPixel(2, 2).ToArgb();
     }
 }
