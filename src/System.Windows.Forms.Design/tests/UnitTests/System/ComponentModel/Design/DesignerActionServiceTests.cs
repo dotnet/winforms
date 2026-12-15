@@ -155,6 +155,89 @@ public class DesignerActionServiceTests
     }
 
     [Fact]
+    public void GetComponentActions_DesignerAndServiceActions_PreservesSourcesAndAppendOrder()
+    {
+        // Designer actions remain separate from service registrations, which append in registration order.
+        using Component component = new();
+        CustomDesignerActionList designerAction1 = new(component);
+        CustomDesignerActionList designerAction2 = new(component);
+        DesignerActionListCollection designerActions = new() { designerAction1, designerAction2 };
+        Mock<DesignerCommandSet> commandSet = new(MockBehavior.Strict);
+        commandSet
+            .Setup(c => c.GetCommands("ActionLists"))
+            .Returns(designerActions);
+        Mock<ISite> site = new(MockBehavior.Strict);
+        site
+            .As<IServiceContainer>()
+            .Setup(s => s.GetService(typeof(DesignerCommandSet)))
+            .Returns(commandSet.Object);
+        site.SetupGet(s => s.Container).Returns((IContainer)null);
+        component.Site = site.Object;
+
+        using DesignerActionService service = new(null);
+        CustomDesignerActionList serviceAction1 = new(component);
+        CustomDesignerActionList serviceAction2 = new(component);
+        CustomDesignerActionList serviceAction3 = new(component);
+        DesignerActionListCollection expectedDesigner = new() { designerAction1, designerAction2 };
+
+        Assert.Equal(expectedDesigner, service.GetComponentActions(component));
+        Assert.Equal(expectedDesigner, service.GetComponentActions(component, ComponentActionsType.Component));
+        Assert.Empty(service.GetComponentActions(component, ComponentActionsType.Service));
+
+        service.Add(component, serviceAction1);
+        service.Add(component, new DesignerActionListCollection { serviceAction2, serviceAction3 });
+
+        DesignerActionListCollection expectedService = new() { serviceAction1, serviceAction2, serviceAction3 };
+        DesignerActionListCollection expectedAll = new()
+        {
+            designerAction1, designerAction2, serviceAction1, serviceAction2, serviceAction3
+        };
+        Assert.Equal(expectedDesigner, service.GetComponentActions(component, ComponentActionsType.Component));
+        Assert.Equal(expectedService, service.GetComponentActions(component, ComponentActionsType.Service));
+        Assert.Equal(expectedAll, service.GetComponentActions(component, ComponentActionsType.All));
+        Assert.Equal(expectedAll, service.GetComponentActions(component));
+        Assert.Equal(expectedDesigner, commandSet.Object.ActionLists);
+    }
+
+    [Fact]
+    public void GetComponentActions_DesignerVerbAndServiceAction_PreservesBothSources()
+    {
+        // A designer verb remains available through the component source when service actions are registered.
+        using Component component = new();
+        DesignerVerb verb = new("Designer verb", null);
+        Mock<DesignerCommandSet> commandSet = new(MockBehavior.Strict);
+        commandSet
+            .Setup(c => c.GetCommands("ActionLists"))
+            .Returns(new DesignerActionListCollection());
+        commandSet
+            .Setup(c => c.GetCommands("Verbs"))
+            .Returns(new DesignerVerbCollection { verb });
+        Mock<ISite> site = new(MockBehavior.Strict);
+        site
+            .As<IServiceContainer>()
+            .Setup(s => s.GetService(typeof(DesignerCommandSet)))
+            .Returns(commandSet.Object);
+        site.SetupGet(s => s.Container).Returns((IContainer)null);
+        component.Site = site.Object;
+
+        using DesignerActionService service = new(null);
+        CustomDesignerActionList serviceAction = new(component);
+        service.Add(component, serviceAction);
+
+        DesignerActionList designerAction = Assert.IsAssignableFrom<DesignerActionList>(
+            Assert.Single(service.GetComponentActions(component, ComponentActionsType.Component)));
+        DesignerActionMethodItem designerItem = Assert.IsAssignableFrom<DesignerActionMethodItem>(
+            Assert.Single(designerAction.GetSortedActionItems()));
+        Assert.Equal("Designer verb", designerItem.DisplayName);
+        Assert.Same(serviceAction, Assert.Single(service.GetComponentActions(component, ComponentActionsType.Service)));
+        DesignerActionListCollection allActions = service.GetComponentActions(component);
+        Assert.Equal(2, allActions.Count);
+        Assert.Equal("Designer verb", Assert.IsAssignableFrom<DesignerActionMethodItem>(
+            Assert.Single(allActions[0].GetSortedActionItems())).DisplayName);
+        Assert.Same(serviceAction, allActions[1]);
+    }
+
+    [Fact]
     public void Add_NullDesignerActionListCollection_ThrowsArgumentNullException()
     {
         DesignerActionService service = new(null);
