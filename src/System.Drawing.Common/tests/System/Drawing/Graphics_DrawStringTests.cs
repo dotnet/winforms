@@ -432,6 +432,148 @@ public sealed class Graphics_DrawStringTests : IClassFixture<Graphics_DrawString
         AssertClose(fiveCharacters.Left, measured.Left, tolerance: 1);
     }
 
+    public static TheoryData<StringTrimming, StringFormatFlags, string, string, int> Trimming_TestData() => new()
+    {
+        // Character and word trimming drop the text that does not fit, at a character or at a word boundary.
+        { StringTrimming.Character, 0, "AB CD EF GH", "AB C", 4 },
+        { StringTrimming.Word, 0, "AB CD EF GH", "AB", 3 },
+
+        // Ellipsis trimming replaces the end of the text with an ellipsis, cutting it at a character or a word.
+        { StringTrimming.EllipsisCharacter, 0, "A BCDEFGH", "A B\u2026", 3 },
+        { StringTrimming.EllipsisWord, 0, "A BCDEFGH", "A\u2026", 2 },
+
+        // Path trimming keeps the start and the end of the text, preferring the last path segment, and reports
+        // every character as fitted.
+        { StringTrimming.EllipsisPath, 0, @"AB\CD\EF\GH", "\u2026\\GH", 11 },
+        { StringTrimming.EllipsisPath, 0, "A BCDEFGH", "A\u2026H", 9 },
+
+        // Trimming applies in reading order, so right-to-left and vertical text keep the same leading text.
+        { StringTrimming.Character, StringFormatFlags.DirectionRightToLeft, "AB CD EF GH", "AB C", 4 },
+        { StringTrimming.Word, StringFormatFlags.DirectionRightToLeft, "AB CD EF GH", "AB", 3 },
+        { StringTrimming.EllipsisCharacter, StringFormatFlags.DirectionRightToLeft, "AB CD EF GH", "AB\u2026", 3 },
+        { StringTrimming.EllipsisPath, StringFormatFlags.DirectionRightToLeft, "AB CD EF GH", "A\u2026H", 11 },
+        { StringTrimming.Character, StringFormatFlags.DirectionVertical, "AB CD EF GH", "AB C", 4 },
+        { StringTrimming.Word, StringFormatFlags.DirectionVertical, "AB CD EF GH", "AB", 3 },
+        { StringTrimming.EllipsisPath, StringFormatFlags.DirectionVertical, "AB CD EF GH", "A\u2026H", 11 },
+    };
+
+    [Theory]
+    [MemberData(nameof(Trimming_TestData))]
+    public void DrawString_Trimming_DrawsTrimmedTextAndMeasuresFittedCharacters(
+        StringTrimming trimming,
+        StringFormatFlags direction,
+        string text,
+        string expectedText,
+        int expectedCharactersFitted)
+    {
+        // A single line of text that is too long for its layout rectangle is drawn exactly like the shorter text
+        // that the trimming mode leaves visible, with all ink inside the rectangle. Measuring with the same format
+        // reports one line and the number of source characters kept by the trimming.
+        bool vertical = direction.HasFlag(StringFormatFlags.DirectionVertical);
+        RectangleF layout = vertical ? new(10, 10, 30, 50) : new(10, 10, 50, 30);
+        using StringFormat trimmed = new(direction | StringFormatFlags.NoWrap) { Trimming = trimming };
+        using StringFormat untrimmed = new(direction | StringFormatFlags.NoWrap | StringFormatFlags.NoClip) { Trimming = StringTrimming.None };
+
+        int[] actual = Render(graphics => graphics.DrawString(text, _font, Brushes.Black, layout, trimmed));
+        int[] expected = Render(graphics => graphics.DrawString(expectedText, _font, Brushes.Black, layout, untrimmed));
+        Rectangle fullText = GetInkBounds(Render(graphics => graphics.DrawString(text, _font, Brushes.Black, layout, untrimmed)));
+
+        Assert.Equal(expected, actual);
+        Assert.True(Rectangle.Round(layout).Contains(GetInkBounds(actual)));
+        Assert.False(Rectangle.Round(layout).Contains(fullText));
+
+        using Bitmap bitmap = new(1, 1);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        SizeF size = graphics.MeasureString(text, _font, layout.Size, trimmed, out int charactersFitted, out int linesFilled);
+        Assert.Equal(expectedCharactersFitted, charactersFitted);
+        Assert.Equal(1, linesFilled);
+        Assert.True(size.Width <= layout.Width);
+        Assert.True(size.Height <= layout.Height);
+    }
+
+    [Fact]
+    public void DrawString_LineLimit_DropsPartiallyVisibleLastLine()
+    {
+        // Wrapped text that does not fit the layout rectangle shows the top of a partially visible second line.
+        // LineLimit only lays out lines that fit completely, and the trimming mode then decides how the remaining
+        // text ends the last complete line: wrapped at a word, cut at a character, or replaced by an ellipsis.
+        const string Text = "AB CD EF GH IJ";
+        RectangleF layout = new(10, 10, 50, 30);
+        using StringFormat singleLine = new(StringFormatFlags.NoWrap | StringFormatFlags.NoClip) { Trimming = StringTrimming.None };
+
+        Rectangle firstLine = GetInkBounds(Render(graphics => graphics.DrawString("AB", _font, Brushes.Black, layout, singleLine)));
+        Rectangle partial = GetInkBounds(Render(graphics => graphics.DrawString(Text, _font, Brushes.Black, layout)));
+
+        Assert.True(partial.Bottom > firstLine.Bottom + 5);
+        Assert.True(partial.Bottom <= layout.Bottom);
+        AssertLineLimit(StringTrimming.None, "AB");
+        AssertLineLimit(StringTrimming.Character, "AB C");
+        AssertLineLimit(StringTrimming.EllipsisCharacter, "AB\u2026");
+
+        void AssertLineLimit(StringTrimming trimming, string expectedText)
+        {
+            using StringFormat lineLimit = new(StringFormatFlags.LineLimit) { Trimming = trimming };
+            Assert.Equal(
+                Render(graphics => graphics.DrawString(expectedText, _font, Brushes.Black, layout, singleLine)),
+                Render(graphics => graphics.DrawString(Text, _font, Brushes.Black, layout, lineLimit)));
+        }
+    }
+
+    [Fact]
+    public void DrawString_NoFontFallback_DrawsMissingGlyphPlaceholder()
+    {
+        // The test font has no Hebrew glyphs. By default another installed font supplies them, so different
+        // letters look different. With NoFontFallback every missing letter is drawn with the font's same
+        // placeholder glyph.
+        const string Shin = "\u05E9\u05E9";
+        const string Lamed = "\u05DC\u05DC";
+        PointF point = new(10, 10);
+        using StringFormat fallback = new();
+        using StringFormat noFallback = new(StringFormatFlags.NoFontFallback);
+
+        int[] shinFallback = Render(graphics => graphics.DrawString(Shin, _font, Brushes.Black, point, fallback));
+        int[] lamedFallback = Render(graphics => graphics.DrawString(Lamed, _font, Brushes.Black, point, fallback));
+        int[] shinPlaceholder = Render(graphics => graphics.DrawString(Shin, _font, Brushes.Black, point, noFallback));
+        int[] lamedPlaceholder = Render(graphics => graphics.DrawString(Lamed, _font, Brushes.Black, point, noFallback));
+
+        AssertHasInk(shinPlaceholder);
+        Assert.NotEqual(shinFallback, lamedFallback);
+        Assert.Equal(shinPlaceholder, lamedPlaceholder);
+        Assert.NotEqual(shinFallback, shinPlaceholder);
+    }
+
+    [Fact]
+    public void DrawString_DisplayFormatControl_ShowsInvisibleFormatCharacters()
+    {
+        // An invisible left-to-right mark between two letters draws nothing by default. DisplayFormatControl
+        // draws a visible glyph for the mark in addition to both unchanged letters, while leaving text without
+        // format characters unchanged.
+        PointF point = new(10, 10);
+        using StringFormat hidden = new();
+        using StringFormat shown = new(StringFormatFlags.DisplayFormatControl);
+
+        int[] letters = Render(graphics => graphics.DrawString("HH", _font, Brushes.Black, point, hidden));
+        int[] mark = Render(graphics => graphics.DrawString("H\u200EH", _font, Brushes.Black, point, shown));
+
+        Assert.Equal(letters, Render(graphics => graphics.DrawString("H\u200EH", _font, Brushes.Black, point, hidden)));
+        Assert.Equal(letters, Render(graphics => graphics.DrawString("HH", _font, Brushes.Black, point, shown)));
+
+        int addedInk = 0;
+        for (int i = 0; i < letters.Length; i++)
+        {
+            if (letters[i] != 0)
+            {
+                Assert.Equal(letters[i], mark[i]);
+            }
+            else if (mark[i] != 0)
+            {
+                addedInk++;
+            }
+        }
+
+        Assert.True(addedInk > 0);
+    }
+
     [Fact]
     public void DrawString_NullOrEmptyText_DrawsNothing()
     {
