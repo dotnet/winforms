@@ -1,6 +1,8 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.ComponentModel;
+
 namespace System.Drawing.Imaging;
 
 /// <summary>
@@ -43,8 +45,20 @@ public sealed unsafe class ColorPalette
     ///  Create a standard color palette.
     /// </summary>
     /// <param name="fixedPaletteType">The palette type.</param>
+    /// <exception cref="InvalidEnumArgumentException">
+    ///  <paramref name="fixedPaletteType"/> is not a defined <see cref="PaletteType"/> value.
+    /// </exception>
     public ColorPalette(PaletteType fixedPaletteType)
     {
+        // GDI+ does not validate the palette type. Undefined values can crash the process, hang, or silently return
+        // an unrelated palette, so reject them here. The native optimal type is only available through
+        // CreateOptimalPalette, which supplies the bitmap it needs.
+        if (fixedPaletteType is < PaletteType.Custom or > PaletteType.FixedHalftone256
+            || (int)fixedPaletteType == (int)GdiPlus.PaletteType.PaletteTypeOptimal)
+        {
+            throw new InvalidEnumArgumentException(nameof(fixedPaletteType), (int)fixedPaletteType, typeof(PaletteType));
+        }
+
         ColorPalette palette = InitializePalette(fixedPaletteType, 0, useTransparentColor: false, bitmap: null);
         _flags = palette.Flags;
         _entries = palette.Entries;

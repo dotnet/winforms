@@ -2,6 +2,8 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Buffers;
+using System.ComponentModel;
+using Microsoft.DotNet.RemoteExecutor;
 
 namespace System.Drawing.Imaging.Tests;
 
@@ -167,6 +169,36 @@ public class ColorPaletteTests
         reusedStaleBuffer.Should().BeTrue();
         palette.Flags.Should().Be(0);
         palette.Entries.Should().HaveCount(256).And.OnlyContain(c => c.ToArgb() == 0);
+    }
+
+    // Scenario: Palette types that are not defined are rejected up front. Native GDI+ does not validate the type:
+    // depending on the value it crashes the process, hangs, or silently returns an unrelated palette (as it did for
+    // -1 and 10). The native optimal type (1) is only reachable through CreateOptimalPalette, which supplies the
+    // bitmap it requires.
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    [InlineData(10)]
+    public void Ctor_FixedPaletteType_Invalid_ThrowsInvalidEnumArgumentException(int paletteType)
+    {
+        Action action = () => _ = new ColorPalette((PaletteType)paletteType);
+
+        action.Should().Throw<InvalidEnumArgumentException>().WithParameterName("fixedPaletteType");
+    }
+
+    // Scenario: Undefined palette types that used to crash native GDI+ with an access violation are rejected too.
+    // They run in a separate process so that a regression fails this test instead of terminating the test run.
+    [Fact]
+    public void Ctor_FixedPaletteType_NativeCrashingValues_ThrowsInvalidEnumArgumentException()
+    {
+        RemoteExecutor.Invoke(static () =>
+        {
+            foreach (int paletteType in (int[])[int.MinValue, 256, int.MaxValue])
+            {
+                Action action = () => _ = new ColorPalette((PaletteType)paletteType);
+                action.Should().Throw<InvalidEnumArgumentException>().WithParameterName("fixedPaletteType");
+            }
+        }).Dispose();
     }
 
     private static Bitmap CreateBitmap(params Color[] pixels)
