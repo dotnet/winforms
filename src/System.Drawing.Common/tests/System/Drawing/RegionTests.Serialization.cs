@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Drawing.Drawing2D;
+using System.Numerics;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.Graphics.Gdi;
@@ -364,7 +365,7 @@ public partial class RegionTests
         using Graphics graphics = Graphics.FromImage(bitmap);
         graphics.TranslateTransform(10, 20);
         graphics.ScaleTransform(2, 3);
-        float[] graphicsTransform = graphics.Transform.Elements;
+        Matrix3x2 graphicsTransform = graphics.TransformElements;
         using Region region = new(new Rectangle(1, 2, 3, 4));
 
         nint handle = region.GetHrgn(graphics);
@@ -378,7 +379,7 @@ public partial class RegionTests
         }
 
         Assert.Equal([new RectangleF(1, 2, 3, 4)], region.GetRegionScans(identity));
-        Assert.Equal(graphicsTransform, graphics.Transform.Elements);
+        Assert.Equal(graphicsTransform, graphics.TransformElements);
     }
 
     // FromHrgn copies the geometry of a borrowed HRGN. The source handle stays valid and owned by the
@@ -414,6 +415,7 @@ public partial class RegionTests
 
         using (region)
         {
+            Assert.False(IsLiveRegionHandle(source));
             Assert.Equal([.. expectedScans, new(50, 50, 5, 5)], region.GetRegionScans(identity));
         }
     }
