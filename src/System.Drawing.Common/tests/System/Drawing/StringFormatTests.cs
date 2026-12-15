@@ -137,15 +137,29 @@ public class StringFormatTests
 
     [Theory]
     [InlineData(0, StringDigitSubstitute.None, 0)]
+    [InlineData(0x10000 + EnglishLanguageCode, StringDigitSubstitute.National, EnglishLanguageCode)]
     [InlineData(EnglishLanguageCode, StringDigitSubstitute.Traditional, EnglishLanguageCode)]
     [InlineData(int.MaxValue, StringDigitSubstitute.Traditional + 1, 65535)]
     [InlineData(-1, StringDigitSubstitute.User - 1, 65535)]
     public void SetDigitSubstitution_Invoke_SetsProperties(int language, StringDigitSubstitute substitute, int expectedLanguage)
     {
+        // Named and adjacent undefined modes round-trip with the stored 16-bit language.
         using StringFormat format = new();
         format.SetDigitSubstitution(language, substitute);
         Assert.Equal(expectedLanguage, format.DigitSubstitutionLanguage);
         Assert.Equal(substitute, format.DigitSubstitutionMethod);
+    }
+
+    [Fact]
+    public void SetDigitSubstitution_User_ReplacesPreviousValues()
+    {
+        // Setting User replaces a previously stored non-default mode and language.
+        using StringFormat format = new();
+        format.SetDigitSubstitution(EnglishLanguageCode, StringDigitSubstitute.Traditional);
+        format.SetDigitSubstitution(0, StringDigitSubstitute.User);
+
+        Assert.Equal(0, format.DigitSubstitutionLanguage);
+        Assert.Equal(StringDigitSubstitute.User, format.DigitSubstitutionMethod);
     }
 
     [Fact]
