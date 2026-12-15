@@ -3,6 +3,7 @@
 
 using System.ComponentModel;
 using System.Drawing;
+using Moq;
 using UnsupportedTypes;
 
 namespace System.Windows.Forms.Tests;
@@ -162,6 +163,31 @@ public class UnsupportedTypesTests
     [Fact]
     public void AccessHitTestInfo_DoesNotThrowMissingField() =>
         ((Action)(() => CreateFrameworkTypes.DataGrid_MouseUp(null, null))).Should().Throw<NullReferenceException>();
+
+    [Fact]
+    public void GridEditingInterfaces_DispatchFromFrameworkConsumer()
+    {
+        // A .NET Framework binary can call custom implementations without a legacy grid or editing control.
+        const int RowNumber = 3;
+        const bool ShouldAbort = true;
+        Mock<IDataGridEditingService> editingService = new(MockBehavior.Strict);
+        Mock<IDataGridColumnStyleEditingNotificationService> notificationService = new(MockBehavior.Strict);
+        editingService.Setup(service => service.BeginEdit(null, RowNumber)).Returns(true);
+        editingService.Setup(service => service.EndEdit(null, RowNumber, ShouldAbort)).Returns(false);
+        notificationService.Setup(service => service.ColumnStartedEditing(null!));
+
+        var (beganEdit, endedEdit) = CreateFrameworkTypes.InvokeGridEditingInterfaces(
+            editingService.Object,
+            notificationService.Object,
+            RowNumber,
+            ShouldAbort);
+
+        Assert.True(beganEdit);
+        Assert.False(endedEdit);
+        editingService.Verify(service => service.BeginEdit(null, RowNumber), Times.Once());
+        editingService.Verify(service => service.EndEdit(null, RowNumber, ShouldAbort), Times.Once());
+        notificationService.Verify(service => service.ColumnStartedEditing(null!), Times.Once());
+    }
 
     [Fact]
     public void CreateToolBar_Throws()
