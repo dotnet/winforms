@@ -2240,12 +2240,52 @@ public partial class GraphicsTests
         yield return new(CopyPixelOperation.MergeCopy);
         yield return new(CopyPixelOperation.SourceCopy);
         yield return new(CopyPixelOperation.SourcePaint);
-        yield return new(CopyPixelOperation.SourceCopy);
         yield return new(CopyPixelOperation.PatCopy);
         yield return new(CopyPixelOperation.PatPaint);
         yield return new(CopyPixelOperation.Whiteness);
         yield return new(CopyPixelOperation.CaptureBlt);
-        yield return new(CopyPixelOperation.CaptureBlt);
+    }
+
+    // Each member must keep the documented Win32 raster-operation code it is passed to BitBlt as.
+    [Theory]
+    [InlineData(CopyPixelOperation.Blackness, 0x00000042)]
+    [InlineData(CopyPixelOperation.CaptureBlt, 0x40000000)]
+    [InlineData(CopyPixelOperation.DestinationInvert, 0x00550009)]
+    [InlineData(CopyPixelOperation.MergeCopy, 0x00C000CA)]
+    [InlineData(CopyPixelOperation.MergePaint, 0x00BB0226)]
+    [InlineData(CopyPixelOperation.NoMirrorBitmap, unchecked((int)0x80000000))]
+    [InlineData(CopyPixelOperation.NotSourceCopy, 0x00330008)]
+    [InlineData(CopyPixelOperation.NotSourceErase, 0x001100A6)]
+    [InlineData(CopyPixelOperation.PatCopy, 0x00F00021)]
+    [InlineData(CopyPixelOperation.PatInvert, 0x005A0049)]
+    [InlineData(CopyPixelOperation.PatPaint, 0x00FB0A09)]
+    [InlineData(CopyPixelOperation.SourceAnd, 0x008800C6)]
+    [InlineData(CopyPixelOperation.SourceCopy, 0x00CC0020)]
+    [InlineData(CopyPixelOperation.SourceErase, 0x00440328)]
+    [InlineData(CopyPixelOperation.SourceInvert, 0x00660046)]
+    [InlineData(CopyPixelOperation.SourcePaint, 0x00EE0086)]
+    [InlineData(CopyPixelOperation.Whiteness, 0x00FF0062)]
+    public void CopyPixelOperation_Value_MatchesWin32RasterOperationCode(CopyPixelOperation value, int expected)
+    {
+        Assert.Equal(expected, (int)value);
+    }
+
+    // The enum exposes exactly the documented raster operations as distinct int values and is not a flags enum,
+    // so combining members does not produce a supported operation.
+    [Fact]
+    public void CopyPixelOperation_Members_AreExactlyTheDocumentedOperations()
+    {
+        string[] expected =
+        [
+            "Blackness", "CaptureBlt", "DestinationInvert", "MergeCopy", "MergePaint", "NoMirrorBitmap",
+            "NotSourceCopy", "NotSourceErase", "PatCopy", "PatInvert", "PatPaint", "SourceAnd", "SourceCopy",
+            "SourceErase", "SourceInvert", "SourcePaint", "Whiteness"
+        ];
+
+        Assert.Equal(expected, Enum.GetNames<CopyPixelOperation>().Order(StringComparer.Ordinal));
+        Assert.Equal(expected.Length, Enum.GetValues<CopyPixelOperation>().Distinct().Count());
+        Assert.Equal(typeof(int), Enum.GetUnderlyingType(typeof(CopyPixelOperation)));
+        Assert.False(typeof(CopyPixelOperation).IsDefined(typeof(FlagsAttribute), inherit: false));
     }
 
     [Theory]
@@ -2289,11 +2329,138 @@ public partial class GraphicsTests
     [InlineData(CopyPixelOperation.Whiteness - 1)]
     [InlineData(CopyPixelOperation.CaptureBlt - 1)]
     [InlineData(CopyPixelOperation.CaptureBlt + 1)]
+    [InlineData((CopyPixelOperation)0)]
+    [InlineData((CopyPixelOperation)int.MaxValue)]
+    [InlineData(CopyPixelOperation.SourceCopy | CopyPixelOperation.CaptureBlt)]
+    [InlineData(CopyPixelOperation.SourceCopy | CopyPixelOperation.NoMirrorBitmap)]
+    [InlineData(CopyPixelOperation.Blackness | CopyPixelOperation.CaptureBlt)]
+    [InlineData(CopyPixelOperation.CaptureBlt | CopyPixelOperation.NoMirrorBitmap)]
     public void CopyFromScreen_InvalidCopyPixelOperation_ThrowsInvalidEnumArgumentException(CopyPixelOperation copyPixelOperation)
     {
-        using Bitmap image = new(10, 10);
+        // Undefined values, including combinations of defined members, are rejected by both overloads
+        // before anything is copied into the destination.
+        using Bitmap image = new(10, 10, PixelFormat.Format24bppRgb);
         using Graphics graphics = Graphics.FromImage(image);
-        Assert.ThrowsAny<ArgumentException>(() => graphics.CopyFromScreen(1, 2, 3, 4, Size.Empty, copyPixelOperation));
+        Color plum = Color.FromArgb(Color.Plum.ToArgb());
+        image.SetPixel(0, 0, plum);
+
+        Assert.Throws<InvalidEnumArgumentException>(
+            "copyPixelOperation",
+            () => graphics.CopyFromScreen(0, 0, 0, 0, new Size(1, 1), copyPixelOperation));
+        Assert.Throws<InvalidEnumArgumentException>(
+            "copyPixelOperation",
+            () => graphics.CopyFromScreen(Point.Empty, Point.Empty, new Size(1, 1), copyPixelOperation));
+        Assert.Equal(plum, image.GetPixel(0, 0));
+    }
+
+    [Theory]
+    [InlineData(CopyPixelOperation.Blackness, 0, 0, 0)]
+    [InlineData(CopyPixelOperation.Whiteness, 255, 255, 255)]
+    public void CopyFromScreen_ConstantColorOperation_FillsOnlyBlockRegion(CopyPixelOperation copyPixelOperation, int red, int green, int blue)
+    {
+        // Blackness and Whiteness ignore the screen pixels, so the copied block gets a fixed color
+        // while every pixel outside it keeps the original fill color.
+        Color fill = Color.FromArgb(2, 3, 4);
+        Color expected = Color.FromArgb(red, green, blue);
+        Rectangle block = new(2, 3, 4, 5);
+
+        using Bitmap intsImage = new(10, 10, PixelFormat.Format24bppRgb);
+        using (Graphics graphics = Graphics.FromImage(intsImage))
+        {
+            graphics.Clear(fill);
+            graphics.CopyFromScreen(0, 0, block.X, block.Y, block.Size, copyPixelOperation);
+        }
+
+        using Bitmap pointsImage = new(10, 10, PixelFormat.Format24bppRgb);
+        using (Graphics graphics = Graphics.FromImage(pointsImage))
+        {
+            graphics.Clear(fill);
+            graphics.CopyFromScreen(Point.Empty, block.Location, block.Size, copyPixelOperation);
+        }
+
+        AssertBlockRegion(intsImage, block, fill, expected);
+        AssertBlockRegion(pointsImage, block, fill, expected);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public unsafe void CopyFromScreen_DestinationInvert_InvertsOnlyBlockRegion(bool usePoints)
+    {
+        // DestinationInvert ignores the screen pixels and inverts the destination. Drawing through a
+        // caller-owned memory DC lets BitBlt work on the real destination bits, so every pixel inside the
+        // block must become the exact complement of its distinct seed color while pixels outside keep theirs.
+        const int BitmapSize = 8;
+        Rectangle block = new(2, 3, 4, 4);
+        using CreateDcScope hdc = new(default);
+        Assert.False(hdc.IsNull);
+
+        BITMAPINFO bitmapInfo = new()
+        {
+            bmiHeader = new()
+            {
+                biSize = (uint)sizeof(BITMAPINFOHEADER),
+                biWidth = BitmapSize,
+                biHeight = -BitmapSize,
+                biPlanes = 1,
+                biBitCount = 32,
+                biCompression = (uint)BI_COMPRESSION.BI_RGB
+            }
+        };
+
+        void* bits;
+        HBITMAP hbitmap = PInvokeCore.CreateDIBSection(hdc, &bitmapInfo, DIB_USAGE.DIB_RGB_COLORS, &bits, HANDLE.Null, 0);
+        Assert.False(hbitmap.IsNull);
+        try
+        {
+            using SelectObjectScope bitmapScope = new(hdc, hbitmap);
+            uint* pixels = (uint*)bits;
+            uint[] seed = new uint[BitmapSize * BitmapSize];
+            for (int i = 0; i < seed.Length; i++)
+            {
+                seed[i] = (uint)(((i * 37) & 0xFF) << 16 | ((i * 11 + 7) & 0xFF) << 8 | (255 - i * 3));
+                pixels[i] = seed[i];
+            }
+
+            using (Graphics graphics = Graphics.FromHdc(hdc))
+            {
+                if (usePoints)
+                {
+                    graphics.CopyFromScreen(Point.Empty, block.Location, block.Size, CopyPixelOperation.DestinationInvert);
+                }
+                else
+                {
+                    graphics.CopyFromScreen(0, 0, block.X, block.Y, block.Size, CopyPixelOperation.DestinationInvert);
+                }
+            }
+
+            // GetObjectType does not return a BOOL, so it also flushes any batched GDI drawing.
+            Assert.Equal(OBJ_TYPE.OBJ_MEMDC, (OBJ_TYPE)PInvokeCore.GetObjectType(hdc));
+            for (int y = 0; y < BitmapSize; y++)
+            {
+                for (int x = 0; x < BitmapSize; x++)
+                {
+                    int index = y * BitmapSize + x;
+                    uint expected = block.Contains(x, y) ? ~seed[index] & 0x00FF_FFFF : seed[index];
+                    Assert.Equal(expected, pixels[index] & 0x00FF_FFFF);
+                }
+            }
+        }
+        finally
+        {
+            PInvokeCore.DeleteObject(hbitmap);
+        }
+    }
+
+    private static void AssertBlockRegion(Bitmap image, Rectangle block, Color outside, Color inside)
+    {
+        for (int y = 0; y < image.Height; y++)
+        {
+            for (int x = 0; x < image.Width; x++)
+            {
+                Assert.Equal(block.Contains(x, y) ? inside : outside, image.GetPixel(x, y));
+            }
+        }
     }
 
     [Fact]
