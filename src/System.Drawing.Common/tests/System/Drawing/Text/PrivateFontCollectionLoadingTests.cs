@@ -21,6 +21,16 @@ public class PrivateFontCollectionLoadingTests
     private const string RenamedFontFamilyName = "Code Fil Roman";
     private const string RenamedPostScriptName = "CodeFilRoman";
 
+    // The fixture also has a French family name, which the renamed copy changes as well.
+    private const string FrenchFontFamilyName = "Bonjour";
+    private const string RenamedFrenchFontFamilyName = "Bonsoir";
+
+    // Family names are compared in English, because FontFamily.Name follows the current UI culture.
+    private const int EnglishLCID = 1033;
+
+    // GDI reports the face name in the language of the operating system, so either renamed name identifies the copy.
+    private static readonly string[] s_renamedFaceNames = [RenamedFontFamilyName, RenamedFrenchFontFamilyName];
+
     private const uint FR_PRIVATE = 0x10;
 
     [Fact]
@@ -37,7 +47,7 @@ public class PrivateFontCollectionLoadingTests
             Assert.True(family.IsStyleAvailable(FontStyle.Regular));
             UseFont(family, font =>
             {
-                Assert.Equal(FontFamilyName, font.Name);
+                Assert.Equal(FontFamilyName, font.FontFamily.GetName(EnglishLCID));
                 AssertMonospacedGlyphsRender(font);
             });
         });
@@ -54,7 +64,7 @@ public class PrivateFontCollectionLoadingTests
 
         UseSingleFamily(fontCollection, FontFamilyName, family => UseFont(family, font =>
         {
-            Assert.Equal(FontFamilyName, font.Name);
+            Assert.Equal(FontFamilyName, font.FontFamily.GetName(EnglishLCID));
             AssertMonospacedGlyphsRender(font);
         }));
     }
@@ -123,10 +133,10 @@ public class PrivateFontCollectionLoadingTests
         UseSingleFamily(fontCollection, RenamedFontFamilyName, family => UseFont(family, font =>
         {
             AssertMonospacedGlyphsRender(font);
-            Assert.Equal(RenamedFontFamilyName, GetGdiSelectedFaceName(font));
+            Assert.Contains(GetGdiSelectedFaceName(font), s_renamedFaceNames);
 
             fontFile.RemoveFromGdi();
-            Assert.NotEqual(RenamedFontFamilyName, GetGdiSelectedFaceName(font));
+            Assert.DoesNotContain(GetGdiSelectedFaceName(font), s_renamedFaceNames);
         }));
     }
 
@@ -155,7 +165,7 @@ public class PrivateFontCollectionLoadingTests
         try
         {
             FontFamily family = Assert.Single(families);
-            Assert.Equal(expectedName, family.Name);
+            Assert.Equal(expectedName, family.GetName(EnglishLCID));
             action(family);
         }
         finally
@@ -172,7 +182,7 @@ public class PrivateFontCollectionLoadingTests
         FontFamily[] families = fontCollection.Families;
         try
         {
-            Assert.Equal(expectedNames.Order(), families.Select(family => family.Name).Order());
+            Assert.Equal(expectedNames.Order(), families.Select(family => family.GetName(EnglishLCID)).Order());
         }
         finally
         {
@@ -190,8 +200,9 @@ public class PrivateFontCollectionLoadingTests
         graphics.Clear(Color.White);
         graphics.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
 
-        SizeF narrow = graphics.MeasureString("iiiiiiii", font, PointF.Empty, StringFormat.GenericTypographic);
-        SizeF wide = graphics.MeasureString("WWWWWWWW", font, PointF.Empty, StringFormat.GenericTypographic);
+        using StringFormat format = StringFormat.GenericTypographic;
+        SizeF narrow = graphics.MeasureString("iiiiiiii", font, PointF.Empty, format);
+        SizeF wide = graphics.MeasureString("WWWWWWWW", font, PointF.Empty, format);
         Assert.True(narrow.Width > 0);
         Assert.Equal(narrow.Width, wide.Width, 0.5f);
 
@@ -262,6 +273,7 @@ public class PrivateFontCollectionLoadingTests
 
         Assert.True(ReplaceName(nameTable, FontFamilyName, RenamedFontFamilyName) > 0);
         Assert.True(ReplaceName(nameTable, PostScriptName, RenamedPostScriptName) > 0);
+        Assert.True(ReplaceName(nameTable, FrenchFontFamilyName, RenamedFrenchFontFamilyName) > 0);
 
         BinaryPrimitives.WriteUInt32BigEndian(data.AsSpan(nameRecord + 4), CalculateChecksum(nameTable));
 
