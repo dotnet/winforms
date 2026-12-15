@@ -5,18 +5,88 @@ namespace System.Drawing.Imaging.Effects.Tests;
 
 public class EffectsTests
 {
+    // Applying sepia to the whole bitmap clamps white and gives each input channel a distinct output.
     [Fact]
-    public void SepiaEffect_Apply()
+    public void SepiaEffect_Apply_TransformsEachColorChannel()
     {
-        using Bitmap bitmap = new(10, 10);
-        using var graphics = Graphics.FromImage(bitmap);
-        graphics.FillRectangle(Brushes.White, new(default, bitmap.Size));
+        using Bitmap bitmap = new(4, 1, PixelFormat.Format32bppArgb);
+        bitmap.SetPixel(0, 0, Color.White);
+        bitmap.SetPixel(1, 0, Color.FromArgb(207, 0, 0));
+        bitmap.SetPixel(2, 0, Color.FromArgb(0, 229, 0));
+        bitmap.SetPixel(3, 0, Color.FromArgb(0, 0, 245));
         using SepiaEffect effect = new();
+
         bitmap.ApplyEffect(effect);
 
-        // We don't really need to check all effect results, just seeing that something changed for one is probably
-        // enough until we look at providing alternative implementations.
+        // The expected bytes come from the sepia matrix columns for the three input channels.
         bitmap.GetPixel(0, 0).Should().Be(Color.FromArgb(255, 255, 255, 239));
+        bitmap.GetPixel(1, 0).Should().Be(Color.FromArgb(81, 72, 56));
+        bitmap.GetPixel(2, 0).Should().Be(Color.FromArgb(176, 157, 122));
+        bitmap.GetPixel(3, 0).Should().Be(Color.FromArgb(46, 41, 32));
+    }
+
+    // Applying sepia to an offset region changes its colors without changing alpha or touching neighboring pixels.
+    [Fact]
+    public void SepiaEffect_Apply_ChangesOnlyRegionAndPreservesAlpha()
+    {
+        using Bitmap bitmap = new(4, 4, PixelFormat.Format32bppArgb);
+        FillOpaque(bitmap, Color.Green);
+        bitmap.SetPixel(1, 1, Color.FromArgb(128, 207, 0, 0));
+        bitmap.SetPixel(2, 1, Color.FromArgb(0, 0, 0, 0));
+        bitmap.SetPixel(1, 2, Color.FromArgb(0, 229, 0));
+        bitmap.SetPixel(2, 2, Color.FromArgb(0, 0, 245));
+        using SepiaEffect effect = new();
+        Rectangle area = new(1, 1, 2, 2);
+
+        bitmap.ApplyEffect(effect, area);
+
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                Color expected = (x, y) switch
+                {
+                    (1, 1) => Color.FromArgb(128, 81, 72, 56),
+                    (2, 1) => Color.FromArgb(0, 0, 0, 0),
+                    (1, 2) => Color.FromArgb(176, 157, 122),
+                    (2, 2) => Color.FromArgb(46, 41, 32),
+                    _ => Color.Green
+                };
+                bitmap.GetPixel(x, y).ToArgb().Should().Be(expected.ToArgb(), $"pixel ({x}, {y})");
+            }
+        }
+    }
+
+    // Drawing with sepia affects the destination without modifying the source, whether drawing all or part of it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SepiaEffect_DrawImage_TransformsOnlyDrawnPixels(bool crop)
+    {
+        using Bitmap source = new(2, 1, PixelFormat.Format32bppArgb);
+        Color blue = Color.FromArgb(0, 0, 245);
+        source.SetPixel(0, 0, Color.White);
+        source.SetPixel(1, 0, blue);
+        using Bitmap destination = new(2, 1, PixelFormat.Format32bppArgb);
+        FillOpaque(destination, Color.Magenta);
+        using SepiaEffect effect = new();
+        using (Graphics graphics = Graphics.FromImage(destination))
+        {
+            if (crop)
+            {
+                graphics.DrawImage(source, effect, new RectangleF(0, 0, 1, 1));
+            }
+            else
+            {
+                graphics.DrawImage(source, effect);
+            }
+        }
+
+        destination.GetPixel(0, 0).Should().Be(Color.FromArgb(255, 255, 255, 239));
+        Color expectedSecondPixel = crop ? Color.Magenta : Color.FromArgb(46, 41, 32);
+        destination.GetPixel(1, 0).ToArgb().Should().Be(expectedSecondPixel.ToArgb());
+        source.GetPixel(0, 0).ToArgb().Should().Be(Color.White.ToArgb());
+        source.GetPixel(1, 0).Should().Be(blue);
     }
 
     // Applying an effect without an area, or with Rectangle.Empty, must change every pixel of the bitmap.
