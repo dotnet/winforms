@@ -8,6 +8,59 @@ namespace System.Drawing.Tests;
 
 public class FontTests
 {
+    [Theory]
+    [InlineData(0, FontStyle.Regular)]
+    [InlineData(1, FontStyle.Bold)]
+    [InlineData(2, FontStyle.Italic)]
+    [InlineData(4, FontStyle.Underline)]
+    [InlineData(8, FontStyle.Strikeout)]
+    public void FontStyle_NamedValues_MatchNumericAssignments(int expected, FontStyle style)
+    {
+        // Pin the numeric value of each public style name.
+        Assert.Equal(expected, (int)style);
+    }
+
+    [Fact]
+    public void FontStyle_Declaration_HasFlagsAndNoAliases()
+    {
+        // Preserve the flags declaration and the five distinct public names.
+        Assert.True(typeof(FontStyle).IsDefined(typeof(FlagsAttribute), inherit: false));
+        Assert.Equal(5, Enum.GetNames<FontStyle>().Length);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(8)]
+    [InlineData(9)]
+    [InlineData(10)]
+    [InlineData(11)]
+    [InlineData(12)]
+    [InlineData(13)]
+    [InlineData(14)]
+    [InlineData(15)]
+    [InlineData(16)]
+    [InlineData(17)]
+    public void Ctor_PixelFont_PreservesStyleAndReportsIndividualFlags(int value)
+    {
+        // Exercise all declared bit combinations and check how GDI+ handles the first unknown bit.
+        using FontFamily family = FontFamily.GenericSerif;
+        FontStyle style = (FontStyle)value;
+        using Font font = new(family, 16, style, GraphicsUnit.Pixel);
+
+        Assert.Equal(style, font.Style);
+        Assert.Equal((value & 1) != 0, font.Bold);
+        Assert.Equal((value & 2) != 0, font.Italic);
+        Assert.Equal((value & 4) != 0, font.Underline);
+        Assert.Equal((value & 8) != 0, font.Strikeout);
+    }
+
     public static IEnumerable<TheoryDataRow<FontFamily, object>> Ctor_Family_Size_TestData()
     {
         yield return new(FontFamily.GenericMonospace, 1);

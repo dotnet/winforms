@@ -67,6 +67,7 @@ public class FontConverterTest
     [MemberData(nameof(InvalidEnumArgumentExceptionFontConverterData))]
     public void InvalidInputThrowsInvalidEnumArgumentException(string input, string paramName)
     {
+        // Reject numeric styles with unknown bits, even when valid bits are also present.
         FontConverter converter = new();
         Assert.Throws<InvalidEnumArgumentException>(paramName, () => converter.ConvertFrom(input));
     }
@@ -210,6 +211,8 @@ public class FontConverterTest
 
     public static TheoryData<string, string> InvalidEnumArgumentExceptionFontConverterData() => new()
     {
+        { $"Arial{Separator} 10px{Separator} style=16", "style" },
+        { $"Arial{Separator} 10px{Separator} style=17", "style" },
         { $"Arial{Separator} 10{Separator} style=56", "style" },
         { $"Arial{Separator} 10{Separator} style=-1", "style" },
     };
