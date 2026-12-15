@@ -100,6 +100,10 @@ public sealed unsafe class ColorPalette
     {
         // Reserve the largest possible buffer for the palette.
         using BufferScope<uint> buffer = new(256 + sizeof(GdiPlus.ColorPalette) / sizeof(uint));
+
+        // GDI+ does not write anything for some palette types (such as PaletteTypeCustom), so clear the rented
+        // buffer to avoid returning stale pooled data.
+        buffer.AsSpan().Clear();
         buffer[1] = 256;
         fixed (void* b = buffer)
         {
