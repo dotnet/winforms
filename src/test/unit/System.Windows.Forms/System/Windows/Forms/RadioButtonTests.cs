@@ -682,12 +682,16 @@ public class RadioButtonTests : AbstractButtonBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
+    // Undefined values, including combinations of declared alignments, are rejected and keep the previously set alignment.
     [WinFormsTheory]
     [InvalidEnumData<ContentAlignment>]
+    [MemberData(nameof(ContentAlignmentTestData.UndefinedCombinations), MemberType = typeof(ContentAlignmentTestData))]
     public void RadioButton_CheckAlign_SetInvalidValue_ThrowsInvalidEnumArgumentException(ContentAlignment value)
     {
         using RadioButton control = new();
+        control.CheckAlign = ContentAlignment.BottomRight;
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.CheckAlign = value);
+        Assert.Equal(ContentAlignment.BottomRight, control.CheckAlign);
     }
 
     public static TheoryData<ContentAlignment> CheckAlignData =>
