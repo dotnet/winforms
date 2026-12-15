@@ -12,7 +12,7 @@ using Encoder = System.Drawing.Imaging.Encoder;
 
 namespace System.Drawing.Tests;
 
-public class ImageTests
+public partial class ImageTests
 {
     private const int PropertyTagLuminanceTable = 0x5090;
     private const int PropertyTagChrominanceTable = 0x5091;
@@ -968,6 +968,10 @@ public class ImageTests
                 Encoder.ImageItems.Guid
             }
         );
+
+        // GIF consumes multi-frame image items and the save flag; PNG only consumes image items.
+        yield return new(ImageFormat.Gif, [Encoder.ImageItems.Guid, Encoder.SaveFlag.Guid]);
+        yield return new(ImageFormat.Png, [Encoder.ImageItems.Guid]);
 #endif
     }
 
@@ -989,6 +993,80 @@ public class ImageTests
         Assert.Equal(
             expectedParameters,
             paramList.Param.Select(p => p.Encoder.Guid));
+    }
+
+    [Fact]
+    public void GetEncoderParameterList_Bmp_ThrowsNotImplementedException()
+    {
+        // The BMP encoder exposes no parameter categories; GDI+ reports that as not implemented rather than an empty list.
+        ImageCodecInfo codec = ImageCodecInfo.GetImageEncoders().Single(c => c.FormatID == ImageFormat.Bmp.Guid);
+        using Bitmap bitmap = new(1, 1);
+
+        Action action = () => bitmap.GetEncoderParameterList(codec.Clsid);
+
+        action.Should().Throw<NotImplementedException>();
+    }
+
+    public static TheoryData<ImageFormat, Guid> Save_CategoryNotConsumedByCodec_TestData => new()
+    {
+        { ImageFormat.Bmp, Encoder.Quality.Guid },
+        { ImageFormat.Png, Encoder.Quality.Guid },
+        { ImageFormat.Png, Guid.Empty },
+        { ImageFormat.Gif, Encoder.Compression.Guid },
+        { ImageFormat.Jpeg, Encoder.Compression.Guid },
+        { ImageFormat.Jpeg, new Guid("5f2e6a3c-7d41-4b8e-9a0c-1e2f3a4b5c6d") },
+        { ImageFormat.Tiff, Encoder.Quality.Guid },
+        { ImageFormat.Tiff, Encoder.ScanMethod.Guid }
+    };
+
+    [Theory]
+    [MemberData(nameof(Save_CategoryNotConsumedByCodec_TestData))]
+    public void Save_CategoryNotConsumedByCodec_IsIgnored(ImageFormat format, Guid category)
+    {
+        // A codec silently ignores a parameter whose category it does not consume (another codec's category, an
+        // arbitrary identifier or Guid.Empty): the encoded bytes match a save without any parameters.
+        ImageCodecInfo codec = ImageCodecInfo.GetImageEncoders().Single(c => c.FormatID == format.Guid);
+        using Bitmap bitmap = new(4, 4);
+        bitmap.SetPixel(1, 2, Color.Red);
+
+        using MemoryStream expected = new();
+        bitmap.Save(expected, codec, encoderParams: null);
+        expected.Length.Should().BeGreaterThan(0);
+
+        using EncoderParameters parameters = new(1);
+        parameters.Param[0] = new EncoderParameter(new Encoder(category), 0L);
+        using MemoryStream actual = new();
+        bitmap.Save(actual, codec, parameters);
+
+        actual.ToArray().Should().Equal(expected.ToArray());
+    }
+
+    public static TheoryData<ImageFormat, Guid> Save_ConsumedCategoryWithUnsupportedValue_TestData => new()
+    {
+        { ImageFormat.Jpeg, Encoder.LuminanceTable.Guid },
+        { ImageFormat.Jpeg, Encoder.ChrominanceTable.Guid },
+        { ImageFormat.Jpeg, Encoder.ImageItems.Guid },
+        { ImageFormat.Gif, Encoder.ImageItems.Guid },
+        { ImageFormat.Png, Encoder.ImageItems.Guid },
+        { ImageFormat.Tiff, Encoder.Compression.Guid },
+        { ImageFormat.Tiff, Encoder.ColorDepth.Guid }
+    };
+
+    [Theory]
+    [MemberData(nameof(Save_ConsumedCategoryWithUnsupportedValue_TestData))]
+    public void Save_ConsumedCategoryWithUnsupportedValue_ThrowsArgumentException(ImageFormat format, Guid category)
+    {
+        // A codec validates the categories it consumes: a single long value of 0 is not a valid luminance or
+        // chrominance table, image item pointer, TIFF compression or TIFF color depth, so the save is rejected.
+        ImageCodecInfo codec = ImageCodecInfo.GetImageEncoders().Single(c => c.FormatID == format.Guid);
+        using Bitmap bitmap = new(4, 4);
+        using EncoderParameters parameters = new(1);
+        parameters.Param[0] = new EncoderParameter(new Encoder(category), 0L);
+        using MemoryStream stream = new();
+
+        Action action = () => bitmap.Save(stream, codec, parameters);
+
+        action.Should().ThrowExactly<ArgumentException>();
     }
 
     [Fact]
