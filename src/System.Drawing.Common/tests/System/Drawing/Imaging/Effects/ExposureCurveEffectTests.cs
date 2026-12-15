@@ -76,8 +76,9 @@ public class ExposureCurveEffectTests
         { -256, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
     };
 
-    // Applying the effect to all channels of an opaque black-to-white gray ramp maps each level to the expected
-    // value; the output stays gray and opaque.
+    // Applying the effect to all channels of an opaque black-to-white gray ramp maps each level to the expected value
+    // (the 127/128 midpoint may round one level higher on some architectures); the output stays gray, opaque and
+    // ordered.
     [Theory]
     [MemberData(nameof(RampMapping_TestData))]
     public void ApplyEffect_GrayRamp_MapsEachLevel(int exposure, int[] expectedLevels)
@@ -92,13 +93,32 @@ public class ExposureCurveEffectTests
         using ExposureCurveEffect effect = new(CurveChannel.All, exposure);
         bitmap.ApplyEffect(effect);
 
+        int[] actualLevels = new int[s_rampLevels.Length];
+        for (int i = 0; i < s_rampLevels.Length; i++)
+        {
+            Color pixel = bitmap.GetPixel(i, 0);
+            pixel.A.Should().Be(255, $"gray level {s_rampLevels[i]}");
+            pixel.G.Should().Be(pixel.R, $"gray level {s_rampLevels[i]}");
+            pixel.B.Should().Be(pixel.R, $"gray level {s_rampLevels[i]}");
+            actualLevels[i] = pixel.R;
+        }
+
+        // GDI+ rounds the 127/128 midpoint differently by architecture: for some nonzero exposures x86 maps it one
+        // level higher than x64 and arm64. Every other level, and every level at zero exposure, must match exactly.
         for (int i = 0; i < s_rampLevels.Length; i++)
         {
             int expected = expectedLevels[i];
-            bitmap.GetPixel(i, 0).ToArgb().Should().Be(
-                Color.FromArgb(255, expected, expected, expected).ToArgb(),
-                $"gray level {s_rampLevels[i]}");
+            if (exposure != 0 && s_rampLevels[i] is 127 or 128 && expected is not (0 or 255))
+            {
+                actualLevels[i].Should().BeInRange(expected, expected + 1, $"gray level {s_rampLevels[i]}");
+            }
+            else
+            {
+                actualLevels[i].Should().Be(expected, $"gray level {s_rampLevels[i]}");
+            }
         }
+
+        actualLevels.Should().BeInAscendingOrder();
     }
 
     // Selecting a single channel adjusts only that channel and leaves the other two untouched, while All adjusts every
