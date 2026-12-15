@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 
 namespace System.Drawing.Drawing2D.Tests;
 
-public class LinearGradientBrushTests
+public partial class LinearGradientBrushTests
 {
     public static IEnumerable<TheoryDataRow<Point, Point, Color, Color, RectangleF>> Ctor_Point_TestData()
     {
