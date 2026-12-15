@@ -173,11 +173,13 @@ public partial class TextBoxBaseTests
     }
 
     /// <summary>
-    ///  Verifies native focus and non-client painting on an interactive desktop at its actual DPI.
+    ///  Verifies native focus and non-client painting on an interactive desktop at 125% scaling.
     /// </summary>
     [Collection("Sequential")]
     public class ModernBottomEdgeWindowTests
     {
+        private const int UnsupportedDpiExitCode = RemoteExecutor.SuccessExitCode + 1;
+
         [WinFormsTheory]
         [Trait("Category", "Interactive")]
         [InlineData(typeof(TextBox), false)]
@@ -214,8 +216,15 @@ public partial class TextBoxBaseTests
                 form.Show();
                 form.Activate();
 
-                Assert.Equal((int)PInvoke.GetDpiForWindow(control), control.DeviceDpi);
+                int nativeDpi = (int)PInvoke.GetDpiForWindow(control);
+                Assert.Equal(nativeDpi, control.DeviceDpi);
                 Assert.Equal(form.DeviceDpi, control.DeviceDpi);
+                if (nativeDpi != 120)
+                {
+                    Console.WriteLine($"Requires 125% Windows display scaling (120 DPI); actual window DPI: {nativeDpi}.");
+                    return UnsupportedDpiExitCode;
+                }
+
                 Assert.True(focusTarget.Focus());
                 Assert.True(control.Focus());
                 bool expectedFocus = bool.Parse(focus);
@@ -228,6 +237,8 @@ public partial class TextBoxBaseTests
                 control.Refresh();
                 Application.DoEvents();
 
+                Assert.Equal(120, (int)PInvoke.GetDpiForWindow(control));
+                Assert.Equal(120, control.DeviceDpi);
                 using Bitmap actual = new(control.Width, control.Height);
                 using (Graphics graphics = Graphics.FromImage(actual))
                 {
@@ -250,9 +261,17 @@ public partial class TextBoxBaseTests
                 }
 
                 AssertModernBottomEdgePixels(control, actual, expectedFocus);
+                return RemoteExecutor.SuccessExitCode;
             }, controlType.AssemblyQualifiedName, focused.ToString());
 
-            Assert.Equal(RemoteExecutor.SuccessExitCode, handle.ExitCode);
+            int exitCode = handle.ExitCode;
+            if (exitCode == UnsupportedDpiExitCode)
+            {
+                handle.Options.ExpectedExitCode = UnsupportedDpiExitCode;
+                Assert.Skip("Requires 125% Windows display scaling (120 DPI).");
+            }
+
+            Assert.Equal(RemoteExecutor.SuccessExitCode, exitCode);
         }
     }
 
