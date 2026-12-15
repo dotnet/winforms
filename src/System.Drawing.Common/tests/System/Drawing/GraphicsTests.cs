@@ -440,16 +440,26 @@ public partial class GraphicsTests
         Assert.Throws<ExternalException>(() => Graphics.FromImage(image));
     }
 
-    public static IEnumerable<TheoryDataRow<CompositingMode, Color>> CompositingMode_TestData()
+    [Fact]
+    public void CompositingMode_DeclaredNames_AreNotFlags()
     {
-        yield return new(CompositingMode.SourceCopy, Color.FromArgb(160, 255, 255, 255));
-        yield return new(CompositingMode.SourceOver, Color.FromArgb(220, 185, 185, 185));
+        // The enum has exactly two names and does not declare flags or aliases.
+        Assert.Equal(["SourceOver", "SourceCopy"], Enum.GetNames<CompositingMode>());
+        Assert.False(typeof(CompositingMode).IsDefined(typeof(FlagsAttribute), inherit: false));
+    }
+
+    public static IEnumerable<TheoryDataRow<CompositingMode, int, Color>> CompositingMode_TestData()
+    {
+        yield return new(CompositingMode.SourceCopy, 1, Color.FromArgb(160, 255, 255, 255));
+        yield return new(CompositingMode.SourceOver, 0, Color.FromArgb(220, 185, 185, 185));
     }
 
     [Theory]
     [MemberData(nameof(CompositingMode_TestData))]
-    public void CompositingMode_Set_GetReturnsExpected(CompositingMode mode, Color expectedOverlap)
+    public void CompositingMode_Set_GetReturnsExpected(CompositingMode mode, int numericValue, Color expectedOverlap)
     {
+        // Each declared numeric value round-trips through Graphics and controls overlapping pixels.
+        Assert.Equal(numericValue, (int)mode);
         Color transparentBlack = Color.FromArgb(160, 0, 0, 0);
         Color transparentWhite = Color.FromArgb(160, 255, 255, 255);
 
@@ -459,7 +469,13 @@ public partial class GraphicsTests
         using Graphics graphics = Graphics.FromImage(image);
         using Bitmap targetImage = new(3, 3);
         using Graphics targetGraphics = Graphics.FromImage(targetImage);
-        graphics.CompositingMode = mode;
+        CompositingMode previousMode = mode == CompositingMode.SourceOver
+            ? CompositingMode.SourceCopy
+            : CompositingMode.SourceOver;
+        graphics.CompositingMode = previousMode;
+        Assert.Equal(previousMode, graphics.CompositingMode);
+
+        graphics.CompositingMode = (CompositingMode)numericValue;
         Assert.Equal(mode, graphics.CompositingMode);
 
         graphics.FillRectangle(transparentBlackBrush, new Rectangle(0, 0, 2, 2));
@@ -477,11 +493,16 @@ public partial class GraphicsTests
     [Theory]
     [InlineData(CompositingMode.SourceOver - 1)]
     [InlineData(CompositingMode.SourceCopy + 1)]
+    [InlineData((CompositingMode)int.MinValue)]
+    [InlineData((CompositingMode)int.MaxValue)]
     public void CompositingMode_SetInvalid_ThrowsInvalidEnumArgumentException(CompositingMode compositingMode)
     {
+        // Rejected values at and beyond both boundaries leave the previous mode unchanged.
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.CompositingMode = CompositingMode.SourceCopy;
         AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => graphics.CompositingMode = compositingMode);
+        Assert.Equal(CompositingMode.SourceCopy, graphics.CompositingMode);
     }
 
     [Fact]
