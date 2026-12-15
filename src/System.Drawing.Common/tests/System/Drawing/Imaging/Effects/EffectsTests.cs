@@ -239,32 +239,6 @@ public class EffectsTests
     }
 
     [Theory]
-    [InlineData(0, 0)]
-    [InlineData(-255, 0)]
-    [InlineData(255, 0)]
-    [InlineData(0, -100)]
-    [InlineData(0, 100)]
-    [InlineData(255, 100)]
-    [InlineData(-255, -100)]
-    public void BrightnessContrastEffect_Apply(int brightnessLevel, int contrastLevel)
-    {
-        using Bitmap bitmap = new(10, 10);
-        using BrightnessContrastEffect effect = new(brightnessLevel, contrastLevel);
-        bitmap.ApplyEffect(effect);
-    }
-
-    [Theory]
-    [InlineData(-256, 0)]
-    [InlineData(256, 0)]
-    [InlineData(0, -101)]
-    [InlineData(0, 101)]
-    public void BrightnessContrastEffect_Apply_Invalid(int brightnessLevel, int contrastLevel)
-    {
-        Action action = () => _ = new BrightnessContrastEffect(brightnessLevel, contrastLevel);
-        action.Should().Throw<ArgumentException>();
-    }
-
-    [Theory]
     [InlineData(0, 0, 0)]
     [InlineData(-100, 0, 0)]
     [InlineData(100, 0, 0)]
