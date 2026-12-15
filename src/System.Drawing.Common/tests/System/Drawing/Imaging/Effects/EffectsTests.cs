@@ -3,7 +3,7 @@
 
 namespace System.Drawing.Imaging.Effects.Tests;
 
-public class EffectsTests
+public partial class EffectsTests
 {
     // Applying sepia to the whole bitmap clamps white and gives each input channel a distinct output.
     [Fact]
@@ -306,34 +306,6 @@ public class EffectsTests
     public void BrightnessContrastEffect_Apply_Invalid(int brightnessLevel, int contrastLevel)
     {
         Action action = () => _ = new BrightnessContrastEffect(brightnessLevel, contrastLevel);
-        action.Should().Throw<ArgumentException>();
-    }
-
-    [Theory]
-    [InlineData(0, 0, 0)]
-    [InlineData(-100, 0, 0)]
-    [InlineData(100, 0, 0)]
-    [InlineData(0, -100, 0)]
-    [InlineData(0, 100, 0)]
-    [InlineData(0, 0, -100)]
-    [InlineData(0, 0, 100)]
-    public void ColorBalanceEffect_Apply(int cyanRed, int magentaGreen, int yellowBlue)
-    {
-        using Bitmap bitmap = new(10, 10);
-        using ColorBalanceEffect effect = new(cyanRed, magentaGreen, yellowBlue);
-        bitmap.ApplyEffect(effect);
-    }
-
-    [Theory]
-    [InlineData(-101, 0, 0)]
-    [InlineData(101, 0, 0)]
-    [InlineData(0, -101, 0)]
-    [InlineData(0, 101, 0)]
-    [InlineData(0, 0, -101)]
-    [InlineData(0, 0, 101)]
-    public void ColorBalanceEffect_Apply_Invalid(int cyanRed, int magentaGreen, int yellowBlue)
-    {
-        Action action = () => _ = new ColorBalanceEffect(cyanRed, magentaGreen, yellowBlue);
         action.Should().Throw<ArgumentException>();
     }
 
