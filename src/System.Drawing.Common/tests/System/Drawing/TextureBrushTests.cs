@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 
 namespace System.Drawing.Tests;
 
-public class TextureBrushTests
+public partial class TextureBrushTests
 {
     public static IEnumerable<TheoryDataRow<Image, PixelFormat, Size>> Ctor_Bitmap_TestData()
     {
@@ -311,15 +311,35 @@ public class TextureBrushTests
     }
 
     [Fact]
-    public void Clone_Invoke_Success()
+    public void Clone_Invoke_PreservesIndependentTextureSampling()
     {
-        using Bitmap image = new(10, 10);
-        using TextureBrush brush = new(image, WrapMode.Clamp);
-        TextureBrush clone = Assert.IsType<TextureBrush>(brush.Clone());
-        Assert.NotSame(brush, clone);
+        // A transformed clone starts with the same sampling and remains usable after the original is gone.
+        using Bitmap image = CreateTransformTexture();
+        using TextureBrush brush = new(image, WrapMode.TileFlipX);
+        brush.TranslateTransform(4, 0);
 
-        Assert.Equal(new Size(10, 10), brush.Image.Size);
-        Assert.Equal(WrapMode.Clamp, clone.WrapMode);
+        using TextureBrush clone = Assert.IsType<TextureBrush>(brush.Clone());
+        Assert.NotSame(brush, clone);
+        Assert.Equal(WrapMode.TileFlipX, clone.WrapMode);
+        VerifyTextureSamples(clone, (6, 2, Color.Red), (10, 2, Color.Green), (14, 2, Color.Green));
+
+        clone.ResetTransform();
+        Assert.Equal(WrapMode.TileFlipX, clone.WrapMode);
+        VerifyTextureSamples(clone, (6, 2, Color.Green), (10, 2, Color.Green));
+
+        clone.WrapMode = WrapMode.Tile;
+        VerifyTextureSamples(clone, (6, 2, Color.Green), (10, 2, Color.Red));
+        Assert.Equal(WrapMode.TileFlipX, brush.WrapMode);
+        VerifyTextureSamples(brush, (6, 2, Color.Red), (10, 2, Color.Green), (14, 2, Color.Green));
+
+        brush.TranslateTransform(0, 4);
+        brush.WrapMode = WrapMode.Clamp;
+        VerifyTextureSamples(clone, (6, 2, Color.Green), (10, 2, Color.Red));
+
+        brush.Dispose();
+        image.Dispose();
+        Assert.Equal(WrapMode.Tile, clone.WrapMode);
+        VerifyTextureSamples(clone, (6, 6, Color.Yellow), (10, 6, Color.Blue));
     }
 
     [Fact]
@@ -418,16 +438,18 @@ public class TextureBrushTests
     [Theory]
     [InlineData(MatrixOrder.Prepend - 1)]
     [InlineData(MatrixOrder.Append + 1)]
-    public void MultiplyTransform_InvalidOrder_Nop(MatrixOrder matrixOrder)
+    public void MultiplyTransform_InvalidOrder_Appends(MatrixOrder matrixOrder)
     {
+        // GDI+ treats an out-of-range order as Append for a texture brush multiply.
         using Bitmap image = new(10, 10);
         using TextureBrush brush = new(image);
         using Matrix transform = new(1, 2, 3, 4, 5, 6);
-        using Matrix matrix = new();
+        using Matrix matrix = new(2, 0, 0, 3, 0, 0);
         brush.Transform = transform;
 
         brush.MultiplyTransform(matrix, matrixOrder);
-        Assert.Equal(transform, brush.Transform);
+        using Matrix actual = brush.Transform;
+        Assert.Equal(new float[] { 2, 6, 6, 12, 10, 18 }, actual.Elements);
     }
 
     [Fact]
