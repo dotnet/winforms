@@ -27,7 +27,7 @@ using System.Runtime.InteropServices;
 
 namespace System.Drawing.Drawing2D.Tests;
 
-public class PathGradientBrushTests
+public partial class PathGradientBrushTests
 {
     private readonly Point[] _defaultIntPoints = [new(1, 2), new(20, 30)];
     private readonly PointF[] _defaultFloatPoints = [new(1, 2), new(20, 30)];
