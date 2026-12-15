@@ -3215,6 +3215,165 @@ public class TrackBarTests
         Assert.Equal(0, createdCallCount);
     }
 
+    public static IEnumerable<TheoryDataRow<Orientation, int>> NativeScroll_TestData()
+    {
+        foreach (Orientation orientation in new[] { Orientation.Horizontal, Orientation.Vertical })
+        {
+            for (int code = 0; code <= 9; code++)
+            {
+                yield return new(orientation, code);
+            }
+        }
+    }
+
+    [WinFormsTheory]
+    [MemberData(nameof(NativeScroll_TestData))]
+    public void TrackBar_NativeScroll_ChangedPosition_RaisesEventsForAcceptedCodes(Orientation orientation, int code)
+    {
+        // A reflected native movement raises Scroll before ValueChanged; ignored and repeated notifications do not.
+        using TrackBar control = new() { Orientation = orientation };
+        control.SetRange(-10, 20);
+        control.Value = 3;
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        List<string> events = [];
+        control.Scroll += (sender, e) => events.Add(nameof(TrackBar.Scroll));
+        control.ValueChanged += (sender, e) => events.Add(nameof(TrackBar.ValueChanged));
+
+        PInvokeCore.SendMessage(control, PInvoke.TBM_SETPOS, (WPARAM)(BOOL)true, (LPARAM)15);
+        uint message = MessageId.WM_REFLECT | (orientation == Orientation.Horizontal
+            ? PInvokeCore.WM_HSCROLL
+            : PInvokeCore.WM_VSCROLL);
+        int positionPayload = code is 4 or 5 ? 15 : 0;
+        PInvokeCore.SendMessage(control, message, (WPARAM)PARAM.FromLowHigh(code, positionPayload));
+
+        bool accepted = code is not (4 or 9);
+        Assert.Equal(accepted ? new[] { nameof(TrackBar.Scroll), nameof(TrackBar.ValueChanged) } : [], events);
+        events.Clear();
+        PInvokeCore.SendMessage(control, message, (WPARAM)PARAM.FromLowHigh(code, positionPayload));
+        Assert.Empty(events);
+        Assert.Equal(orientation == Orientation.Horizontal ? 15 : -5, control.Value);
+
+        control.Value = 20;
+        Assert.Equal(new[] { nameof(TrackBar.ValueChanged) }, events);
+        events.Clear();
+        control.Value = 20;
+        Assert.Empty(events);
+    }
+
+    [WinFormsFact]
+    public void TrackBar_NativeThumbTrack_UsesFullNativePosition()
+    {
+        // The native position, rather than the truncated notification payload, determines the value.
+        using TrackBar control = new() { TickStyle = TickStyle.None };
+        control.SetRange(0, 100000);
+        control.Value = 4464;
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        List<string> events = [];
+        control.Scroll += (sender, e) => events.Add(nameof(TrackBar.Scroll));
+        control.ValueChanged += (sender, e) => events.Add(nameof(TrackBar.ValueChanged));
+
+        PInvokeCore.SendMessage(control, PInvoke.TBM_SETPOS, (WPARAM)(BOOL)true, (LPARAM)70000);
+        PInvokeCore.SendMessage(control, MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, (WPARAM)PARAM.FromLowHigh(5, 70000));
+        Assert.Equal(new[] { nameof(TrackBar.Scroll), nameof(TrackBar.ValueChanged) }, events);
+        events.Clear();
+        control.Value = 70000;
+        Assert.Empty(events);
+        Assert.Equal(70000, control.Value);
+    }
+
+    [WinFormsTheory]
+    [InlineData(Orientation.Horizontal, -5)]
+    [InlineData(Orientation.Vertical, 15)]
+    public void TrackBar_RecreateHandle_PreservesNativeRangePositionAndSteps(Orientation orientation, int expectedPosition)
+    {
+        // Non-default bounds and step sizes survive orientation and tick-style handle recreation.
+        using TrackBar control = new()
+        {
+            Orientation = orientation == Orientation.Horizontal ? Orientation.Vertical : Orientation.Horizontal
+        };
+        control.SetRange(-10, 20);
+        control.Value = -5;
+        control.LargeChange = 7;
+        control.SmallChange = 2;
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        control.Orientation = orientation;
+        AssertNativeState();
+        control.TickStyle = TickStyle.Both;
+        AssertNativeState();
+        Assert.Equal((uint)PInvoke.TBS_BOTH, (uint)PInvokeCore.GetWindowLong(control, WINDOW_LONG_PTR_INDEX.GWL_STYLE) & (uint)PInvoke.TBS_BOTH);
+
+        void AssertNativeState()
+        {
+            Assert.Equal(-10, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETRANGEMIN));
+            Assert.Equal(20, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETRANGEMAX));
+            Assert.Equal(expectedPosition, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETPOS));
+            Assert.Equal(7, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETPAGESIZE));
+            Assert.Equal(2, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETLINESIZE));
+            Assert.Equal(-5, control.Value);
+            uint style = (uint)PInvokeCore.GetWindowLong(control, WINDOW_LONG_PTR_INDEX.GWL_STYLE);
+            Assert.Equal(orientation == Orientation.Vertical ? (uint)PInvoke.TBS_VERT : 0u, style & (uint)PInvoke.TBS_VERT);
+        }
+    }
+
+    [WinFormsFact]
+    public void TrackBar_TickFrequency_UpdatesNativeTickCount()
+    {
+        // Changing frequency updates the native tick count, including after tick-style recreation.
+        using TrackBar control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        control.TickFrequency = 2;
+        Assert.Equal(6, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETNUMTICS));
+
+        control.TickStyle = TickStyle.TopLeft;
+        Assert.Equal(6, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETNUMTICS));
+        control.TickFrequency = 5;
+        Assert.Equal(3, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETNUMTICS));
+        control.TickStyle = TickStyle.None;
+        Assert.Equal(0, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETNUMTICS));
+    }
+
+    [WinFormsFact]
+    public void TrackBar_ManualTicks_UpdatesNativeTickPositions()
+    {
+        // A wide range uses explicitly placed native ticks, which change with the frequency.
+        using TrackBar control = new()
+        {
+            AutoSize = false,
+            Size = new Size(400, 50),
+            Maximum = 1000,
+            TickFrequency = 50
+        };
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        Assert.Equal(20, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETNUMTICS));
+        Assert.Equal(50, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETTIC, (WPARAM)0));
+        Assert.Equal(900, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETTIC, (WPARAM)17));
+
+        control.TickFrequency = 100;
+        Assert.Equal(10, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETNUMTICS));
+        Assert.Equal(100, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETTIC, (WPARAM)0));
+        Assert.Equal(800, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETTIC, (WPARAM)7));
+    }
+
+    [WinFormsTheory]
+    [InlineData(-11)]
+    [InlineData(21)]
+    public void TrackBar_Value_OutOfRangeWithHandle_PreservesNativePosition(int value)
+    {
+        // Invalid assignments outside non-default bounds leave the thumb and events unchanged.
+        using TrackBar control = new();
+        control.SetRange(-10, 20);
+        control.Value = 3;
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        int eventCount = 0;
+        control.Scroll += (sender, e) => eventCount++;
+        control.ValueChanged += (sender, e) => eventCount++;
+
+        Assert.Throws<ArgumentOutOfRangeException>("value", () => control.Value = value);
+        Assert.Equal(3, control.Value);
+        Assert.Equal(3, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETPOS));
+        Assert.Equal(0, eventCount);
+    }
+
     [WinFormsFact]
     public void TrackBar_AutoSizeChangedEvent_AddRemove_Success()
     {
