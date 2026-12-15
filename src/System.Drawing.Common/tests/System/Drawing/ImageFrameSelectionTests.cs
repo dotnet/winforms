@@ -55,6 +55,77 @@ public class ImageFrameSelectionTests
         bitmap.GetFrameCount(FrameDimension.Page).Should().Be(s_tiffPageSizes.Length);
     }
 
+    public static TheoryData<string, string> SingleFrameEncodedImageTestData => new()
+    {
+        { nameof(ImageFormat.Png), PageGuid },
+        { nameof(ImageFormat.Bmp), PageGuid },
+        { nameof(ImageFormat.Jpeg), PageGuid },
+        { nameof(ImageFormat.Tiff), PageGuid },
+        { nameof(ImageFormat.Gif), TimeGuid }
+    };
+
+    [Theory]
+    [MemberData(nameof(SingleFrameEncodedImageTestData))]
+    public void FrameDimensionsList_DecodedSingleFrameImage_ExposesOnlyCodecDimension(string format, string expectedDimension)
+    {
+        // Even with one frame, a decoded image advertises only the dimension its codec uses (time for GIF, page for
+        // the others). A consumer that rebuilds a dimension from the advertised GUID gets the matching standard
+        // dimension and can count frames along it, while the other standard dimensions and an unrecognized dimension
+        // are rejected.
+        ImageFormat imageFormat = format switch
+        {
+            nameof(ImageFormat.Png) => ImageFormat.Png,
+            nameof(ImageFormat.Bmp) => ImageFormat.Bmp,
+            nameof(ImageFormat.Jpeg) => ImageFormat.Jpeg,
+            nameof(ImageFormat.Tiff) => ImageFormat.Tiff,
+            nameof(ImageFormat.Gif) => ImageFormat.Gif,
+            _ => throw new ArgumentOutOfRangeException(nameof(format))
+        };
+
+        using MemoryStream stream = new();
+        using (Bitmap source = new(3, 2))
+        {
+            source.Save(stream, imageFormat);
+        }
+
+        stream.Position = 0;
+        using Bitmap bitmap = new(stream);
+        bitmap.RawFormat.Should().Be(imageFormat);
+
+        Guid expectedGuid = new(expectedDimension);
+        bitmap.FrameDimensionsList.Should().Equal(expectedGuid);
+
+        FrameDimension advertised = new(bitmap.FrameDimensionsList[0]);
+        advertised.Should().Be(expectedGuid == FrameDimension.Time.Guid ? FrameDimension.Time : FrameDimension.Page);
+        bitmap.GetFrameCount(advertised).Should().Be(1);
+
+        foreach (FrameDimension other in (FrameDimension[])[FrameDimension.Time, FrameDimension.Resolution, FrameDimension.Page, new(new Guid(UnknownGuid))])
+        {
+            if (other.Guid == expectedGuid)
+            {
+                continue;
+            }
+
+            Action action = () => bitmap.GetFrameCount(other);
+            action.Should().Throw<ExternalException>().Which.ErrorCode.Should().Be(GenericErrorHResult);
+        }
+    }
+
+    [Fact]
+    public void FrameDimensionsList_NewBitmap_ExposesOnlyPageAndReturnsCopy()
+    {
+        // An in-memory bitmap advertises a single page dimension, and each read returns a fresh array so changing the
+        // returned identifiers does not change what the image reports.
+        using Bitmap bitmap = new(3, 2);
+
+        Guid[] dimensions = bitmap.FrameDimensionsList;
+        dimensions.Should().Equal(FrameDimension.Page.Guid);
+
+        dimensions[0] = FrameDimension.Time.Guid;
+
+        bitmap.FrameDimensionsList.Should().NotBeSameAs(dimensions).And.Equal(FrameDimension.Page.Guid);
+    }
+
     [Fact]
     public void SelectActiveFrame_AnimatedGif_ShowsSelectedFramePixels()
     {
