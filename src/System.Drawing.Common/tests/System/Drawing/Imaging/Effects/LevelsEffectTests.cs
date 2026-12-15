@@ -95,8 +95,8 @@ public class LevelsEffectTests
         AssertEachChannel(bitmap, input => expected, tolerance: 0);
     }
 
-    // Equal mid-range thresholds turn the ramp into a hard step: values below the threshold become 0 and values
-    // above it become 255.
+    // Equal mid-range thresholds turn the ramp into a hard step: values below the threshold become 0, values
+    // above it become 255, and the value sitting exactly on the threshold is left unchanged.
     [Fact]
     public void ApplyEffect_EqualMidThresholds_ProducesHardStep()
     {
@@ -115,11 +115,14 @@ public class LevelsEffectTests
 
         static void AssertStep(byte actual, int input)
         {
-            // 128 sits on the 50% threshold itself and is not a step boundary sample.
-            if (input != 128)
+            byte expected = input switch
             {
-                actual.Should().Be(input < 128 ? (byte)0 : (byte)255, $"input {input}");
-            }
+                < 128 => 0,
+                128 => 128,
+                _ => 255
+            };
+
+            actual.Should().Be(expected, $"input {input}");
         }
     }
 
