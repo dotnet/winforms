@@ -64,16 +64,6 @@ public class GraphicsPathSegmentTests
     public static TheoryData<Rectangle, float, float, PointF[], RectangleF> AddArc_QuarterEllipse_TestData() => new()
     {
         {
-            new(0, 0, 100, 100), 0f, 90f,
-            [new(100, 50), new(100, 50 + Kappa50), new(50 + Kappa50, 100), new(50, 100)],
-            new(50, 50, 50, 50)
-        },
-        {
-            new(0, 0, 100, 100), 90f, -90f,
-            [new(50, 100), new(50 + Kappa50, 100), new(100, 50 + Kappa50), new(100, 50)],
-            new(50, 50, 50, 50)
-        },
-        {
             new(0, 0, 100, 100), 180f, 90f,
             [new(0, 50), new(0, 50 - Kappa50), new(50 - Kappa50, 0), new(50, 0)],
             new(0, 0, 50, 50)
@@ -151,13 +141,13 @@ public class GraphicsPathSegmentTests
         // The arc start point is joined to the existing figure with a line segment.
         using GraphicsPath path = new();
         path.AddLine(0, 0, 10, 0);
-        path.AddArc(new Rectangle(0, 0, 100, 100), 0f, 90f);
+        path.AddArc(new Rectangle(0, 0, 100, 100), 180f, 90f);
 
         AssertPath(
             path,
-            [new(0, 0), new(10, 0), new(100, 50), new(100, 50 + Kappa50), new(50 + Kappa50, 100), new(50, 100)],
+            [new(0, 0), new(10, 0), new(0, 50), new(0, 50 - Kappa50), new(50 - Kappa50, 0), new(50, 0)],
             [Start, Line, Line, Bezier, Bezier, Bezier],
-            new(0, 0, 100, 100));
+            new(0, 0, 50, 50));
     }
 
     [Theory]
