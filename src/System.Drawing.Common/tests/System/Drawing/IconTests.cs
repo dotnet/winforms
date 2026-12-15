@@ -25,7 +25,11 @@
 using System.ComponentModel;
 using System.Drawing.Imaging;
 using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Microsoft.DotNet.RemoteExecutor;
+using Windows.Win32;
+using Windows.Win32.UI.WindowsAndMessaging;
 
 namespace System.Drawing.Tests;
 
@@ -593,23 +597,34 @@ public class IconTests
     [Fact]
     public void Dispose_IconData_DestroysHandle()
     {
+        // An icon loaded from file data owns its HICON, so disposal must release the native icon.
         Icon icon = new(Helpers.GetTestBitmapPath("48x48_multiple_entries_4bit.ico"));
+        IntPtr handle = icon.Handle;
+        Assert.True(IsLiveIconHandle(handle));
+
         icon.Dispose();
         Assert.Throws<ObjectDisposedException>(() => icon.Handle);
+        Assert.False(IsLiveIconHandle(handle));
     }
 
     [Fact]
     public void Dispose_OwnsHandle_DestroysHandle()
     {
+        // An icon created around a handle it took ownership of must release that native icon on disposal.
         Icon icon = Icon.ExtractAssociatedIcon(Helpers.GetTestBitmapPath("48x48_multiple_entries_4bit.ico"));
+        IntPtr handle = icon.Handle;
+        Assert.True(IsLiveIconHandle(handle));
+
         icon.Dispose();
 
         Assert.Throws<ObjectDisposedException>(() => icon.Handle);
+        Assert.False(IsLiveIconHandle(handle));
     }
 
     [Fact]
     public void Dispose_DoesNotOwnHandle_DoesNotDestroyHandle()
     {
+        // FromHandle only borrows the HICON: disposing the wrapper must leave the owner's icon alive and usable.
         using Icon source = new(Helpers.GetTestBitmapPath("48x48_multiple_entries_4bit.ico"));
         using var icon = Icon.FromHandle(source.Handle);
         IntPtr handle = icon.Handle;
@@ -617,6 +632,187 @@ public class IconTests
 
         icon.Dispose();
         Assert.Equal(handle, icon.Handle);
+        Assert.Equal(handle, source.Handle);
+        Assert.True(IsLiveIconHandle(handle));
+
+        using Bitmap bitmap = source.ToBitmap();
+        Assert.Equal(source.Size, bitmap.Size);
+    }
+
+    [Fact]
+    public void Dispose_OwnedIconCalledTwice_IsNoOp()
+    {
+        // Repeated disposal of an owning icon must not throw or touch the already released handle again.
+        Icon icon = new(Helpers.GetTestBitmapPath("16x16_one_entry_4bit.ico"));
+        IntPtr handle = icon.Handle;
+
+        icon.Dispose();
+        icon.Dispose();
+
+        Assert.Throws<ObjectDisposedException>(() => icon.Handle);
+        Assert.False(IsLiveIconHandle(handle));
+    }
+
+    [Fact]
+    public void Dispose_BorrowedIconCalledTwice_LeavesCallerHandleOwned()
+    {
+        // Repeated disposal of a borrowing wrapper must never destroy the caller's HICON; the caller can still destroy it.
+        IntPtr handle;
+        using (Bitmap bitmap = new(16, 16))
+        {
+            handle = bitmap.GetHicon();
+        }
+
+        bool destroyed = false;
+        try
+        {
+            Icon icon = Icon.FromHandle(handle);
+            icon.Dispose();
+            icon.Dispose();
+
+            Assert.Equal(handle, icon.Handle);
+            Assert.True(IsLiveIconHandle(handle));
+            destroyed = PInvokeCore.DestroyIcon((HICON)handle);
+            Assert.True(destroyed);
+        }
+        finally
+        {
+            if (!destroyed)
+            {
+                PInvokeCore.DestroyIcon((HICON)handle);
+            }
+        }
+    }
+
+    [Fact]
+    public void FromHandle_WrapperFinalized_DoesNotDestroyHandle()
+    {
+        // The finalizer of an abandoned borrowing wrapper must not release the caller's HICON, while the same
+        // finalization pass does release the HICON of an abandoned owning icon.
+        IntPtr handle;
+        using (Bitmap bitmap = new(16, 16))
+        {
+            handle = bitmap.GetHicon();
+        }
+
+        try
+        {
+            WeakReference wrapper = CreateAbandonedIcon(() => Icon.FromHandle(handle), out _);
+            WeakReference owner = CreateAbandonedIcon(
+                () => new Icon(Helpers.GetTestBitmapPath("16x16_one_entry_4bit.ico")),
+                out IntPtr ownedHandle);
+
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+
+            Assert.False(wrapper.IsAlive);
+            Assert.False(owner.IsAlive);
+            Assert.False(IsLiveIconHandle(ownedHandle));
+            Assert.True(IsLiveIconHandle(handle));
+        }
+        finally
+        {
+            PInvokeCore.DestroyIcon((HICON)handle);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static WeakReference CreateAbandonedIcon(Func<Icon> create, out IntPtr iconHandle)
+        {
+            Icon icon = create();
+            iconHandle = icon.Handle;
+
+            // Probe while the icon is still reachable so an unrelated GC cannot finalize it first.
+            Assert.True(IsLiveIconHandle(iconHandle));
+            return new(icon);
+        }
+    }
+
+    [Fact]
+    public void FromHandle_DestroyedHandle_IsNotValidated()
+    {
+        // FromHandle rejects only zero; a stale non-zero HICON is wrapped as-is, and disposing the
+        // borrowing wrapper does not attempt to release it.
+        IntPtr handle;
+        using (Bitmap bitmap = new(16, 16))
+        {
+            handle = bitmap.GetHicon();
+        }
+
+        Assert.True(PInvokeCore.DestroyIcon((HICON)handle));
+
+        Icon icon = Icon.FromHandle(handle);
+        Assert.Equal(handle, icon.Handle);
+
+        icon.Dispose();
+        icon.Dispose();
+        Assert.Equal(handle, icon.Handle);
+    }
+
+    [Fact]
+    public void Clone_IconFromHandle_OwnsIndependentHandle()
+    {
+        // Cloning a borrowing wrapper copies the HICON; the clone owns the copy and outlives the wrapper,
+        // while disposing the clone leaves the original owner's icon intact.
+        using Icon source = new(Helpers.GetTestBitmapPath("16x16_one_entry_4bit.ico"));
+        Icon wrapper = Icon.FromHandle(source.Handle);
+        Icon clone = Assert.IsType<Icon>(wrapper.Clone());
+        IntPtr cloneHandle = clone.Handle;
+        Assert.NotEqual(source.Handle, cloneHandle);
+
+        wrapper.Dispose();
+        Assert.True(IsLiveIconHandle(cloneHandle));
+        Assert.Equal(source.Size, clone.Size);
+        using (Bitmap bitmap = clone.ToBitmap())
+        {
+            Assert.Equal(source.Size, bitmap.Size);
+        }
+
+        clone.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => clone.Handle);
+        Assert.False(IsLiveIconHandle(cloneHandle));
+        Assert.True(IsLiveIconHandle(source.Handle));
+    }
+
+    [Fact]
+    public void Clone_ConstructedIcon_OwnsIndependentHandle()
+    {
+        // A clone of an icon loaded from file data has its own HICON that survives disposal of the original,
+        // and each icon releases only its own handle.
+        Icon source = new(Helpers.GetTestBitmapPath("16x16_one_entry_4bit.ico"));
+        IntPtr sourceHandle = source.Handle;
+        Icon clone = Assert.IsType<Icon>(source.Clone());
+        IntPtr cloneHandle = clone.Handle;
+        Assert.NotEqual(sourceHandle, cloneHandle);
+
+        source.Dispose();
+        Assert.False(IsLiveIconHandle(sourceHandle));
+        Assert.True(IsLiveIconHandle(cloneHandle));
+        using (Bitmap bitmap = clone.ToBitmap())
+        {
+            Assert.Equal(new Size(16, 16), bitmap.Size);
+        }
+
+        clone.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => clone.Handle);
+        Assert.False(IsLiveIconHandle(cloneHandle));
+    }
+
+    private static bool IsLiveIconHandle(IntPtr handle)
+    {
+        Marshal.SetLastPInvokeError(0);
+        if (PInvokeCore.GetIconInfo((HICON)handle, out ICONINFO info))
+        {
+            // GetIconInfo returns bitmap copies that the caller must delete.
+            info.Dispose();
+            return true;
+        }
+
+        // Only an invalid-handle failure proves the icon was destroyed; any other failure (for example,
+        // GDI quota exhaustion while copying the icon bitmaps) means the probe itself could not decide.
+        const int ERROR_INVALID_CURSOR_HANDLE = 1402;
+        Assert.Equal(ERROR_INVALID_CURSOR_HANDLE, Marshal.GetLastPInvokeError());
+        return false;
     }
 
     [Theory]
