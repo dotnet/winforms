@@ -1065,6 +1065,20 @@ public partial class GraphicsTests
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.PageScale = 10);
     }
 
+    // Each named unit retains its public numeric value.
+    [Theory]
+    [InlineData(GraphicsUnit.World, 0)]
+    [InlineData(GraphicsUnit.Display, 1)]
+    [InlineData(GraphicsUnit.Pixel, 2)]
+    [InlineData(GraphicsUnit.Point, 3)]
+    [InlineData(GraphicsUnit.Inch, 4)]
+    [InlineData(GraphicsUnit.Document, 5)]
+    [InlineData(GraphicsUnit.Millimeter, 6)]
+    public void GraphicsUnit_NamedValues_HaveExpectedNumericValues(GraphicsUnit unit, int expected)
+    {
+        Assert.Equal(expected, (int)unit);
+    }
+
     [Theory]
     [InlineData(GraphicsUnit.Display)]
     [InlineData(GraphicsUnit.Document)]
@@ -1080,22 +1094,32 @@ public partial class GraphicsTests
         Assert.Equal(pageUnit, graphics.PageUnit);
     }
 
+    // Reject undefined units without changing the previously selected unit.
     [Theory]
+    [InlineData((GraphicsUnit)int.MinValue)]
     [InlineData(GraphicsUnit.World - 1)]
     [InlineData(GraphicsUnit.Millimeter + 1)]
+    [InlineData((GraphicsUnit)int.MaxValue)]
     public void PageUnit_SetInvalid_ThrowsInvalidEnumArgumentException(GraphicsUnit pageUnit)
     {
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.PageUnit = GraphicsUnit.Pixel;
+
         AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => graphics.PageUnit = pageUnit);
+        Assert.Equal(GraphicsUnit.Pixel, graphics.PageUnit);
     }
 
+    // World is a defined unit, but PageUnit rejects it without changing the previous unit.
     [Fact]
     public void PageUnit_SetWorld_ThrowsArgumentException()
     {
         using Bitmap image = new(10, 10);
         using Graphics graphics = Graphics.FromImage(image);
+        graphics.PageUnit = GraphicsUnit.Pixel;
+
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.PageUnit = GraphicsUnit.World);
+        Assert.Equal(GraphicsUnit.Pixel, graphics.PageUnit);
     }
 
     [Fact]
