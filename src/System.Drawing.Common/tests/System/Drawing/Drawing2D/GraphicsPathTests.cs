@@ -2202,7 +2202,8 @@ public class GraphicsPathTests
         flat.PointCount.Should().BeGreaterThanOrEqualTo(original.PointCount);
         for (int i = 0; i < flat.PointCount; i++)
         {
-            flat.PathTypes[i].Should().NotBe(3);
+            // Mask off the marker and close flags so that a closing Bezier point is also detected.
+            (flat.PathTypes[i] & (byte)PathPointType.PathTypeMask).Should().NotBe((byte)PathPointType.Bezier3);
         }
     }
 
