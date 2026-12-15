@@ -3,7 +3,7 @@
 
 namespace System.Drawing.Imaging.Effects.Tests;
 
-public class EffectsTests
+public partial class EffectsTests
 {
     [Fact]
     public void SepiaEffect_Apply()
@@ -186,32 +186,6 @@ public class EffectsTests
     public void BlackSaturationEffect_Apply_Invalid(int blackPoint)
     {
         Action action = () => _ = new BlackSaturationCurveEffect(CurveChannel.All, blackPoint);
-        action.Should().Throw<ArgumentException>();
-    }
-
-    [Theory]
-    [InlineData(CurveChannel.All, 1)]
-    [InlineData(CurveChannel.Red, 1)]
-    [InlineData(CurveChannel.Green, 1)]
-    [InlineData(CurveChannel.Blue, 1)]
-    [InlineData(CurveChannel.All, 255)]
-    [InlineData(CurveChannel.Red, 255)]
-    [InlineData(CurveChannel.Green, 255)]
-    [InlineData(CurveChannel.Blue, 255)]
-    public void WhiteSaturationEffect_Apply(CurveChannel channel, int whitePoint)
-    {
-        using Bitmap bitmap = new(10, 10);
-        using WhiteSaturationCurveEffect effect = new(channel, whitePoint);
-        bitmap.ApplyEffect(effect);
-    }
-
-    [Theory]
-    [InlineData(-1)]
-    [InlineData(0)]
-    [InlineData(256)]
-    public void WhiteSaturationEffect_Apply_Invalid(int whitePoint)
-    {
-        Action action = () => _ = new WhiteSaturationCurveEffect(CurveChannel.All, whitePoint);
         action.Should().Throw<ArgumentException>();
     }
 
