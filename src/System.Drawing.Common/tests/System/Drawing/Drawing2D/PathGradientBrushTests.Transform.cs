@@ -311,11 +311,11 @@ public partial class PathGradientBrushTests
 
     // Unlike translate, scale and rotate, GDI+ does not validate the order passed to
     // MultiplyTransform: any value other than Prepend is applied as Append. This pins the existing
-    // behavior so a change in validation is noticed.
+    // behavior so a change in validation is noticed (int.MinValue is covered by
+    // MultiplyTransform_InvalidMatrixOrder_AppliedAsAppend).
     [Theory]
     [InlineData(-1)]
     [InlineData(2)]
-    [InlineData(int.MinValue)]
     [InlineData(int.MaxValue)]
     public void MultiplyTransform_OutOfRangeOrder_IsAppliedAsAppend(int order)
     {

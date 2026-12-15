@@ -749,12 +749,26 @@ public partial class PathGradientBrushTests
         Assert.Equal(transform, brush.Transform);
     }
 
+    // GDI+ does not validate the order passed to MultiplyTransform, so an out-of-range value is applied
+    // as Append instead of being rejected. The starting transform and the invertible multiplier are chosen
+    // so that Append and Prepend produce different results.
     [Fact]
-    public void MultiplyTransform_InvalidMatrixOrder_ArgumentException()
+    public void MultiplyTransform_InvalidMatrixOrder_AppliedAsAppend()
     {
         using PathGradientBrush brush = new(_defaultFloatPoints);
-        using Matrix matrix = new(1, 1, 1, 1, 1, 1);
-        AssertExtensions.Throws<ArgumentException>(null, () => brush.MultiplyTransform(matrix, (MatrixOrder)int.MinValue));
+        using Matrix start = new(2, 0, 0, 3, 5, 7);
+        brush.Transform = start;
+        using Matrix matrix = new(0, 1, -1, 0, 10, 20);
+        using Matrix expected = new(2, 0, 0, 3, 5, 7);
+        expected.Multiply(matrix, MatrixOrder.Append);
+        using Matrix prepended = new(2, 0, 0, 3, 5, 7);
+        prepended.Multiply(matrix, MatrixOrder.Prepend);
+        Assert.NotEqual(prepended.Elements, expected.Elements);
+
+        brush.MultiplyTransform(matrix, (MatrixOrder)int.MinValue);
+
+        using Matrix actual = brush.Transform;
+        Assert.Equal(expected.Elements, actual.Elements);
     }
 
     [Fact]
