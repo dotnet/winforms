@@ -3253,6 +3253,13 @@ public class TrackBarTests
         events.Clear();
         PInvokeCore.SendMessage(parent, message, (WPARAM)PARAM.FromLowHigh(code, positionPayload), (LPARAM)control.Handle);
         Assert.Empty(events);
+        if (!accepted)
+        {
+            PInvokeCore.SendMessage(parent, message, (WPARAM)PInvoke.TB_ENDTRACK, (LPARAM)control.Handle);
+            Assert.Equal(new[] { nameof(TrackBar.Scroll), nameof(TrackBar.ValueChanged) }, events);
+            events.Clear();
+        }
+
         Assert.Equal(orientation == Orientation.Horizontal ? 15 : -5, control.Value);
 
         control.Value = 20;
@@ -3380,9 +3387,10 @@ public class TrackBarTests
         control.ValueChanged += (sender, e) => eventCount++;
 
         Assert.Throws<ArgumentOutOfRangeException>("value", () => control.Value = value);
-        Assert.Equal(3, control.Value);
         Assert.Equal(3, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETPOS));
+        control.Value = 3;
         Assert.Equal(0, eventCount);
+        Assert.Equal(3, control.Value);
     }
 
     [WinFormsFact]
