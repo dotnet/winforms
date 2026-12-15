@@ -1695,4 +1695,1038 @@ public class MetafileTests
                 EmfPlusRecordType.EmfEof
             ]);
     }
+
+    #region Recording targets
+
+    // A pixel frame twice as wide as the 16x16 drawing, so a recording sized to the drawing instead is detected.
+    private static readonly Rectangle s_recordingFrame = new(0, 0, 32, 16);
+    private static readonly RectangleF s_recordingFrameF = s_recordingFrame;
+
+    // Overloads without a frame unit use GdiCompatible (0.01 mm) units. Their size in pixels depends on the
+    // reference device's resolution, so only the unconverted frame saved in the header is asserted. The
+    // floating-point frame has fractional extents that GDI+ rounds rather than truncates.
+    private static readonly Rectangle s_gdiCompatibleFrame = new(0, 0, 2000, 1500);
+    private static readonly RectangleF s_gdiCompatibleFrameF = new(0, 0, 2000.75f, 1500.25f);
+
+    public static TheoryData<string> RecordingConstructor_TestData() =>
+    [
+        "Hdc_Rectangle",
+        "Hdc_EmfType",
+        "Hdc_RectangleF",
+        "Hdc_RectangleF_Unit",
+        "Hdc_RectangleF_Unit_EmfType",
+        "Hdc_RectangleF_Unit_EmfType_Description",
+        "Hdc_Rectangle_Unit",
+        "Hdc_Rectangle_Unit_EmfType",
+        "Hdc_EmfType_Description",
+        "Hdc_Rectangle_Unit_EmfType_Description",
+        "File_Hdc",
+        "File_Hdc_EmfType",
+        "File_Hdc_RectangleF",
+        "File_Hdc_RectangleF_Unit",
+        "File_Hdc_RectangleF_Unit_EmfType",
+        "File_Hdc_RectangleF_Unit_Description",
+        "File_Hdc_RectangleF_Unit_EmfType_Description",
+        "File_Hdc_Rectangle",
+        "File_Hdc_Rectangle_Unit",
+        "File_Hdc_Rectangle_Unit_EmfType",
+        "File_Hdc_Rectangle_Unit_Description",
+        "File_Hdc_EmfType_Description",
+        "File_Hdc_Rectangle_Unit_EmfType_Description",
+        "Stream_Hdc",
+        "Stream_Hdc_EmfType",
+        "Stream_Hdc_RectangleF",
+        "Stream_Hdc_RectangleF_Unit",
+        "Stream_Hdc_RectangleF_Unit_EmfType",
+        "Stream_Hdc_Rectangle",
+        "Stream_Hdc_Rectangle_Unit",
+        "Stream_Hdc_Rectangle_Unit_EmfType",
+        "Stream_Hdc_EmfType_Description",
+        "Stream_Hdc_RectangleF_Unit_EmfType_Description",
+        "Stream_Hdc_Rectangle_Unit_EmfType_Description"
+    ];
+
+    [Theory]
+    [MemberData(nameof(RecordingConstructor_TestData))]
+    public void RecordingConstructor_RecordsReplayableGeometry(string overload)
+    {
+        // Every recording constructor must capture drawing made through Graphics.FromImage, and once that
+        // Graphics is disposed the recording must replay the same shapes from its memory, file or stream target.
+        // A pixel frame must be kept rather than sizing the recording to the drawing. A frame given without a
+        // unit is in 0.01 mm units and is checked in the header, where it is stored unconverted. How a frame is
+        // converted and scaled on replay depends on the reference device's resolution, so replays only check
+        // the drawing's shape.
+        bool pixelFramed = overload.Contains("_Unit", StringComparison.Ordinal);
+        bool unitlessFramed = !pixelFramed && overload.Contains("Rectangle", StringComparison.Ordinal);
+        string path = GetTempMetafilePath();
+        using MemoryStream stream = new();
+        try
+        {
+            EmfType expectedType;
+            using (Bitmap reference = new(10, 10, PixelFormat.Format32bppArgb))
+            using (Graphics referenceGraphics = Graphics.FromImage(reference))
+            {
+                nint hdc = referenceGraphics.GetHdc();
+                try
+                {
+                    using Metafile recording = CreateRecording(overload, hdc, path, stream, out expectedType);
+                    RecordStripes(recording);
+                    if (pixelFramed)
+                    {
+                        // Until it is reopened, a finished recording reports a pixel frame unchanged.
+                        Assert.Equal(s_recordingFrame, recording.GetMetafileHeader().Bounds);
+                    }
+
+                    if (overload.StartsWith("Hdc_", StringComparison.Ordinal))
+                    {
+                        Assert.Equal(ToMetafileType(expectedType), recording.GetMetafileHeader().Type);
+                        AssertReplaysStripes(recording);
+                        if (unitlessFramed)
+                        {
+                            AssertSerializedFrame(GetEnhancedMetafileBytes(recording));
+                        }
+                    }
+                }
+                finally
+                {
+                    referenceGraphics.ReleaseHdc(hdc);
+                }
+            }
+
+            if (overload.StartsWith("File_", StringComparison.Ordinal))
+            {
+                Assert.Equal(0, stream.Length);
+                AssertSerializedFrame(File.ReadAllBytes(path));
+                using Metafile loaded = new(path);
+                Assert.Equal(ToMetafileType(expectedType), loaded.GetMetafileHeader().Type);
+                AssertReplaysStripes(loaded);
+            }
+            else if (overload.StartsWith("Stream_", StringComparison.Ordinal))
+            {
+                Assert.False(File.Exists(path));
+                AssertSerializedFrame(stream.ToArray());
+                stream.Position = 0;
+                using Metafile loaded = new(stream);
+                Assert.Equal(ToMetafileType(expectedType), loaded.GetMetafileHeader().Type);
+                AssertReplaysStripes(loaded);
+            }
+            else
+            {
+                Assert.Equal(0, stream.Length);
+                Assert.False(File.Exists(path));
+            }
+        }
+        finally
+        {
+            DeleteFile(path);
+        }
+
+        void AssertSerializedFrame(byte[] bytes)
+        {
+            AssertEnhancedMetafileBytes(bytes);
+
+            // Frames given in GdiCompatible units are stored unconverted in the header, so both axes, and the
+            // rounding of fractional extents, can be verified without depending on the reference device.
+            if (unitlessFramed)
+            {
+                Rectangle expected = overload.Contains("RectangleF", StringComparison.Ordinal)
+                    ? Rectangle.FromLTRB(0, 0, 2001, 1500)
+                    : Rectangle.FromLTRB(0, 0, 2000, 1500);
+                Assert.Equal(expected, ReadEmfFrame(bytes));
+            }
+        }
+    }
+
+    private static Metafile CreateRecording(string overload, nint hdc, string path, Stream stream, out EmfType expectedType)
+    {
+        // Overloads without an EmfType record EmfPlusDual; explicit types use a non-default value so that
+        // a constructor dropping its argument would be detected.
+        const string Description = "description";
+        expectedType = overload.Contains("EmfType", StringComparison.Ordinal) ? EmfType.EmfOnly : EmfType.EmfPlusDual;
+        const EmfType Type = EmfType.EmfOnly;
+        const MetafileFrameUnit Unit = MetafileFrameUnit.Pixel;
+        Rectangle frame = s_recordingFrame;
+        RectangleF frameF = s_recordingFrameF;
+
+        Rectangle gdiFrame = s_gdiCompatibleFrame;
+        RectangleF gdiFrameF = s_gdiCompatibleFrameF;
+        return overload switch
+        {
+            "Hdc_Rectangle" => new(hdc, gdiFrame),
+            "Hdc_EmfType" => new(hdc, Type),
+            "Hdc_RectangleF" => new(hdc, gdiFrameF),
+            "Hdc_RectangleF_Unit" => new(hdc, frameF, Unit),
+            "Hdc_RectangleF_Unit_EmfType" => new(hdc, frameF, Unit, Type),
+            "Hdc_RectangleF_Unit_EmfType_Description" => new(hdc, frameF, Unit, Type, Description),
+            "Hdc_Rectangle_Unit" => new(hdc, frame, Unit),
+            "Hdc_Rectangle_Unit_EmfType" => new(hdc, frame, Unit, Type),
+            "Hdc_EmfType_Description" => new(hdc, Type, Description),
+            "Hdc_Rectangle_Unit_EmfType_Description" => new(hdc, frame, Unit, Type, Description),
+            "File_Hdc" => new(path, hdc),
+            "File_Hdc_EmfType" => new(path, hdc, Type),
+            "File_Hdc_RectangleF" => new(path, hdc, gdiFrameF),
+            "File_Hdc_RectangleF_Unit" => new(path, hdc, frameF, Unit),
+            "File_Hdc_RectangleF_Unit_EmfType" => new(path, hdc, frameF, Unit, Type),
+            "File_Hdc_RectangleF_Unit_Description" => new(path, hdc, frameF, Unit, Description),
+            "File_Hdc_RectangleF_Unit_EmfType_Description" => new(path, hdc, frameF, Unit, Type, Description),
+            "File_Hdc_Rectangle" => new(path, hdc, gdiFrame),
+            "File_Hdc_Rectangle_Unit" => new(path, hdc, frame, Unit),
+            "File_Hdc_Rectangle_Unit_EmfType" => new(path, hdc, frame, Unit, Type),
+            "File_Hdc_Rectangle_Unit_Description" => new(path, hdc, frame, Unit, Description),
+            "File_Hdc_EmfType_Description" => new(path, hdc, Type, Description),
+            "File_Hdc_Rectangle_Unit_EmfType_Description" => new(path, hdc, frame, Unit, Type, Description),
+            "Stream_Hdc" => new(stream, hdc),
+            "Stream_Hdc_EmfType" => new(stream, hdc, Type),
+            "Stream_Hdc_RectangleF" => new(stream, hdc, gdiFrameF),
+            "Stream_Hdc_RectangleF_Unit" => new(stream, hdc, frameF, Unit),
+            "Stream_Hdc_RectangleF_Unit_EmfType" => new(stream, hdc, frameF, Unit, Type),
+            "Stream_Hdc_Rectangle" => new(stream, hdc, gdiFrame),
+            "Stream_Hdc_Rectangle_Unit" => new(stream, hdc, frame, Unit),
+            "Stream_Hdc_Rectangle_Unit_EmfType" => new(stream, hdc, frame, Unit, Type),
+            "Stream_Hdc_EmfType_Description" => new(stream, hdc, Type, Description),
+            "Stream_Hdc_RectangleF_Unit_EmfType_Description" => new(stream, hdc, frameF, Unit, Type, Description),
+            "Stream_Hdc_Rectangle_Unit_EmfType_Description" => new(stream, hdc, frame, Unit, Type, Description),
+            _ => throw new ArgumentOutOfRangeException(nameof(overload))
+        };
+    }
+
+    public static IEnumerable<TheoryDataRow<EmfType, string>> StreamPrefix_TestData()
+    {
+        foreach (EmfType emfType in Enum.GetValues<EmfType>())
+        {
+            yield return new(emfType, "NoFrame");
+            yield return new(emfType, "Rectangle");
+            yield return new(emfType, "RectangleF");
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(StreamPrefix_TestData))]
+    public void RecordToStream_WritesAfterRecorderDisposed_PreservesCallerStream(EmfType emfType, string frameKind)
+    {
+        // A recording writes its metafile at the caller's current stream position, not at the end, and only when
+        // the recording Graphics is disposed. Bytes before that position are kept, and disposing the Metafile leaves
+        // the stream open. Each stream constructor implementation (no frame, integer frame, floating-point frame)
+        // is covered.
+        byte[] prefix = [1, 2, 3, 4];
+        byte[] stale = [9, 9, 9, 9];
+        using MemoryStream stream = new();
+        stream.Write(prefix);
+        stream.Write(stale);
+        stream.Position = prefix.Length;
+        using (Bitmap reference = new(10, 10, PixelFormat.Format32bppArgb))
+        using (Graphics referenceGraphics = Graphics.FromImage(reference))
+        {
+            nint hdc = referenceGraphics.GetHdc();
+            try
+            {
+                using Metafile recording = frameKind switch
+                {
+                    "NoFrame" => new(stream, hdc, emfType, "description"),
+                    "Rectangle" => new(stream, hdc, s_recordingFrame, MetafileFrameUnit.Pixel, emfType, "description"),
+                    _ => new(stream, hdc, s_recordingFrameF, MetafileFrameUnit.Pixel, emfType, "description")
+                };
+                Graphics recorder = Graphics.FromImage(recording);
+                try
+                {
+                    DrawStripes(recorder);
+                    Assert.Equal([.. prefix, .. stale], stream.ToArray());
+                }
+                finally
+                {
+                    recorder.Dispose();
+                }
+
+                Assert.True(stream.Length > prefix.Length + stale.Length);
+                Assert.Equal(stream.Length, stream.Position);
+            }
+            finally
+            {
+                referenceGraphics.ReleaseHdc(hdc);
+            }
+        }
+
+        Assert.True(stream.CanRead);
+        Assert.True(stream.CanWrite);
+        Assert.True(stream.CanSeek);
+
+        byte[] bytes = stream.ToArray();
+        Assert.Equal(prefix, bytes[..prefix.Length]);
+        AssertEnhancedMetafileBytes(bytes.AsSpan(prefix.Length));
+
+        using MemoryStream metafileStream = new(bytes, prefix.Length, bytes.Length - prefix.Length);
+        using Metafile loaded = new(metafileStream);
+        Assert.Equal(ToMetafileType(emfType), loaded.GetMetafileHeader().Type);
+        AssertReplaysStripes(loaded);
+    }
+
+    [Theory]
+    [MemberData(nameof(EmfType_TestData))]
+    public void RecordToFile_IsReadableOnlyAfterRecorderDisposed_MatchesStreamRecording(EmfType emfType)
+    {
+        // The target file is not a readable metafile until the recording Graphics is disposed. The finished
+        // file holds the same records as an identical recording written to a stream, and both replay the drawing.
+        string path = GetTempMetafilePath();
+        using MemoryStream stream = new();
+        try
+        {
+            using (Bitmap reference = new(10, 10, PixelFormat.Format32bppArgb))
+            using (Graphics referenceGraphics = Graphics.FromImage(reference))
+            {
+                nint hdc = referenceGraphics.GetHdc();
+                try
+                {
+                    using (Metafile recording = new(path, hdc, s_recordingFrame, MetafileFrameUnit.Pixel, emfType))
+                    {
+                        Graphics recorder = Graphics.FromImage(recording);
+                        try
+                        {
+                            DrawStripes(recorder);
+                            Assert.Throws<ExternalException>(() => new Metafile(path).Dispose());
+                        }
+                        finally
+                        {
+                            recorder.Dispose();
+                        }
+
+                        using Metafile finished = new(path);
+                        Assert.Equal(ToMetafileType(emfType), finished.GetMetafileHeader().Type);
+                    }
+
+                    using Metafile streamRecording = new(stream, hdc, s_recordingFrame, MetafileFrameUnit.Pixel, emfType);
+                    RecordStripes(streamRecording);
+                }
+                finally
+                {
+                    referenceGraphics.ReleaseHdc(hdc);
+                }
+            }
+
+            byte[] fileBytes = File.ReadAllBytes(path);
+            AssertEnhancedMetafileBytes(fileBytes);
+            AssertSameRecords(stream.ToArray(), fileBytes);
+
+            using Metafile loaded = new(path);
+            AssertReplaysStripes(loaded);
+            stream.Position = 0;
+            using Metafile loadedFromStream = new(stream);
+            AssertReplaysStripes(loadedFromStream);
+        }
+        finally
+        {
+            DeleteFile(path);
+        }
+    }
+
+    public static TheoryData<string> RecordingDescription_TestData() =>
+    [
+        string.Empty,
+        "description",
+        "application\0picture\0",
+        new string('d', 300)
+    ];
+
+    public static IEnumerable<TheoryDataRow<string, bool>> PixelFrameOrigin_TestData()
+    {
+        foreach (string target in (string[])["Hdc", "File", "Stream"])
+        {
+            yield return new(target, false);
+            yield return new(target, true);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(PixelFrameOrigin_TestData))]
+    public void RecordingConstructor_PixelFrameOrigin_IsKept(string target, bool floatingPoint)
+    {
+        // A pixel frame that does not start at the origin keeps its position and size: a finished recording
+        // reports it unchanged before it is reopened, on every target, and saved recordings are complete
+        // metafiles. The saved frame is converted to 0.01 mm units using the reference device's resolution, so
+        // its value is not asserted.
+        string path = GetTempMetafilePath();
+        try
+        {
+            using MemoryStream stream = new();
+            using Bitmap reference = new(10, 10, PixelFormat.Format32bppArgb);
+            using Graphics referenceGraphics = Graphics.FromImage(reference);
+            nint hdc = referenceGraphics.GetHdc();
+            try
+            {
+                Rectangle frame = new(3, 5, 32, 16);
+                RectangleF frameF = frame;
+                const MetafileFrameUnit Unit = MetafileFrameUnit.Pixel;
+                using Metafile recording = (target, floatingPoint) switch
+                {
+                    ("Hdc", true) => new(hdc, frameF, Unit, EmfType.EmfPlusDual, "description"),
+                    ("Hdc", false) => new(hdc, frame, Unit, EmfType.EmfPlusDual, "description"),
+                    ("File", true) => new(path, hdc, frameF, Unit, EmfType.EmfPlusDual, "description"),
+                    ("File", false) => new(path, hdc, frame, Unit, EmfType.EmfPlusDual, "description"),
+                    ("Stream", true) => new(stream, hdc, frameF, Unit, EmfType.EmfPlusDual, "description"),
+                    _ => new(stream, hdc, frame, Unit, EmfType.EmfPlusDual, "description")
+                };
+                using (Graphics recorder = Graphics.FromImage(recording))
+                {
+                    recorder.FillRectangle(Brushes.Red, 3, 5, 8, 16);
+                    recorder.FillRectangle(Brushes.Blue, 11, 5, 8, 16);
+                }
+
+                Assert.Equal(frame, recording.GetMetafileHeader().Bounds);
+            }
+            finally
+            {
+                referenceGraphics.ReleaseHdc(hdc);
+            }
+
+            switch (target)
+            {
+                case "File":
+                    Assert.Equal(0, stream.Length);
+                    AssertEnhancedMetafileBytes(File.ReadAllBytes(path));
+                    break;
+                case "Stream":
+                    Assert.False(File.Exists(path));
+                    AssertEnhancedMetafileBytes(stream.ToArray());
+                    break;
+                default:
+                    Assert.Equal(0, stream.Length);
+                    Assert.False(File.Exists(path));
+                    break;
+            }
+        }
+        finally
+        {
+            DeleteFile(path);
+        }
+    }
+
+    [Fact]
+    public void RecordToFile_RectangleInvalidPath_ThrowsBeforeCreatingFile()
+    {
+        // The integer-frame file overloads validate their path before recording: null, empty and embedded-NUL
+        // paths are rejected, and nothing is created at the valid part of a path with an embedded NUL.
+        string validPrefix = GetTempMetafilePath();
+        string withNul = validPrefix + "\0.tmp";
+        using Bitmap reference = new(10, 10, PixelFormat.Format32bppArgb);
+        using Graphics referenceGraphics = Graphics.FromImage(reference);
+        nint hdc = referenceGraphics.GetHdc();
+        try
+        {
+            const MetafileFrameUnit Unit = MetafileFrameUnit.Pixel;
+            Rectangle frame = s_recordingFrame;
+            Func<string, Metafile>[] constructors =
+            [
+                path => new(path, hdc, frame),
+                path => new(path, hdc, frame, Unit),
+                path => new(path, hdc, frame, Unit, EmfType.EmfOnly),
+                path => new(path, hdc, frame, Unit, "description"),
+                path => new(path, hdc, frame, Unit, EmfType.EmfOnly, "description")
+            ];
+
+            foreach (Func<string, Metafile> create in constructors)
+            {
+                AssertExtensions.Throws<ArgumentNullException>("path", () => create(null!));
+                AssertExtensions.Throws<ArgumentException>("path", null, () => create(string.Empty));
+                AssertExtensions.Throws<ArgumentException>("path", null, () => create(withNul));
+                Assert.False(File.Exists(validPrefix));
+            }
+        }
+        finally
+        {
+            referenceGraphics.ReleaseHdc(hdc);
+            DeleteFile(validPrefix);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(RecordingDescription_TestData))]
+    public void RecordingDescription_IsAcceptedWithoutChangingRecordedMetafile(string description)
+    {
+        // GDI+ on Windows accepts a description but does not embed it, so stream and file recordings with
+        // any description, including empty, long and multi-part values, have no description in their header,
+        // hold the same records as a recording without one and replay the same drawing.
+        string path = GetTempMetafilePath();
+        try
+        {
+            using MemoryStream withoutDescription = new();
+            using MemoryStream withDescription = new();
+            using (Bitmap reference = new(10, 10, PixelFormat.Format32bppArgb))
+            using (Graphics referenceGraphics = Graphics.FromImage(reference))
+            {
+                nint hdc = referenceGraphics.GetHdc();
+                try
+                {
+                    using (Metafile recording = new(
+                        withoutDescription, hdc, s_recordingFrame, MetafileFrameUnit.Pixel, EmfType.EmfPlusDual, null))
+                    {
+                        RecordStripes(recording);
+                    }
+
+                    using (Metafile recording = new(
+                        withDescription, hdc, s_recordingFrame, MetafileFrameUnit.Pixel, EmfType.EmfPlusDual, description))
+                    {
+                        RecordStripes(recording);
+                    }
+
+                    using (Metafile recording = new(
+                        path, hdc, s_recordingFrame, MetafileFrameUnit.Pixel, EmfType.EmfPlusDual, description))
+                    {
+                        RecordStripes(recording);
+                    }
+                }
+                finally
+                {
+                    referenceGraphics.ReleaseHdc(hdc);
+                }
+            }
+
+            byte[] expected = withoutDescription.ToArray();
+            AssertEnhancedMetafileBytes(expected);
+            foreach (byte[] actual in (byte[][])[withDescription.ToArray(), File.ReadAllBytes(path)])
+            {
+                AssertEnhancedMetafileBytes(actual);
+
+                // ENHMETAHEADER.nDescription and offDescription are at offsets 60 and 64.
+                Assert.Equal(0, BitConverter.ToInt32(actual, 60));
+                Assert.Equal(0, BitConverter.ToInt32(actual, 64));
+                AssertSameRecords(expected, actual);
+
+                using MemoryStream actualStream = new(actual);
+                using Metafile loaded = new(actualStream);
+                AssertReplaysStripes(loaded);
+            }
+        }
+        finally
+        {
+            DeleteFile(path);
+        }
+    }
+
+    [Fact]
+    public void Recording_PreservesCallerReferenceHdc()
+    {
+        // The reference HDC only describes the recording device: recording to memory, a file or a stream does not
+        // draw on it or take ownership of it, so the caller can still draw through it, reuse it for further
+        // recordings and release it afterwards.
+        string path = GetTempMetafilePath();
+        using Bitmap reference = new(10, 10, PixelFormat.Format32bppArgb);
+        using Graphics referenceGraphics = Graphics.FromImage(reference);
+        using MemoryStream stream = new();
+        try
+        {
+            nint hdc = referenceGraphics.GetHdc();
+            try
+            {
+                using (Metafile memory = new(hdc, s_recordingFrame, MetafileFrameUnit.Pixel, EmfType.EmfPlusOnly))
+                {
+                    RecordStripes(memory);
+                    AssertReplaysStripes(memory);
+                }
+
+                using (Metafile file = new(path, hdc, s_recordingFrame, MetafileFrameUnit.Pixel, EmfType.EmfOnly))
+                {
+                    RecordStripes(file);
+                }
+
+                using (Metafile toStream = new(stream, hdc, s_recordingFrame, MetafileFrameUnit.Pixel, EmfType.EmfPlusDual))
+                {
+                    RecordStripes(toStream);
+                }
+
+                using (Metafile last = new(hdc, s_recordingFrame, MetafileFrameUnit.Pixel, EmfType.EmfOnly))
+                {
+                    RecordStripes(last);
+                    AssertReplaysStripes(last);
+                }
+
+                // The caller's HDC is still live and still targets the reference bitmap after every recording.
+                using Graphics viaHdc = Graphics.FromHdc(hdc);
+                viaHdc.FillRectangle(Brushes.Green, 8, 8, 2, 2);
+            }
+            finally
+            {
+                referenceGraphics.ReleaseHdc(hdc);
+            }
+
+            using (Metafile loaded = new(path))
+            {
+                AssertReplaysStripes(loaded);
+            }
+
+            stream.Position = 0;
+            using (Metafile loaded = new(stream))
+            {
+                AssertReplaysStripes(loaded);
+            }
+        }
+        finally
+        {
+            DeleteFile(path);
+        }
+
+        // Only the block drawn through the HDC is painted: the recordings did not draw on the reference bitmap.
+        for (int y = 0; y < reference.Height; y++)
+        {
+            for (int x = 0; x < reference.Width; x++)
+            {
+                Color pixel = reference.GetPixel(x, y);
+                if (x >= 8 && y >= 8)
+                {
+                    Assert.Equal((Color.Green.R, Color.Green.G, Color.Green.B), (pixel.R, pixel.G, pixel.B));
+                }
+                else
+                {
+                    Assert.Equal(0, pixel.A);
+                }
+            }
+        }
+
+        referenceGraphics.FillRectangle(Brushes.Green, 0, 0, 10, 10);
+        Assert.Equal(Color.Green.ToArgb(), reference.GetPixel(5, 5).ToArgb());
+    }
+
+    [Theory]
+    [MemberData(nameof(EmfType_TestData))]
+    public void Recording_SaveRequiresDisposedRecorder_AndRecorderIsSingleUse(EmfType emfType)
+    {
+        // A recording cannot be saved while its Graphics is still open. Once that Graphics is disposed the
+        // recording is finished: it saves and replays, and a second recording Graphics cannot be created.
+        using Bitmap reference = new(10, 10, PixelFormat.Format32bppArgb);
+        using Graphics referenceGraphics = Graphics.FromImage(reference);
+        nint hdc = referenceGraphics.GetHdc();
+        try
+        {
+            using Metafile recording = new(hdc, s_recordingFrame, MetafileFrameUnit.Pixel, emfType);
+            using MemoryStream saved = new();
+            using (Graphics recorder = Graphics.FromImage(recording))
+            {
+                DrawStripes(recorder);
+                Assert.Throws<ExternalException>(() => recording.Save(saved, ImageFormat.Png));
+            }
+
+            Assert.Throws<ExternalException>(() => Graphics.FromImage(recording).Dispose());
+
+            saved.SetLength(0);
+            recording.Save(saved, ImageFormat.Png);
+            saved.Position = 0;
+            using Bitmap png = new(saved);
+            Assert.Equal(ImageFormat.Png, png.RawFormat);
+
+            // The saved image covers the whole pixel frame and holds the drawing.
+            Assert.Equal(s_recordingFrame.Size, png.Size);
+            AssertStripes(png);
+            AssertReplaysStripes(recording);
+        }
+        finally
+        {
+            referenceGraphics.ReleaseHdc(hdc);
+        }
+    }
+
+    public static IEnumerable<TheoryDataRow<float, float, MetafileFrameUnit>> InvalidRecordingFrame_TestData()
+    {
+        foreach (MetafileFrameUnit unit in Enum.GetValues<MetafileFrameUnit>())
+        {
+            yield return new(-16, 16, unit);
+            yield return new(16, -16, unit);
+            if (unit != MetafileFrameUnit.GdiCompatible)
+            {
+                yield return new(16, 0, unit);
+                yield return new(0, 16, unit);
+            }
+        }
+
+        yield return new(float.NaN, 16, MetafileFrameUnit.Pixel);
+        yield return new(16, float.PositiveInfinity, MetafileFrameUnit.Pixel);
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidRecordingFrame_TestData))]
+    public void RecordingConstructor_InvalidFrame_ThrowsExternalException(float width, float height, MetafileFrameUnit unit)
+    {
+        // Frames with a negative extent, a non-finite extent, or a zero extent in a measured unit are rejected
+        // by every recording target and frame type.
+        RectangleF frame = new(0, 0, width, height);
+        string path = GetTempMetafilePath();
+        try
+        {
+            using MemoryStream stream = new();
+            using Bitmap reference = new(10, 10, PixelFormat.Format32bppArgb);
+            using Graphics referenceGraphics = Graphics.FromImage(reference);
+            nint hdc = referenceGraphics.GetHdc();
+            try
+            {
+                Assert.Throws<ExternalException>(() => new Metafile(hdc, frame, unit, EmfType.EmfPlusDual));
+                Assert.Throws<ExternalException>(() => new Metafile(path, hdc, frame, unit, EmfType.EmfPlusDual));
+                Assert.Throws<ExternalException>(() => new Metafile(stream, hdc, frame, unit, EmfType.EmfPlusDual));
+                if (float.IsFinite(width) && float.IsFinite(height))
+                {
+                    Rectangle integerFrame = Rectangle.Truncate(frame);
+                    Assert.Throws<ExternalException>(() => new Metafile(hdc, integerFrame, unit, EmfType.EmfPlusDual));
+                    Assert.Throws<ExternalException>(() => new Metafile(path, hdc, integerFrame, unit, EmfType.EmfPlusDual));
+                    Assert.Throws<ExternalException>(() => new Metafile(stream, hdc, integerFrame, unit, EmfType.EmfPlusDual));
+                }
+            }
+            finally
+            {
+                referenceGraphics.ReleaseHdc(hdc);
+            }
+        }
+        finally
+        {
+            DeleteFile(path);
+        }
+    }
+
+    [Fact]
+    public void RecordingConstructor_EmptyFrame_DependsOnFrameType()
+    {
+        // An empty Rectangle means "no frame" and records the drawing, while an empty RectangleF is passed through
+        // as a zero-size frame, which is rejected for measured units. Memory, stream and file targets behave alike.
+        // How much of the drawing falls within the bounds of a recording without a frame depends on the reference
+        // device's resolution, so only the start of the drawing is checked on replay.
+        string path = GetTempMetafilePath();
+        using Bitmap reference = new(10, 10, PixelFormat.Format32bppArgb);
+        using Graphics referenceGraphics = Graphics.FromImage(reference);
+        using MemoryStream stream = new();
+        nint hdc = referenceGraphics.GetHdc();
+        try
+        {
+            using (Metafile recording = new(hdc, Rectangle.Empty, MetafileFrameUnit.Pixel, EmfType.EmfPlusDual))
+            {
+                RecordStripes(recording);
+                AssertReplaysDrawingStart(recording);
+            }
+
+            using (Metafile recording = new(stream, hdc, Rectangle.Empty, MetafileFrameUnit.Pixel, EmfType.EmfPlusDual))
+            {
+                RecordStripes(recording);
+            }
+
+            stream.Position = 0;
+            using (Metafile loaded = new(stream))
+            {
+                AssertReplaysDrawingStart(loaded);
+            }
+
+            using (Metafile recording = new(path, hdc, Rectangle.Empty, MetafileFrameUnit.Pixel, EmfType.EmfPlusDual))
+            {
+                RecordStripes(recording);
+            }
+
+            using (Metafile loaded = new(path))
+            {
+                AssertReplaysDrawingStart(loaded);
+            }
+
+            DeleteFile(path);
+            Assert.Throws<ExternalException>(() => new Metafile(hdc, RectangleF.Empty, MetafileFrameUnit.Pixel, EmfType.EmfPlusDual));
+            Assert.Throws<ExternalException>(() =>
+                new Metafile(new MemoryStream(), hdc, RectangleF.Empty, MetafileFrameUnit.Pixel, EmfType.EmfPlusDual));
+            Assert.Throws<ExternalException>(() =>
+                new Metafile(path, hdc, RectangleF.Empty, MetafileFrameUnit.Pixel, EmfType.EmfPlusDual));
+        }
+        finally
+        {
+            referenceGraphics.ReleaseHdc(hdc);
+            DeleteFile(path);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(EmfType_Invalid_TestData))]
+    public void RecordToStream_RectangleFInvalidEmfType_ThrowsArgumentException(EmfType emfType)
+    {
+        // The floating-point frame stream overloads forward the type unchanged, so out-of-range values are rejected.
+        using MemoryStream stream = new();
+        using Bitmap reference = new(10, 10, PixelFormat.Format32bppArgb);
+        using Graphics referenceGraphics = Graphics.FromImage(reference);
+        nint hdc = referenceGraphics.GetHdc();
+        try
+        {
+            AssertExtensions.Throws<ArgumentException>(null, () =>
+                new Metafile(stream, hdc, s_recordingFrameF, MetafileFrameUnit.Pixel, emfType));
+            AssertExtensions.Throws<ArgumentException>(null, () =>
+                new Metafile(stream, hdc, s_recordingFrameF, MetafileFrameUnit.Pixel, emfType, "description"));
+            Assert.Equal(0, stream.Length);
+        }
+        finally
+        {
+            referenceGraphics.ReleaseHdc(hdc);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(MetafileFrameUnit_Invalid_TestData))]
+    public void RecordToStream_RectangleFInvalidFrameUnit_ThrowsArgumentException(MetafileFrameUnit frameUnit)
+    {
+        // The floating-point frame stream overloads forward the frame unit unchanged, so out-of-range values are rejected.
+        using MemoryStream stream = new();
+        using Bitmap reference = new(10, 10, PixelFormat.Format32bppArgb);
+        using Graphics referenceGraphics = Graphics.FromImage(reference);
+        nint hdc = referenceGraphics.GetHdc();
+        try
+        {
+            AssertExtensions.Throws<ArgumentException>(null, () => new Metafile(stream, hdc, s_recordingFrameF, frameUnit));
+            AssertExtensions.Throws<ArgumentException>(null, () =>
+                new Metafile(stream, hdc, s_recordingFrameF, frameUnit, EmfType.EmfOnly));
+            AssertExtensions.Throws<ArgumentException>(null, () =>
+                new Metafile(stream, hdc, s_recordingFrameF, frameUnit, EmfType.EmfOnly, "description"));
+            Assert.Equal(0, stream.Length);
+        }
+        finally
+        {
+            referenceGraphics.ReleaseHdc(hdc);
+        }
+    }
+
+    private static void AssertEnhancedMetafileBytes(ReadOnlySpan<byte> bytes)
+    {
+        // ENHMETAHEADER: record type 1 (EMR_HEADER), " EMF" signature at offset 40, and the total byte count
+        // at offset 48, which must cover exactly the bytes written.
+        Assert.True(bytes.Length > 88);
+        Assert.Equal(1, BitConverter.ToInt32(bytes[..4]));
+        Assert.Equal(0x464D4520, BitConverter.ToInt32(bytes[40..44]));
+        Assert.Equal(bytes.Length, BitConverter.ToInt32(bytes[48..52]));
+    }
+
+    private static void AssertSameRecords(byte[] expected, byte[] actual)
+    {
+        // Compares the type and size of every EMF record, and the full contents of the classic GDI drawing
+        // records. The header holds sizes converted with the reference device's resolution, and the comment
+        // records that carry EMF+ data start with an EMF+ header holding that resolution, so their contents are
+        // not compared; EMF+ drawing is checked by replaying instead.
+        const int EmrHeader = 1;
+        const int EmrGdiComment = 70;
+        List<(int Type, int Offset, int Size)> expectedRecords = GetRecords(expected);
+        List<(int Type, int Offset, int Size)> actualRecords = GetRecords(actual);
+        Assert.Equal(expected.Length, actual.Length);
+        Assert.Equal(
+            expectedRecords.Select(record => (record.Type, record.Size)),
+            actualRecords.Select(record => (record.Type, record.Size)));
+
+        for (int i = 0; i < expectedRecords.Count; i++)
+        {
+            (int type, int offset, int size) = expectedRecords[i];
+            if (type is not EmrHeader and not EmrGdiComment)
+            {
+                Assert.Equal(
+                    expected.AsSpan(offset, size).ToArray(),
+                    actual.AsSpan(actualRecords[i].Offset, size).ToArray());
+            }
+        }
+
+        static List<(int Type, int Offset, int Size)> GetRecords(byte[] bytes)
+        {
+            List<(int Type, int Offset, int Size)> records = [];
+            for (int offset = 0; offset < bytes.Length;)
+            {
+                int type = BitConverter.ToInt32(bytes, offset);
+                int size = BitConverter.ToInt32(bytes, offset + 4);
+                Assert.True(size >= 8 && offset + size <= bytes.Length, $"Record {records.Count} has size {size}.");
+                records.Add((type, offset, size));
+                offset += size;
+            }
+
+            return records;
+        }
+    }
+
+    private static Rectangle ReadEmfFrame(ReadOnlySpan<byte> bytes)
+    {
+        // ENHMETAHEADER.rclFrame is an inclusive-exclusive RECTL at offset 24, in 0.01 mm units.
+        return Rectangle.FromLTRB(
+            BitConverter.ToInt32(bytes[24..28]),
+            BitConverter.ToInt32(bytes[28..32]),
+            BitConverter.ToInt32(bytes[32..36]),
+            BitConverter.ToInt32(bytes[36..40]));
+    }
+
+    public static IEnumerable<TheoryDataRow<bool, bool, EmfType>> GdiCompatibleFrame_TestData()
+    {
+        foreach (EmfType emfType in Enum.GetValues<EmfType>())
+        {
+            yield return new(false, false, emfType);
+            yield return new(false, true, emfType);
+            yield return new(true, false, emfType);
+            yield return new(true, true, emfType);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(GdiCompatibleFrame_TestData))]
+    public void RecordingConstructor_GdiCompatibleFrame_IsStoredInHeader(bool toFile, bool floatingPoint, EmfType emfType)
+    {
+        // A frame given in GdiCompatible units is written unconverted: the origin and both extents are kept,
+        // and a floating-point frame is rounded rather than truncated to whole 0.01 mm units.
+        string path = GetTempMetafilePath();
+        try
+        {
+            using MemoryStream stream = new();
+            using (Bitmap reference = new(10, 10, PixelFormat.Format32bppArgb))
+            using (Graphics referenceGraphics = Graphics.FromImage(reference))
+            {
+                nint hdc = referenceGraphics.GetHdc();
+                try
+                {
+                    RectangleF frameF = new(100.75f, 50.25f, 3999f, 2000.75f);
+                    Rectangle frame = new(100, 50, 3999, 2000);
+                    const MetafileFrameUnit Unit = MetafileFrameUnit.GdiCompatible;
+                    using Metafile recording = (toFile, floatingPoint) switch
+                    {
+                        (true, true) => new(path, hdc, frameF, Unit, emfType, "description"),
+                        (true, false) => new(path, hdc, frame, Unit, emfType, "description"),
+                        (false, true) => new(stream, hdc, frameF, Unit, emfType, "description"),
+                        (false, false) => new(stream, hdc, frame, Unit, emfType, "description")
+                    };
+                    RecordStripes(recording);
+                }
+                finally
+                {
+                    referenceGraphics.ReleaseHdc(hdc);
+                }
+            }
+
+            byte[] bytes = toFile ? File.ReadAllBytes(path) : stream.ToArray();
+            AssertEnhancedMetafileBytes(bytes);
+            Assert.Equal(
+                floatingPoint ? Rectangle.FromLTRB(101, 50, 4100, 2051) : Rectangle.FromLTRB(100, 50, 4099, 2050),
+                ReadEmfFrame(bytes));
+        }
+        finally
+        {
+            DeleteFile(path);
+        }
+    }
+
+    private static void RecordStripes(Metafile recording)
+    {
+        using Graphics recorder = Graphics.FromImage(recording);
+        DrawStripes(recorder);
+    }
+
+    private static void DrawStripes(Graphics graphics)
+    {
+        // A red stripe beside a blue stripe whose lower half is green, so replays can verify that the bottom of
+        // the drawing survived as well as its left-to-right order.
+        graphics.FillRectangle(Brushes.Red, 0, 0, 8, 16);
+        graphics.FillRectangle(Brushes.Blue, 8, 0, 8, 8);
+        graphics.FillRectangle(Brushes.Lime, 8, 8, 8, 8);
+    }
+
+    private static void AssertReplaysStripes(Image image)
+    {
+        // Playback scales the metafile's frame onto the target. How a frame is converted and scaled depends on the
+        // reference device and the metafile type, so only the drawing's shape is asserted. The target is never
+        // smaller than the metafile, so a large frame cannot shrink the stripes below a pixel.
+        using Bitmap target = new(Math.Max(64, image.Width), Math.Max(64, image.Height));
+        using (Graphics graphics = Graphics.FromImage(target))
+        {
+            graphics.DrawImage(image, new Rectangle(0, 0, target.Width, target.Height));
+        }
+
+        AssertStripes(target);
+    }
+
+    private static void AssertReplaysDrawingStart(Image image)
+    {
+        // The red stripe at the start of the drawing replays at the target's origin.
+        using Bitmap target = new(64, 64);
+        using (Graphics graphics = Graphics.FromImage(target))
+        {
+            graphics.DrawImage(image, new Rectangle(0, 0, target.Width, target.Height));
+        }
+
+        Assert.Equal(Color.Red.ToArgb(), target.GetPixel(0, 0).ToArgb());
+    }
+
+    private static byte[] GetEnhancedMetafileBytes(Metafile recording)
+    {
+        // Reads the bytes of a memory recording, so that its unconverted header can be checked like a saved one.
+        // Taking the handle invalidates the Metafile, so this must be its last use.
+        HENHMETAFILE hemf = (HENHMETAFILE)recording.GetHenhmetafile();
+        try
+        {
+            byte[] bytes = new byte[PInvokeCore.GetEnhMetaFileBits(hemf, Span<byte>.Empty)];
+            Assert.Equal((uint)bytes.Length, PInvokeCore.GetEnhMetaFileBits(hemf, bytes));
+            return bytes;
+        }
+        finally
+        {
+            PInvokeCore.DeleteEnhMetaFile(hemf);
+        }
+    }
+
+    private static void AssertStripes(Bitmap target)
+    {
+        // Each axis of a replay may be scaled differently, so the drawing is checked by comparing edges along the
+        // same axis only: both stripes start at the top, the red stripe meets the right stripe without overlapping
+        // it, the blue and green halves of the right stripe line up and meet, and the green half ends level with
+        // the red stripe.
+        Rectangle red = Rectangle.Empty;
+        Rectangle blue = Rectangle.Empty;
+        Rectangle green = Rectangle.Empty;
+        for (int y = 0; y < target.Height; y++)
+        {
+            for (int x = 0; x < target.Width; x++)
+            {
+                int argb = target.GetPixel(x, y).ToArgb();
+                if (argb == Color.Red.ToArgb())
+                {
+                    red = Include(red, x, y);
+                }
+                else if (argb == Color.Blue.ToArgb())
+                {
+                    blue = Include(blue, x, y);
+                }
+                else if (argb == Color.Lime.ToArgb())
+                {
+                    green = Include(green, x, y);
+                }
+            }
+        }
+
+        Assert.Equal(Color.Red.ToArgb(), target.GetPixel(0, 0).ToArgb());
+        Assert.False(blue.IsEmpty, "The top of the right stripe was not replayed.");
+        Assert.False(green.IsEmpty, "The bottom of the right stripe was not replayed.");
+        Assert.InRange(blue.Left, red.Right, red.Right + 1);
+        Assert.InRange(green.Left, red.Right, red.Right + 1);
+        Assert.Equal(0, red.Top);
+        Assert.Equal(0, blue.Top);
+        Assert.InRange(green.Top, blue.Bottom - 1, blue.Bottom + 1);
+        Assert.InRange(green.Left, blue.Left - 1, blue.Left + 1);
+        Assert.InRange(green.Right, blue.Right - 1, blue.Right + 1);
+        Assert.InRange(green.Bottom, red.Bottom - 1, red.Bottom + 1);
+
+        // Playback can map the frame's edges with a skew of up to one source row or column, so equal parts of the
+        // drawing are compared with a tolerance proportional to their replayed size; losing a large part of either
+        // still fails.
+        int rightStripeHeight = blue.Height + green.Height;
+        Assert.True(
+            Math.Abs(blue.Height - green.Height) <= Math.Max(1, rightStripeHeight / 8),
+            $"Blue spans {blue} but green spans {green}.");
+        int stripesWidth = red.Width + blue.Width;
+        Assert.True(
+            Math.Abs(red.Width - blue.Width) <= Math.Max(1, stripesWidth / 8),
+            $"Red spans {red} but blue spans {blue}.");
+
+        static Rectangle Include(Rectangle bounds, int x, int y) => bounds.IsEmpty
+            ? new Rectangle(x, y, 1, 1)
+            : Rectangle.FromLTRB(
+                Math.Min(bounds.Left, x),
+                Math.Min(bounds.Top, y),
+                Math.Max(bounds.Right, x + 1),
+                Math.Max(bounds.Bottom, y + 1));
+    }
+
+    private static MetafileType ToMetafileType(EmfType type) => type switch
+    {
+        EmfType.EmfOnly => MetafileType.Emf,
+        EmfType.EmfPlusDual => MetafileType.EmfPlusDual,
+        EmfType.EmfPlusOnly => MetafileType.EmfPlusOnly,
+        _ => throw new ArgumentOutOfRangeException(nameof(type))
+    };
+
+    private static string GetTempMetafilePath() => Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.emf");
+
+    #endregion
 }
