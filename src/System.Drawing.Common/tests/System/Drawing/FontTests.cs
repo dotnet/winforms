@@ -1075,6 +1075,7 @@ public class FontTests
             Assert.True(fontFamily.GetEmHeight(FontStyle.Regular) > 0);
             using (Font derived = new(font, FontStyle.Regular))
             {
+                using FontFamily derivedFamily = derived.FontFamily;
                 Assert.Equal("Code New Roman", derived.Name);
             }
 
