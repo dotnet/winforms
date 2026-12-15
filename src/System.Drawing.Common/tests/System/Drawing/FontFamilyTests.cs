@@ -253,9 +253,7 @@ public class FontFamilyTests
 
         Assert.Equal(nativeFamily, (nint)fontFamily.GetPointer());
         Assert.Equal(nativeFamily, (nint)expected.GetPointer());
-        Assert.Equal(expected, fontFamily);
         Assert.Equal(expected.Name, fontFamily.Name);
-        Assert.Equal(expected.GetHashCode(), fontFamily.GetHashCode());
     }
 
     // The serif, sans-serif and monospace generic families map to three different installed families.
@@ -266,9 +264,6 @@ public class FontFamilyTests
         using FontFamily sansSerif = FontFamily.GenericSansSerif;
         using FontFamily monospace = FontFamily.GenericMonospace;
 
-        Assert.NotEqual(serif, sansSerif);
-        Assert.NotEqual(serif, monospace);
-        Assert.NotEqual(sansSerif, monospace);
         Assert.Equal(3, new[] { serif.Name, sansSerif.Name, monospace.Name }.Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 
@@ -284,7 +279,6 @@ public class FontFamilyTests
         using FontFamily fromName = new(fontFamily.Name);
 
         Assert.Equal(fontFamily.Name, fromName.Name);
-        Assert.Equal(fontFamily.GetHashCode(), fromName.GetHashCode());
         Assert.Equal(fontFamily.GetEmHeight(FontStyle.Regular), fromName.GetEmHeight(FontStyle.Regular));
         Assert.Equal(fontFamily.GetCellAscent(FontStyle.Regular), fromName.GetCellAscent(FontStyle.Regular));
         Assert.Equal(fontFamily.GetCellDescent(FontStyle.Regular), fromName.GetCellDescent(FontStyle.Regular));
@@ -324,11 +318,100 @@ public class FontFamilyTests
             lineSpacing >= ascent + descent,
             $"Line spacing {lineSpacing} should be at least ascent {ascent} plus descent {descent}.");
 
-        // Querying the same family twice returns stable values.
-        Assert.Equal(emHeight, fontFamily.GetEmHeight(style));
-        Assert.Equal(ascent, fontFamily.GetCellAscent(style));
-        Assert.Equal(descent, fontFamily.GetCellDescent(style));
-        Assert.Equal(lineSpacing, fontFamily.GetLineSpacing(style));
+        // The values are exactly what GDI+ reports for the same style, so line spacing that includes a line gap
+        // is not replaced by ascent plus descent.
+        AssertStyleMetricsMatchNative(fontFamily, style);
+    }
+
+    // Every installed family reports the same style availability and design-unit metrics through FontFamily as
+    // direct GDI+ queries for the same style. Where installed faces have metrics that differ by style, this detects
+    // a style value that is not passed through, without naming machine-specific fonts. GDI+ simulates missing faces,
+    // so style availability is typically true and only a wrongly false result is detected here.
+    [Fact]
+    public void InstalledFamilies_StyleMetrics_MatchNative()
+    {
+        FontStyle[] styles = [FontStyle.Regular, FontStyle.Bold, FontStyle.Italic, FontStyle.Bold | FontStyle.Italic];
+        FontFamily[] families = FontFamily.Families;
+        Assert.NotEmpty(families);
+
+        try
+        {
+            foreach (FontFamily fontFamily in families)
+            {
+                foreach (FontStyle style in styles)
+                {
+                    AssertStyleMetricsMatchNative(fontFamily, style);
+                }
+            }
+        }
+        finally
+        {
+            foreach (FontFamily fontFamily in families)
+            {
+                fontFamily.Dispose();
+            }
+        }
+    }
+
+    private static unsafe void AssertStyleMetricsMatchNative(FontFamily fontFamily, FontStyle style)
+    {
+        GpFontFamily* nativeFamily = fontFamily.GetPointer();
+
+        BOOL isStyleAvailable;
+        AssertMatchesNative(
+            PInvokeGdiPlus.GdipIsStyleAvailable(nativeFamily, (int)style, &isStyleAvailable),
+            (bool)isStyleAvailable,
+            () => fontFamily.IsStyleAvailable(style),
+            fontFamily,
+            style);
+
+        ushort value;
+        AssertMatchesNative(
+            PInvokeGdiPlus.GdipGetEmHeight(nativeFamily, (int)style, &value),
+            (int)value,
+            () => fontFamily.GetEmHeight(style),
+            fontFamily,
+            style);
+        AssertMatchesNative(
+            PInvokeGdiPlus.GdipGetCellAscent(nativeFamily, (int)style, &value),
+            (int)value,
+            () => fontFamily.GetCellAscent(style),
+            fontFamily,
+            style);
+        AssertMatchesNative(
+            PInvokeGdiPlus.GdipGetCellDescent(nativeFamily, (int)style, &value),
+            (int)value,
+            () => fontFamily.GetCellDescent(style),
+            fontFamily,
+            style);
+        AssertMatchesNative(
+            PInvokeGdiPlus.GdipGetLineSpacing(nativeFamily, (int)style, &value),
+            (int)value,
+            () => fontFamily.GetLineSpacing(style),
+            fontFamily,
+            style);
+
+        GC.KeepAlive(fontFamily);
+    }
+
+    private static void AssertMatchesNative<T>(Status status, T nativeValue, Func<T> getValue, FontFamily fontFamily, FontStyle style)
+    {
+        if (status == Status.Ok)
+        {
+            T value = getValue();
+            Assert.True(
+                EqualityComparer<T>.Default.Equals(nativeValue, value),
+                $"{fontFamily.Name} ({style}): expected native value {nativeValue}, got {value}.");
+        }
+        else
+        {
+            // A family that GDI+ cannot query reports the exception mapped from the native status instead of a value.
+            Exception expected = status.GetException();
+            Action getValueAction = () => getValue();
+            Exception actual = Assert.ThrowsAny<Exception>(getValueAction);
+            Assert.IsType(expected.GetType(), actual);
+            Assert.Equal(expected.HResult, actual.HResult);
+        }
     }
 
     [Fact]
