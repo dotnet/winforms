@@ -1666,8 +1666,10 @@ public class GraphicsPathTests
     [Fact]
     public void SetMarkers_EmptyPath_Success()
     {
+        // Calling SetMarkers on an empty path succeeds and leaves the path empty.
         using GraphicsPath gp = new();
         gp.SetMarkers();
+        AssertEmptyGraphicsPath(gp);
     }
 
     [Fact]
@@ -1698,8 +1700,10 @@ public class GraphicsPathTests
     [Fact]
     public void ClearMarkers_EmptyPath_Success()
     {
+        // Calling ClearMarkers on an empty path succeeds and leaves the path empty.
         using GraphicsPath gp = new();
         gp.ClearMarkers();
+        AssertEmptyGraphicsPath(gp);
     }
 
     [Fact]
@@ -1716,8 +1720,10 @@ public class GraphicsPathTests
     [Fact]
     public void CloseFigure_EmptyPath_Success()
     {
+        // Calling CloseFigure on an empty path succeeds and leaves the path empty.
         using GraphicsPath gp = new();
         gp.CloseFigure();
+        AssertEmptyGraphicsPath(gp);
     }
 
     [Fact]
@@ -1738,8 +1744,10 @@ public class GraphicsPathTests
     [Fact]
     public void CloseAllFigures_EmptyPath_Success()
     {
+        // Calling CloseAllFigures on an empty path succeeds and leaves the path empty.
         using GraphicsPath gp = new();
         gp.CloseAllFigures();
+        AssertEmptyGraphicsPath(gp);
     }
 
     [Fact]
