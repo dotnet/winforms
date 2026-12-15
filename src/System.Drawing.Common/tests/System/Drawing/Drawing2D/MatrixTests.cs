@@ -23,6 +23,7 @@
 // WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 //
 
+using System.Numerics;
 using System.Runtime.InteropServices;
 using System.XUnit;
 
@@ -37,11 +38,13 @@ public partial class MatrixTests
         return matrix;
     }
 
+    // A default matrix is the identity transform in both the array and the Matrix3x2 representations.
     [Fact]
     public void Ctor_Default()
     {
         using Matrix matrix = new();
         Assert.Equal([1, 0, 0, 1, 0, 0], matrix.Elements);
+        Assert.Equal(Matrix3x2.Identity, matrix.MatrixElements);
         Assert.True(matrix.IsIdentity);
         Assert.True(matrix.IsInvertible);
         Assert.Equal(0, matrix.OffsetX);
@@ -62,12 +65,14 @@ public partial class MatrixTests
         Ctor_Elements(1, 0, 0, 1, 0, f, false, false);
     }
 
+    // The six-element constructor stores each element verbatim and exposes it through every getter.
     [Theory]
     [MemberData(nameof(MatrixElements_TestData))]
     public void Ctor_Elements(float m11, float m12, float m21, float m22, float dx, float dy, bool isIdentity, bool isInvertible)
     {
         using Matrix matrix = new(m11, m12, m21, m22, dx, dy);
         Assert.Equal([m11, m12, m21, m22, dx, dy], matrix.Elements);
+        Assert.Equal(new Matrix3x2(m11, m12, m21, m22, dx, dy), matrix.MatrixElements);
         Assert.Equal(isIdentity, matrix.IsIdentity);
         Assert.Equal(isInvertible, matrix.IsInvertible);
         Assert.Equal(dx, matrix.OffsetX);
@@ -132,8 +137,10 @@ public partial class MatrixTests
         AssertExtensions.Throws<ArgumentNullException>("plgpts", () => new Matrix(default, null));
     }
 
+    // The parallelogram constructors require exactly three points; any other count is rejected before GDI+ is called.
     [Theory]
     [InlineData(0)]
+    [InlineData(1)]
     [InlineData(2)]
     [InlineData(4)]
     public void Ctor_PointsLengthNotThree_ThrowsArgumentNullException(int length)
@@ -156,6 +163,7 @@ public partial class MatrixTests
         Assert.Throws<ExternalException>(() => new Matrix(new RectangleF(1, 1, 1, 0), new PointF[3]));
     }
 
+    // A clone is a distinct object that reports the same elements, offsets and equality as its source.
     [Fact]
     public void Clone_Matrix_ReturnsExpected()
     {
@@ -163,6 +171,12 @@ public partial class MatrixTests
         using Matrix clone = Assert.IsType<Matrix>(matrix.Clone());
         Assert.NotSame(matrix, clone);
         Assert.Equal([1, 2, 3, 4, 5, 6], clone.Elements);
+        Assert.Equal(matrix.MatrixElements, clone.MatrixElements);
+        Assert.Equal(5, clone.OffsetX);
+        Assert.Equal(6, clone.OffsetY);
+        Assert.False(clone.IsIdentity);
+        Assert.True(clone.Equals(matrix));
+        Assert.True(matrix.Equals(clone));
     }
 
     [Fact]
@@ -383,15 +397,21 @@ public partial class MatrixTests
         Assert.Throws<InvalidOperationException>(() => matrix.Multiply(matrix, MatrixOrder.Prepend));
     }
 
+    // Reset restores the identity transform, and resetting an identity matrix again keeps it unchanged.
     [Fact]
     public void Reset_Matrix_ReturnsExpected()
     {
         using Matrix matrix = new(1, 2, 3, 4, 5, 6);
         matrix.Reset();
         Assert.Equal([1, 0, 0, 1, 0, 0], matrix.Elements);
+        Assert.Equal(Matrix3x2.Identity, matrix.MatrixElements);
+        Assert.True(matrix.IsIdentity);
+        Assert.Equal(0, matrix.OffsetX);
+        Assert.Equal(0, matrix.OffsetY);
 
         matrix.Reset();
         Assert.Equal([1, 0, 0, 1, 0, 0], matrix.Elements);
+        Assert.True(matrix.IsIdentity);
     }
 
     [Fact]
