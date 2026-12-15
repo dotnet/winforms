@@ -57,10 +57,11 @@ public class StringUnitTests
         Assert.Equal(expectedNames.Length, Enum.GetValues<StringUnit>().Distinct().Count());
     }
 
-    // StringUnit is not a flags enum, and Em is not a GraphicsUnit value.
+    // StringUnit is int-backed, not a flags enum, and Em is not a GraphicsUnit value.
     [Fact]
     public void Type_IsNotFlagsAndEmIsDistinct()
     {
+        Assert.Equal(typeof(int), Enum.GetUnderlyingType(typeof(StringUnit)));
         Assert.False(typeof(StringUnit).IsDefined(typeof(FlagsAttribute), inherit: false));
         Assert.False(Enum.IsDefined((GraphicsUnit)StringUnit.Em));
     }
