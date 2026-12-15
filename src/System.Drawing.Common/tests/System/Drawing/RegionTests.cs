@@ -27,7 +27,7 @@ using System.Runtime.InteropServices;
 
 namespace System.Drawing.Tests;
 
-public class RegionTests
+public partial class RegionTests
 {
     private static readonly Graphics s_graphic = Graphics.FromImage(new Bitmap(1, 1));
 
@@ -322,6 +322,13 @@ public class RegionTests
             new Region(),
             new RectangleF[] { new(1, 2, 3, 4) },
             Array.Empty<RectangleF>()
+        );
+
+        // Complementing an empty region keeps the whole operand.
+        yield return new(
+            new Region(new Rectangle(0, 0, 0, 0)),
+            new RectangleF[] { new(1, 2, 3, 4) },
+            new RectangleF[] { new(1, 2, 3, 4) }
         );
     }
 
@@ -744,6 +751,13 @@ public class RegionTests
                 new(130, 30, 60, 10),
                 new(130, 40, 40, 70)
             }
+        );
+
+        // Excluding anything from an empty region leaves it empty.
+        yield return new(
+            new Region(new Rectangle(0, 0, 0, 0)),
+            new RectangleF[] { new(1, 2, 3, 4) },
+            Array.Empty<RectangleF>()
         );
     }
 
@@ -1496,6 +1510,13 @@ public class RegionTests
             new Region(),
             new RectangleF[] { RectangleF.Empty },
             new RectangleF[] { new Rectangle(-4194304, -4194304, 8388608, 8388608) }
+        );
+
+        // Uniting an empty region with a rectangle produces just that rectangle.
+        yield return new(
+            new Region(new Rectangle(0, 0, 0, 0)),
+            new RectangleF[] { new(1, 2, 3, 4) },
+            new RectangleF[] { new(1, 2, 3, 4) }
         );
 
         // No intersecting rects.
