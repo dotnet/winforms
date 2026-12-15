@@ -190,32 +190,36 @@ public sealed class DesignerActionPanelPropertyItemTests
 
         GetCheckBoxTexts(panel).Should().BeEquivalentTo(expectedTexts);
 
-        GetCheckBox(panel, "Designer enabled").Checked = true;
+        // Turn each line on, then off, checking all three lists after every edit so a stray write to another
+        // list is caught whether that list is currently on or off.
+        void AssertEnabled(bool primaryList, bool designerList, bool registeredList)
+        {
+            Assert.Equal(primaryList, list.Enabled);
+            Assert.Equal(designerList, relatedList.Enabled);
+            Assert.Equal(registeredList, serviceList.Enabled);
+        }
 
-        Assert.True(relatedList.Enabled);
-        Assert.False(list.Enabled);
-        Assert.False(serviceList.Enabled);
+        GetCheckBox(panel, "Designer enabled").Checked = true;
+        AssertEnabled(primaryList: false, designerList: true, registeredList: false);
 
         GetCheckBox(panel, "Primary enabled").Checked = true;
-
-        Assert.True(list.Enabled);
-        Assert.True(relatedList.Enabled);
-        Assert.False(serviceList.Enabled);
+        AssertEnabled(primaryList: true, designerList: true, registeredList: false);
 
         if (registerActionService)
         {
             GetCheckBox(panel, "Service enabled").Checked = true;
+            AssertEnabled(primaryList: true, designerList: true, registeredList: true);
 
-            Assert.True(serviceList.Enabled);
-            Assert.True(relatedList.Enabled);
-            Assert.True(list.Enabled);
+            GetCheckBox(panel, "Service enabled").Checked = false;
+            AssertEnabled(primaryList: true, designerList: true, registeredList: false);
         }
 
-        GetCheckBox(panel, "Designer enabled").Checked = false;
+        GetCheckBox(panel, "Primary enabled").Checked = false;
+        AssertEnabled(primaryList: false, designerList: true, registeredList: false);
 
-        Assert.False(relatedList.Enabled);
-        Assert.True(list.Enabled);
-        Assert.Equal(registerActionService, serviceList.Enabled);
+        GetCheckBox(panel, "Designer enabled").Checked = false;
+        AssertEnabled(primaryList: false, designerList: false, registeredList: false);
+
         Assert.False(list.Visible);
         Assert.False(relatedList.Visible);
         Assert.False(serviceList.Visible);
