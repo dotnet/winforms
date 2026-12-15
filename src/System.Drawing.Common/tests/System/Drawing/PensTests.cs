@@ -2,6 +2,8 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Drawing.Drawing2D;
+using System.Reflection;
+using System.Runtime.ExceptionServices;
 
 namespace System.Drawing.Tests;
 
@@ -154,15 +156,236 @@ public class PensTests
 
     public static TheoryDataRow<Func<Pen>, Color> Pen(Func<Pen> getPen, Color expectedColor) => new(getPen, expectedColor);
 
+    // Each stock pen is a cached, one-pixel solid pen of its named color. Disposing it, calling SetLineCap
+    // or assigning any settable property is rejected without changing the shared instance.
     [Theory]
     [MemberData(nameof(Pens_TestData))]
     public void Pens_Get_ReturnsExpected(Func<Pen> getPen, Color expectedColor)
     {
         Pen pen = getPen();
         Assert.Equal(expectedColor, pen.Color);
+        Assert.True(pen.Color.IsNamedColor);
+        Assert.False(pen.Color.IsSystemColor);
+        Assert.Equal(1.0f, pen.Width);
         Assert.Equal(PenType.SolidColor, pen.PenType);
-        AssertExtensions.Throws<ArgumentException>(null, () => pen.Color = Color.AliceBlue);
-
+        Assert.Equal(DashStyle.Solid, pen.DashStyle);
         Assert.Same(pen, getPen());
+
+        AssertExtensions.Throws<ArgumentException>(null, pen.Dispose);
+        AssertExtensions.Throws<ArgumentException>(null, () => pen.SetLineCap(LineCap.ArrowAnchor, LineCap.Custom, DashCap.Round));
+
+        // Valid values are used so that only the immutability check, not argument validation, can reject them.
+        AssertExtensions.Throws<ArgumentException>(null, () => pen.Alignment = PenAlignment.Inset);
+        using (SolidBrush brush = new(Color.Red))
+        {
+            AssertExtensions.Throws<ArgumentException>(null, () => pen.Brush = brush);
+        }
+
+        AssertExtensions.Throws<ArgumentException>(null, () => pen.Color = Color.AliceBlue);
+        AssertExtensions.Throws<ArgumentException>(null, () => pen.CompoundArray = [0.0f, 0.5f]);
+        using (AdjustableArrowCap cap = new(2, 2))
+        {
+            AssertExtensions.Throws<ArgumentException>(null, () => pen.CustomEndCap = cap);
+            AssertExtensions.Throws<ArgumentException>(null, () => pen.CustomStartCap = cap);
+        }
+
+        AssertExtensions.Throws<ArgumentException>(null, () => pen.DashCap = DashCap.Round);
+        AssertExtensions.Throws<ArgumentException>(null, () => pen.DashStyle = DashStyle.Dash);
+        AssertExtensions.Throws<ArgumentException>(null, () => pen.DashOffset = 10);
+        AssertExtensions.Throws<ArgumentException>(null, () => pen.DashPattern = [1.0f, 2.0f]);
+        AssertExtensions.Throws<ArgumentException>(null, () => pen.EndCap = LineCap.RoundAnchor);
+        AssertExtensions.Throws<ArgumentException>(null, () => pen.LineJoin = LineJoin.MiterClipped);
+        AssertExtensions.Throws<ArgumentException>(null, () => pen.MiterLimit = 20);
+        AssertExtensions.Throws<ArgumentException>(null, () => pen.StartCap = LineCap.RoundAnchor);
+        using (Matrix matrix = new())
+        {
+            AssertExtensions.Throws<ArgumentException>(null, () => pen.Transform = matrix);
+        }
+
+        AssertExtensions.Throws<ArgumentException>(null, () => pen.Width = 10);
+
+        // The rejected operations leave the cached pen alive and unchanged.
+        Pen afterRejections = getPen();
+        Assert.Same(pen, afterRejections);
+        Assert.Equal(expectedColor, afterRejections.Color);
+        Assert.Equal(1.0f, afterRejections.Width);
+        Assert.Equal(PenType.SolidColor, afterRejections.PenType);
+        Assert.Equal(PenAlignment.Center, afterRejections.Alignment);
+        Assert.Equal(DashStyle.Solid, afterRejections.DashStyle);
+        Assert.Equal(DashCap.Flat, afterRejections.DashCap);
+        Assert.Equal(LineCap.Flat, afterRejections.StartCap);
+        Assert.Equal(LineCap.Flat, afterRejections.EndCap);
+        Assert.Equal(LineJoin.Miter, afterRejections.LineJoin);
+        Assert.Equal(10.0f, afterRejections.MiterLimit);
+        Assert.Equal(0.0f, afterRejections.DashOffset);
+        using Matrix transform = afterRejections.Transform;
+        Assert.True(transform.IsIdentity);
+    }
+
+    // Cloning a stock pen produces a separate, mutable pen; changing and disposing the clone must not
+    // affect the shared stock instance.
+    [Theory]
+    [MemberData(nameof(Pens_TestData))]
+    public void Pens_Clone_ReturnsIndependentMutableCopy(Func<Pen> getPen, Color expectedColor)
+    {
+        Pen stockPen = getPen();
+        Color replacementColor = Color.FromArgb(0x12, 0x34, 0x56, 0x78);
+
+        Pen clone = Assert.IsType<Pen>(stockPen.Clone());
+        try
+        {
+            Assert.NotSame(stockPen, clone);
+            Assert.Equal(expectedColor.ToArgb(), clone.Color.ToArgb());
+            Assert.Equal(1.0f, clone.Width);
+            Assert.Equal(PenType.SolidColor, clone.PenType);
+
+            clone.Color = replacementColor;
+            clone.Width = 5.0f;
+            clone.DashStyle = DashStyle.Dash;
+
+            // The same values the stock pen rejects are accepted by the mutable clone.
+            clone.Alignment = PenAlignment.Inset;
+            clone.DashCap = DashCap.Round;
+            clone.DashOffset = 10;
+            clone.DashPattern = [1.0f, 2.0f];
+            clone.EndCap = LineCap.RoundAnchor;
+            clone.LineJoin = LineJoin.MiterClipped;
+            clone.MiterLimit = 20;
+            clone.StartCap = LineCap.RoundAnchor;
+            clone.SetLineCap(LineCap.ArrowAnchor, LineCap.Custom, DashCap.Round);
+            using (AdjustableArrowCap cap = new(2, 2))
+            {
+                clone.CustomEndCap = cap;
+                clone.CustomStartCap = cap;
+            }
+
+            using (Matrix matrix = new())
+            {
+                clone.Transform = matrix;
+            }
+
+            using (SolidBrush brush = new(replacementColor))
+            {
+                clone.Brush = brush;
+            }
+
+            Assert.Equal(replacementColor.ToArgb(), clone.Color.ToArgb());
+            Assert.Equal(replacementColor.ToArgb(), GetNativeBrushArgb(clone));
+            Assert.Equal(5.0f, clone.Width);
+            Assert.Equal(PenAlignment.Inset, clone.Alignment);
+            Assert.Equal([1.0f, 2.0f], clone.DashPattern);
+            Assert.Equal(LineJoin.MiterClipped, clone.LineJoin);
+            Assert.Equal(20.0f, clone.MiterLimit);
+
+            // GDI+ doesn't combine compound lines with inset alignment, so check the compound array on a separate clone.
+            using (Pen compoundClone = Assert.IsType<Pen>(stockPen.Clone()))
+            {
+                compoundClone.CompoundArray = [0.0f, 0.5f];
+                Assert.Equal([0.0f, 0.5f], compoundClone.CompoundArray);
+            }
+
+            Assert.Equal(expectedColor, stockPen.Color);
+            Assert.Equal(expectedColor.ToArgb(), GetNativeBrushArgb(stockPen));
+            Assert.Equal(1.0f, stockPen.Width);
+            Assert.Equal(DashStyle.Solid, stockPen.DashStyle);
+            Assert.Equal(PenAlignment.Center, stockPen.Alignment);
+            Assert.Equal(LineJoin.Miter, stockPen.LineJoin);
+            Assert.Equal(10.0f, stockPen.MiterLimit);
+        }
+        finally
+        {
+            clone.Dispose();
+        }
+
+        Pen afterCloneDisposed = getPen();
+        Assert.Same(stockPen, afterCloneDisposed);
+        Assert.Equal(expectedColor, afterCloneDisposed.Color);
+        Assert.Equal(expectedColor.ToArgb(), GetNativeBrushArgb(afterCloneDisposed));
+        Assert.Equal(1.0f, afterCloneDisposed.Width);
+        Assert.Equal(PenType.SolidColor, afterCloneDisposed.PenType);
+        Assert.Equal(DashStyle.Solid, afterCloneDisposed.DashStyle);
+    }
+
+    private static int GetNativeBrushArgb(Pen pen)
+    {
+        using Brush brush = pen.Brush;
+        return Assert.IsType<SolidBrush>(brush).Color.ToArgb();
+    }
+
+    // Every public static Pens property returns a distinct pen whose color has the same name as the
+    // property, and the explicit test data above enumerates exactly those pens.
+    [Fact]
+    public void Pens_TestData_CoversEveryPublicStaticPen()
+    {
+        PropertyInfo[] properties = typeof(Pens).GetProperties(BindingFlags.Public | BindingFlags.Static);
+        Assert.NotEmpty(properties);
+
+        HashSet<Pen> reflectedPens = new(ReferenceEqualityComparer.Instance);
+        foreach (PropertyInfo property in properties)
+        {
+            Assert.Equal(typeof(Pen), property.PropertyType);
+            Assert.False(property.CanWrite);
+
+            Pen pen = Assert.IsType<Pen>(property.GetValue(null));
+            PropertyInfo? colorProperty = typeof(Color).GetProperty(property.Name, BindingFlags.Public | BindingFlags.Static);
+            Assert.NotNull(colorProperty);
+            Assert.Equal((Color)colorProperty.GetValue(null)!, pen.Color);
+            Assert.Equal(property.Name, pen.Color.Name);
+
+            Assert.True(reflectedPens.Add(pen), $"Pens.{property.Name} returned a pen shared with another property.");
+        }
+
+        HashSet<Pen> testDataPens = new(ReferenceEqualityComparer.Instance);
+        foreach (TheoryDataRow<Func<Pen>, Color> row in Pens_TestData())
+        {
+            Assert.True(testDataPens.Add(row.Data.Item1()), "Pens test data contains a duplicate pen.");
+        }
+
+        Assert.True(reflectedPens.SetEquals(testDataPens));
+    }
+
+    // Stock pens are cached per thread: another thread receives its own instance with the same color
+    // and width, and the current thread's cached instance is unaffected.
+    [Fact]
+    public void Pens_Get_CachesSeparateInstancePerThread()
+    {
+        PropertyInfo[] properties = typeof(Pens).GetProperties(BindingFlags.Public | BindingFlags.Static);
+        Pen[] currentThreadPens = [.. properties.Select(property => (Pen)property.GetValue(null)!)];
+        (Pen Pen, Color Color, float Width, bool IsCached)[] otherThreadResults = new (Pen, Color, float, bool)[properties.Length];
+
+        ExceptionDispatchInfo? otherThreadException = null;
+        Thread thread = new(() =>
+        {
+            try
+            {
+                for (int i = 0; i < properties.Length; i++)
+                {
+                    Pen pen = (Pen)properties[i].GetValue(null)!;
+                    otherThreadResults[i] = (pen, pen.Color, pen.Width, ReferenceEquals(pen, properties[i].GetValue(null)));
+                }
+            }
+            catch (Exception ex)
+            {
+                otherThreadException = ExceptionDispatchInfo.Capture(ex);
+            }
+        })
+        {
+            IsBackground = true
+        };
+
+        thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromMinutes(1)));
+        otherThreadException?.Throw();
+
+        for (int i = 0; i < properties.Length; i++)
+        {
+            (Pen otherPen, Color otherColor, float otherWidth, bool otherIsCached) = otherThreadResults[i];
+            Assert.NotNull(otherPen);
+            Assert.True(otherIsCached);
+            Assert.NotSame(currentThreadPens[i], otherPen);
+            Assert.Equal(currentThreadPens[i].Color, otherColor);
+            Assert.Equal(1.0f, otherWidth);
+            Assert.Same(currentThreadPens[i], properties[i].GetValue(null));
+        }
     }
 }
