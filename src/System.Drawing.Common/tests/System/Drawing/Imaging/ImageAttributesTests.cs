@@ -250,21 +250,21 @@ public partial class ImageAttributesTests
         AssertExtensions.Throws<ArgumentException>(null, () => imageAttr.SetColorMatrix(_greenComponentToZeroColorMatrix, ColorMatrixFlag.Default, type));
     }
 
-    public static IEnumerable<object[]> ColorMatrixFlag_InvalidFlags_TestData()
-    {
-        yield return new object[] { (ColorMatrixFlag.Default - 1) };
-        yield return new object[] { ColorMatrixFlag.AltGrays };
-        yield return new object[] { (ColorMatrixFlag.AltGrays + 1) };
-        yield return new object[] { (ColorMatrixFlag)int.MinValue };
-        yield return new object[] { (ColorMatrixFlag)int.MaxValue };
-    }
+    public static TheoryData<ColorMatrixFlag> ColorMatrixFlag_InvalidFlags_TestData =>
+    [
+        ColorMatrixFlag.Default - 1,
+        ColorMatrixFlag.AltGrays,
+        ColorMatrixFlag.AltGrays + 1,
+        (ColorMatrixFlag)int.MinValue,
+        (ColorMatrixFlag)int.MaxValue,
+    ];
 
     [Theory]
-    [MemberData(nameof(ColorAdjustType_InvalidTypes_TestData))]
-#pragma warning disable xUnit1039 // Preserve the existing ColorAdjustType rows that xUnit converts to ColorMatrixFlag.
+    [MemberData(nameof(ColorMatrixFlag_InvalidFlags_TestData))]
     public void SetColorMatrix_InvalidFlags_ThrowsArgumentException(ColorMatrixFlag flag)
-#pragma warning restore xUnit1039
     {
+        // Out-of-range flags fail, and so does AltGrays because the single-matrix overloads cannot
+        // supply the gray matrix it requires.
         using ImageAttributes imageAttr = new();
         AssertExtensions.Throws<ArgumentException>(null, () => imageAttr.SetColorMatrix(_greenComponentToZeroColorMatrix, flag));
         AssertExtensions.Throws<ArgumentException>(null, () => imageAttr.SetColorMatrix(_greenComponentToZeroColorMatrix, flag, ColorAdjustType.Default));
