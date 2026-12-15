@@ -43,14 +43,14 @@ public class StringUnitTests
     {
         string[] expectedNames =
         [
-            nameof(StringUnit.World),
-            nameof(StringUnit.Display),
-            nameof(StringUnit.Pixel),
-            nameof(StringUnit.Point),
-            nameof(StringUnit.Inch),
-            nameof(StringUnit.Document),
-            nameof(StringUnit.Millimeter),
-            nameof(StringUnit.Em)
+            "World",
+            "Display",
+            "Pixel",
+            "Point",
+            "Inch",
+            "Document",
+            "Millimeter",
+            "Em"
         ];
 
         Assert.Equal(expectedNames, Enum.GetNames<StringUnit>());
