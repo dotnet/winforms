@@ -15,20 +15,25 @@ public sealed class DesignerActionPanelPropertyItemTests
     [WinFormsFact]
     public void UpdateTasks_PropertyItem_EditsMemberOnActionListNotRelatedComponent()
     {
-        // The related component is only association metadata; the line reads and writes the action list's own member,
+        // The related component is only association metadata; each line reads and writes the action list's own member,
         // not the same-named member on the list's component or on the related component. The editor is also chosen
-        // from the action list's member: the component's same-named member is read-only, yet the line is a check box.
+        // from the action list's member: the component's same-named Enabled is read-only, yet the line is a check box.
+        // Visible is writable on both components, so a stray write through a component's descriptor would show there.
         Mock<IUIService> uiService = CreateUIService();
         using TargetComponent target = new() { Enabled = true };
         using TargetComponent related = new() { Enabled = true };
-        TargetActionList list = new(target, "Primary", related);
+        DesignerActionPropertyItem enabledItem = new(nameof(TargetActionList.Enabled), "Primary enabled") { RelatedComponent = related };
+        DesignerActionPropertyItem visibleItem = new(nameof(TargetActionList.Visible), "Primary visible") { RelatedComponent = related };
+        TargetActionList list = new(target, enabledItem, visibleItem);
         using DesignerActionPanel panel = new(new FakeServiceProvider(uiService.Object));
 
         panel.UpdateTasks([list], [], "Title", subtitle: null);
 
         GetCheckBoxTexts(panel).Should().BeEquivalentTo(["Primary enabled", "Primary visible"]);
         CheckBox enabled = GetCheckBox(panel, "Primary enabled");
+        CheckBox visible = GetCheckBox(panel, "Primary visible");
         Assert.False(enabled.Checked);
+        Assert.False(visible.Checked);
 
         enabled.Checked = true;
 
@@ -40,9 +45,21 @@ public sealed class DesignerActionPanelPropertyItemTests
         Assert.False(list.Enabled);
         Assert.True(target.Enabled);
         Assert.True(related.Enabled);
+
+        visible.Checked = true;
+
+        Assert.True(list.Visible);
+        Assert.False(list.Enabled);
         Assert.False(target.Visible);
         Assert.False(related.Visible);
-        Assert.Same(related, list.EnabledItem.RelatedComponent);
+
+        visible.Checked = false;
+
+        Assert.False(list.Visible);
+        Assert.False(target.Visible);
+        Assert.False(related.Visible);
+        Assert.Same(related, enabledItem.RelatedComponent);
+        Assert.Same(related, visibleItem.RelatedComponent);
     }
 
     [WinFormsTheory]
