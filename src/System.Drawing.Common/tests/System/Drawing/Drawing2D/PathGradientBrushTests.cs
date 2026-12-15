@@ -23,6 +23,7 @@
 // WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 //
 
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 
 namespace System.Drawing.Drawing2D.Tests;
@@ -72,25 +73,34 @@ public partial class PathGradientBrushTests
         AssertExtensions.Throws<ArgumentNullException>("points", () => new PathGradientBrush((PointF[])null));
     }
 
+    // A gradient needs at least two points; shorter arrays are rejected by managed validation
+    // and the exception names the points argument.
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
     public void Ctor_PointsLengthLessThenTwo_ThrowsArgumentException(int pointsLength)
     {
-        Assert.Throws<ArgumentException>(() => new PathGradientBrush(new Point[pointsLength]));
-        Assert.Throws<ArgumentException>(() => new PathGradientBrush(new Point[pointsLength], WrapMode.Clamp));
-        Assert.Throws<ArgumentException>(() => new PathGradientBrush(new PointF[pointsLength]));
-        Assert.Throws<ArgumentException>(() => new PathGradientBrush(new PointF[pointsLength], WrapMode.Clamp));
+        AssertExtensions.Throws<ArgumentException>("points", () => new PathGradientBrush(new Point[pointsLength]));
+        AssertExtensions.Throws<ArgumentException>("points", () => new PathGradientBrush(new Point[pointsLength], WrapMode.Clamp));
+        AssertExtensions.Throws<ArgumentException>("points", () => new PathGradientBrush(new PointF[pointsLength]));
+        AssertExtensions.Throws<ArgumentException>("points", () => new PathGradientBrush(new PointF[pointsLength], WrapMode.Clamp));
     }
 
-    [Fact]
-    public void Ctor_InvalidWrapMode_ThrowsInvalidEnumArgumentException()
+    // Wrap modes outside Tile..Clamp (both just below and just above the range) are rejected with
+    // InvalidEnumArgumentException, and that check runs before the point count is validated.
+    [Theory]
+    [InlineData(int.MaxValue)]
+    [InlineData((int)WrapMode.Tile - 1)]
+    [InlineData((int)WrapMode.Clamp + 1)]
+    [InlineData(int.MinValue)]
+    public void Ctor_InvalidWrapMode_ThrowsInvalidEnumArgumentException(int wrapMode)
     {
-        Assert.ThrowsAny<ArgumentException>(() =>
-            new PathGradientBrush(_defaultIntPoints, (WrapMode)int.MaxValue));
+        WrapMode invalid = (WrapMode)wrapMode;
 
-        Assert.ThrowsAny<ArgumentException>(() =>
-            new PathGradientBrush(_defaultFloatPoints, (WrapMode)int.MaxValue));
+        AssertExtensions.Throws<InvalidEnumArgumentException>("wrapMode", () => new PathGradientBrush(_defaultIntPoints, invalid));
+        AssertExtensions.Throws<InvalidEnumArgumentException>("wrapMode", () => new PathGradientBrush(_defaultFloatPoints, invalid));
+        AssertExtensions.Throws<InvalidEnumArgumentException>("wrapMode", () => new PathGradientBrush(new Point[1], invalid));
+        AssertExtensions.Throws<InvalidEnumArgumentException>("wrapMode", () => new PathGradientBrush(new PointF[1], invalid));
     }
 
     [Fact]
