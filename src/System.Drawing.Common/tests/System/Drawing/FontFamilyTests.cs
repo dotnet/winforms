@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Drawing.Text;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Windows.Win32.Foundation;
@@ -96,7 +97,8 @@ public class FontFamilyTests
     // enumeration, and from a font created by name) produces wrappers that are equal and agree on hash code and
     // string form. Generic families (from the constructor and the static property) are equal to each other but are
     // distinct native families from the named family they resolve to, so they are not equal to it even though the
-    // hash code and string form match. A font created from a generic family shares that family instance.
+    // hash code and string form match. A font created from a generic family reports a family equal to the generic
+    // families.
     [Theory]
     [InlineData(GenericFontFamilies.Serif, "Times New Roman")]
     [InlineData(GenericFontFamilies.SansSerif, "Microsoft Sans Serif")]
@@ -107,7 +109,6 @@ public class FontFamilyTests
         using InstalledFontCollection installedCollection = new();
         FontFamily genericFromConstructor = new(genericFamily);
         using Font genericFont = new(genericFromConstructor, 10);
-        Assert.Same(genericFromConstructor, genericFont.FontFamily);
         FontFamily[] namedFamilies =
         [
             new(name),
@@ -124,7 +125,8 @@ public class FontFamilyTests
                 GenericFontFamilies.Serif => FontFamily.GenericSerif,
                 GenericFontFamilies.SansSerif => FontFamily.GenericSansSerif,
                 _ => FontFamily.GenericMonospace
-            }
+            },
+            genericFont.FontFamily
         ];
 
         try
@@ -376,9 +378,9 @@ public class FontFamilyTests
         AssertExtensions.Throws<ArgumentException>(null, () => family.GetLineSpacing(FontStyle.Italic));
     }
 
-    // Disposing installed families, however they were obtained, has no effect: each can be disposed repeatedly and
-    // stays usable and equal to a fresh wrapper obtained the same way, and the font that supplied one of them keeps
-    // working.
+    // Disposing installed families, however they were obtained, has no effect: each keeps its native family, which
+    // GDI+ owns, can be disposed repeatedly and stays usable and equal to a fresh wrapper obtained the same way, and
+    // the font that supplied one of them keeps working.
     [Fact]
     public void Dispose_MultipleTimes_Nop()
     {
@@ -389,15 +391,20 @@ public class FontFamilyTests
             (FontFamily.GenericMonospace, () => FontFamily.GenericMonospace),
             (new(GenericFontFamilies.Monospace), () => new(GenericFontFamilies.Monospace)),
             (new("Courier New"), () => new("Courier New")),
+            (new("Courier New", installedCollection), () => new("Courier New", installedCollection)),
             (Assert.Single(installedCollection.Families, family => family.Name == "Courier New"), () => new("Courier New")),
             (font.FontFamily, () => new("Courier New"))
         ];
 
         foreach ((FontFamily family, Func<FontFamily> createFresh) in families)
         {
+            nint pointer = NativePointer(family);
+            Assert.NotEqual(0, pointer);
+
             family.Dispose();
             family.Dispose();
 
+            Assert.Equal(pointer, NativePointer(family));
             using FontFamily fresh = createFresh();
             Assert.Equal("Courier New", family.Name);
             Assert.True(family.GetEmHeight(FontStyle.Regular) > 0);
@@ -409,9 +416,9 @@ public class FontFamilyTests
         AssertCanMeasure(font);
     }
 
-    // Disposing one wrapper of a private family more than once must not release more than that wrapper's reference:
-    // after the collection itself is disposed, another wrapper of the same family and a font created from it stay
-    // usable.
+    // All wrappers of a private family share one native family. Disposing one wrapper releases that wrapper's native
+    // family on the first call and releases nothing more on later calls: after the collection itself is disposed,
+    // another wrapper of the same family and a font created from it keep the native family and stay usable.
     [Fact]
     public void Dispose_PrivateFamilyMultipleTimes_KeepsOtherWrappersAndFontsUsable()
     {
@@ -420,14 +427,23 @@ public class FontFamilyTests
         FontFamily liveFamily = Assert.Single(fonts.Collection.Families);
         Font font = new(liveFamily, 10);
         FontFamily fontFamily = font.FontFamily;
+        nint pointer = NativePointer(liveFamily);
 
         try
         {
+            Assert.NotEqual(0, pointer);
+            Assert.Equal(pointer, NativePointer(disposedFamily));
+            Assert.Equal(pointer, NativePointer(fontFamily));
+
             fonts.Collection.Dispose();
             disposedFamily.Dispose();
+            Assert.Equal(0, NativePointer(disposedFamily));
             disposedFamily.Dispose();
             disposedFamily.Dispose();
 
+            Assert.Equal(0, NativePointer(disposedFamily));
+            Assert.Equal(pointer, NativePointer(liveFamily));
+            Assert.Equal(pointer, NativePointer(fontFamily));
             Assert.False(disposedFamily.Equals(liveFamily));
             Assert.Equal("Code New Roman", liveFamily.Name);
             Assert.Equal(2048, liveFamily.GetEmHeight(FontStyle.Regular));
@@ -438,6 +454,8 @@ public class FontFamilyTests
             liveFamily.Dispose();
             liveFamily.Dispose();
 
+            Assert.Equal(0, NativePointer(liveFamily));
+            Assert.Equal(pointer, NativePointer(fontFamily));
             Assert.Equal("Code New Roman", fontFamily.Name);
             Assert.Equal(2048, fontFamily.GetEmHeight(FontStyle.Regular));
             AssertCanMeasure(font);
@@ -451,52 +469,143 @@ public class FontFamilyTests
         }
     }
 
-    // Finalizing private family wrappers that were dropped without being disposed, after the collection itself is
-    // disposed, does not affect a font created from one of them or another wrapper of the same family that is still
-    // referenced.
+    // The garbage collector finalizes private family wrappers that were dropped without being disposed, after the
+    // collection itself is disposed, and each finalizer releases that wrapper's native family. This does not affect a
+    // font created from one of the dropped wrappers or another wrapper of the same family that is still referenced:
+    // both keep the shared native family.
     [Fact]
     public void Finalize_UnreferencedPrivateFamilies_KeepsLiveFontsAndFamiliesUsable()
     {
+        const int MaxAttempts = 5;
+        for (int attempt = 1; attempt <= MaxAttempts; attempt++)
+        {
+            using MemoryFontCollection fonts = new();
+            (Font font, FontFamily liveFamily, WeakReference[] droppedFamilies, int collectionCount) =
+                CreateFontWithDroppedFamilies(fonts.Collection);
+            FontFamily fontFamily = font.FontFamily;
+            nint pointer = NativePointer(liveFamily);
+
+            try
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                nint?[] droppedPointers = ReadNativePointers(droppedFamilies);
+
+                // Only the collection above may have happened since the wrappers were dropped. Another collection may
+                // have finalized and freed them before they were inspected, so start over in that case.
+                if (GC.CollectionCount(0) != collectionCount + 1)
+                {
+                    continue;
+                }
+
+                // The weak references track resurrection, so a finalized wrapper stays reachable through them until
+                // the next collection. A wrapper whose finalizer was suppressed would already be gone.
+                Assert.All(droppedPointers, droppedPointer => Assert.Equal((nint?)0, droppedPointer));
+
+                GC.Collect();
+
+                Assert.All(droppedFamilies, droppedFamily => Assert.False(droppedFamily.IsAlive));
+                Assert.NotEqual(0, pointer);
+                Assert.Equal(pointer, NativePointer(liveFamily));
+                Assert.Equal(pointer, NativePointer(fontFamily));
+                Assert.Equal("Code New Roman", liveFamily.Name);
+                Assert.Equal(2048, liveFamily.GetEmHeight(FontStyle.Regular));
+                Assert.Equal(liveFamily, fontFamily);
+                Assert.Equal("Code New Roman", font.Name);
+                AssertCanMeasure(font);
+                return;
+            }
+            finally
+            {
+                font.Dispose();
+                fontFamily.Dispose();
+                liveFamily.Dispose();
+            }
+        }
+
+        Assert.Fail($"Unrelated garbage collections interfered with all {MaxAttempts} attempts.");
+    }
+
+    // Running the finalizer of a private family wrapper that was never disposed, after the collection itself is
+    // disposed, releases that wrapper's native family. Running it again or disposing the wrapper afterwards releases
+    // nothing more, so another wrapper of the same family and a font created from it keep the native family and stay
+    // usable. Running the finalizer of an installed family wrapper leaves its native family, which GDI+ owns, in place.
+    [Fact]
+    public void Finalize_PrivateFamily_ReleasesOnlyThatWrappersNativeFamily()
+    {
+        MethodInfo finalize = typeof(FontFamily).GetMethod("Finalize", BindingFlags.Instance | BindingFlags.NonPublic)!;
         using MemoryFontCollection fonts = new();
-        (Font font, FontFamily liveFamily, WeakReference[] droppedFamilies) = CreateFontWithDroppedFamilies(fonts.Collection);
+        FontFamily finalizedFamily = new("Code New Roman", fonts.Collection);
+        FontFamily liveFamily = Assert.Single(fonts.Collection.Families);
+        Font font = new(liveFamily, 10);
         FontFamily fontFamily = font.FontFamily;
+        nint pointer = NativePointer(liveFamily);
 
         try
         {
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            GC.Collect();
+            Assert.NotEqual(0, pointer);
+            Assert.Equal(pointer, NativePointer(finalizedFamily));
 
-            Assert.All(droppedFamilies, droppedFamily => Assert.False(droppedFamily.IsAlive));
+            fonts.Collection.Dispose();
+            finalize.Invoke(finalizedFamily, null);
+            Assert.Equal(0, NativePointer(finalizedFamily));
+            finalize.Invoke(finalizedFamily, null);
+            finalizedFamily.Dispose();
+
+            Assert.Equal(0, NativePointer(finalizedFamily));
+            Assert.Equal(pointer, NativePointer(liveFamily));
+            Assert.Equal(pointer, NativePointer(fontFamily));
             Assert.Equal("Code New Roman", liveFamily.Name);
             Assert.Equal(2048, liveFamily.GetEmHeight(FontStyle.Regular));
-            Assert.Equal(liveFamily, fontFamily);
             Assert.Equal("Code New Roman", font.Name);
             AssertCanMeasure(font);
+
+            using FontFamily installedFamily = new("Courier New");
+            nint installedPointer = NativePointer(installedFamily);
+            finalize.Invoke(installedFamily, null);
+
+            Assert.NotEqual(0, installedPointer);
+            Assert.Equal(installedPointer, NativePointer(installedFamily));
+            Assert.Equal("Courier New", installedFamily.Name);
         }
         finally
         {
             font.Dispose();
             fontFamily.Dispose();
             liveFamily.Dispose();
+            finalizedFamily.Dispose();
         }
     }
 
     // Creates a font and a live family from the collection, disposes the collection while two other wrappers are
-    // still reachable, and then drops those wrappers so that only their finalizers can release them.
+    // still reachable, and then drops those wrappers so that only their finalizers can release them. Also returns the
+    // number of collections taken while the wrappers were still reachable, so the caller can tell whether any
+    // collection other than its own happened after the drop.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static (Font Font, FontFamily LiveFamily, WeakReference[] DroppedFamilies) CreateFontWithDroppedFamilies(
-        PrivateFontCollection collection)
+    private static (Font Font, FontFamily LiveFamily, WeakReference[] DroppedFamilies, int CollectionCount)
+        CreateFontWithDroppedFamilies(PrivateFontCollection collection)
     {
         FontFamily byName = new("Code New Roman", collection);
         FontFamily fromCollection = Assert.Single(collection.Families);
         Font font = new(byName, 10);
         FontFamily liveFamily = new("Code New Roman", collection);
         collection.Dispose();
+        WeakReference[] droppedFamilies =
+        [
+            new(byName, trackResurrection: true),
+            new(fromCollection, trackResurrection: true)
+        ];
+        int collectionCount = GC.CollectionCount(0);
         GC.KeepAlive(byName);
         GC.KeepAlive(fromCollection);
-        return (font, liveFamily, [new(byName), new(fromCollection)]);
+        return (font, liveFamily, droppedFamilies, collectionCount);
     }
+
+    // Returns the native pointer of each wrapper that is still reachable through its weak reference, or null for a
+    // wrapper that has been collected, without keeping any wrapper alive after returning.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static nint?[] ReadNativePointers(WeakReference[] families) =>
+        [.. families.Select(family => family.Target is FontFamily target ? NativePointer(target) : (nint?)null)];
 
     private static void AssertSameFamily(FontFamily[] families, string expectedString)
     {
@@ -517,6 +626,8 @@ public class FontFamilyTests
         using Graphics graphics = Graphics.FromImage(bitmap);
         Assert.True(graphics.MeasureString("Wide text", font).Width > 0);
     }
+
+    private static unsafe nint NativePointer(FontFamily family) => (nint)family.GetPointer();
 
     private static void DisposeAll(FontFamily[] families)
     {
