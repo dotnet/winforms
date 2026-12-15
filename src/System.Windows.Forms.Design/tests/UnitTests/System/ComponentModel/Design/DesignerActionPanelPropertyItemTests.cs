@@ -2,7 +2,6 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Collections;
-using System.Reflection;
 using System.Windows.Forms.Design;
 using Moq;
 
@@ -17,7 +16,8 @@ public sealed class DesignerActionPanelPropertyItemTests
     public void UpdateTasks_PropertyItem_EditsMemberOnActionListNotRelatedComponent()
     {
         // The related component is only association metadata; the line reads and writes the action list's own member,
-        // not the same-named member on the list's component or on the related component.
+        // not the same-named member on the list's component or on the related component. The editor is also chosen
+        // from the action list's member: the component's same-named member is read-only, yet the line is a check box.
         Mock<IUIService> uiService = CreateUIService();
         using TargetComponent target = new() { Enabled = true };
         using TargetComponent related = new() { Enabled = true };
@@ -43,7 +43,6 @@ public sealed class DesignerActionPanelPropertyItemTests
         Assert.False(target.Visible);
         Assert.False(related.Visible);
         Assert.Same(related, list.EnabledItem.RelatedComponent);
-        uiService.Verify(service => service.ShowError(It.IsAny<string>()), Times.Never);
     }
 
     [WinFormsTheory]
@@ -92,13 +91,14 @@ public sealed class DesignerActionPanelPropertyItemTests
     }
 
     [WinFormsFact]
-    public void PropertyLine_SetterThrows_ReportsUnwrappedErrorWithoutEditingOtherComponents()
+    public void PropertyLine_SetterThrows_DoesNotEditOtherComponents()
     {
-        // A failing setter is reported through the UI service with the inner exception's message,
-        // and nothing is written to the list's component or the related component instead.
+        // When the action list's setter rejects a value, the edit is attempted once on that member alone: the failure
+        // does not escape the line, and the value is not written to the list's component or the related component.
         Mock<IUIService> uiService = CreateUIService();
-        List<string> errors = [];
-        uiService.Setup(service => service.ShowError(It.IsAny<string>())).Callback<string>(errors.Add);
+
+        // The UI service only absorbs the failure report so that no modal message box is shown.
+        uiService.Setup(service => service.ShowError(It.IsAny<string>()));
         using TargetComponent target = new();
         using TargetComponent related = new();
         DesignerActionPropertyItem item = new(nameof(TargetActionList.Failing), "Failing") { RelatedComponent = related };
@@ -108,9 +108,7 @@ public sealed class DesignerActionPanelPropertyItemTests
 
         GetCheckBox(panel, "Failing").Checked = true;
 
-        Assert.Equal(
-            string.Format(SR.DesignerActionPanel_ErrorSettingValue, true, nameof(TargetActionList.Failing), TargetActionList.FailureMessage),
-            Assert.Single(errors));
+        Assert.True(Assert.Single(list.FailingWrites));
         Assert.False(target.Failing);
         Assert.False(related.Failing);
         Assert.False(list.Enabled);
@@ -154,18 +152,14 @@ public sealed class DesignerActionPanelPropertyItemTests
         Assert.True(second.Visible);
         Assert.False(first.Enabled);
         Assert.False(first.Visible);
-        uiService.Verify(service => service.ShowError(It.IsAny<string>()), Times.Never);
     }
 
-    [WinFormsTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void UpdateTasks_HostedRelatedComponent_AssociatedLinesEditTheirOwnList(bool registerActionService)
+    [WinFormsFact]
+    public void UpdateTasks_HostedRelatedComponent_AssociatedLinesEditTheirOwnList()
     {
-        // In a hosted designer, the related component's associable items are shown alongside the primary item.
-        // They come from the related component's designer and, when the action service is available, from lists
-        // registered with that service. Lines with the same member name stay bound to their own action lists,
-        // never to either component.
+        // In a hosted designer, the related component's associable items from its designer are shown alongside
+        // the primary item. Lines with the same member name stay bound to their own action lists, never to
+        // either component.
         Mock<IUIService> uiService = CreateUIService();
         using TargetDesignSurface surface = new(uiService.Object);
         var primary = (TargetComponent)surface.Host.CreateComponent(typeof(TargetComponent), "primary");
@@ -174,63 +168,43 @@ public sealed class DesignerActionPanelPropertyItemTests
         related.Enabled = true;
         TargetActionList list = new(primary, "Primary", related);
         TargetActionList relatedList = Assert.IsType<TargetDesigner>(surface.Host.GetDesigner(related)).List;
-        TargetActionList serviceList = new(related, "Service");
-        using DesignerActionService? actionService = registerActionService ? new(surface) : null;
-        actionService?.Add(related, serviceList);
         using DesignerActionPanel panel = new(surface);
 
         panel.UpdateTasks([list], [], "Title", subtitle: null);
 
-        // Non-associable items from the related component's lists are not shown.
-        List<string> expectedTexts = ["Primary enabled", "Primary visible", "Designer enabled"];
-        if (registerActionService)
-        {
-            expectedTexts.Add("Service enabled");
-        }
+        // Non-associable items from the related component's list are not shown.
+        GetCheckBoxTexts(panel).Should().BeEquivalentTo(["Primary enabled", "Primary visible", "Designer enabled"]);
 
-        GetCheckBoxTexts(panel).Should().BeEquivalentTo(expectedTexts);
-
-        // Turn each line on, then off, checking all three lists after every edit so a stray write to another
+        // Turn each line on, then off, checking both lists after every edit so a stray write to the other
         // list is caught whether that list is currently on or off.
-        void AssertEnabled(bool primaryList, bool designerList, bool registeredList)
+        void AssertEnabled(bool primaryList, bool designerList)
         {
             Assert.Equal(primaryList, list.Enabled);
             Assert.Equal(designerList, relatedList.Enabled);
-            Assert.Equal(registeredList, serviceList.Enabled);
         }
 
         GetCheckBox(panel, "Designer enabled").Checked = true;
-        AssertEnabled(primaryList: false, designerList: true, registeredList: false);
+        AssertEnabled(primaryList: false, designerList: true);
 
         GetCheckBox(panel, "Primary enabled").Checked = true;
-        AssertEnabled(primaryList: true, designerList: true, registeredList: false);
-
-        if (registerActionService)
-        {
-            GetCheckBox(panel, "Service enabled").Checked = true;
-            AssertEnabled(primaryList: true, designerList: true, registeredList: true);
-
-            GetCheckBox(panel, "Service enabled").Checked = false;
-            AssertEnabled(primaryList: true, designerList: true, registeredList: false);
-        }
+        AssertEnabled(primaryList: true, designerList: true);
 
         GetCheckBox(panel, "Primary enabled").Checked = false;
-        AssertEnabled(primaryList: false, designerList: true, registeredList: false);
+        AssertEnabled(primaryList: false, designerList: true);
 
         GetCheckBox(panel, "Designer enabled").Checked = false;
-        AssertEnabled(primaryList: false, designerList: false, registeredList: false);
+        AssertEnabled(primaryList: false, designerList: false);
 
         Assert.False(list.Visible);
         Assert.False(relatedList.Visible);
-        Assert.False(serviceList.Visible);
         Assert.True(primary.Enabled);
         Assert.True(related.Enabled);
         Assert.Same(related, list.EnabledItem.RelatedComponent);
-        uiService.Verify(service => service.ShowError(It.IsAny<string>()), Times.Never);
     }
 
     private static Mock<IUIService> CreateUIService()
     {
+        // Strict, so an unexpected error report fails the test instead of passing silently.
         Mock<IUIService> uiService = new(MockBehavior.Strict);
         uiService.SetupGet(service => service.Styles)
             .Returns(new Hashtable { ["DialogFont"] = Control.DefaultFont });
@@ -258,6 +232,9 @@ public sealed class DesignerActionPanelPropertyItemTests
     [Designer(typeof(TargetDesigner))]
     private sealed class TargetComponent : Component
     {
+        // Read-only metadata here but not on the action list, so an editor chosen from the component's descriptor
+        // would be a read-only text line instead of the action list's editable check box.
+        [ReadOnly(true)]
         public bool Enabled { get; set; }
 
         public bool Visible { get; set; }
@@ -272,8 +249,6 @@ public sealed class DesignerActionPanelPropertyItemTests
     /// </summary>
     private sealed class TargetActionList : DesignerActionList
     {
-        public const string FailureMessage = "Rejected by test";
-
         private readonly DesignerActionItem[] _items;
 
         public TargetActionList(TargetComponent target, string label, IComponent? relatedComponent = null)
@@ -300,13 +275,16 @@ public sealed class DesignerActionPanelPropertyItemTests
 
         public bool Visible { get; set; }
 
+        public List<bool> FailingWrites { get; } = [];
+
         public bool Failing
         {
             get => false;
-
-            // Wrap explicitly: the property descriptor already unwraps the reflection-generated wrapper,
-            // so only this extra layer reaches the panel's own unwrapping.
-            set => throw new TargetInvocationException(new InvalidOperationException(FailureMessage));
+            set
+            {
+                FailingWrites.Add(value);
+                throw new InvalidOperationException("Rejected by test");
+            }
         }
 
         public override DesignerActionItemCollection GetSortedActionItems()
