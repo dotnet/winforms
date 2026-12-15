@@ -134,17 +134,30 @@ public class PrivateFontCollectionTests
     [Fact]
     public void AddMemoryFont_ValidMemory_Success()
     {
-        using PrivateFontCollection fontCollection = new();
+        // The caller owns the font memory, so the collection and every family that references it are released
+        // before the memory is freed.
         byte[] data = File.ReadAllBytes(Helpers.GetTestFontPath("CodeNewRoman.otf"));
 
         IntPtr fontBuffer = Marshal.AllocCoTaskMem(data.Length);
         try
         {
             Marshal.Copy(data, 0, fontBuffer, data.Length);
+            using PrivateFontCollection fontCollection = new();
             fontCollection.AddMemoryFont(fontBuffer, data.Length);
 
-            FontFamily font = Assert.Single(fontCollection.Families);
-            Assert.Equal("Code New Roman", font.Name);
+            FontFamily[] families = fontCollection.Families;
+            try
+            {
+                FontFamily font = Assert.Single(families);
+                Assert.Equal("Code New Roman", font.Name);
+            }
+            finally
+            {
+                foreach (FontFamily family in families)
+                {
+                    family.Dispose();
+                }
+            }
         }
         finally
         {
@@ -164,20 +177,29 @@ public class PrivateFontCollectionTests
     [InlineData(-1)]
     public void AddMemoryFont_InvalidLength_ThrowsArgumentException(int length)
     {
-        // GDI+ on Windows 7 incorrectly throws a FileNotFoundException.
-        if (PlatformDetection.IsWindows)
-        {
-            return;
-        }
-
-        using PrivateFontCollection fontCollection = new();
+        // A zero or negative length is rejected by GDI+ even when the memory holds a valid font. The collection and
+        // any families it returns are released before the caller frees the memory.
         byte[] data = File.ReadAllBytes(Helpers.GetTestFontPath("CodeNewRoman.otf"));
 
         IntPtr fontBuffer = Marshal.AllocCoTaskMem(data.Length);
         try
         {
             Marshal.Copy(data, 0, fontBuffer, data.Length);
+            using PrivateFontCollection fontCollection = new();
             AssertExtensions.Throws<ArgumentException>(null, () => fontCollection.AddMemoryFont(fontBuffer, length));
+
+            FontFamily[] families = fontCollection.Families;
+            try
+            {
+                Assert.Empty(families);
+            }
+            finally
+            {
+                foreach (FontFamily family in families)
+                {
+                    family.Dispose();
+                }
+            }
         }
         finally
         {
