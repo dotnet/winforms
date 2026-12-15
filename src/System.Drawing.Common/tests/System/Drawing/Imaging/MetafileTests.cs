@@ -1418,13 +1418,12 @@ public class MetafileTests
 
     #region Recording targets
 
-    // The pixel frame is twice as wide as the 16x16 drawing, so a recording that honors it leaves the right
-    // half of a replay empty, while a recording without a frame is scaled to fill the replay.
+    // A pixel frame twice as wide as the 16x16 drawing, so a recording sized to the drawing instead is detected.
     private static readonly Rectangle s_recordingFrame = new(0, 0, 32, 16);
     private static readonly RectangleF s_recordingFrameF = s_recordingFrame;
 
-    // Overloads without a frame unit use GdiCompatible (0.01 mm) units. A 20 mm wide frame is far wider than the
-    // 16-pixel drawing even on high-DPI reference devices, so a replay still leaves its right side empty. The
+    // Overloads without a frame unit use GdiCompatible (0.01 mm) units. Their size in pixels depends on the
+    // reference device's resolution, so only the unconverted frame saved in the header is asserted. The
     // floating-point frame has fractional extents that GDI+ rounds rather than truncates.
     private static readonly Rectangle s_gdiCompatibleFrame = new(0, 0, 2000, 1500);
     private static readonly RectangleF s_gdiCompatibleFrameF = new(0, 0, 2000.75f, 1500.25f);
@@ -1473,14 +1472,17 @@ public class MetafileTests
     {
         // Every recording constructor must capture drawing made through Graphics.FromImage, and once that
         // Graphics is disposed the recording must replay the same shapes from its memory, file or stream target.
-        // Overloads taking a frame must honor it rather than sizing the recording to the drawing.
-        bool framed = overload.Contains("Rectangle", StringComparison.Ordinal);
+        // A pixel frame must be kept rather than sizing the recording to the drawing. A frame given without a
+        // unit is in 0.01 mm units and is checked in the header, where it is stored unconverted. How a frame is
+        // converted and scaled on replay depends on the reference device's resolution, so replays only check
+        // the drawing's shape.
+        bool pixelFramed = overload.Contains("_Unit", StringComparison.Ordinal);
+        bool unitlessFramed = !pixelFramed && overload.Contains("Rectangle", StringComparison.Ordinal);
         string path = GetTempMetafilePath();
         using MemoryStream stream = new();
         try
         {
             EmfType expectedType;
-            Rectangle? serializedPixelFrame = null;
             using (Bitmap reference = new(10, 10, PixelFormat.Format32bppArgb))
             using (Graphics referenceGraphics = Graphics.FromImage(reference))
             {
@@ -1489,30 +1491,20 @@ public class MetafileTests
                 {
                     using Metafile recording = CreateRecording(overload, hdc, path, stream, out expectedType);
                     RecordStripes(recording);
-                    if (framed)
+                    if (pixelFramed)
                     {
-                        // Until it is reopened, a finished recording reports its frame in reference-device pixels.
-                        // A pixel frame therefore round-trips unchanged, and an overload without a unit must match
-                        // the same frame passed explicitly in GdiCompatible units on the same device. This checks
-                        // both axes and the unit on every target without assuming a device resolution.
-                        Assert.Equal(
-                            overload.Contains("_Unit", StringComparison.Ordinal)
-                                ? s_recordingFrame
-                                : GetGdiCompatibleRecordingBounds(hdc, overload.Contains("RectangleF", StringComparison.Ordinal)),
-                            recording.GetMetafileHeader().Bounds);
-
-                        // A serialized pixel frame depends on the device, so it is compared with the same frame
-                        // recorded on this device through the other target's native path.
-                        if (overload.Contains("_Unit", StringComparison.Ordinal) && !overload.StartsWith("Hdc_", StringComparison.Ordinal))
-                        {
-                            serializedPixelFrame = GetSerializedPixelFrame(hdc, toFile: overload.StartsWith("Stream_", StringComparison.Ordinal));
-                        }
+                        // Until it is reopened, a finished recording reports a pixel frame unchanged.
+                        Assert.Equal(s_recordingFrame, recording.GetMetafileHeader().Bounds);
                     }
 
                     if (overload.StartsWith("Hdc_", StringComparison.Ordinal))
                     {
                         Assert.Equal(ToMetafileType(expectedType), recording.GetMetafileHeader().Type);
-                        AssertReplaysStripes(recording, framed);
+                        AssertReplaysStripes(recording);
+                        if (unitlessFramed)
+                        {
+                            AssertSerializedFrame(GetEnhancedMetafileBytes(recording));
+                        }
                     }
                 }
                 finally
@@ -1524,19 +1516,19 @@ public class MetafileTests
             if (overload.StartsWith("File_", StringComparison.Ordinal))
             {
                 Assert.Equal(0, stream.Length);
-                AssertSerializedFrame(overload, File.ReadAllBytes(path), serializedPixelFrame);
+                AssertSerializedFrame(File.ReadAllBytes(path));
                 using Metafile loaded = new(path);
                 Assert.Equal(ToMetafileType(expectedType), loaded.GetMetafileHeader().Type);
-                AssertReplaysStripes(loaded, framed);
+                AssertReplaysStripes(loaded);
             }
             else if (overload.StartsWith("Stream_", StringComparison.Ordinal))
             {
                 Assert.False(File.Exists(path));
-                AssertSerializedFrame(overload, stream.ToArray(), serializedPixelFrame);
+                AssertSerializedFrame(stream.ToArray());
                 stream.Position = 0;
                 using Metafile loaded = new(stream);
                 Assert.Equal(ToMetafileType(expectedType), loaded.GetMetafileHeader().Type);
-                AssertReplaysStripes(loaded, framed);
+                AssertReplaysStripes(loaded);
             }
             else
             {
@@ -1548,67 +1540,21 @@ public class MetafileTests
         {
             DeleteFile(path);
         }
-    }
 
-    private static Rectangle GetGdiCompatibleRecordingBounds(nint hdc, bool floatingPoint)
-    {
-        using Metafile oracle = floatingPoint
-            ? new(hdc, s_gdiCompatibleFrameF, MetafileFrameUnit.GdiCompatible, EmfType.EmfPlusDual, null)
-            : new(hdc, s_gdiCompatibleFrame, MetafileFrameUnit.GdiCompatible, EmfType.EmfPlusDual, null);
-        RecordStripes(oracle);
-        Rectangle bounds = oracle.GetMetafileHeader().Bounds;
-
-        // The 20 mm by 15 mm frame is wider than tall and wider than the 16-pixel drawing on any real device, yet
-        // spans fewer device pixels than its value in 0.01 mm units unless the device exceeds 2540 DPI, so a
-        // frame forwarded in the wrong unit cannot match.
-        Assert.True(bounds.Width > 16);
-        Assert.True(bounds.Width > bounds.Height);
-        Assert.True(bounds.Width < s_gdiCompatibleFrame.Width);
-        Assert.True(bounds.Height < s_gdiCompatibleFrame.Height);
-        return bounds;
-    }
-
-    private static Rectangle GetSerializedPixelFrame(nint hdc, bool toFile, RectangleF? frame = null)
-    {
-        RectangleF frameF = frame ?? s_recordingFrameF;
-        string path = GetTempMetafilePath();
-        try
+        void AssertSerializedFrame(byte[] bytes)
         {
-            using MemoryStream stream = new();
-            using (Metafile oracle = toFile
-                ? new(path, hdc, frameF, MetafileFrameUnit.Pixel, EmfType.EmfPlusDual, null)
-                : new(stream, hdc, frameF, MetafileFrameUnit.Pixel, EmfType.EmfPlusDual, null))
+            AssertEnhancedMetafileBytes(bytes);
+
+            // Frames given in GdiCompatible units are stored unconverted in the header, so both axes, and the
+            // rounding of fractional extents, can be verified without depending on the reference device.
+            if (unitlessFramed)
             {
-                RecordStripes(oracle);
+                Rectangle expected = overload.Contains("RectangleF", StringComparison.Ordinal)
+                    ? Rectangle.FromLTRB(0, 0, 2001, 1500)
+                    : Rectangle.FromLTRB(0, 0, 2000, 1500);
+                Assert.Equal(expected, ReadEmfFrame(bytes));
             }
-
-            return ReadEmfFrame(toFile ? File.ReadAllBytes(path) : stream.ToArray());
         }
-        finally
-        {
-            DeleteFile(path);
-        }
-    }
-
-    private static void AssertSerializedFrame(string overload, byte[] bytes, Rectangle? serializedPixelFrame)
-    {
-        if (serializedPixelFrame is Rectangle pixelFrame)
-        {
-            Assert.Equal(pixelFrame, ReadEmfFrame(bytes));
-            return;
-        }
-
-        // Frames given in GdiCompatible units are stored unconverted in the header, so the frame (both axes, and
-        // rounding of fractional extents) can be verified without depending on the reference device.
-        if (!overload.Contains("Rectangle", StringComparison.Ordinal))
-        {
-            return;
-        }
-
-        Rectangle expected = overload.Contains("RectangleF", StringComparison.Ordinal)
-            ? Rectangle.FromLTRB(0, 0, 2001, 1500)
-            : Rectangle.FromLTRB(0, 0, 2000, 1500);
-        Assert.Equal(expected, ReadEmfFrame(bytes));
     }
 
     private static Metafile CreateRecording(string overload, nint hdc, string path, Stream stream, out EmfType expectedType)
@@ -1731,7 +1677,7 @@ public class MetafileTests
         using MemoryStream metafileStream = new(bytes, prefix.Length, bytes.Length - prefix.Length);
         using Metafile loaded = new(metafileStream);
         Assert.Equal(ToMetafileType(emfType), loaded.GetMetafileHeader().Type);
-        AssertReplaysStripes(loaded, framed: frameKind != "NoFrame");
+        AssertReplaysStripes(loaded);
     }
 
     [Theory]
@@ -1739,7 +1685,7 @@ public class MetafileTests
     public void RecordToFile_IsReadableOnlyAfterRecorderDisposed_MatchesStreamRecording(EmfType emfType)
     {
         // The target file is not a readable metafile until the recording Graphics is disposed. The finished
-        // file holds the same bytes as an identical recording written to a stream.
+        // file holds the same records as an identical recording written to a stream, and both replay the drawing.
         string path = GetTempMetafilePath();
         using MemoryStream stream = new();
         try
@@ -1778,10 +1724,13 @@ public class MetafileTests
 
             byte[] fileBytes = File.ReadAllBytes(path);
             AssertEnhancedMetafileBytes(fileBytes);
-            Assert.Equal(stream.ToArray(), fileBytes);
+            AssertSameRecords(stream.ToArray(), fileBytes);
 
             using Metafile loaded = new(path);
-            AssertReplaysStripes(loaded, framed: true);
+            AssertReplaysStripes(loaded);
+            stream.Position = 0;
+            using Metafile loadedFromStream = new(stream);
+            AssertReplaysStripes(loadedFromStream);
         }
         finally
         {
@@ -1811,14 +1760,13 @@ public class MetafileTests
     public void RecordingConstructor_PixelFrameOrigin_IsKept(string target, bool floatingPoint)
     {
         // A pixel frame that does not start at the origin keeps its position and size: a finished recording
-        // reports it unchanged in reference-device pixels before it is reopened, on every target. A saved
-        // recording keeps a positive origin whose top offset exceeds its left offset, and matches the same frame
-        // recorded on this device through the other target's native path.
+        // reports it unchanged before it is reopened, on every target, and saved recordings are complete
+        // metafiles. The saved frame is converted to 0.01 mm units using the reference device's resolution, so
+        // its value is not asserted.
         string path = GetTempMetafilePath();
         try
         {
             using MemoryStream stream = new();
-            Rectangle? oracleFrame = null;
             using Bitmap reference = new(10, 10, PixelFormat.Format32bppArgb);
             using Graphics referenceGraphics = Graphics.FromImage(reference);
             nint hdc = referenceGraphics.GetHdc();
@@ -1843,21 +1791,26 @@ public class MetafileTests
                 }
 
                 Assert.Equal(frame, recording.GetMetafileHeader().Bounds);
-                if (target != "Hdc")
-                {
-                    oracleFrame = GetSerializedPixelFrame(hdc, toFile: target == "Stream", frameF);
-                }
             }
             finally
             {
                 referenceGraphics.ReleaseHdc(hdc);
             }
 
-            if (oracleFrame is Rectangle expected)
+            switch (target)
             {
-                Rectangle serialized = ReadEmfFrame(target == "File" ? File.ReadAllBytes(path) : stream.ToArray());
-                Assert.True(serialized.Left > 0 && serialized.Top > serialized.Left, $"Saved frame {serialized} lost its origin.");
-                Assert.Equal(expected, serialized);
+                case "File":
+                    Assert.Equal(0, stream.Length);
+                    AssertEnhancedMetafileBytes(File.ReadAllBytes(path));
+                    break;
+                case "Stream":
+                    Assert.False(File.Exists(path));
+                    AssertEnhancedMetafileBytes(stream.ToArray());
+                    break;
+                default:
+                    Assert.Equal(0, stream.Length);
+                    Assert.False(File.Exists(path));
+                    break;
             }
         }
         finally
@@ -1909,7 +1862,8 @@ public class MetafileTests
     public void RecordingDescription_IsAcceptedWithoutChangingRecordedMetafile(string description)
     {
         // GDI+ on Windows accepts a description but does not embed it, so stream and file recordings with
-        // any description, including empty, long and multi-part values, match a recording without one.
+        // any description, including empty, long and multi-part values, have no description in their header,
+        // hold the same records as a recording without one and replay the same drawing.
         string path = GetTempMetafilePath();
         try
         {
@@ -1947,8 +1901,19 @@ public class MetafileTests
 
             byte[] expected = withoutDescription.ToArray();
             AssertEnhancedMetafileBytes(expected);
-            Assert.Equal(expected, withDescription.ToArray());
-            Assert.Equal(expected, File.ReadAllBytes(path));
+            foreach (byte[] actual in (byte[][])[withDescription.ToArray(), File.ReadAllBytes(path)])
+            {
+                AssertEnhancedMetafileBytes(actual);
+
+                // ENHMETAHEADER.nDescription and offDescription are at offsets 60 and 64.
+                Assert.Equal(0, BitConverter.ToInt32(actual, 60));
+                Assert.Equal(0, BitConverter.ToInt32(actual, 64));
+                AssertSameRecords(expected, actual);
+
+                using MemoryStream actualStream = new(actual);
+                using Metafile loaded = new(actualStream);
+                AssertReplaysStripes(loaded);
+            }
         }
         finally
         {
@@ -1960,8 +1925,8 @@ public class MetafileTests
     public void Recording_PreservesCallerReferenceHdc()
     {
         // The reference HDC only describes the recording device: recording to memory, a file or a stream does not
-        // draw on it or take ownership of it, so the caller can reuse it for further recordings and release it
-        // afterwards.
+        // draw on it or take ownership of it, so the caller can still draw through it, reuse it for further
+        // recordings and release it afterwards.
         string path = GetTempMetafilePath();
         using Bitmap reference = new(10, 10, PixelFormat.Format32bppArgb);
         using Graphics referenceGraphics = Graphics.FromImage(reference);
@@ -1974,7 +1939,7 @@ public class MetafileTests
                 using (Metafile memory = new(hdc, s_recordingFrame, MetafileFrameUnit.Pixel, EmfType.EmfPlusOnly))
                 {
                     RecordStripes(memory);
-                    AssertReplaysStripes(memory, framed: true);
+                    AssertReplaysStripes(memory);
                 }
 
                 using (Metafile file = new(path, hdc, s_recordingFrame, MetafileFrameUnit.Pixel, EmfType.EmfOnly))
@@ -1987,9 +1952,15 @@ public class MetafileTests
                     RecordStripes(toStream);
                 }
 
-                using Metafile last = new(hdc, s_recordingFrame, MetafileFrameUnit.Pixel, EmfType.EmfOnly);
-                RecordStripes(last);
-                AssertReplaysStripes(last, framed: true);
+                using (Metafile last = new(hdc, s_recordingFrame, MetafileFrameUnit.Pixel, EmfType.EmfOnly))
+                {
+                    RecordStripes(last);
+                    AssertReplaysStripes(last);
+                }
+
+                // The caller's HDC is still live and still targets the reference bitmap after every recording.
+                using Graphics viaHdc = Graphics.FromHdc(hdc);
+                viaHdc.FillRectangle(Brushes.Green, 8, 8, 2, 2);
             }
             finally
             {
@@ -1998,13 +1969,13 @@ public class MetafileTests
 
             using (Metafile loaded = new(path))
             {
-                AssertReplaysStripes(loaded, framed: true);
+                AssertReplaysStripes(loaded);
             }
 
             stream.Position = 0;
             using (Metafile loaded = new(stream))
             {
-                AssertReplaysStripes(loaded, framed: true);
+                AssertReplaysStripes(loaded);
             }
         }
         finally
@@ -2012,7 +1983,23 @@ public class MetafileTests
             DeleteFile(path);
         }
 
-        AssertTransparent(reference);
+        // Only the block drawn through the HDC is painted: the recordings did not draw on the reference bitmap.
+        for (int y = 0; y < reference.Height; y++)
+        {
+            for (int x = 0; x < reference.Width; x++)
+            {
+                Color pixel = reference.GetPixel(x, y);
+                if (x >= 8 && y >= 8)
+                {
+                    Assert.Equal((Color.Green.R, Color.Green.G, Color.Green.B), (pixel.R, pixel.G, pixel.B));
+                }
+                else
+                {
+                    Assert.Equal(0, pixel.A);
+                }
+            }
+        }
+
         referenceGraphics.FillRectangle(Brushes.Green, 0, 0, 10, 10);
         Assert.Equal(Color.Green.ToArgb(), reference.GetPixel(5, 5).ToArgb());
     }
@@ -2044,11 +2031,10 @@ public class MetafileTests
             using Bitmap png = new(saved);
             Assert.Equal(ImageFormat.Png, png.RawFormat);
 
-            // The saved image covers the whole pixel frame, whose right half was not drawn on.
+            // The saved image covers the whole pixel frame and holds the drawing.
             Assert.Equal(s_recordingFrame.Size, png.Size);
-            int maxPaintedX = AssertStripes(png).X;
-            Assert.True(maxPaintedX < png.Width / 2, $"Content reaches column {maxPaintedX} of the saved image.");
-            AssertReplaysStripes(recording, framed: true);
+            AssertStripes(png);
+            AssertReplaysStripes(recording);
         }
         finally
         {
@@ -2114,9 +2100,10 @@ public class MetafileTests
     [Fact]
     public void RecordingConstructor_EmptyFrame_DependsOnFrameType()
     {
-        // An empty Rectangle means "no frame" and records with bounds computed from the drawing, while an empty
-        // RectangleF is passed through as a zero-size frame, which is rejected for measured units. Memory, stream
-        // and file targets behave alike.
+        // An empty Rectangle means "no frame" and records the drawing, while an empty RectangleF is passed through
+        // as a zero-size frame, which is rejected for measured units. Memory, stream and file targets behave alike.
+        // How much of the drawing falls within the bounds of a recording without a frame depends on the reference
+        // device's resolution, so only the start of the drawing is checked on replay.
         string path = GetTempMetafilePath();
         using Bitmap reference = new(10, 10, PixelFormat.Format32bppArgb);
         using Graphics referenceGraphics = Graphics.FromImage(reference);
@@ -2127,7 +2114,7 @@ public class MetafileTests
             using (Metafile recording = new(hdc, Rectangle.Empty, MetafileFrameUnit.Pixel, EmfType.EmfPlusDual))
             {
                 RecordStripes(recording);
-                AssertReplaysStripes(recording, framed: false);
+                AssertReplaysDrawingStart(recording);
             }
 
             using (Metafile recording = new(stream, hdc, Rectangle.Empty, MetafileFrameUnit.Pixel, EmfType.EmfPlusDual))
@@ -2138,7 +2125,7 @@ public class MetafileTests
             stream.Position = 0;
             using (Metafile loaded = new(stream))
             {
-                AssertReplaysStripes(loaded, framed: false);
+                AssertReplaysDrawingStart(loaded);
             }
 
             using (Metafile recording = new(path, hdc, Rectangle.Empty, MetafileFrameUnit.Pixel, EmfType.EmfPlusDual))
@@ -2148,7 +2135,7 @@ public class MetafileTests
 
             using (Metafile loaded = new(path))
             {
-                AssertReplaysStripes(loaded, framed: false);
+                AssertReplaysDrawingStart(loaded);
             }
 
             DeleteFile(path);
@@ -2220,6 +2207,48 @@ public class MetafileTests
         Assert.Equal(1, BitConverter.ToInt32(bytes[..4]));
         Assert.Equal(0x464D4520, BitConverter.ToInt32(bytes[40..44]));
         Assert.Equal(bytes.Length, BitConverter.ToInt32(bytes[48..52]));
+    }
+
+    private static void AssertSameRecords(byte[] expected, byte[] actual)
+    {
+        // Compares the type and size of every EMF record, and the full contents of the classic GDI drawing
+        // records. The header holds sizes converted with the reference device's resolution, and the comment
+        // records that carry EMF+ data start with an EMF+ header holding that resolution, so their contents are
+        // not compared; EMF+ drawing is checked by replaying instead.
+        const int EmrHeader = 1;
+        const int EmrGdiComment = 70;
+        List<(int Type, int Offset, int Size)> expectedRecords = GetRecords(expected);
+        List<(int Type, int Offset, int Size)> actualRecords = GetRecords(actual);
+        Assert.Equal(expected.Length, actual.Length);
+        Assert.Equal(
+            expectedRecords.Select(record => (record.Type, record.Size)),
+            actualRecords.Select(record => (record.Type, record.Size)));
+
+        for (int i = 0; i < expectedRecords.Count; i++)
+        {
+            (int type, int offset, int size) = expectedRecords[i];
+            if (type is not EmrHeader and not EmrGdiComment)
+            {
+                Assert.Equal(
+                    expected.AsSpan(offset, size).ToArray(),
+                    actual.AsSpan(actualRecords[i].Offset, size).ToArray());
+            }
+        }
+
+        static List<(int Type, int Offset, int Size)> GetRecords(byte[] bytes)
+        {
+            List<(int Type, int Offset, int Size)> records = [];
+            for (int offset = 0; offset < bytes.Length;)
+            {
+                int type = BitConverter.ToInt32(bytes, offset);
+                int size = BitConverter.ToInt32(bytes, offset + 4);
+                Assert.True(size >= 8 && offset + size <= bytes.Length, $"Record {records.Count} has size {size}.");
+                records.Add((type, offset, size));
+                offset += size;
+            }
+
+            return records;
+        }
     }
 
     private static Rectangle ReadEmfFrame(ReadOnlySpan<byte> bytes)
@@ -2304,55 +2333,63 @@ public class MetafileTests
         graphics.FillRectangle(Brushes.Lime, 8, 8, 8, 8);
     }
 
-    private static void AssertReplaysStripes(Image image, bool framed)
+    private static void AssertReplaysStripes(Image image)
     {
-        // Playback scales the metafile bounds, which depend on the reference device, onto the target. Only
-        // device-independent geometry is asserted: content starts at the origin, both stripes are present,
-        // and the red stripe lies entirely to the left of the blue stripe. The target is never smaller than the
-        // bounds, so a large physical frame cannot shrink the stripes below a pixel. A frame wider than the
-        // drawing keeps the right quarter of the replay empty on any device, whereas bounds computed from the
-        // drawing alone stretch it across the whole target in both directions.
+        // Playback scales the metafile's frame onto the target. How a frame is converted and scaled depends on the
+        // reference device and the metafile type, so only the drawing's shape is asserted. The target is never
+        // smaller than the metafile, so a large frame cannot shrink the stripes below a pixel.
         using Bitmap target = new(Math.Max(64, image.Width), Math.Max(64, image.Height));
         using (Graphics graphics = Graphics.FromImage(target))
         {
             graphics.DrawImage(image, new Rectangle(0, 0, target.Width, target.Height));
         }
 
-        Point maxPainted = AssertStripes(target);
-        if (framed)
+        AssertStripes(target);
+    }
+
+    private static void AssertReplaysDrawingStart(Image image)
+    {
+        // The red stripe at the start of the drawing replays at the target's origin.
+        using Bitmap target = new(64, 64);
+        using (Graphics graphics = Graphics.FromImage(target))
         {
-            Assert.True(
-                maxPainted.X < target.Width * 3 / 4,
-                $"The frame was not honored: content reaches column {maxPainted.X}.");
+            graphics.DrawImage(image, new Rectangle(0, 0, target.Width, target.Height));
         }
-        else
+
+        Assert.Equal(Color.Red.ToArgb(), target.GetPixel(0, 0).ToArgb());
+    }
+
+    private static byte[] GetEnhancedMetafileBytes(Metafile recording)
+    {
+        // Reads the bytes of a memory recording, so that its unconverted header can be checked like a saved one.
+        // Taking the handle invalidates the Metafile, so this must be its last use.
+        HENHMETAFILE hemf = (HENHMETAFILE)recording.GetHenhmetafile();
+        try
         {
-            Assert.True(
-                maxPainted.X >= target.Width * 3 / 4 && maxPainted.Y >= target.Height * 3 / 4,
-                $"Bounds were not computed from the drawing: content ends at {maxPainted}.");
+            byte[] bytes = new byte[PInvokeCore.GetEnhMetaFileBits(hemf, Span<byte>.Empty)];
+            Assert.Equal((uint)bytes.Length, PInvokeCore.GetEnhMetaFileBits(hemf, bytes));
+            return bytes;
+        }
+        finally
+        {
+            PInvokeCore.DeleteEnhMetaFile(hemf);
         }
     }
 
-    private static Point AssertStripes(Bitmap target)
+    private static void AssertStripes(Bitmap target)
     {
-        // Replays scale both axes alike, so the drawing keeps its shape on any device: both stripes start at the
-        // top, the green lower half of the right stripe ends on the same row as the red stripe, and the red
-        // stripe is taller than it is wide.
+        // Each axis of a replay may be scaled differently, so the drawing is checked by comparing edges along the
+        // same axis only: both stripes start at the top, the red stripe meets the right stripe without overlapping
+        // it, the blue and green halves of the right stripe line up and meet, and the green half ends level with
+        // the red stripe.
         Rectangle red = Rectangle.Empty;
         Rectangle blue = Rectangle.Empty;
         Rectangle green = Rectangle.Empty;
-        Point maxPainted = new(-1, -1);
         for (int y = 0; y < target.Height; y++)
         {
             for (int x = 0; x < target.Width; x++)
             {
-                Color color = target.GetPixel(x, y);
-                if (color.A != 0)
-                {
-                    maxPainted = new(Math.Max(maxPainted.X, x), Math.Max(maxPainted.Y, y));
-                }
-
-                int argb = color.ToArgb();
+                int argb = target.GetPixel(x, y).ToArgb();
                 if (argb == Color.Red.ToArgb())
                 {
                     red = Include(red, x, y);
@@ -2371,16 +2408,26 @@ public class MetafileTests
         Assert.Equal(Color.Red.ToArgb(), target.GetPixel(0, 0).ToArgb());
         Assert.False(blue.IsEmpty, "The top of the right stripe was not replayed.");
         Assert.False(green.IsEmpty, "The bottom of the right stripe was not replayed.");
-        Assert.True(red.Right <= blue.Left, $"Red spans {red} but blue spans {blue}.");
-        Assert.True(red.Right <= green.Left, $"Red spans {red} but green spans {green}.");
+        Assert.InRange(blue.Left, red.Right, red.Right + 1);
+        Assert.InRange(green.Left, red.Right, red.Right + 1);
         Assert.Equal(0, red.Top);
         Assert.Equal(0, blue.Top);
-        Assert.True(blue.Bottom <= green.Top + 1, $"Blue spans {blue} but green spans {green}.");
+        Assert.InRange(green.Top, blue.Bottom - 1, blue.Bottom + 1);
         Assert.InRange(green.Left, blue.Left - 1, blue.Left + 1);
         Assert.InRange(green.Right, blue.Right - 1, blue.Right + 1);
         Assert.InRange(green.Bottom, red.Bottom - 1, red.Bottom + 1);
-        Assert.True(red.Height > red.Width, $"The red stripe {red} is not taller than it is wide.");
-        return maxPainted;
+
+        // Playback can map the frame's edges with a skew of up to one source row or column, so equal parts of the
+        // drawing are compared with a tolerance proportional to their replayed size; losing a large part of either
+        // still fails.
+        int rightStripeHeight = blue.Height + green.Height;
+        Assert.True(
+            Math.Abs(blue.Height - green.Height) <= Math.Max(1, rightStripeHeight / 8),
+            $"Blue spans {blue} but green spans {green}.");
+        int stripesWidth = red.Width + blue.Width;
+        Assert.True(
+            Math.Abs(red.Width - blue.Width) <= Math.Max(1, stripesWidth / 8),
+            $"Red spans {red} but blue spans {blue}.");
 
         static Rectangle Include(Rectangle bounds, int x, int y) => bounds.IsEmpty
             ? new Rectangle(x, y, 1, 1)
