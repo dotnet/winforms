@@ -532,6 +532,298 @@ public class NativeWindowTests
         }
     }
 
+    // Subclassing a window that no NativeWindow created must be fully reversible. Three wrappers are
+    // assigned and the oldest is released first, so the surviving wrappers must be relinked to the
+    // original native window procedure. Native callers keep receiving every remaining wrapper's
+    // Result, and releasing the last wrapper restores the exact original procedure while the native
+    // window stays alive and is no longer tracked.
+    [WinFormsFact]
+    public void NativeWindow_ReleaseHandle_OldestOfThreeAssignedWrappers_RelinksSurvivorsToOriginalWindowProcedure()
+    {
+        HWND hwnd = CreateMessageOnlyStaticWindow();
+        ChainedResultWindow oldest = new(digit: 1);
+        ChainedResultWindow middle = new(digit: 2);
+        ChainedResultWindow head = new(digit: 3);
+        try
+        {
+            nint originalWindowProc = PInvokeCore.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_WNDPROC);
+
+            // Static controls answer this query themselves (DefWindowProc would return zero), so the
+            // answer only reaches the caller if the chain still ends at the original procedure.
+            nint staticDialogCode = (nint)PInvokeCore.SendMessage(hwnd, PInvokeCore.WM_GETDLGCODE, default, default);
+            Assert.NotEqual(0, staticDialogCode);
+
+            oldest.AssignHandle(hwnd);
+            middle.AssignHandle(hwnd);
+            head.AssignHandle(hwnd);
+            Assert.NotEqual(originalWindowProc, PInvokeCore.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_WNDPROC));
+            Assert.Equal(123, (nint)PInvokeCore.SendMessage(hwnd, ChainMessage, default, default));
+            Assert.Equal(staticDialogCode, (nint)PInvokeCore.SendMessage(hwnd, PInvokeCore.WM_GETDLGCODE, default, default));
+
+            oldest.ReleaseHandle();
+            Assert.Equal(IntPtr.Zero, oldest.Handle);
+            Assert.Same(head, NativeWindow.FromHandle(hwnd));
+            Assert.Equal(23, (nint)PInvokeCore.SendMessage(hwnd, ChainMessage, default, default));
+            Assert.Equal(staticDialogCode, (nint)PInvokeCore.SendMessage(hwnd, PInvokeCore.WM_GETDLGCODE, default, default));
+
+            head.ReleaseHandle();
+            Assert.Same(middle, NativeWindow.FromHandle(hwnd));
+            Assert.Equal(2, (nint)PInvokeCore.SendMessage(hwnd, ChainMessage, default, default));
+            Assert.Equal(staticDialogCode, (nint)PInvokeCore.SendMessage(hwnd, PInvokeCore.WM_GETDLGCODE, default, default));
+
+            middle.ReleaseHandle();
+            Assert.Equal(IntPtr.Zero, middle.Handle);
+            Assert.True(PInvoke.IsWindow(hwnd));
+            Assert.Equal(originalWindowProc, PInvokeCore.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_WNDPROC));
+            Assert.Null(NativeWindow.FromHandle(hwnd));
+            Assert.Equal(0, (nint)PInvokeCore.SendMessage(hwnd, ChainMessage, default, default));
+            Assert.Equal(new[] { 1, 3, 2 }, new[] { oldest.ChainMessageCount, middle.ChainMessageCount, head.ChainMessageCount });
+        }
+        finally
+        {
+            head.ReleaseHandle();
+            middle.ReleaseHandle();
+            oldest.ReleaseHandle();
+            PInvoke.DestroyWindow(hwnd);
+        }
+    }
+
+    // When a wrapper is abandoned (the finalizer path), it unsubclasses the window, but only a wrapper
+    // that created the window asks for it to be closed. An assigned wrapper must never close a window
+    // it does not own. The close request is posted, so the window is still alive afterwards and the
+    // test removes the posted message from its own queue before cleaning up.
+    [WinFormsTheory]
+    [BoolData]
+    public void NativeWindow_ForceExitMessageLoop_PostsCloseOnlyForOwnedWindow(bool owned)
+    {
+        ChainedResultWindow window = new(digit: 1);
+        HWND hwnd;
+        if (owned)
+        {
+            window.CreateHandle(MessageOnlyCreateParams());
+            hwnd = window.HWND;
+        }
+        else
+        {
+            hwnd = CreateMessageOnlyStaticWindow();
+        }
+
+        try
+        {
+            nint originalWindowProc = owned ? 0 : PInvokeCore.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_WNDPROC);
+            if (!owned)
+            {
+                window.AssignHandle(hwnd);
+            }
+
+            nint subclassedWindowProc = PInvokeCore.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_WNDPROC);
+
+            window.ForceExitMessageLoop();
+
+            Assert.Equal(IntPtr.Zero, window.Handle);
+            Assert.Null(NativeWindow.FromHandle(hwnd));
+            Assert.True(PInvoke.IsWindow(hwnd));
+            Assert.Equal(owned, TryRemovePostedClose(hwnd));
+
+            // The live window must no longer be routed to the detached wrapper.
+            Assert.NotEqual(subclassedWindowProc, PInvokeCore.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_WNDPROC));
+            Assert.Equal(0, (nint)PInvokeCore.SendMessage(hwnd, ChainMessage, default, default));
+            Assert.Equal(0, window.ChainMessageCount);
+            if (!owned)
+            {
+                Assert.Equal(originalWindowProc, PInvokeCore.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_WNDPROC));
+            }
+        }
+        finally
+        {
+            TryRemovePostedClose(hwnd);
+            PInvoke.DestroyWindow(hwnd);
+        }
+    }
+
+    // Three wrappers subclass one owned window. A message sent by a native caller runs through every
+    // wrapper, and each wrapper's Result mutation must reach the caller. Unlinking the middle or head
+    // wrapper (in either order) must keep the remaining chain intact, stop delivery to the removed
+    // wrapper, and finally restore the owner's window procedure before the owner destroys the window.
+    [WinFormsTheory]
+    [BoolData]
+    public void NativeWindow_SendMessage_ThreeWrappers_ForwardsResultThroughChainAsWrappersUnlink(bool removeMiddleFirst)
+    {
+        ChainedResultWindow owner = new(digit: 1);
+        ChainedResultWindow middle = new(digit: 2);
+        ChainedResultWindow head = new(digit: 3);
+        owner.CreateHandle(MessageOnlyCreateParams());
+        HWND hwnd = owner.HWND;
+        try
+        {
+            nint ownerWindowProc = PInvokeCore.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_WNDPROC);
+            middle.AssignHandle(hwnd);
+            head.AssignHandle(hwnd);
+
+            Assert.Same(head, NativeWindow.FromHandle(hwnd));
+            Assert.Equal(123, (nint)PInvokeCore.SendMessage(hwnd, ChainMessage, default, default));
+            Assert.Equal(new[] { 1, 1, 1 }, new[] { owner.ChainMessageCount, middle.ChainMessageCount, head.ChainMessageCount });
+
+            ChainedResultWindow first = removeMiddleFirst ? middle : head;
+            ChainedResultWindow second = removeMiddleFirst ? head : middle;
+
+            first.ReleaseHandle();
+            Assert.Equal(IntPtr.Zero, first.Handle);
+            Assert.Same(removeMiddleFirst ? head : middle, NativeWindow.FromHandle(hwnd));
+            Assert.Equal(removeMiddleFirst ? 13 : 12, (nint)PInvokeCore.SendMessage(hwnd, ChainMessage, default, default));
+            Assert.Equal(1, first.ChainMessageCount);
+            Assert.Equal(2, second.ChainMessageCount);
+
+            second.ReleaseHandle();
+            Assert.Equal(IntPtr.Zero, second.Handle);
+            Assert.Same(owner, NativeWindow.FromHandle(hwnd));
+            Assert.Equal(ownerWindowProc, PInvokeCore.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_WNDPROC));
+            Assert.Equal(1, (nint)PInvokeCore.SendMessage(hwnd, ChainMessage, default, default));
+            Assert.Equal(new[] { 3, 1, 2 }, new[] { owner.ChainMessageCount, first.ChainMessageCount, second.ChainMessageCount });
+            Assert.Equal((nint)hwnd, owner.Handle);
+            Assert.True(PInvoke.IsWindow(hwnd));
+
+            owner.DestroyHandle();
+            Assert.False(PInvoke.IsWindow(hwnd));
+            Assert.Equal(IntPtr.Zero, owner.Handle);
+            Assert.Null(NativeWindow.FromHandle(hwnd));
+        }
+        finally
+        {
+            head.ReleaseHandle();
+            middle.ReleaseHandle();
+            owner.DestroyHandle();
+            if (PInvoke.IsWindow(hwnd))
+            {
+                PInvoke.DestroyWindow(hwnd);
+            }
+        }
+    }
+
+    public enum DestroyRoute
+    {
+        NativeDestroyWindow,
+        OwnerDestroyHandle,
+        AssignedDestroyHandle
+    }
+
+    // However an owned window with assigned wrappers is destroyed (directly through Win32, by its
+    // owner, or through an assigned wrapper), WM_NCDESTROY must travel the whole chain once and every
+    // wrapper must release its handle, so no wrapper is left pointing at a destroyed window.
+    // DestroyHandle is the explicit "destroy this window" request and is not limited to the owner, so
+    // calling it on an assigned wrapper destroys the shared window too. Only the implicit close on the
+    // abandoned-wrapper path is restricted to owners (see the ForceExitMessageLoop test above).
+    [WinFormsTheory]
+    [EnumData<DestroyRoute>]
+    public void NativeWindow_DestroyOwnedWindowWithAssignedWrappers_ReleasesEveryWrapper(DestroyRoute route)
+    {
+        ChainedResultWindow owner = new(digit: 1);
+        ChainedResultWindow middle = new(digit: 2);
+        ChainedResultWindow head = new(digit: 3);
+        owner.CreateHandle(MessageOnlyCreateParams());
+        HWND hwnd = owner.HWND;
+        try
+        {
+            middle.AssignHandle(hwnd);
+            head.AssignHandle(hwnd);
+
+            switch (route)
+            {
+                case DestroyRoute.NativeDestroyWindow:
+                    Assert.True(PInvoke.DestroyWindow(hwnd));
+                    break;
+                case DestroyRoute.OwnerDestroyHandle:
+                    owner.DestroyHandle();
+                    break;
+                case DestroyRoute.AssignedDestroyHandle:
+                    head.DestroyHandle();
+                    break;
+            }
+
+            Assert.False(PInvoke.IsWindow(hwnd));
+            Assert.Null(NativeWindow.FromHandle(hwnd));
+            foreach (ChainedResultWindow window in new[] { owner, middle, head })
+            {
+                Assert.Equal(IntPtr.Zero, window.Handle);
+                Assert.Equal(1, window.NcDestroyCount);
+
+                // One change when the handle was attached and one when it was released.
+                Assert.Equal(2, window.HandleChangeCount);
+            }
+        }
+        finally
+        {
+            head.ReleaseHandle();
+            middle.ReleaseHandle();
+            owner.DestroyHandle();
+            if (PInvoke.IsWindow(hwnd))
+            {
+                PInvoke.DestroyWindow(hwnd);
+            }
+        }
+    }
+
+    private const uint ChainMessage = PInvokeCore.WM_APP + 0x5A;
+
+    private static CreateParams MessageOnlyCreateParams() => new()
+    {
+        Parent = HWND.HWND_MESSAGE
+    };
+
+    private static unsafe HWND CreateMessageOnlyStaticWindow()
+    {
+        HWND hwnd = PInvoke.CreateWindowEx(
+            dwExStyle: default,
+            lpClassName: "Static",
+            lpWindowName: null,
+            dwStyle: default,
+            X: 0,
+            Y: 0,
+            nWidth: 0,
+            nHeight: 0,
+            hWndParent: HWND.HWND_MESSAGE,
+            hMenu: HMENU.Null,
+            hInstance: HINSTANCE.Null,
+            lpParam: null);
+
+        Assert.False(hwnd.IsNull);
+        return hwnd;
+    }
+
+    private static unsafe bool TryRemovePostedClose(HWND hwnd)
+    {
+        MSG message;
+        return PInvokeCore.PeekMessage(&message, hwnd, PInvokeCore.WM_CLOSE, PInvokeCore.WM_CLOSE, PEEK_MESSAGE_REMOVE_TYPE.PM_REMOVE);
+    }
+
+    // Appends its digit to the result produced by the rest of the chain, so the value returned to the
+    // native caller encodes exactly which wrappers handled the message and in what order.
+    private sealed class ChainedResultWindow(int digit) : NativeWindow
+    {
+        public int ChainMessageCount { get; private set; }
+
+        public int NcDestroyCount { get; private set; }
+
+        public int HandleChangeCount { get; private set; }
+
+        protected override void WndProc(ref Message m)
+        {
+            base.WndProc(ref m);
+
+            if (m.MsgInternal == ChainMessage)
+            {
+                ChainMessageCount++;
+                m.Result = m.Result * 10 + digit;
+            }
+            else if (m.MsgInternal == PInvokeCore.WM_NCDESTROY)
+            {
+                NcDestroyCount++;
+            }
+        }
+
+        protected override void OnHandleChange() => HandleChangeCount++;
+    }
+
     private class SubNativeWindow : NativeWindow
     {
         public new void WndProc(ref Message m) => base.WndProc(ref m);

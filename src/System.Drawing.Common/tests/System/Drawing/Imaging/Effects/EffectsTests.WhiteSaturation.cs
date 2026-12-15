@@ -79,21 +79,33 @@ public partial class EffectsTests
         actual.Should().BeGreaterThanOrEqualTo(original, $"{component} input {original} should not darken");
         actual.Should().BeGreaterThanOrEqualTo(previous, $"{component} should not decrease at input {original}");
 
-        // GDI+ smooths the knee of the curve, so check midtones and highlights away from that transition.
-        if (original == 64)
+        // GDI+ smooths the knee of the curve, so check values only away from the white point.
+        if (whitePoint == 1)
         {
-            if (whitePoint == 1)
+            if (original == 64)
             {
                 actual.Should().BeGreaterThan((byte)192, $"{component} midtones should brighten more at the minimum white point");
             }
-            else
+            else if (original == 224)
             {
-                actual.Should().BeInRange((byte)65, (byte)192, $"{component} midtones should brighten without clipping");
+                actual.Should().Be(byte.MaxValue, $"{component} highlights well above the white point should clip");
             }
+
+            return;
         }
-        else if (original == 224)
+
+        if (original <= whitePoint / 2)
         {
-            actual.Should().Be(byte.MaxValue, $"{component} highlights well above the white point should clip");
+            // Well below the white point, values follow the linear [0, whitePoint] to [0, 255] mapping.
+            int expected = original * byte.MaxValue / whitePoint;
+            ((int)actual).Should().BeInRange(
+                expected - 8,
+                expected + 8,
+                $"{component} input {original} should scale linearly toward white point {whitePoint}");
+        }
+        else if (original >= whitePoint + 32)
+        {
+            actual.Should().Be(byte.MaxValue, $"{component} input {original} is well above white point {whitePoint}");
         }
     }
 }
