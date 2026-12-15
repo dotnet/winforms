@@ -239,6 +239,30 @@ public class Graphics_SaveRestoreTests
         source.CompositingMode.Should().Be(CompositingMode.SourceOver);
     }
 
+    [Theory]
+    [InlineData(PixelOffsetMode.Default, PixelOffsetMode.Half)]
+    [InlineData(PixelOffsetMode.HighSpeed, PixelOffsetMode.HighQuality)]
+    [InlineData(PixelOffsetMode.HighQuality, PixelOffsetMode.None)]
+    [InlineData(PixelOffsetMode.None, PixelOffsetMode.HighSpeed)]
+    [InlineData(PixelOffsetMode.Half, PixelOffsetMode.Default)]
+    public void Restore_PixelOffsetMode_RestoresSavedMode(PixelOffsetMode savedMode, PixelOffsetMode changedMode)
+    {
+        // Every settable pixel offset mode is captured by Save and brought back by Restore, and a rejected
+        // Invalid assignment made after saving does not disturb either the live or the restored mode.
+        using Bitmap bitmap = new(4, 4);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.PixelOffsetMode = savedMode;
+        GraphicsState state = graphics.Save();
+
+        graphics.PixelOffsetMode = changedMode;
+        Action setInvalid = () => graphics.PixelOffsetMode = PixelOffsetMode.Invalid;
+        setInvalid.Should().ThrowExactly<ArgumentException>();
+        graphics.PixelOffsetMode.Should().Be(changedMode);
+
+        graphics.Restore(state);
+        graphics.PixelOffsetMode.Should().Be(savedMode);
+    }
+
     [Fact]
     public void SaveAndRestore_DisposedGraphics_ThrowsArgumentException()
     {
