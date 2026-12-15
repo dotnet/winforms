@@ -1,11 +1,12 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 
 namespace System.Drawing.Drawing2D.Tests;
 
-public class LinearGradientBrushTests
+public partial class LinearGradientBrushTests
 {
     public static IEnumerable<TheoryDataRow<Point, Point, Color, Color, RectangleF>> Ctor_Point_TestData()
     {
@@ -242,8 +243,13 @@ public class LinearGradientBrushTests
     [InlineData(LinearGradientMode.BackwardDiagonal + 1)]
     public void Ctor_InvalidLinearGradientMode_ThrowsEnumArgumentException(LinearGradientMode linearGradientMode)
     {
-        Assert.ThrowsAny<ArgumentException>(() => new LinearGradientBrush(new Rectangle(1, 2, 3, 4), Color.Empty, Color.Empty, linearGradientMode));
-        Assert.ThrowsAny<ArgumentException>(() => new LinearGradientBrush(new RectangleF(1, 2, 3, 4), Color.Empty, Color.Empty, linearGradientMode));
+        // An undefined mode is rejected before the brush reaches GDI+.
+        AssertExtensions.Throws<InvalidEnumArgumentException>(
+            nameof(linearGradientMode),
+            () => new LinearGradientBrush(new Rectangle(1, 2, 3, 4), Color.Empty, Color.Empty, linearGradientMode));
+        AssertExtensions.Throws<InvalidEnumArgumentException>(
+            nameof(linearGradientMode),
+            () => new LinearGradientBrush(new RectangleF(1, 2, 3, 4), Color.Empty, Color.Empty, linearGradientMode));
     }
 
     [Fact]
