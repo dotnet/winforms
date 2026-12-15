@@ -388,4 +388,101 @@ public class PensTests
             Assert.Same(currentThreadPens[i], properties[i].GetValue(null));
         }
     }
+
+    // Unlike the Transform setter, the transform methods don't check whether a pen is read-only, so they
+    // change the calling thread's cached stock pen. Document that existing behavior on a dedicated thread,
+    // so the changed pens stay in that thread's cache, and confirm that the change doesn't reach the stock
+    // pens cached on another thread.
+    [Fact]
+    public void Pens_TransformMethods_ChangeOnlyCallingThreadCachedPen()
+    {
+        PropertyInfo[] properties = typeof(Pens).GetProperties(BindingFlags.Public | BindingFlags.Static);
+        Pen[] currentThreadPens = [.. properties.Select(property => (Pen)property.GetValue(null)!)];
+        foreach (Pen pen in currentThreadPens)
+        {
+            using Matrix transform = pen.Transform;
+            Assert.True(transform.IsIdentity);
+        }
+
+        ExceptionDispatchInfo? otherThreadException = null;
+        Thread thread = new(() =>
+        {
+            try
+            {
+                using Matrix multiplier = new(1, 2, 3, 4, 5, 6);
+                for (int i = 0; i < properties.Length; i++)
+                {
+                    PropertyInfo property = properties[i];
+                    Pen pen = (Pen)property.GetValue(null)!;
+
+                    // Confirm this thread has its own cached pen before changing it, so the runner thread's pen can't be affected.
+                    Assert.NotSame(currentThreadPens[i], pen);
+                    Color color = pen.Color;
+
+                    using Matrix expected = new();
+                    pen.TranslateTransform(10, 20);
+                    expected.Translate(10, 20);
+                    pen.TranslateTransform(1, 2, MatrixOrder.Append);
+                    expected.Translate(1, 2, MatrixOrder.Append);
+                    pen.ScaleTransform(2, 3);
+                    expected.Scale(2, 3);
+                    pen.ScaleTransform(4, 5, MatrixOrder.Append);
+                    expected.Scale(4, 5, MatrixOrder.Append);
+                    pen.RotateTransform(90);
+                    expected.Rotate(90);
+                    pen.RotateTransform(45, MatrixOrder.Append);
+                    expected.Rotate(45, MatrixOrder.Append);
+                    pen.MultiplyTransform(multiplier);
+                    expected.Multiply(multiplier);
+                    pen.MultiplyTransform(multiplier, MatrixOrder.Append);
+                    expected.Multiply(multiplier, MatrixOrder.Append);
+
+                    Assert.Same(pen, property.GetValue(null));
+                    using (Matrix changed = pen.Transform)
+                    {
+                        Assert.Equal(expected, changed);
+                    }
+
+                    pen.ResetTransform();
+                    using (Matrix reset = pen.Transform)
+                    {
+                        Assert.True(reset.IsIdentity);
+                    }
+
+                    // Leave this thread's cached pen with a non-identity transform; the Transform setter is still
+                    // rejected without replacing it.
+                    pen.RotateTransform(30);
+                    using Matrix rotated = pen.Transform;
+                    Assert.False(rotated.IsIdentity);
+                    AssertExtensions.Throws<ArgumentException>(null, () => pen.Transform = multiplier);
+                    using (Matrix afterRejectedSet = pen.Transform)
+                    {
+                        Assert.Equal(rotated, afterRejectedSet);
+                    }
+
+                    Assert.Equal(color, pen.Color);
+                    Assert.Equal(1.0f, pen.Width);
+                }
+            }
+            catch (Exception ex)
+            {
+                otherThreadException = ExceptionDispatchInfo.Capture(ex);
+            }
+        })
+        {
+            IsBackground = true
+        };
+
+        thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromMinutes(1)));
+        otherThreadException?.Throw();
+
+        for (int i = 0; i < properties.Length; i++)
+        {
+            Pen pen = currentThreadPens[i];
+            Assert.Same(pen, properties[i].GetValue(null));
+            using Matrix transform = pen.Transform;
+            Assert.True(transform.IsIdentity);
+        }
+    }
 }
