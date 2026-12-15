@@ -346,7 +346,7 @@ public class EffectsTests
 
         // The final values will be padded with zeros
         using ColorLookupTableEffect effect2 = new(buffer[..100], buffer[..1], buffer, buffer);
-        bitmap.ApplyEffect(effect);
+        bitmap.ApplyEffect(effect2);
 
         effect2.RedLookupTable.Length.Should().Be(256);
         effect2.RedLookupTable.Span[0].Should().Be(tableValue);
