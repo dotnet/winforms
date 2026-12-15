@@ -57,9 +57,10 @@ public class StringFormatTests
     [Fact]
     public void Ctor_Format()
     {
-        using StringFormat original = new(StringFormatFlags.NoClip, EnglishLanguageCode);
+        // A copy preserves configured state and remains usable after the original is disposed.
+        using StringFormat original = new(StringFormatFlags.NoClip, EnglishLanguageCode) { Alignment = StringAlignment.Far };
         using StringFormat format = new(original);
-        Assert.Equal(StringAlignment.Near, format.Alignment);
+        Assert.Equal(StringAlignment.Far, format.Alignment);
         Assert.Equal(0, format.DigitSubstitutionLanguage);
         Assert.Equal(StringDigitSubstitute.User, format.DigitSubstitutionMethod);
         Assert.Equal(StringFormatFlags.NoClip, format.FormatFlags);
@@ -67,9 +68,14 @@ public class StringFormatTests
         Assert.Equal(StringAlignment.Near, format.LineAlignment);
         Assert.Equal(StringTrimming.Character, format.Trimming);
 
-        // The new format is a clone.
         original.FormatFlags = StringFormatFlags.NoFontFallback;
         Assert.Equal(StringFormatFlags.NoClip, format.FormatFlags);
+
+        format.Alignment = StringAlignment.Center;
+        Assert.Equal(StringAlignment.Far, original.Alignment);
+
+        original.Dispose();
+        Assert.Equal(StringAlignment.Center, format.Alignment);
     }
 
     [Fact]
@@ -98,9 +104,10 @@ public class StringFormatTests
     [Fact]
     public void Clone_Valid_Success()
     {
-        using StringFormat original = new(StringFormatFlags.NoClip, EnglishLanguageCode);
+        // A clone preserves configured state and can be changed and disposed without affecting the original.
+        using StringFormat original = new(StringFormatFlags.NoClip, EnglishLanguageCode) { Alignment = StringAlignment.Far };
         using StringFormat format = Assert.IsType<StringFormat>(original.Clone());
-        Assert.Equal(StringAlignment.Near, format.Alignment);
+        Assert.Equal(StringAlignment.Far, format.Alignment);
         Assert.Equal(0, format.DigitSubstitutionLanguage);
         Assert.Equal(StringDigitSubstitute.User, format.DigitSubstitutionMethod);
         Assert.Equal(StringFormatFlags.NoClip, format.FormatFlags);
@@ -108,9 +115,14 @@ public class StringFormatTests
         Assert.Equal(StringAlignment.Near, format.LineAlignment);
         Assert.Equal(StringTrimming.Character, format.Trimming);
 
-        // The new format is a clone.
         original.FormatFlags = StringFormatFlags.NoFontFallback;
         Assert.Equal(StringFormatFlags.NoClip, format.FormatFlags);
+
+        format.Alignment = StringAlignment.Center;
+        Assert.Equal(StringAlignment.Far, original.Alignment);
+
+        format.Dispose();
+        Assert.Equal(StringFormatFlags.NoFontFallback, original.FormatFlags);
     }
 
     [Fact]
@@ -389,13 +401,25 @@ public class StringFormatTests
     [Fact]
     public void GenericDefault_Get_ReturnsExpected()
     {
-        StringFormat format = StringFormat.GenericDefault;
-        Assert.NotSame(format, StringFormat.GenericDefault);
+        // Change only a clone of the shared default preset, then dispose and reacquire the preset wrapper.
+        using StringFormat preset = StringFormat.GenericDefault;
+        Assert.Equal((StringFormatFlags)0, preset.FormatFlags);
 
+        using StringFormat modified = Assert.IsType<StringFormat>(preset.Clone());
+        modified.FormatFlags = StringFormatFlags.NoWrap;
+        Assert.Equal(StringFormatFlags.NoWrap, modified.FormatFlags);
+        Assert.Equal((StringFormatFlags)0, preset.FormatFlags);
+
+        preset.Dispose();
+        AssertExtensions.Throws<ArgumentException>(null, () => preset.FormatFlags);
+
+        using StringFormat format = StringFormat.GenericDefault;
+        Assert.NotSame(preset, format);
         Assert.Equal(StringAlignment.Near, format.Alignment);
         Assert.Equal(0, format.DigitSubstitutionLanguage);
         Assert.Equal(StringDigitSubstitute.User, format.DigitSubstitutionMethod);
         Assert.Equal((StringFormatFlags)0, format.FormatFlags);
+        Assert.Empty(format.GetTabStops(out _));
         Assert.Equal(HotkeyPrefix.None, format.HotkeyPrefix);
         Assert.Equal(StringAlignment.Near, format.LineAlignment);
         Assert.Equal(StringTrimming.Character, format.Trimming);
@@ -404,13 +428,26 @@ public class StringFormatTests
     [Fact]
     public void GenericTypographic_Get_ReturnsExpected()
     {
-        StringFormat format = StringFormat.GenericTypographic;
-        Assert.NotSame(format, StringFormat.GenericTypographic);
+        // Change only a clone of the shared typographic preset, then dispose and reacquire the preset wrapper.
+        const StringFormatFlags ExpectedFlags = StringFormatFlags.FitBlackBox | StringFormatFlags.LineLimit | StringFormatFlags.NoClip;
+        using StringFormat preset = StringFormat.GenericTypographic;
+        Assert.Equal(ExpectedFlags, preset.FormatFlags);
 
+        using StringFormat modified = Assert.IsType<StringFormat>(preset.Clone());
+        modified.FormatFlags = StringFormatFlags.NoWrap;
+        Assert.Equal(StringFormatFlags.NoWrap, modified.FormatFlags);
+        Assert.Equal(ExpectedFlags, preset.FormatFlags);
+
+        preset.Dispose();
+        AssertExtensions.Throws<ArgumentException>(null, () => preset.FormatFlags);
+
+        using StringFormat format = StringFormat.GenericTypographic;
+        Assert.NotSame(preset, format);
         Assert.Equal(StringAlignment.Near, format.Alignment);
         Assert.Equal(0, format.DigitSubstitutionLanguage);
         Assert.Equal(StringDigitSubstitute.User, format.DigitSubstitutionMethod);
-        Assert.Equal(StringFormatFlags.FitBlackBox | StringFormatFlags.LineLimit | StringFormatFlags.NoClip, format.FormatFlags);
+        Assert.Equal(ExpectedFlags, format.FormatFlags);
+        Assert.Empty(format.GetTabStops(out _));
         Assert.Equal(HotkeyPrefix.None, format.HotkeyPrefix);
         Assert.Equal(StringAlignment.Near, format.LineAlignment);
         Assert.Equal(StringTrimming.None, format.Trimming);
