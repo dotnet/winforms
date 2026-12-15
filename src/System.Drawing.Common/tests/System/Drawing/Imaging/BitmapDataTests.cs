@@ -116,10 +116,10 @@ public class BitmapDataTests
         Assert.Equal(pixelFormat, bd.PixelFormat);
     }
 
+    // Scenario: Scan0 stores a native address without truncating it to 32 bits on 64-bit processes.
     [Fact]
     public void Scan0_SetPointerSizedValue_ReturnsExpected()
     {
-        // Scan0 stores a native address without truncating it to 32 bits on 64-bit processes.
         BitmapData bd = new();
         foreach (nint value in new[] { nint.MaxValue, nint.MinValue, (nint)(-1) })
         {
@@ -128,21 +128,45 @@ public class BitmapDataTests
         }
     }
 
-    [Theory]
-    [InlineData(-1)]
-    [InlineData(1)]
-    [InlineData(0x0026200B)]
-    [InlineData(int.MaxValue)]
-    [InlineData(int.MinValue)]
-    public void PixelFormat_SetInvalid_ThrowsInvalidEnumException(int value)
+    // Scenario: Both zero aliases are accepted and replace a previously set format.
+    [Fact]
+    public void PixelFormat_SetZeroAlias_ClearsExistingFormat()
     {
-        // Values outside the supported pixel formats are rejected without replacing the stored format.
         BitmapData bd = new()
         {
             PixelFormat = PixelFormat.Format24bppRgb
         };
 
-        AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => bd.PixelFormat = (PixelFormat)value);
+        bd.PixelFormat = PixelFormat.DontCare;
+        Assert.Equal(0, (int)bd.PixelFormat);
+
+        bd.PixelFormat = PixelFormat.Format24bppRgb;
+        bd.PixelFormat = PixelFormat.Undefined;
+        Assert.Equal(0, (int)bd.PixelFormat);
+    }
+
+    // Scenario: The setter accepts only named values. Unnamed values, including otherwise plausible
+    // combinations of the flag bits, are rejected and the previous value is kept.
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    [InlineData(0x10)]
+    [InlineData(int.MinValue)]
+    [InlineData(int.MaxValue)]
+    [InlineData(0x000C0000)]
+    [InlineData(0x0026200B)]
+    [InlineData(0x002E200A)]
+    [InlineData(0x0006200A)]
+    [InlineData(0x00062009)]
+    [InlineData(0x00031001)]
+    public void PixelFormat_SetInvalid_ThrowsInvalidEnumException(int value)
+    {
+        BitmapData bd = new()
+        {
+            PixelFormat = PixelFormat.Format24bppRgb
+        };
+
+        Assert.Throws<InvalidEnumArgumentException>("value", () => bd.PixelFormat = (PixelFormat)value);
         Assert.Equal(PixelFormat.Format24bppRgb, bd.PixelFormat);
     }
 }
