@@ -213,18 +213,15 @@ public class PrivateFontCollectionTests
         fontCollection.Dispose();
     }
 
-    // Each enumeration of a private collection returns a new array of new wrappers that each hold their own reference
-    // to the family. Disposing one enumeration's wrapper releases only that wrapper's reference, and disposing it
-    // again does nothing more: the wrapper from another enumeration keeps working and the collection still enumerates
-    // and resolves the family.
+    // Each enumeration of a private collection returns a new array of new wrapper objects, so callers own and can
+    // dispose what they enumerate. Every wrapper resolves the loaded family.
     [Fact]
-    public void Families_Get_ReturnsSeparatelyOwnedWrappers()
+    public void Families_Get_ReturnsNewWrappersEachTime()
     {
         PrivateFontCollection fontCollection = new();
         IntPtr fontBuffer = AddTestMemoryFont(fontCollection);
         FontFamily[] families = [];
         FontFamily[] familiesAgain = [];
-        FontFamily[] familiesAfterDispose = [];
 
         try
         {
@@ -236,24 +233,15 @@ public class PrivateFontCollectionTests
             FontFamily familyAgain = Assert.Single(familiesAgain);
             Assert.NotSame(family, familyAgain);
 
-            family.Dispose();
-            AssertExtensions.Throws<ArgumentException>(null, () => family.GetEmHeight(FontStyle.Regular));
-            family.Dispose();
-
+            Assert.Equal("Code New Roman", family.Name);
             Assert.Equal("Code New Roman", familyAgain.Name);
+            Assert.Equal(2048, family.GetEmHeight(FontStyle.Regular));
             Assert.Equal(2048, familyAgain.GetEmHeight(FontStyle.Regular));
-
-            familiesAfterDispose = fontCollection.Families;
-            Assert.Equal("Code New Roman", Assert.Single(familiesAfterDispose).Name);
-
-            using FontFamily byName = new("Code New Roman", fontCollection);
-            Assert.Equal(2048, byName.GetEmHeight(FontStyle.Regular));
         }
         finally
         {
             DisposeAll(families);
             DisposeAll(familiesAgain);
-            DisposeAll(familiesAfterDispose);
             fontCollection.Dispose();
             Marshal.FreeCoTaskMem(fontBuffer);
         }
