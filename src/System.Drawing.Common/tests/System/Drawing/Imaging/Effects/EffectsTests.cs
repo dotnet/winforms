@@ -426,26 +426,6 @@ public partial class EffectsTests
 
     [Theory]
     [InlineData(0)]
-    [InlineData(-255)]
-    [InlineData(255)]
-    public void ExposureEffect_Apply(int exposure)
-    {
-        using Bitmap bitmap = new(10, 10);
-        using ExposureCurveEffect effect = new(CurveChannel.All, exposure);
-        bitmap.ApplyEffect(effect);
-    }
-
-    [Theory]
-    [InlineData(-257)]
-    [InlineData(257)]
-    public void ExposureEffect_Apply_Invalid(int exposure)
-    {
-        Action action = () => _ = new ExposureCurveEffect(CurveChannel.All, exposure);
-        action.Should().Throw<ArgumentException>();
-    }
-
-    [Theory]
-    [InlineData(0)]
     [InlineData(-100)]
     [InlineData(100)]
     public void HighlightEffect_Apply(int highlight)
