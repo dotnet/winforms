@@ -808,16 +808,32 @@ public partial class ImageAttributesTests
     }
 
     [Theory]
+    [InlineData(0.0f, KnownColor.White)]
+    [InlineData(1.0f, KnownColor.Black)]
+    public void SetThreshold_Boundaries_QuantizeMidtones(float threshold, KnownColor expected)
+    {
+        // Channels one step inside either endpoint distinguish the full range from an inward clamp.
+        using ImageAttributes imageAttr = new();
+        imageAttr.SetThreshold(threshold);
+
+        AssertAdjustedPixels(imageAttr, [Color.FromArgb(1, 128, 254)], [Color.FromKnownColor(expected)]);
+    }
+
+    [Theory]
     [MemberData(nameof(ColorAdjustType_TestData))]
     public void SetThreshold_ThresholdType_Success(ColorAdjustType type)
     {
-        using Bitmap bitmap = new(_rectangle.Width, _rectangle.Height);
-        using var graphics = Graphics.FromImage(bitmap);
+        // A bitmap threshold overrides the default and survives clearing the default.
+        Color source = Color.FromArgb(230, 50, 220);
         using ImageAttributes imageAttr = new();
+        imageAttr.SetThreshold(1.0f);
+        AssertAdjustedPixels(imageAttr, [source], [Color.Black]);
+
         imageAttr.SetThreshold(0.7f, type);
-        bitmap.SetPixel(0, 0, Color.FromArgb(255, 230, 50, 220));
-        graphics.DrawImage(bitmap, _rectangle, _rectangle.X, _rectangle.Y, _rectangle.Width, _rectangle.Height, GraphicsUnit.Pixel, imageAttr);
-        Assert.Equal(Color.FromArgb(255, 255, 0, 255), bitmap.GetPixel(0, 0));
+        AssertAdjustedPixels(imageAttr, [source], [Color.Magenta]);
+
+        imageAttr.ClearThreshold();
+        AssertAdjustedPixels(imageAttr, [source], [type is ColorAdjustType.Bitmap ? Color.Magenta : source]);
     }
 
     [Theory]
@@ -853,28 +869,36 @@ public partial class ImageAttributesTests
     [Fact]
     public void ClearThreshold_Success()
     {
-        using Bitmap bitmap = new(_rectangle.Width, _rectangle.Height);
-        using var graphics = Graphics.FromImage(bitmap);
+        // Clearing the threshold stops quantizing channels but keeps gamma correction.
+        Color source = Color.FromArgb(100, 255, 0);
         using ImageAttributes imageAttr = new();
+        imageAttr.SetGamma(2.2f);
         imageAttr.SetThreshold(0.7f);
+        AssertAdjustedPixels(imageAttr, [source], [Color.Lime]);
+
         imageAttr.ClearThreshold();
-        bitmap.SetPixel(0, 0, Color.FromArgb(255, 230, 50, 220));
-        graphics.DrawImage(bitmap, _rectangle, _rectangle.X, _rectangle.Y, _rectangle.Width, _rectangle.Height, GraphicsUnit.Pixel, imageAttr);
-        Assert.Equal(Color.FromArgb(255, 230, 50, 220), bitmap.GetPixel(0, 0));
+        AssertAdjustedPixels(imageAttr, [source], [Color.FromArgb(33, 255, 0)]);
     }
 
     [Theory]
     [MemberData(nameof(ColorAdjustType_AllTypesAllowed_TestData))]
     public void ClearThreshold_ThresholdTypeI_Success(ColorAdjustType type)
     {
-        using Bitmap bitmap = new(_rectangle.Width, _rectangle.Height);
-        using var graphics = Graphics.FromImage(bitmap);
+        // Clearing a bitmap threshold restores the source without falling back to the default threshold.
+        Color source = Color.FromArgb(230, 50, 220);
+        Color adjusted = type is ColorAdjustType.Default or ColorAdjustType.Bitmap ? Color.Magenta : source;
         using ImageAttributes imageAttr = new();
+        if (type is ColorAdjustType.Bitmap)
+        {
+            imageAttr.SetThreshold(1.0f);
+            AssertAdjustedPixels(imageAttr, [source], [Color.Black]);
+        }
+
         imageAttr.SetThreshold(0.7f, type);
+        AssertAdjustedPixels(imageAttr, [source], [adjusted]);
+
         imageAttr.ClearThreshold(type);
-        bitmap.SetPixel(0, 0, Color.FromArgb(255, 230, 50, 220));
-        graphics.DrawImage(bitmap, _rectangle, _rectangle.X, _rectangle.Y, _rectangle.Width, _rectangle.Height, GraphicsUnit.Pixel, imageAttr);
-        Assert.Equal(Color.FromArgb(255, 230, 50, 220), bitmap.GetPixel(0, 0));
+        AssertAdjustedPixels(imageAttr, [source], [source]);
     }
 
     [Fact]
@@ -907,16 +931,45 @@ public partial class ImageAttributesTests
     }
 
     [Theory]
+    [InlineData(0.1f, 232)]
+    [InlineData(1.0f, 100)]
+    [InlineData(5.0f, 2)]
+    public void SetGamma_TransformsMidtoneAndPreservesChannelEndpoints(float gamma, int expectedRed)
+    {
+        // Gamma below and above one changes the midtone in opposite directions; one leaves it alone.
+        using ImageAttributes imageAttr = new();
+        imageAttr.SetGamma(gamma, ColorAdjustType.Bitmap);
+
+        AssertAdjustedPixels(imageAttr, [Color.FromArgb(100, 255, 0)], [Color.FromArgb(expectedRed, 255, 0)]);
+    }
+
+    [Theory]
+    [InlineData(0.0f)]
+    [InlineData(-1.0f)]
+    public void SetGamma_NonPositive_ThrowsArgumentException(float gamma)
+    {
+        // A nonpositive exponent is rejected by both overloads.
+        using ImageAttributes imageAttr = new();
+        AssertExtensions.Throws<ArgumentException>(null, () => imageAttr.SetGamma(gamma));
+        AssertExtensions.Throws<ArgumentException>(null, () => imageAttr.SetGamma(gamma, ColorAdjustType.Bitmap));
+    }
+
+    [Theory]
     [MemberData(nameof(ColorAdjustType_TestData))]
     public void SetGamma_GammaType_Success(ColorAdjustType type)
     {
-        using Bitmap bitmap = new(_rectangle.Width, _rectangle.Height);
-        using var graphics = Graphics.FromImage(bitmap);
+        // A bitmap gamma overrides the default and survives clearing the default.
+        Color source = Color.FromArgb(100, 255, 0);
+        Color adjusted = Color.FromArgb(33, 255, 0);
         using ImageAttributes imageAttr = new();
+        imageAttr.SetGamma(5.0f);
+        AssertAdjustedPixels(imageAttr, [source], [Color.FromArgb(2, 255, 0)]);
+
         imageAttr.SetGamma(2.2f, type);
-        bitmap.SetPixel(0, 0, Color.FromArgb(255, 100, 255, 0));
-        graphics.DrawImage(bitmap, _rectangle, _rectangle.X, _rectangle.Y, _rectangle.Width, _rectangle.Height, GraphicsUnit.Pixel, imageAttr);
-        Assert.Equal(Color.FromArgb(255, 33, 255, 0), bitmap.GetPixel(0, 0));
+        AssertAdjustedPixels(imageAttr, [source], [adjusted]);
+
+        imageAttr.ClearGamma();
+        AssertAdjustedPixels(imageAttr, [source], [type is ColorAdjustType.Bitmap ? adjusted : source]);
     }
 
     [Theory]
@@ -950,19 +1003,40 @@ public partial class ImageAttributesTests
         AssertExtensions.Throws<ArgumentException>(null, () => imageAttr.SetGamma(2.2f, type));
     }
 
+    [Fact]
+    public void ClearGamma_Default_RestoresOriginalPixel()
+    {
+        // Clearing gamma restores the original midtone without disabling the color key.
+        Color source = Color.FromArgb(100, 255, 0);
+        Color keyed = Color.FromArgb(80, 90, 100);
+        using ImageAttributes imageAttr = new();
+        imageAttr.SetColorKey(keyed, keyed);
+        imageAttr.SetGamma(2.2f);
+        AssertAdjustedPixels(imageAttr, [source, keyed], [Color.FromArgb(33, 255, 0), Color.Empty]);
+
+        imageAttr.ClearGamma();
+        AssertAdjustedPixels(imageAttr, [source, keyed], [source, Color.Empty]);
+    }
+
     [Theory]
     [MemberData(nameof(ColorAdjustType_AllTypesAllowed_TestData))]
     public void ClearGamma_Type_Success(ColorAdjustType type)
     {
-        using Bitmap bitmap = new(_rectangle.Width, _rectangle.Height);
-        using var graphics = Graphics.FromImage(bitmap);
+        // Clearing bitmap gamma restores the source without falling back to default gamma.
+        Color source = Color.FromArgb(100, 255, 0);
+        Color adjusted = type is ColorAdjustType.Default or ColorAdjustType.Bitmap ? Color.FromArgb(33, 255, 0) : source;
         using ImageAttributes imageAttr = new();
-        imageAttr.SetGamma(2.2f, type);
-        imageAttr.ClearGamma(type);
+        if (type is ColorAdjustType.Bitmap)
+        {
+            imageAttr.SetGamma(5.0f);
+            AssertAdjustedPixels(imageAttr, [source], [Color.FromArgb(2, 255, 0)]);
+        }
 
-        bitmap.SetPixel(0, 0, Color.FromArgb(255, 100, 255, 0));
-        graphics.DrawImage(bitmap, _rectangle, _rectangle.X, _rectangle.Y, _rectangle.Width, _rectangle.Height, GraphicsUnit.Pixel, imageAttr);
-        Assert.Equal(Color.FromArgb(255, 100, 255, 0), bitmap.GetPixel(0, 0));
+        imageAttr.SetGamma(2.2f, type);
+        AssertAdjustedPixels(imageAttr, [source], [adjusted]);
+
+        imageAttr.ClearGamma(type);
+        AssertAdjustedPixels(imageAttr, [source], [source]);
     }
 
     [Fact]
@@ -1033,51 +1107,77 @@ public partial class ImageAttributesTests
     [Fact]
     public void ClearNoOp_Success()
     {
-        using Bitmap bitmap = new(_rectangle.Width, _rectangle.Height);
-        using var graphics = Graphics.FromImage(bitmap);
+        // No-op bypasses gamma without disabling color-key transparency.
+        Color keyed = Color.FromArgb(80, 90, 100);
+        Color midtone = Color.FromArgb(100, 255, 0);
+        Color adjusted = Color.FromArgb(33, 255, 0);
         using ImageAttributes imageAttr = new();
         imageAttr.SetGamma(2.2f);
-        imageAttr.SetColorMatrix(_greenComponentToZeroColorMatrix);
-        imageAttr.SetNoOp();
-        imageAttr.ClearNoOp();
+        imageAttr.SetColorKey(keyed, keyed);
+        AssertAdjustedPixels(imageAttr, [keyed, midtone], [Color.Empty, adjusted]);
 
-        bitmap.SetPixel(0, 0, _actualGreen);
-        graphics.DrawImage(bitmap, _rectangle, _rectangle.X, _rectangle.Y, _rectangle.Width, _rectangle.Height, GraphicsUnit.Pixel, imageAttr);
-        Assert.Equal(_expectedBlack, bitmap.GetPixel(0, 0));
+        imageAttr.SetNoOp();
+        AssertAdjustedPixels(imageAttr, [keyed, midtone], [Color.Empty, midtone]);
+
+        imageAttr.ClearNoOp();
+        AssertAdjustedPixels(imageAttr, [keyed, midtone], [Color.Empty, adjusted]);
+    }
+
+    [Fact]
+    public void ClearNoOp_Default_LeavesBitmapNoOpActive()
+    {
+        // Clearing the default no-op does not reactivate gamma while bitmap no-op is still set.
+        Color source = Color.FromArgb(100, 255, 0);
+        Color adjusted = Color.FromArgb(2, 255, 0);
+        using ImageAttributes imageAttr = new();
+        imageAttr.SetGamma(2.2f);
+        imageAttr.SetNoOp();
+        imageAttr.SetGamma(5.0f, ColorAdjustType.Bitmap);
+        AssertAdjustedPixels(imageAttr, [source], [adjusted]);
+
+        imageAttr.SetNoOp(ColorAdjustType.Bitmap);
+        AssertAdjustedPixels(imageAttr, [source], [source]);
+
+        imageAttr.ClearNoOp();
+        AssertAdjustedPixels(imageAttr, [source], [source]);
+
+        imageAttr.ClearNoOp(ColorAdjustType.Bitmap);
+        AssertAdjustedPixels(imageAttr, [source], [adjusted]);
     }
 
     [Theory]
     [MemberData(nameof(ColorAdjustType_TestData))]
     public void ClearNoOp_Type_Success(ColorAdjustType type)
     {
-        using Bitmap bitmap = new(_rectangle.Width, _rectangle.Height);
-        using var graphics = Graphics.FromImage(bitmap);
+        // Clearing a category's no-op reactivates the gamma and matrix it had before the bypass.
+        Color source = Color.FromArgb(100, 255, 0);
+        Color adjusted = Color.FromArgb(33, 0, 0);
         using ImageAttributes imageAttr = new();
         imageAttr.SetGamma(2.2f, type);
         imageAttr.SetColorMatrix(_greenComponentToZeroColorMatrix, ColorMatrixFlag.Default, type);
-        imageAttr.SetNoOp(type);
-        imageAttr.ClearNoOp(type);
+        AssertAdjustedPixels(imageAttr, [source], [adjusted]);
 
-        bitmap.SetPixel(0, 0, Color.FromArgb(255, 100, 255, 0));
-        graphics.DrawImage(bitmap, _rectangle, _rectangle.X, _rectangle.Y, _rectangle.Width, _rectangle.Height, GraphicsUnit.Pixel, imageAttr);
-        Assert.Equal(Color.FromArgb(255, 33, 0, 0), bitmap.GetPixel(0, 0));
+        imageAttr.SetNoOp(type);
+        AssertAdjustedPixels(imageAttr, [source], [source]);
+
+        imageAttr.ClearNoOp(type);
+        AssertAdjustedPixels(imageAttr, [source], [adjusted]);
     }
 
     [Theory]
     [MemberData(nameof(ColorAdjustTypeI_TestData))]
     public void ClearNoOp_TypeI_Success(ColorAdjustType type)
     {
-        using Bitmap bitmap = new(_rectangle.Width, _rectangle.Height);
-        using var graphics = Graphics.FromImage(bitmap);
+        // Toggling no-op for a brush, pen, or text does not bypass the bitmap's default gamma.
+        Color source = Color.FromArgb(100, 255, 0);
+        Color adjusted = Color.FromArgb(33, 255, 0);
         using ImageAttributes imageAttr = new();
-        imageAttr.SetGamma(2.2f, type);
-        imageAttr.SetColorMatrix(_greenComponentToZeroColorMatrix, ColorMatrixFlag.Default, type);
+        imageAttr.SetGamma(2.2f);
         imageAttr.SetNoOp(type);
-        imageAttr.ClearNoOp(type);
+        AssertAdjustedPixels(imageAttr, [source], [adjusted]);
 
-        bitmap.SetPixel(0, 0, Color.FromArgb(255, 100, 255, 0));
-        graphics.DrawImage(bitmap, _rectangle, _rectangle.X, _rectangle.Y, _rectangle.Width, _rectangle.Height, GraphicsUnit.Pixel, imageAttr);
-        Assert.Equal(Color.FromArgb(255, 100, 255, 0), bitmap.GetPixel(0, 0));
+        imageAttr.ClearNoOp(type);
+        AssertAdjustedPixels(imageAttr, [source], [adjusted]);
     }
 
     [Fact]
@@ -1101,44 +1201,61 @@ public partial class ImageAttributesTests
     [Fact]
     public void SetColorKey_Success()
     {
-        using Bitmap bitmap = new(_rectangle.Width, _rectangle.Height);
-        using var graphics = Graphics.FromImage(bitmap);
+        // The default key makes both endpoints and the interior transparent, but not neighboring colors.
+        Color low = Color.FromArgb(50, 60, 70);
+        Color high = Color.FromArgb(150, 160, 170);
         using ImageAttributes imageAttr = new();
+        imageAttr.SetColorKey(low, high);
 
-        imageAttr.SetColorKey(Color.FromArgb(50, 50, 50), Color.FromArgb(150, 150, 150));
-
-        bitmap.SetPixel(0, 0, Color.FromArgb(255, 100, 100, 100));
-        graphics.DrawImage(bitmap, _rectangle, _rectangle.X, _rectangle.Y, _rectangle.Width, _rectangle.Height, GraphicsUnit.Pixel, imageAttr);
-        Assert.Equal(Color.FromArgb(255, 100, 100, 100), bitmap.GetPixel(0, 0));
+        AssertColorKeyRange(imageAttr, low, high);
     }
 
     [Theory]
     [MemberData(nameof(ColorAdjustType_TestData))]
     public void SetColorKey_Type_Success(ColorAdjustType type)
     {
-        using Bitmap bitmap = new(_rectangle.Width, _rectangle.Height);
-        using var graphics = Graphics.FromImage(bitmap);
+        // A bitmap key overrides the default and survives clearing the default.
+        Color low = Color.FromArgb(50, 60, 70);
+        Color high = Color.FromArgb(150, 160, 170);
+        Color defaultOnly = Color.FromArgb(49, 110, 120);
         using ImageAttributes imageAttr = new();
+        imageAttr.SetColorKey(defaultOnly, defaultOnly);
+        AssertAdjustedPixels(imageAttr, [defaultOnly, high], [Color.Empty, high]);
 
-        imageAttr.SetColorKey(Color.FromArgb(50, 50, 50), Color.FromArgb(150, 150, 150), type);
+        imageAttr.SetColorKey(low, high, type);
+        AssertColorKeyRange(imageAttr, low, high);
+        AssertAdjustedPixels(imageAttr, [defaultOnly], [defaultOnly]);
 
-        bitmap.SetPixel(0, 0, Color.FromArgb(255, 100, 100, 100));
-        graphics.DrawImage(bitmap, _rectangle, _rectangle.X, _rectangle.Y, _rectangle.Width, _rectangle.Height, GraphicsUnit.Pixel, imageAttr);
-        Assert.Equal(Color.FromArgb(255, 100, 100, 100), bitmap.GetPixel(0, 0));
+        imageAttr.ClearColorKey();
+        Color expectedHigh = type is ColorAdjustType.Bitmap ? Color.Empty : high;
+        AssertAdjustedPixels(imageAttr, [high], [expectedHigh]);
     }
 
     [Theory]
     [MemberData(nameof(ColorAdjustTypeI_TestData))]
     public void SetColorKey_TypeI_Success(ColorAdjustType type)
     {
-        using Bitmap bitmap = new(_rectangle.Width, _rectangle.Height);
-        using var graphics = Graphics.FromImage(bitmap);
+        // Keys on brush, pen, and text categories do not make a matching bitmap pixel transparent.
+        Color source = Color.FromArgb(100, 110, 120);
         using ImageAttributes imageAttr = new();
-        imageAttr.SetColorKey(Color.FromArgb(50, 50, 50), Color.FromArgb(150, 150, 150), type);
+        imageAttr.SetColorKey(Color.FromArgb(50, 60, 70), Color.FromArgb(150, 160, 170), type);
 
-        bitmap.SetPixel(0, 0, Color.FromArgb(255, 100, 100, 100));
-        graphics.DrawImage(bitmap, _rectangle, _rectangle.X, _rectangle.Y, _rectangle.Width, _rectangle.Height, GraphicsUnit.Pixel, imageAttr);
-        Assert.Equal(Color.FromArgb(255, 100, 100, 100), bitmap.GetPixel(0, 0));
+        AssertAdjustedPixels(imageAttr, [source], [source]);
+    }
+
+    [Theory]
+    [InlineData(151, 60, 70)]
+    [InlineData(50, 161, 70)]
+    [InlineData(50, 60, 171)]
+    public void SetColorKey_InvertedChannelBounds_ThrowsArgumentException(int lowRed, int lowGreen, int lowBlue)
+    {
+        // Either overload rejects a lower bound above the upper bound in any single RGB channel.
+        Color low = Color.FromArgb(lowRed, lowGreen, lowBlue);
+        Color high = Color.FromArgb(150, 160, 170);
+        using ImageAttributes imageAttr = new();
+
+        AssertExtensions.Throws<ArgumentException>(null, () => imageAttr.SetColorKey(low, high));
+        AssertExtensions.Throws<ArgumentException>(null, () => imageAttr.SetColorKey(low, high, ColorAdjustType.Bitmap));
     }
 
     [Fact]
@@ -1164,30 +1281,36 @@ public partial class ImageAttributesTests
     [Fact]
     public void ClearColorKey_Success()
     {
-        using Bitmap bitmap = new(_rectangle.Width, _rectangle.Height);
-        using var graphics = Graphics.FromImage(bitmap);
+        // Clearing a key makes the pixel opaque again without removing gamma correction.
+        Color source = Color.FromArgb(100, 255, 0);
         using ImageAttributes imageAttr = new();
-        imageAttr.SetColorKey(Color.FromArgb(50, 50, 50), Color.FromArgb(150, 150, 150));
-        imageAttr.ClearColorKey();
+        imageAttr.SetGamma(2.2f);
+        imageAttr.SetColorKey(source, source);
+        AssertAdjustedPixels(imageAttr, [source], [Color.Empty]);
 
-        bitmap.SetPixel(0, 0, Color.FromArgb(255, 100, 100, 100));
-        graphics.DrawImage(bitmap, _rectangle, _rectangle.X, _rectangle.Y, _rectangle.Width, _rectangle.Height, GraphicsUnit.Pixel, imageAttr);
-        Assert.Equal(Color.FromArgb(255, 100, 100, 100), bitmap.GetPixel(0, 0));
+        imageAttr.ClearColorKey();
+        AssertAdjustedPixels(imageAttr, [source], [Color.FromArgb(33, 255, 0)]);
     }
 
     [Theory]
     [MemberData(nameof(ColorAdjustType_AllTypesAllowed_TestData))]
     public void ClearColorKey_Type_Success(ColorAdjustType type)
     {
-        using Bitmap bitmap = new(_rectangle.Width, _rectangle.Height);
-        using var graphics = Graphics.FromImage(bitmap);
+        // Clearing a bitmap key restores opacity even when a default key still matches the pixel.
+        Color source = Color.FromArgb(100, 110, 120);
+        Color adjusted = type is ColorAdjustType.Default or ColorAdjustType.Bitmap ? Color.Empty : source;
         using ImageAttributes imageAttr = new();
-        imageAttr.SetColorKey(Color.FromArgb(50, 50, 50), Color.FromArgb(150, 150, 150), type);
-        imageAttr.ClearColorKey(type);
+        if (type is ColorAdjustType.Bitmap)
+        {
+            imageAttr.SetColorKey(source, source);
+            AssertAdjustedPixels(imageAttr, [source], [Color.Empty]);
+        }
 
-        bitmap.SetPixel(0, 0, Color.FromArgb(255, 100, 100, 100));
-        graphics.DrawImage(bitmap, _rectangle, _rectangle.X, _rectangle.Y, _rectangle.Width, _rectangle.Height, GraphicsUnit.Pixel, imageAttr);
-        Assert.Equal(Color.FromArgb(255, 100, 100, 100), bitmap.GetPixel(0, 0));
+        imageAttr.SetColorKey(Color.FromArgb(50, 60, 70), Color.FromArgb(150, 160, 170), type);
+        AssertAdjustedPixels(imageAttr, [source], [adjusted]);
+
+        imageAttr.ClearColorKey(type);
+        AssertAdjustedPixels(imageAttr, [source], [source]);
     }
 
     [Fact]
@@ -1206,6 +1329,49 @@ public partial class ImageAttributesTests
     {
         using ImageAttributes imageAttr = new();
         AssertExtensions.Throws<ArgumentException>(null, () => imageAttr.ClearColorKey(type));
+    }
+
+    private static void AssertColorKeyRange(ImageAttributes imageAttr, Color low, Color high)
+    {
+        Color inside = Color.FromArgb(100, 110, 120);
+        Color translucentInside = Color.FromArgb(128, inside);
+        Color[] outside =
+        [
+            Color.FromArgb(low.R - 1, inside.G, inside.B),
+            Color.FromArgb(high.R + 1, inside.G, inside.B),
+            Color.FromArgb(inside.R, low.G - 1, inside.B),
+            Color.FromArgb(inside.R, high.G + 1, inside.B),
+            Color.FromArgb(inside.R, inside.G, low.B - 1),
+            Color.FromArgb(inside.R, inside.G, high.B + 1),
+        ];
+
+        AssertAdjustedPixels(
+            imageAttr,
+            [low, inside, translucentInside, high, .. outside],
+            [Color.Empty, Color.Empty, Color.Empty, Color.Empty, .. outside]);
+    }
+
+    private static void AssertAdjustedPixels(
+        ImageAttributes imageAttr,
+        ReadOnlySpan<Color> sourceColors,
+        ReadOnlySpan<Color> expectedColors)
+    {
+        Rectangle bounds = new(0, 0, sourceColors.Length, 1);
+        using Bitmap source = new(bounds.Width, bounds.Height);
+        using Bitmap destination = new(bounds.Width, bounds.Height);
+        for (int x = 0; x < bounds.Width; x++)
+        {
+            source.SetPixel(x, 0, sourceColors[x]);
+        }
+
+        using var graphics = Graphics.FromImage(destination);
+        graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
+        graphics.PixelOffsetMode = PixelOffsetMode.Half;
+        graphics.DrawImage(source, bounds, 0, 0, bounds.Width, bounds.Height, GraphicsUnit.Pixel, imageAttr);
+        for (int x = 0; x < bounds.Width; x++)
+        {
+            Assert.Equal(expectedColors[x].ToArgb(), destination.GetPixel(x, 0).ToArgb());
+        }
     }
 
     public static IEnumerable<TheoryDataRow<ColorChannelFlag, Color, Color>> SetOutputChannel_ColorChannelFlag_TestData()
