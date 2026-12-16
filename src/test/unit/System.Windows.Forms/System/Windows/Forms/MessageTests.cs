@@ -187,10 +187,12 @@ public class MessageTests
     public void Message_GetLParam_Invoke_ReturnsExpected()
     {
         // Write the native layout independently of the managed struct, including its padding.
-        IntPtr ptr = Marshal.AllocHGlobal(2 * sizeof(int));
+        const int NativeSize = 2 * sizeof(int);
+        Assert.Equal(NativeSize, Marshal.SizeOf<TestStruct>());
+        IntPtr ptr = Marshal.AllocHGlobal(NativeSize);
         try
         {
-            Marshal.WriteInt16(ptr, -123);
+            Marshal.WriteInt16(ptr, -12345);
             Marshal.WriteInt16(ptr, sizeof(short), 0x5678);
             Marshal.WriteInt32(ptr, sizeof(int), 0x12345678);
 
@@ -199,7 +201,7 @@ public class MessageTests
                 LParam = ptr
             };
             TestStruct lparam = Assert.IsType<TestStruct>(message.GetLParam(typeof(TestStruct)));
-            Assert.Equal(-123, lparam._field1);
+            Assert.Equal(-12345, lparam._field1);
             Assert.Equal(0x12345678, lparam._field2);
         }
         finally
