@@ -240,12 +240,16 @@ public class LabelTests
         Assert.True(actual);
     }
 
+    // Undefined values, including combinations of declared alignments, are rejected and keep the previously set alignment.
     [WinFormsTheory]
     [InvalidEnumData<ContentAlignment>]
+    [MemberData(nameof(ContentAlignmentTestData.UndefinedCombinations), MemberType = typeof(ContentAlignmentTestData))]
     public void Label_ImageAlign_SetInvalidValue_ThrowsInvalidEnumArgumentException(ContentAlignment value)
     {
         using Label control = new();
+        control.ImageAlign = ContentAlignment.BottomRight;
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.ImageAlign = value);
+        Assert.Equal(ContentAlignment.BottomRight, control.ImageAlign);
     }
 
     public static IEnumerable<TheoryDataRow<bool, ContentAlignment>> ImageAlign_Set_TestData()
@@ -396,6 +400,23 @@ public class LabelTests
 
         Assert.Equal(alignment, label.TextAlign);
         Assert.True(label.OwnerDraw);
+    }
+
+    // Undefined values, including combinations of declared alignments, are rejected without changing
+    // a previously configured alignment or raising TextAlignChanged.
+    [WinFormsTheory]
+    [InvalidEnumData<ContentAlignment>]
+    [MemberData(nameof(ContentAlignmentTestData.UndefinedCombinations), MemberType = typeof(ContentAlignmentTestData))]
+    public void Label_TextAlign_SetInvalidValue_ThrowsInvalidEnumArgumentException(ContentAlignment value)
+    {
+        using Label control = new();
+        control.TextAlign = ContentAlignment.BottomRight;
+        int callCount = 0;
+        control.TextAlignChanged += (sender, e) => callCount++;
+
+        Assert.Throws<InvalidEnumArgumentException>("value", () => control.TextAlign = value);
+        Assert.Equal(ContentAlignment.BottomRight, control.TextAlign);
+        Assert.Equal(0, callCount);
     }
 
     [WinFormsFact]

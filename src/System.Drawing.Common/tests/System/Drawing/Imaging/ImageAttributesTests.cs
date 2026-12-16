@@ -24,11 +24,12 @@
 //
 
 using System.Drawing.Drawing2D;
+using System.Drawing.Text;
 using System.Runtime.InteropServices;
 
 namespace System.Drawing.Imaging.Tests;
 
-public class ImageAttributesTests
+public partial class ImageAttributesTests
 {
     private readonly Rectangle _rectangle = new(0, 0, 64, 64);
     private readonly Color _actualYellow = Color.FromArgb(255, 255, 255, 0);
@@ -61,8 +62,12 @@ public class ImageAttributesTests
     [Fact]
     public void Ctor_Default_Success()
     {
+        // A new instance owns a native attributes object until it is disposed.
         ImageAttributes imageAttr = new();
+        Assert.NotEqual(nint.Zero, NativeHandle(imageAttr));
+
         imageAttr.Dispose();
+        Assert.Equal(nint.Zero, NativeHandle(imageAttr));
     }
 
     [Fact]
@@ -86,6 +91,317 @@ public class ImageAttributesTests
         imageAttr.Dispose();
 
         AssertExtensions.Throws<ArgumentException>(null, imageAttr.Clone);
+    }
+
+    [Fact]
+    public void Clone_PreservesIndependentPerTypeState()
+    {
+        // A clone copies the default, bitmap, brush, pen and text adjustments, and later changes to either
+        // instance (or disposing the original) never leak into the other one.
+        Color blue = Color.FromArgb(255, 0, 0, 255);
+        using Metafile metafile = CreatePerTypeMetafile();
+        using Metafile textMetafile = CreateTextMetafile();
+        using ImageAttributes original = new();
+        original.SetRemapTable(_yellowToRedColorMap);
+        original.SetBrushRemapTable(new ColorMap { OldColor = _actualYellow, NewColor = blue });
+        original.SetNoOp(ColorAdjustType.Pen);
+        original.SetRemapTable([new ColorMap { OldColor = _actualYellow, NewColor = _actualGreen }], ColorAdjustType.Text);
+
+        // Brush, pen and text use their own settings; the bitmap falls back to the default remap.
+        AssertPerType(metafile, original, blue, _actualYellow, _expectedRed);
+        AssertText(textMetafile, original, _actualGreen);
+
+        ImageAttributes clone = Assert.IsAssignableFrom<ImageAttributes>(original.Clone());
+        try
+        {
+            Assert.NotEqual(NativeHandle(original), NativeHandle(clone));
+            AssertPerType(metafile, clone, blue, _actualYellow, _expectedRed);
+            AssertText(textMetafile, clone, _actualGreen);
+
+            original.ClearRemapTable();
+            original.SetBrushRemapTable(new ColorMap { OldColor = _actualYellow, NewColor = _actualGreen });
+            original.SetRemapTable([new ColorMap { OldColor = _actualYellow, NewColor = blue }], ColorAdjustType.Text);
+            AssertPerType(metafile, original, _actualGreen, _actualYellow, _actualYellow);
+            AssertText(textMetafile, original, blue);
+            AssertPerType(metafile, clone, blue, _actualYellow, _expectedRed);
+            AssertText(textMetafile, clone, _actualGreen);
+
+            // Clearing the text remap leaves text unadjusted even though the default remap still applies to bitmaps.
+            clone.ClearRemapTable(ColorAdjustType.Text);
+            AssertPerType(metafile, clone, blue, _actualYellow, _expectedRed);
+            AssertText(textMetafile, clone, _actualYellow);
+
+            clone.SetRemapTable([new ColorMap { OldColor = _actualYellow, NewColor = _actualGreen }], ColorAdjustType.Bitmap);
+            AssertPerType(metafile, clone, blue, _actualYellow, _actualGreen);
+            AssertText(textMetafile, clone, _actualYellow);
+            AssertPerType(metafile, original, _actualGreen, _actualYellow, _actualYellow);
+            AssertText(textMetafile, original, blue);
+
+            original.Dispose();
+            AssertPerType(metafile, clone, blue, _actualYellow, _actualGreen);
+            AssertText(textMetafile, clone, _actualYellow);
+
+            // An explicit bitmap or text override (not just the default fallback) is copied and stays independent.
+            Color magenta = Color.FromArgb(255, 255, 0, 255);
+            clone.SetRemapTable([new ColorMap { OldColor = _actualYellow, NewColor = magenta }], ColorAdjustType.Text);
+            using ImageAttributes secondClone = Assert.IsAssignableFrom<ImageAttributes>(clone.Clone());
+            AssertPerType(metafile, secondClone, blue, _actualYellow, _actualGreen);
+            AssertText(textMetafile, secondClone, magenta);
+
+            clone.SetRemapTable([new ColorMap { OldColor = _actualYellow, NewColor = blue }], ColorAdjustType.Bitmap);
+            AssertPerType(metafile, clone, blue, _actualYellow, blue);
+            AssertText(textMetafile, clone, magenta);
+
+            clone.SetRemapTable(_yellowToRedColorMap, ColorAdjustType.Text);
+            AssertPerType(metafile, clone, blue, _actualYellow, blue);
+            AssertText(textMetafile, clone, _expectedRed);
+            AssertPerType(metafile, secondClone, blue, _actualYellow, _actualGreen);
+            AssertText(textMetafile, secondClone, magenta);
+        }
+        finally
+        {
+            clone.Dispose();
+        }
+    }
+
+    [Fact]
+    public void Clone_OfDefaultAttributes_IsDefaultAndIndependent()
+    {
+        // Cloning untouched attributes yields another no-adjustment pipeline, and adjusting the clone
+        // leaves the original pipeline untouched.
+        using Metafile metafile = CreatePerTypeMetafile();
+        using Metafile textMetafile = CreateTextMetafile();
+        using ImageAttributes original = new();
+        using ImageAttributes clone = Assert.IsAssignableFrom<ImageAttributes>(original.Clone());
+        AssertPerType(metafile, clone, _actualYellow, _actualYellow, _actualYellow);
+        AssertText(textMetafile, clone, _actualYellow);
+
+        clone.SetRemapTable(_yellowToRedColorMap);
+        AssertPerType(metafile, clone, _expectedRed, _expectedRed, _expectedRed);
+        AssertText(textMetafile, clone, _expectedRed);
+        AssertPerType(metafile, original, _actualYellow, _actualYellow, _actualYellow);
+        AssertText(textMetafile, original, _actualYellow);
+    }
+
+    [Fact]
+    public void Dispose_Repeated_ClearsNativePointerAndIsHarmless()
+    {
+        // Disposing more than once is harmless and leaves the native pointer cleared, and disposing a
+        // clone repeatedly does not release or alter the instance it was cloned from.
+        using Bitmap bitmap = new(_rectangle.Width, _rectangle.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using ImageAttributes original = new();
+        original.SetColorMatrix(_greenComponentToZeroColorMatrix);
+        nint originalHandle = NativeHandle(original);
+
+        ImageAttributes clone = (ImageAttributes)original.Clone();
+        Assert.NotEqual(nint.Zero, NativeHandle(clone));
+
+        clone.Dispose();
+        Assert.Equal(nint.Zero, NativeHandle(clone));
+        clone.Dispose();
+        clone.Dispose();
+        Assert.Equal(nint.Zero, NativeHandle(clone));
+        AssertExtensions.Throws<ArgumentException>(null, clone.Clone);
+
+        Assert.Equal(originalHandle, NativeHandle(original));
+        bitmap.SetPixel(0, 0, _actualYellow);
+        graphics.DrawImage(bitmap, _rectangle, _rectangle.X, _rectangle.Y, _rectangle.Width, _rectangle.Height, GraphicsUnit.Pixel, original);
+        Assert.Equal(_expectedRed, bitmap.GetPixel(0, 0));
+
+        original.Dispose();
+        original.Dispose();
+        Assert.Equal(nint.Zero, NativeHandle(original));
+    }
+
+    [Fact]
+    public void DefaultAttributes_DrawImage_LeavesPixelsUnchanged()
+    {
+        // Untouched attributes apply no color adjustment: bitmaps, brushes, pens and text render exactly
+        // as they would without attributes, including translucent and fully transparent pixels.
+        Color[] colors =
+        [
+            _actualYellow,
+            _actualGreen,
+            Color.FromArgb(255, 12, 34, 56),
+            Color.FromArgb(255, 255, 255, 255),
+            Color.FromArgb(255, 0, 0, 0),
+            Color.FromArgb(128, 200, 100, 50),
+            Color.FromArgb(0, 0, 0, 0),
+        ];
+
+        using Bitmap source = new(colors.Length, 1, PixelFormat.Format32bppArgb);
+        for (int x = 0; x < colors.Length; x++)
+        {
+            source.SetPixel(x, 0, colors[x]);
+        }
+
+        using ImageAttributes imageAttr = new();
+        Color[] withAttributes = DrawCopy(source, imageAttr);
+        Color[] withoutAttributes = DrawCopy(source, null);
+
+        Assert.Equal(withoutAttributes, withAttributes);
+        for (int x = 0; x < colors.Length; x++)
+        {
+            if (colors[x].A == 255)
+            {
+                Assert.Equal(colors[x], withAttributes[x]);
+            }
+        }
+
+        // The destination starts as an opaque sentinel, so these prove the source alpha was copied.
+        Assert.Equal(128, withAttributes[5].A);
+        Assert.Equal(0, withAttributes[6].A);
+
+        using Metafile metafile = CreatePerTypeMetafile();
+        AssertPerType(metafile, imageAttr, _actualYellow, _actualYellow, _actualYellow);
+
+        using Metafile textMetafile = CreateTextMetafile();
+        AssertText(textMetafile, imageAttr, _actualYellow);
+    }
+
+    private static unsafe nint NativeHandle(ImageAttributes imageAttr) => (nint)imageAttr._nativeImageAttributes;
+
+    private static Color[] DrawCopy(Bitmap source, ImageAttributes imageAttr)
+    {
+        using Bitmap destination = new(source.Width, source.Height, PixelFormat.Format32bppArgb);
+        using (Graphics graphics = Graphics.FromImage(destination))
+        {
+            graphics.Clear(Color.Magenta);
+            graphics.CompositingMode = CompositingMode.SourceCopy;
+            graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
+            graphics.PixelOffsetMode = PixelOffsetMode.Half;
+            graphics.DrawImage(
+                source,
+                new Rectangle(0, 0, source.Width, source.Height),
+                0,
+                0,
+                source.Width,
+                source.Height,
+                GraphicsUnit.Pixel,
+                imageAttr);
+        }
+
+        Color[] pixels = new Color[source.Width];
+        for (int x = 0; x < pixels.Length; x++)
+        {
+            pixels[x] = destination.GetPixel(x, 0);
+        }
+
+        return pixels;
+    }
+
+    // Records a yellow brush fill, a yellow pen stroke and a yellow bitmap side by side so that playback
+    // through ImageAttributes exercises the brush, pen and bitmap adjustment types separately.
+    private Metafile CreatePerTypeMetafile()
+    {
+        using Bitmap reference = new(60, 20);
+        using Graphics referenceGraphics = Graphics.FromImage(reference);
+        IntPtr hdc = referenceGraphics.GetHdc();
+        Metafile metafile;
+        try
+        {
+            metafile = new Metafile(hdc, new Rectangle(0, 0, 60, 20), MetafileFrameUnit.Pixel, EmfType.EmfPlusOnly);
+        }
+        finally
+        {
+            referenceGraphics.ReleaseHdc(hdc);
+        }
+
+        using (Graphics recording = Graphics.FromImage(metafile))
+        using (SolidBrush brush = new(_actualYellow))
+        using (Pen pen = new(_actualYellow, 20))
+        using (Bitmap image = new(20, 20, PixelFormat.Format32bppArgb))
+        {
+            using (Graphics imageGraphics = Graphics.FromImage(image))
+            {
+                imageGraphics.Clear(_actualYellow);
+            }
+
+            recording.FillRectangle(brush, 0, 0, 20, 20);
+            recording.DrawLine(pen, 20, 10, 40, 10);
+            recording.DrawImage(image, new Rectangle(40, 0, 20, 20), 0, 0, 20, 20, GraphicsUnit.Pixel);
+        }
+
+        return metafile;
+    }
+
+    // Plays the metafile through the attributes and checks the brush, pen and bitmap region centers.
+    private static void AssertPerType(Metafile metafile, ImageAttributes imageAttr, Color brush, Color pen, Color bitmap)
+    {
+        using Bitmap target = new(60, 20, PixelFormat.Format32bppArgb);
+        using (Graphics graphics = Graphics.FromImage(target))
+        {
+            graphics.Clear(Color.White);
+            graphics.DrawImage(metafile, new Rectangle(0, 0, 60, 20), 0, 0, 60, 20, GraphicsUnit.Pixel, imageAttr);
+        }
+
+        Assert.Equal(brush, target.GetPixel(10, 10));
+        Assert.Equal(pen, target.GetPixel(30, 10));
+        Assert.Equal(bitmap, target.GetPixel(50, 10));
+    }
+
+    // Records yellow aliased text in an EMF-only metafile. GDI+ applies the text adjustment type when it
+    // plays back GDI text records (EMF+ text records use the brush adjustment instead), and aliased
+    // glyphs make every text pixel the exact text color regardless of the glyph shapes.
+    private Metafile CreateTextMetafile()
+    {
+        using Bitmap reference = new(60, 40);
+        using Graphics referenceGraphics = Graphics.FromImage(reference);
+        IntPtr hdc = referenceGraphics.GetHdc();
+        Metafile metafile;
+        try
+        {
+            metafile = new Metafile(hdc, new Rectangle(0, 0, 60, 40), MetafileFrameUnit.Pixel, EmfType.EmfOnly);
+        }
+        finally
+        {
+            referenceGraphics.ReleaseHdc(hdc);
+        }
+
+        using (Graphics recording = Graphics.FromImage(metafile))
+        using (SolidBrush brush = new(_actualYellow))
+        using (Font font = new(FontFamily.GenericSansSerif, 24, FontStyle.Bold, GraphicsUnit.Pixel))
+        {
+            recording.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
+            recording.DrawString("MW", font, brush, 0, 0);
+        }
+
+        return metafile;
+    }
+
+    // Plays the text metafile with and without the attributes and checks that exactly the glyph pixels of the
+    // unadjusted rendering take the expected color while the background stays white.
+    private static void AssertText(Metafile metafile, ImageAttributes imageAttr, Color expected)
+    {
+        using Bitmap baseline = RenderText(metafile, null);
+        using Bitmap target = RenderText(metafile, imageAttr);
+        int white = Color.White.ToArgb();
+        int glyphPixels = 0;
+        for (int y = 0; y < target.Height; y++)
+        {
+            for (int x = 0; x < target.Width; x++)
+            {
+                int baselineArgb = baseline.GetPixel(x, y).ToArgb();
+                if (baselineArgb != white)
+                {
+                    glyphPixels++;
+                }
+
+                Assert.Equal(baselineArgb == white ? white : expected.ToArgb(), target.GetPixel(x, y).ToArgb());
+            }
+        }
+
+        Assert.True(glyphPixels > 0);
+    }
+
+    private static Bitmap RenderText(Metafile metafile, ImageAttributes imageAttr)
+    {
+        Bitmap target = new(60, 40, PixelFormat.Format32bppArgb);
+        using Graphics graphics = Graphics.FromImage(target);
+        graphics.Clear(Color.White);
+        graphics.DrawImage(metafile, new Rectangle(0, 0, 60, 40), 0, 0, 60, 40, GraphicsUnit.Pixel, imageAttr);
+        return target;
     }
 
     [Fact]
@@ -250,21 +566,21 @@ public class ImageAttributesTests
         AssertExtensions.Throws<ArgumentException>(null, () => imageAttr.SetColorMatrix(_greenComponentToZeroColorMatrix, ColorMatrixFlag.Default, type));
     }
 
-    public static IEnumerable<object[]> ColorMatrixFlag_InvalidFlags_TestData()
-    {
-        yield return new object[] { (ColorMatrixFlag.Default - 1) };
-        yield return new object[] { ColorMatrixFlag.AltGrays };
-        yield return new object[] { (ColorMatrixFlag.AltGrays + 1) };
-        yield return new object[] { (ColorMatrixFlag)int.MinValue };
-        yield return new object[] { (ColorMatrixFlag)int.MaxValue };
-    }
+    public static TheoryData<ColorMatrixFlag> ColorMatrixFlag_InvalidFlags_TestData =>
+    [
+        ColorMatrixFlag.Default - 1,
+        ColorMatrixFlag.AltGrays,
+        ColorMatrixFlag.AltGrays + 1,
+        (ColorMatrixFlag)int.MinValue,
+        (ColorMatrixFlag)int.MaxValue,
+    ];
 
     [Theory]
-    [MemberData(nameof(ColorAdjustType_InvalidTypes_TestData))]
-#pragma warning disable xUnit1039 // Preserve the existing ColorAdjustType rows that xUnit converts to ColorMatrixFlag.
+    [MemberData(nameof(ColorMatrixFlag_InvalidFlags_TestData))]
     public void SetColorMatrix_InvalidFlags_ThrowsArgumentException(ColorMatrixFlag flag)
-#pragma warning restore xUnit1039
     {
+        // Out-of-range flags fail, and so does AltGrays because the single-matrix overloads cannot
+        // supply the gray matrix it requires.
         using ImageAttributes imageAttr = new();
         AssertExtensions.Throws<ArgumentException>(null, () => imageAttr.SetColorMatrix(_greenComponentToZeroColorMatrix, flag));
         AssertExtensions.Throws<ArgumentException>(null, () => imageAttr.SetColorMatrix(_greenComponentToZeroColorMatrix, flag, ColorAdjustType.Default));
@@ -1288,6 +1604,54 @@ public class ImageAttributesTests
     {
         using ImageAttributes imageAttr = new();
         AssertExtensions.Throws<ArgumentException>(null, () => imageAttr.ClearRemapTable(type));
+    }
+
+    [Theory]
+    [InlineData(WrapMode.Tile)]
+    [InlineData(WrapMode.TileFlipX)]
+    [InlineData(WrapMode.TileFlipY)]
+    [InlineData(WrapMode.TileFlipXY)]
+    [InlineData(WrapMode.Clamp)]
+    public void SetWrapMode_NamedModes_AreConsumedByTextureBrush(WrapMode mode)
+    {
+        // Each overload transfers the requested mode to a brush using these attributes.
+        using Bitmap bitmap = new(2, 2);
+        using ImageAttributes defaultColor = new();
+        using ImageAttributes explicitColor = new();
+        using ImageAttributes clampFalse = new();
+        using ImageAttributes clampTrue = new();
+        WrapMode initialMode = mode == WrapMode.TileFlipX ? WrapMode.TileFlipY : WrapMode.TileFlipX;
+        defaultColor.SetWrapMode(initialMode);
+        explicitColor.SetWrapMode(initialMode);
+        clampFalse.SetWrapMode(initialMode);
+        clampTrue.SetWrapMode(initialMode);
+        defaultColor.SetWrapMode(mode);
+        explicitColor.SetWrapMode(mode, Color.Red);
+        clampFalse.SetWrapMode(mode, Color.Red, false);
+        clampTrue.SetWrapMode(mode, Color.Red, true);
+        using TextureBrush brushDefault = new(bitmap, new Rectangle(0, 0, 2, 2), defaultColor);
+        using TextureBrush brushColor = new(bitmap, new Rectangle(0, 0, 2, 2), explicitColor);
+        using TextureBrush brushFalse = new(bitmap, new Rectangle(0, 0, 2, 2), clampFalse);
+        using TextureBrush brushTrue = new(bitmap, new Rectangle(0, 0, 2, 2), clampTrue);
+        Assert.Equal(mode, brushDefault.WrapMode);
+        Assert.Equal(mode, brushColor.WrapMode);
+        Assert.Equal(mode, brushFalse.WrapMode);
+        Assert.Equal(mode, brushTrue.WrapMode);
+    }
+
+    [Theory]
+    [InlineData((WrapMode)(-1))]
+    [InlineData((WrapMode)5)]
+    [InlineData((WrapMode)int.MinValue)]
+    [InlineData((WrapMode)int.MaxValue)]
+    public void SetWrapMode_UndefinedMode_IsAccepted(WrapMode mode)
+    {
+        // Unlike the brush setters, GDI+ accepts undefined modes in these overloads.
+        using ImageAttributes attributes = new();
+        attributes.SetWrapMode(mode);
+        attributes.SetWrapMode(mode, Color.Red);
+        attributes.SetWrapMode(mode, Color.Red, true);
+        attributes.SetWrapMode(mode, Color.Red, false);
     }
 
     [Fact]

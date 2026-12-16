@@ -23,11 +23,12 @@
 // WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 //
 
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 
 namespace System.Drawing.Drawing2D.Tests;
 
-public class PathGradientBrushTests
+public partial class PathGradientBrushTests
 {
     private readonly Point[] _defaultIntPoints = [new(1, 2), new(20, 30)];
     private readonly PointF[] _defaultFloatPoints = [new(1, 2), new(20, 30)];
@@ -72,25 +73,34 @@ public class PathGradientBrushTests
         AssertExtensions.Throws<ArgumentNullException>("points", () => new PathGradientBrush((PointF[])null));
     }
 
+    // A gradient needs at least two points; shorter arrays are rejected by managed validation
+    // and the exception names the points argument.
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
     public void Ctor_PointsLengthLessThenTwo_ThrowsArgumentException(int pointsLength)
     {
-        Assert.Throws<ArgumentException>(() => new PathGradientBrush(new Point[pointsLength]));
-        Assert.Throws<ArgumentException>(() => new PathGradientBrush(new Point[pointsLength], WrapMode.Clamp));
-        Assert.Throws<ArgumentException>(() => new PathGradientBrush(new PointF[pointsLength]));
-        Assert.Throws<ArgumentException>(() => new PathGradientBrush(new PointF[pointsLength], WrapMode.Clamp));
+        AssertExtensions.Throws<ArgumentException>("points", () => new PathGradientBrush(new Point[pointsLength]));
+        AssertExtensions.Throws<ArgumentException>("points", () => new PathGradientBrush(new Point[pointsLength], WrapMode.Clamp));
+        AssertExtensions.Throws<ArgumentException>("points", () => new PathGradientBrush(new PointF[pointsLength]));
+        AssertExtensions.Throws<ArgumentException>("points", () => new PathGradientBrush(new PointF[pointsLength], WrapMode.Clamp));
     }
 
-    [Fact]
-    public void Ctor_InvalidWrapMode_ThrowsInvalidEnumArgumentException()
+    // Wrap modes outside Tile..Clamp (both just below and just above the range) are rejected with
+    // InvalidEnumArgumentException, and that check runs before the point count is validated.
+    [Theory]
+    [InlineData(int.MaxValue)]
+    [InlineData((int)WrapMode.Tile - 1)]
+    [InlineData((int)WrapMode.Clamp + 1)]
+    [InlineData(int.MinValue)]
+    public void Ctor_InvalidWrapMode_ThrowsInvalidEnumArgumentException(int wrapMode)
     {
-        Assert.ThrowsAny<ArgumentException>(() =>
-            new PathGradientBrush(_defaultIntPoints, (WrapMode)int.MaxValue));
+        WrapMode invalid = (WrapMode)wrapMode;
 
-        Assert.ThrowsAny<ArgumentException>(() =>
-            new PathGradientBrush(_defaultFloatPoints, (WrapMode)int.MaxValue));
+        AssertExtensions.Throws<InvalidEnumArgumentException>("wrapMode", () => new PathGradientBrush(_defaultIntPoints, invalid));
+        AssertExtensions.Throws<InvalidEnumArgumentException>("wrapMode", () => new PathGradientBrush(_defaultFloatPoints, invalid));
+        AssertExtensions.Throws<InvalidEnumArgumentException>("wrapMode", () => new PathGradientBrush(new Point[1], invalid));
+        AssertExtensions.Throws<InvalidEnumArgumentException>("wrapMode", () => new PathGradientBrush(new PointF[1], invalid));
     }
 
     [Fact]
@@ -749,12 +759,26 @@ public class PathGradientBrushTests
         Assert.Equal(transform, brush.Transform);
     }
 
+    // GDI+ does not validate the order passed to MultiplyTransform, so an out-of-range value is applied
+    // as Append instead of being rejected. The starting transform and the invertible multiplier are chosen
+    // so that Append and Prepend produce different results.
     [Fact]
-    public void MultiplyTransform_InvalidMatrixOrder_ArgumentException()
+    public void MultiplyTransform_InvalidMatrixOrder_AppliedAsAppend()
     {
         using PathGradientBrush brush = new(_defaultFloatPoints);
-        using Matrix matrix = new(1, 1, 1, 1, 1, 1);
-        AssertExtensions.Throws<ArgumentException>(null, () => brush.MultiplyTransform(matrix, (MatrixOrder)int.MinValue));
+        using Matrix start = new(2, 0, 0, 3, 5, 7);
+        brush.Transform = start;
+        using Matrix matrix = new(0, 1, -1, 0, 10, 20);
+        using Matrix expected = new(2, 0, 0, 3, 5, 7);
+        expected.Multiply(matrix, MatrixOrder.Append);
+        using Matrix prepended = new(2, 0, 0, 3, 5, 7);
+        prepended.Multiply(matrix, MatrixOrder.Prepend);
+        Assert.NotEqual(prepended.Elements, expected.Elements);
+
+        brush.MultiplyTransform(matrix, (MatrixOrder)int.MinValue);
+
+        using Matrix actual = brush.Transform;
+        Assert.Equal(expected.Elements, actual.Elements);
     }
 
     [Fact]
@@ -935,8 +959,11 @@ public class PathGradientBrushTests
     [Fact]
     public void WrapMode_Invalid_InvalidEnumArgumentException()
     {
+        // Invalid assignments do not alter the previous native wrap mode.
         using PathGradientBrush brush = new(_defaultFloatPoints);
-        Assert.ThrowsAny<ArgumentException>(() => brush.WrapMode = (WrapMode)int.MinValue);
+        brush.WrapMode = WrapMode.TileFlipX;
+        AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => brush.WrapMode = (WrapMode)int.MinValue);
+        Assert.Equal(WrapMode.TileFlipX, brush.WrapMode);
     }
 
     private void AssertDefaults(PathGradientBrush brush)
