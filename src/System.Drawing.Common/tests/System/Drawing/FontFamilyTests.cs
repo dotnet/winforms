@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Drawing.Text;
+using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -216,6 +217,7 @@ public class FontFamilyTests
     [Fact]
     public void Equals_EquivalentPrivateFamilies_AgreeOnIdentity()
     {
+        using ThreadCultureChange uiCulture = new(null, CultureInfo.GetCultureInfo("en-US"));
         using MemoryFontCollection fonts = new();
         FontFamily fromCollection = Assert.Single(fonts.Collection.Families);
         FontFamily byName = new("Code New Roman", fonts.Collection);
@@ -719,6 +721,7 @@ public class FontFamilyTests
     [Fact]
     public void Dispose_PrivateFamilyMultipleTimes_KeepsOtherWrappersAndFontsUsable()
     {
+        using ThreadCultureChange uiCulture = new(null, CultureInfo.GetCultureInfo("en-US"));
         using MemoryFontCollection fonts = new();
         FontFamily disposedFamily = new("Code New Roman", fonts.Collection);
         FontFamily liveFamily = Assert.Single(fonts.Collection.Families);
@@ -773,6 +776,7 @@ public class FontFamilyTests
     [Fact]
     public void Finalize_UnreferencedPrivateFamilies_KeepsLiveFontsAndFamiliesUsable()
     {
+        using ThreadCultureChange uiCulture = new(null, CultureInfo.GetCultureInfo("en-US"));
         const int MaxAttempts = 5;
         for (int attempt = 1; attempt <= MaxAttempts; attempt++)
         {
@@ -830,6 +834,7 @@ public class FontFamilyTests
     [Fact]
     public void Finalize_PrivateFamily_ReleasesOnlyThatWrappersNativeFamily()
     {
+        using ThreadCultureChange uiCulture = new(null, CultureInfo.GetCultureInfo("en-US"));
         MethodInfo finalize = typeof(FontFamily).GetMethod("Finalize", BindingFlags.Instance | BindingFlags.NonPublic)!;
         using MemoryFontCollection fonts = new();
         FontFamily finalizedFamily = new("Code New Roman", fonts.Collection);
@@ -935,14 +940,17 @@ public class FontFamilyTests
     }
 
     // Loads the test font from unmanaged memory rather than a file, which would also register a process-wide GDI
-    // font that is never removed. The buffer is freed only after the collection is disposed.
+    // font that is never removed. The buffer is freed only after the collection is disposed. The TrueType file is used
+    // so that this fixture loads the same font data as the tests in this class that check its localized family names.
+    // That font also has a French family name, so tests that check the English name through Name or ToString run with an
+    // English UI culture.
     private sealed class MemoryFontCollection : IDisposable
     {
         private readonly IntPtr _buffer;
 
         public MemoryFontCollection()
         {
-            byte[] data = File.ReadAllBytes(Helpers.GetTestFontPath("CodeNewRoman.otf"));
+            byte[] data = File.ReadAllBytes(Helpers.GetTestFontPath("CodeNewRoman.ttf"));
             _buffer = Marshal.AllocCoTaskMem(data.Length);
             try
             {
