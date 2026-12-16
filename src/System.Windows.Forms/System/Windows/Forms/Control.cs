@@ -848,7 +848,9 @@ public unsafe partial class Control :
     // non-issue, so we deliberately leave it off rather than introduce a setter behavior change.
     public virtual object? DataContext
     {
-        get => Properties.TryGetValue(s_dataContextProperty, out object? value)
+        // An explicitly stored null is a local value that masks the parent's context, so it must not
+        // fall back to the parent like an unset value does.
+        get => Properties.TryGetValueOrNull(s_dataContextProperty, out object? value)
             ? value
             : ParentInternal?.DataContext;
         set
@@ -876,7 +878,15 @@ public unsafe partial class Control :
         => Properties.ContainsKey(s_dataContextProperty);
 
     private void ResetDataContext()
-        => Properties.RemoveValue(s_dataContextProperty);
+    {
+        object? oldValue = DataContext;
+        Properties.RemoveValue(s_dataContextProperty);
+
+        if (!Equals(oldValue, DataContext))
+        {
+            OnDataContextChanged(EventArgs.Empty);
+        }
+    }
 
     public virtual partial VisualStylesMode VisualStylesMode
     {
@@ -7410,21 +7420,22 @@ public unsafe partial class Control :
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     protected virtual void OnParentDataContextChanged(EventArgs e)
     {
-        if (Properties.ContainsKey(s_dataContextProperty))
+        // A null local value is a valid override, so it must be read without treating null as missing.
+        if (Properties.TryGetValueOrNull(s_dataContextProperty, out object? localValue))
         {
-            if (Equals(Properties.GetValueOrDefault<object>(s_dataContextProperty), Parent?.DataContext))
+            if (Equals(localValue, Parent?.DataContext))
             {
                 // Same as the parent context, make it ambient by removing it.
                 Properties.RemoveValue(s_dataContextProperty);
-
-                // Even though internally we don't store it any longer, and the
-                // value we had stored therefore changed, technically the value
-                // remains the same, so we don't raise the DataContextChanged event.
-                return;
             }
+
+            // Whether the local value is kept or now matches the parent, the effective value of this
+            // control and its inheriting descendants remains the same, so we don't raise the
+            // DataContextChanged event.
+            return;
         }
 
-        // In every other case we're going to raise the event.
+        // The value is inherited from the parent, so it changed along with the parent's.
         OnDataContextChanged(e);
     }
 
