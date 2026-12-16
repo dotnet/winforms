@@ -2,7 +2,12 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Drawing.Text;
+using System.Globalization;
+using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Runtime.Serialization;
+using Windows.Win32;
+using Windows.Win32.Graphics.Gdi;
 
 namespace System.Drawing.Tests;
 
@@ -1122,6 +1127,349 @@ public class FontTests
             return;
 
         Assert.NotEqual(font1.GetHashCode(), font2.GetHashCode());
+    }
+
+    [Fact]
+    public void Clone_DisposeEitherCopy_OtherCopyRemainsUsable()
+    {
+        // A clone owns its own native font: disposing the clone must not invalidate the source, and
+        // disposing the source must not invalidate the clone.
+        using FontFamily family = FontFamily.GenericSansSerif;
+        Font source = new(family, 12, FontStyle.Italic, GraphicsUnit.Point, gdiCharSet: 2, gdiVerticalFont: true);
+        Font clone = (Font)source.Clone();
+
+        clone.Dispose();
+        using (Font secondClone = (Font)source.Clone())
+        {
+            VerifyFont(secondClone, family.Name, 12, FontStyle.Italic, GraphicsUnit.Point, 2, expectedGdiVerticalFont: true);
+        }
+
+        Font survivingClone = (Font)source.Clone();
+        source.Dispose();
+        try
+        {
+            using Font cloneOfClone = (Font)survivingClone.Clone();
+            VerifyFont(cloneOfClone, family.Name, 12, FontStyle.Italic, GraphicsUnit.Point, 2, expectedGdiVerticalFont: true);
+            DeleteFontHandle(survivingClone.ToHfont());
+        }
+        finally
+        {
+            survivingClone.Dispose();
+        }
+    }
+
+    [Fact]
+    public void Clone_FinalizeClone_SourceRemainsUsable()
+    {
+        // Finalizing a clone detaches only the clone from its native font; the source stays usable.
+        using FontFamily family = FontFamily.GenericSansSerif;
+        using Font source = new(family, 10, FontStyle.Bold);
+        Font clone = (Font)source.Clone();
+
+        RunFinalizer(clone);
+
+        using Font secondClone = (Font)source.Clone();
+        VerifyFont(secondClone, family.Name, 10, FontStyle.Bold, GraphicsUnit.Point, 1, expectedGdiVerticalFont: false);
+    }
+
+    public static TheoryData<float, FontStyle, GraphicsUnit, byte, bool, bool> Equals_SingleFieldDiffers_TestData() => new()
+    {
+        // emSize, style, unit, gdiCharSet, gdiVerticalFont, hash code includes the differing field
+        { 11, FontStyle.Regular, GraphicsUnit.Point, 1, false, true },
+        { 10, FontStyle.Italic, GraphicsUnit.Point, 1, false, true },
+        { 10, FontStyle.Regular, GraphicsUnit.Pixel, 1, false, true },
+        { 10, FontStyle.Regular, GraphicsUnit.Point, 2, false, false },
+        { 10, FontStyle.Regular, GraphicsUnit.Point, 1, true, false }
+    };
+
+    [Theory]
+    [MemberData(nameof(Equals_SingleFieldDiffers_TestData))]
+    public void Equals_SingleFieldDiffers_ReturnsFalseInBothDirections(
+        float emSize,
+        FontStyle style,
+        GraphicsUnit unit,
+        byte gdiCharSet,
+        bool gdiVerticalFont,
+        bool hashIncludesField)
+    {
+        // Equality compares family, size, style, unit, GDI character set and vertical flag, so changing any
+        // single field breaks equality symmetrically. The hash code only combines name, style, size and unit,
+        // so fonts differing only by GDI character set or vertical flag still share a hash code.
+        using FontFamily family = FontFamily.GenericSansSerif;
+        using Font baseline = new(family, 10, FontStyle.Regular, GraphicsUnit.Point, 1, gdiVerticalFont: false);
+        using Font other = new(family, emSize, style, unit, gdiCharSet, gdiVerticalFont);
+
+        Assert.False(baseline.Equals(other));
+        Assert.False(other.Equals(baseline));
+
+        if (!hashIncludesField)
+        {
+            Assert.Equal(baseline.GetHashCode(), other.GetHashCode());
+        }
+    }
+
+    [Fact]
+    public void Equals_SameValues_IsSymmetricWithMatchingHashCodes()
+    {
+        // Two independently constructed fonts with the same values are equal in both directions and, per the
+        // hash code contract, have the same hash code.
+        using FontFamily family = FontFamily.GenericSansSerif;
+        using Font font1 = new(family, 10.5f, FontStyle.Bold | FontStyle.Underline, GraphicsUnit.Pixel, 2, gdiVerticalFont: true);
+        using Font font2 = new(family, 10.5f, FontStyle.Bold | FontStyle.Underline, GraphicsUnit.Pixel, 2, gdiVerticalFont: true);
+
+        Assert.True(font1.Equals(font2));
+        Assert.True(font2.Equals(font1));
+        Assert.True(font1.Equals((object)font1));
+        Assert.Equal(font1.GetHashCode(), font2.GetHashCode());
+    }
+
+    [Fact]
+    public void Equals_DisposedFonts_ComparesCachedValues()
+    {
+        // Equality, hash code and ToString use values cached at construction, so they keep working and stay
+        // stable after the native fonts have been released.
+        using FontFamily family = FontFamily.GenericSansSerif;
+        Font font1 = new(family, 10, FontStyle.Bold);
+        Font font2 = new(family, 10, FontStyle.Bold);
+        int hashCode = font1.GetHashCode();
+        string text = font1.ToString();
+
+        font1.Dispose();
+        font2.Dispose();
+
+        Assert.True(font1.Equals(font2));
+        Assert.Equal(hashCode, font1.GetHashCode());
+        Assert.Equal(font1.GetHashCode(), font2.GetHashCode());
+        Assert.Equal(text, font1.ToString());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("en-US")]
+    [InlineData("de-DE")]
+    public void ToString_FractionalSize_UsesCurrentCulture(string cultureName)
+    {
+        // ToString formats the size with the current culture's decimal separator and keeps the rest of the
+        // format fixed, including default GDI character set and vertical flag values.
+        CultureInfo culture = CultureInfo.GetCultureInfo(cultureName);
+        using ThreadCultureChange cultureChange = new(culture);
+        using FontFamily family = FontFamily.GenericSansSerif;
+        using Font font = new(family, 10.5f, FontStyle.Regular, GraphicsUnit.Pixel);
+
+        string expectedSize = culture.Name == "de-DE" ? "10,5" : "10.5";
+        Assert.Equal($"[Font: Name={family.Name}, Size={expectedSize}, Units=2, GdiCharSet=1, GdiVerticalFont=False]", font.ToString());
+    }
+
+    [Fact]
+    public void GetObjectData_FontFromFamily_WritesNameSizeStyleAndUnitDeterministically()
+    {
+        // Binary serialization stores the family name, size, style and unit. Serializing twice, or after
+        // disposal, produces the same values because they come from cached state.
+        using FontFamily family = FontFamily.GenericSansSerif;
+        Font font = new(family, 10.5f, FontStyle.Bold | FontStyle.Strikeout, GraphicsUnit.Millimeter, 2, gdiVerticalFont: true);
+
+        SerializationInfo first = GetFontObjectData(font);
+        SerializationInfo second = GetFontObjectData(font);
+        font.Dispose();
+        SerializationInfo afterDispose = GetFontObjectData(font);
+
+        foreach (SerializationInfo info in new[] { first, second, afterDispose })
+        {
+            Assert.Equal(4, info.MemberCount);
+            Assert.Equal(family.Name, info.GetString("Name"));
+            Assert.Equal(10.5f, info.GetSingle("Size"));
+            Assert.Equal(FontStyle.Bold | FontStyle.Strikeout, (FontStyle)info.GetValue("Style", typeof(FontStyle))!);
+            Assert.Equal(GraphicsUnit.Millimeter, (GraphicsUnit)info.GetValue("Unit", typeof(GraphicsUnit))!);
+        }
+    }
+
+    [Fact]
+    public void SerializationConstructor_RoundTrip_PreservesSerializedFieldsOnly()
+    {
+        // Round-tripping restores name, size, style and unit. The GDI character set is not serialized, so
+        // it resets to the default, and the vertical flag is only restored from an '@' name prefix.
+        using FontFamily family = FontFamily.GenericSansSerif;
+        using Font font = new(family, 10.5f, FontStyle.Italic, GraphicsUnit.Pixel, 2, gdiVerticalFont: true);
+
+        using Font roundTripped = InvokeFontSerializationConstructor(GetFontObjectData(font));
+
+        VerifyFont(roundTripped, family.Name, 10.5f, FontStyle.Italic, GraphicsUnit.Pixel, 1, expectedGdiVerticalFont: false);
+        using Font roundTrippedAgain = InvokeFontSerializationConstructor(GetFontObjectData(roundTripped));
+        Assert.True(roundTripped.Equals(roundTrippedAgain));
+    }
+
+    [Fact]
+    public void SerializationConstructor_VerticalOriginalName_RestoresVerticalFont()
+    {
+        // A font created from an '@'-prefixed vertical name serializes that original name, so the
+        // deserialized font is vertical again with the prefix stripped from its family name.
+        using FontFamily family = FontFamily.GenericMonospace;
+        using Font font = new($"@{family.Name}", 9, FontStyle.Underline, GraphicsUnit.Point);
+
+        SerializationInfo info = GetFontObjectData(font);
+        Assert.Equal($"@{family.Name}", info.GetString("Name"));
+
+        using Font roundTripped = InvokeFontSerializationConstructor(info);
+        Assert.Equal(family.Name, roundTripped.Name);
+        Assert.Equal($"@{family.Name}", roundTripped.OriginalFontName);
+        Assert.True(roundTripped.GdiVerticalFont);
+        Assert.Equal(9f, roundTripped.Size);
+        Assert.Equal(FontStyle.Underline, roundTripped.Style);
+        Assert.Equal(GraphicsUnit.Point, roundTripped.Unit);
+    }
+
+    [Fact]
+    public void Dispose_CalledTwice_InvalidatesNativeFontAndKeepsCachedValues()
+    {
+        // Disposal detaches the font from its native font, so native-backed operations fail afterwards;
+        // disposing again is a no-op and cached properties remain readable.
+        using FontFamily family = FontFamily.GenericSansSerif;
+        Font font = new(family, 10, FontStyle.Bold, GraphicsUnit.Pixel);
+
+        font.Dispose();
+        font.Dispose();
+
+        AssertExtensions.Throws<ArgumentException>(null, font.Clone);
+        Assert.Equal(family.Name, font.Name);
+        Assert.Equal(10f, font.Size);
+        Assert.Equal(FontStyle.Bold, font.Style);
+        Assert.Equal(GraphicsUnit.Pixel, font.Unit);
+    }
+
+    [Theory]
+    [InlineData(nameof(Font.FromHfont), false, false)]
+    [InlineData(nameof(Font.FromHfont), true, false)]
+    [InlineData(nameof(Font.FromLogFont), false, false)]
+    [InlineData(nameof(Font.FromLogFont), true, false)]
+    [InlineData(nameof(Font.FromHdc), false, false)]
+    [InlineData(nameof(Font.FromHdc), true, false)]
+    [InlineData(nameof(Font.FromHdc), false, true)]
+    [InlineData(nameof(Font.FromHdc), true, true)]
+    public void FromNativeSource_DisposeOrFinalize_LeavesCallerHandlesIntact(string factory, bool finalize, bool keepSourceSelected)
+    {
+        // A font created from caller-owned GDI objects copies what it needs: disposing or finalizing it
+        // must not delete the caller's source HFONT or device context, or change what the caller has
+        // selected into that DC. The source HFONT is deliberately not selected while the font is released,
+        // because GDI refuses to delete a selected object and would hide an erroneous deletion; a second
+        // caller-owned HFONT stays selected instead to detect selection changes. The rows that keep the
+        // source HFONT selected verify that FromHdc fonts leave the very font they were created from selected.
+        using FontFamily family = FontFamily.GenericSansSerif;
+        using Font template = new(family, 10);
+        using ObjectScope hfont = new((HGDIOBJ)template.ToHfont());
+        Assert.False(hfont.HGDIOBJ.IsNull);
+        using ObjectScope selectedFont = new((HGDIOBJ)template.ToHfont());
+        Assert.False(selectedFont.HGDIOBJ.IsNull);
+        using CreateDcScope hdc = new(default);
+        Assert.False(hdc.IsNull);
+
+        // The sentinel is selected before the font is created so that changes made by construction, as well as
+        // by release, are detected.
+        HGDIOBJ sentinel = keepSourceSelected ? hfont : selectedFont;
+        HGDIOBJ previous = PInvokeCore.SelectObject(hdc, sentinel);
+        Assert.False(previous.IsNull);
+        try
+        {
+            Font font = CreateFontFromNativeSource(factory, hfont, hdc);
+            Assert.Equal(family.Name, font.Name);
+
+            // Reselecting returns the currently selected object, proving construction left the selection unchanged.
+            Assert.Equal((nint)sentinel, (nint)PInvokeCore.SelectObject(hdc, sentinel));
+
+            if (finalize)
+            {
+                RunFinalizer(font);
+            }
+            else
+            {
+                font.Dispose();
+                AssertExtensions.Throws<ArgumentException>(null, font.Clone);
+            }
+
+            // The caller's selection is also unchanged after the font is released.
+            Assert.Equal((nint)sentinel, (nint)PInvokeCore.SelectObject(hdc, sentinel));
+        }
+        finally
+        {
+            PInvokeCore.SelectObject(hdc, previous);
+        }
+
+        Assert.Equal(OBJ_TYPE.OBJ_FONT, (OBJ_TYPE)PInvokeCore.GetObjectType(hfont));
+        Assert.Equal(OBJ_TYPE.OBJ_FONT, (OBJ_TYPE)PInvokeCore.GetObjectType(selectedFont));
+        Assert.Equal(OBJ_TYPE.OBJ_MEMDC, (OBJ_TYPE)PInvokeCore.GetObjectType(hdc));
+
+        using Font recreated = Font.FromHfont((nint)hfont.HGDIOBJ);
+        Assert.Equal(family.Name, recreated.Name);
+    }
+
+    private static Font CreateFontFromNativeSource(string factory, HGDIOBJ hfont, HDC hdc)
+    {
+        if (factory == nameof(Font.FromHfont))
+        {
+            return Font.FromHfont((nint)hfont);
+        }
+
+        if (factory == nameof(Font.FromLogFont))
+        {
+            PInvokeCore.GetObject(hfont, out System.Drawing.Interop.LOGFONT logFont);
+
+            return Font.FromLogFont(logFont, hdc);
+        }
+
+        // FromHdc reads the font selected into the DC; selecting it must not change the caller's selection.
+        HGDIOBJ previous = PInvokeCore.SelectObject(hdc, hfont);
+        Assert.False(previous.IsNull);
+        try
+        {
+            Font font = Font.FromHdc(hdc);
+
+            // Reselecting returns the currently selected object, proving FromHdc left the selection unchanged.
+            Assert.Equal((nint)hfont, (nint)PInvokeCore.SelectObject(hdc, hfont));
+
+            return font;
+        }
+        finally
+        {
+            PInvokeCore.SelectObject(hdc, previous);
+        }
+    }
+
+    private static void RunFinalizer(Font font)
+    {
+        // Runs the finalizer deterministically instead of relying on GC timing, then verifies that it
+        // detached the font from its own native font.
+        MethodInfo? finalizer = typeof(Font).GetMethod("Finalize", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(finalizer);
+        finalizer.Invoke(font, null);
+        GC.SuppressFinalize(font);
+
+        AssertExtensions.Throws<ArgumentException>(null, font.Clone);
+    }
+
+    private static void DeleteFontHandle(IntPtr hfont)
+    {
+        Assert.NotEqual(IntPtr.Zero, hfont);
+        Assert.True(PInvokeCore.DeleteObject((HGDIOBJ)hfont));
+    }
+
+#pragma warning disable SYSLIB0050 // Type or member is obsolete
+    private static SerializationInfo GetFontObjectData(Font font)
+    {
+        SerializationInfo info = new(typeof(Font), new FormatterConverter());
+        ((ISerializable)font).GetObjectData(info, default);
+
+        return info;
+    }
+#pragma warning restore SYSLIB0050
+
+    private static Font InvokeFontSerializationConstructor(SerializationInfo info)
+    {
+        ConstructorInfo? constructor = typeof(Font).GetConstructor(
+            BindingFlags.Instance | BindingFlags.NonPublic,
+            [typeof(SerializationInfo), typeof(StreamingContext)]);
+
+        Assert.NotNull(constructor);
+
+        return (Font)constructor.Invoke([info, default(StreamingContext)]);
     }
 
     // Family names are matched without regard to case: the font reports the installed family's own name and
