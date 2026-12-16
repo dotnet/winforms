@@ -186,23 +186,21 @@ public class MessageTests
     [Fact]
     public void Message_GetLParam_Invoke_ReturnsExpected()
     {
-        IntPtr ptr = Marshal.AllocHGlobal(Marshal.SizeOf<TestStruct>());
+        // Write the native layout independently of the managed struct, including its padding.
+        IntPtr ptr = Marshal.AllocHGlobal(2 * sizeof(int));
         try
         {
-            TestStruct original = new()
-            {
-                _field1 = 1,
-                _field2 = 2
-            };
-            Marshal.StructureToPtr(original, ptr, fDeleteOld: false);
+            Marshal.WriteInt16(ptr, -123);
+            Marshal.WriteInt16(ptr, sizeof(short), 0x5678);
+            Marshal.WriteInt32(ptr, sizeof(int), 0x12345678);
 
             Message message = new()
             {
                 LParam = ptr
             };
             TestStruct lparam = Assert.IsType<TestStruct>(message.GetLParam(typeof(TestStruct)));
-            Assert.Equal(1, lparam._field1);
-            Assert.Equal(2, lparam._field2);
+            Assert.Equal(-123, lparam._field1);
+            Assert.Equal(0x12345678, lparam._field2);
         }
         finally
         {
@@ -210,10 +208,42 @@ public class MessageTests
         }
     }
 
+    [Theory]
+    [InlineData(null, typeof(ArgumentNullException))]
+    [InlineData(typeof(ValueTuple<int>), typeof(ArgumentException))]
+    public void Message_GetLParam_InvalidType_Throws(Type structureType, Type exceptionType)
+    {
+        // Use valid native storage so each exception is attributable to the supplied type.
+        IntPtr ptr = Marshal.AllocHGlobal(sizeof(int));
+        try
+        {
+            Marshal.WriteInt32(ptr, 0);
+            Message message = new() { LParam = ptr };
+
+            Assert.Throws(exceptionType, () => message.GetLParam(structureType));
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(ptr);
+        }
+    }
+
+    [Fact]
+    public void Message_GetLParam_ZeroAddress_ReturnsNull()
+    {
+        // A message with no native payload returns null for a valid structure type.
+        Message message = default;
+
+        Assert.Null(message.GetLParam(typeof(TestStruct)));
+    }
+
+    /// <summary>
+    ///  A sequential native payload with padding between fields of different widths.
+    /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     private struct TestStruct
     {
-        public int _field1;
+        public short _field1;
         public int _field2;
     }
 
