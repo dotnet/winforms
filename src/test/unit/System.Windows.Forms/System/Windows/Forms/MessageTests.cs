@@ -286,8 +286,39 @@ public class MessageTests
             false);
 
         yield return new(
+            Create(-1, -1, -1, -1, -1),
+            Create(-1, -1, -1, -1, -1),
+            true);
+        yield return new(
+            Create(1, 2, 3, 4, 5),
+            new Message { HWnd = 1, Msg = 2, WParam = 3, LParam = 4, Result = 5 },
+            true);
+        yield return new(
+            Create(0, 0, 0, 0, 0),
+            default(Message),
+            true);
+        yield return new(
+            Create(0, 0, 0, 0, 0),
+            Create(0, 0, 0, 0, 1),
+            false);
+
+        if (IntPtr.Size == 8)
+        {
+            // Native-sized fields compare all 64 bits, not just the low 32.
+            nint high = unchecked((nint)(1L << 32));
+            yield return new(Create(0, 0, 0, 0, 0), Create(high, 0, 0, 0, 0), false);
+            yield return new(Create(0, 0, 0, 0, 0), Create(0, 0, high, 0, 0), false);
+            yield return new(Create(0, 0, 0, 0, 0), Create(0, 0, 0, high, 0), false);
+            yield return new(Create(0, 0, 0, 0, 0), Create(0, 0, 0, 0, high), false);
+        }
+
+        yield return new(
             Create(1, 2, 3, 4, 5),
             new(),
+            false);
+        yield return new(
+            Create(1, 2, 3, 4, 5),
+            (IntPtr)1,
             false);
         yield return new(
             Create(1, 2, 3, 4, 5),
@@ -299,10 +330,22 @@ public class MessageTests
     [MemberData(nameof(Equals_TestData))]
     public void Message_Equals_Invoke_ReturnsExpected(Message message, object other, bool expected)
     {
+        // Every comparison path (object, typed, operators) agrees, is symmetric, and equal
+        // messages built independently produce the same hash code.
         if (other is Message otherMessage)
         {
+            Assert.Equal(expected, message.Equals(otherMessage));
+            Assert.Equal(expected, otherMessage.Equals(message));
+            Assert.Equal(expected, otherMessage.Equals((object)message));
             Assert.Equal(expected, message == otherMessage);
+            Assert.Equal(expected, otherMessage == message);
             Assert.Equal(!expected, message != otherMessage);
+            Assert.Equal(!expected, otherMessage != message);
+
+            if (expected)
+            {
+                Assert.Equal(message.GetHashCode(), otherMessage.GetHashCode());
+            }
         }
 
         Assert.Equal(expected, message.Equals(other));
@@ -329,9 +372,23 @@ public class MessageTests
     [Fact]
     public void Message_GetHashCode_Invoke_ReturnsExpected()
     {
-        Message message = Message.Create(1, 1, 1, 1);
-        Assert.NotEqual(0, message.GetHashCode());
+        // The hash code is stable across calls and matches for equal messages produced independently,
+        // whether by Create or by setting each property.
+        Message message = Message.Create(1, 2, 3, 4);
+        message.Result = 5;
+        Message other = new()
+        {
+            HWnd = 1,
+            Msg = 2,
+            WParam = 3,
+            LParam = 4,
+            Result = 5
+        };
+
+        Assert.Equal(message, other);
         Assert.Equal(message.GetHashCode(), message.GetHashCode());
+        Assert.Equal(message.GetHashCode(), other.GetHashCode());
+        Assert.Equal(message.GetHashCode(), ((object)other).GetHashCode());
     }
 
     [Fact]
@@ -658,5 +715,44 @@ public class MessageTests
         Message message = Message.Create(1, msg, 2, 3);
         message.Result = 4;
         Assert.Equal($"msg=0x{msg:x}{expected} hwnd=0x1 wparam=0x2 lparam=0x3{additionalMsg} result=0x4", message.ToString());
+    }
+
+    public static IEnumerable<TheoryDataRow<IntPtr, string, string>> ToString_ParentNotify_TestData()
+    {
+        string allBits = IntPtr.Size == 8 ? "ffffffffffffffff" : "ffffffff";
+
+        yield return new(0, "0", " (WM_NULL)");
+        yield return new(0x0005_0001, "50001", " (WM_CREATE)");
+        yield return new(0x0201, "201", " (WM_LBUTTONDOWN)");
+        yield return new(0x1FFF, "1fff", string.Empty);
+        yield return new(0x2000, "2000", " (WM_REFLECT + WM_NULL)");
+        yield return new(0x8000, "8000", " (WM_APP)");
+        yield return new(-1, allBits, " (WM_REFLECT + ???)");
+    }
+
+    [Theory]
+    [MemberData(nameof(ToString_ParentNotify_TestData))]
+    public void Message_ToString_ParentNotify_DecodesLowWordOfWParam(IntPtr wparam, string expectedWParam, string expectedDescription)
+    {
+        // WM_PARENTNOTIFY names the child event carried in the low word of WParam; the high word is ignored and
+        // a low word that is not a known message adds no description.
+        Message message = Message.Create(1, (int)PInvokeCore.WM_PARENTNOTIFY, wparam, 3);
+        message.Result = 4;
+        Assert.Equal(
+            $"msg=0x210 (WM_PARENTNOTIFY) hwnd=0x1 wparam=0x{expectedWParam} lparam=0x3{expectedDescription} result=0x4",
+            message.ToString());
+    }
+
+    [Fact]
+    public void Message_ToString_NegativeValues_FormatsAsHex()
+    {
+        // An unknown message id falls back to its hex value only, and negative fields format as two's-complement
+        // hex: HWnd always uses 64 bits, while WParam, LParam and Result use the native pointer width.
+        string allBits = IntPtr.Size == 8 ? "ffffffffffffffff" : "ffffffff";
+        Message message = Message.Create(-1, 0x1FFF, -1, -1);
+        message.Result = -1;
+        Assert.Equal(
+            $"msg=0x1fff hwnd=0xffffffffffffffff wparam=0x{allBits} lparam=0x{allBits} result=0x{allBits}",
+            message.ToString());
     }
 }
