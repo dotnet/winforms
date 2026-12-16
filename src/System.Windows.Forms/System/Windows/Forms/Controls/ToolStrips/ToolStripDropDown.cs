@@ -1791,6 +1791,10 @@ public partial class ToolStripDropDown : ToolStrip
             && DeviceDpi != (int)PInvoke.GetDpiForWindow(this))
         {
             RecreateHandle();
+            if (TopLevel)
+            {
+                ApplyTopMost(true);
+            }
         }
     }
 
