@@ -81,23 +81,174 @@ public class MessageTests
         Assert.Equal(value, message.Result);
     }
 
+    public static IEnumerable<TheoryDataRow<IntPtr>> NativeWidthValues_TestData()
+    {
+        yield return new(nint.MinValue);
+        yield return new(nint.MaxValue);
+
+        if (Environment.Is64BitProcess)
+        {
+            // These values equal nint.MinValue in a 32-bit process, so they are only distinct in a 64-bit process.
+            yield return new((nint)int.MinValue);
+            yield return new(unchecked((nint)(nuint)0x8000_0000u));
+
+            yield return new(unchecked((nint)0x0000_0001_0000_0000L));
+            yield return new(unchecked((nint)0x7FFF_FFFF_8000_0000L));
+            yield return new(unchecked((nint)unchecked((long)0xFFFF_FFFE_0000_0001UL)));
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(NativeWidthValues_TestData))]
+    public void Message_NativeWidthProperties_Set_GetReturnsExpected(IntPtr value)
+    {
+        // Pointer-sized properties keep the sign bit and every bit of the native width, including bits above the
+        // low 32 bits in a 64-bit process. The four properties get pairwise-distinct values that keep or invert the
+        // high bits of the row value, so a getter or setter wired to the wrong field is detected.
+        nint hWnd = value;
+        nint wParam = ~hWnd;
+        nint lParam = hWnd ^ 0x0F0F;
+        nint result = ~lParam;
+        Message message = new()
+        {
+            HWnd = hWnd,
+            WParam = wParam,
+            LParam = lParam,
+            Result = result
+        };
+
+        Assert.Equal(hWnd, message.HWnd);
+        Assert.Equal(wParam, message.WParam);
+        Assert.Equal((nuint)wParam, (nuint)message.WParamInternal);
+        Assert.Equal(lParam, message.LParam);
+        Assert.Equal(lParam, (nint)message.LParamInternal);
+        Assert.Equal(result, message.Result);
+        Assert.Equal(result, (nint)message.ResultInternal);
+    }
+
     public static IEnumerable<TheoryDataRow<IntPtr, int, IntPtr, IntPtr>> Create_TestData()
     {
         yield return new((IntPtr)(-1), -1, (IntPtr)(-1), (IntPtr)(-1));
         yield return new(IntPtr.Zero, 1, IntPtr.Zero, IntPtr.Zero);
         yield return new((IntPtr)1, 1, (IntPtr)1, (IntPtr)1);
+
+        // Distinct values per argument so that a field mix-up is detected.
+        yield return new((IntPtr)0x1234, 0x0100, (IntPtr)0x5678, (IntPtr)(-0x9ABC));
+
+        // Signed extremes of the native width and of the message id. The int extremes equal the native extremes in a
+        // 32-bit process, so each row keeps all four values distinct in both process widths.
+        yield return new(nint.MaxValue, int.MinValue, (IntPtr)(-2), (IntPtr)2);
+        yield return new(nint.MinValue, int.MaxValue, (IntPtr)3, (IntPtr)(-3));
+        yield return new((IntPtr)4, -4, nint.MinValue, nint.MaxValue);
+        yield return new((IntPtr)(-5), 5, nint.MaxValue, nint.MinValue);
+
+        // The 32-bit sign bit as an unsigned native value: negative in a 32-bit process, positive in a 64-bit process.
+        yield return new(
+            unchecked((nint)(nuint)0x8000_0000u),
+            0x8000,
+            unchecked((nint)(nuint)uint.MaxValue),
+            unchecked((nint)(nuint)0x8000_0001u));
+
+        if (Environment.Is64BitProcess)
+        {
+            // Bits above the low 32 bits must survive without truncation or sign changes.
+            yield return new(
+                unchecked((nint)0x0000_0001_0000_0002L),
+                0x0400,
+                unchecked((nint)0x7FFF_FFFF_0000_0000L),
+                unchecked((nint)0x1234_5678_9ABC_DEF0L));
+            yield return new(
+                unchecked((nint)unchecked((long)0xFFFF_FFFF_0000_0001UL)),
+                -2,
+                unchecked((nint)unchecked((long)0x8000_0000_FFFF_FFFFUL)),
+                unchecked((nint)unchecked((long)0xFEDC_BA98_7654_3210UL)));
+        }
     }
 
     [Theory]
     [MemberData(nameof(Create_TestData))]
     public void Message_Create_Invoke_ReturnsExpected(IntPtr hWnd, int msg, IntPtr wparam, IntPtr lparam)
     {
+        // Create stores each argument in its own field without truncating native-width values and starts with a
+        // zero result.
         Message message = Message.Create(hWnd, msg, wparam, lparam);
         Assert.Equal(hWnd, message.HWnd);
         Assert.Equal(msg, message.Msg);
         Assert.Equal(wparam, message.WParam);
         Assert.Equal(lparam, message.LParam);
         Assert.Equal(IntPtr.Zero, message.Result);
+
+        Assert.Equal(unchecked((uint)msg), (uint)message.MsgInternal);
+        Assert.Equal(unchecked((nuint)wparam), (nuint)message.WParamInternal);
+        Assert.Equal((nint)lparam, (nint)message.LParamInternal);
+        Assert.Equal((nint)0, (nint)message.ResultInternal);
+    }
+
+    public static IEnumerable<TheoryDataRow<IntPtr, uint, IntPtr, IntPtr>> CreateNative_TestData()
+    {
+        // All-zero baseline; the remaining rows use distinct values per argument so a field mix-up is detected.
+        yield return new(IntPtr.Zero, 0u, IntPtr.Zero, IntPtr.Zero);
+        yield return new((IntPtr)0x1234, 0x0100u, (IntPtr)0x5678, (IntPtr)(-0x9ABC));
+
+        // Unsigned message ids above int.MaxValue, and WPARAM values with the sign bit set. Each row keeps the four bit
+        // patterns distinct in both process widths.
+        yield return new(nint.MaxValue, 0x8000_0000u, unchecked((nint)nuint.MaxValue), (nint)(-2));
+        yield return new(nint.MinValue, uint.MaxValue, nint.MinValue + 1, nint.MaxValue);
+        yield return new(
+            unchecked((nint)(nuint)0x8000_0000u),
+            0xC000_0001u,
+            unchecked((nint)(nuint)0x8000_0001u),
+            unchecked((nint)(nuint)uint.MaxValue));
+
+        if (Environment.Is64BitProcess)
+        {
+            // Bits above the low 32 bits must survive without truncation or sign changes.
+            yield return new(
+                unchecked((nint)0x0000_0001_0000_0002L),
+                0xFFFF_0000u,
+                unchecked((nint)unchecked((long)0x8000_0000_0000_0001UL)),
+                unchecked((nint)unchecked((long)0xFEDC_BA98_7654_3210UL)));
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(CreateNative_TestData))]
+    public unsafe void Message_Create_NativeOverloads_RetainFullWidth(IntPtr hWnd, uint msg, IntPtr wparam, IntPtr lparam)
+    {
+        // The native-typed Create overloads, including the one that reads a MSG structure, reinterpret the unsigned
+        // message id and WPARAM bit for bit, keep the signed LPARAM, start with a zero result, and convert back to an
+        // identical MSG. No window is involved; the handle value is only stored.
+        MSG native = new()
+        {
+            hwnd = (HWND)hWnd,
+            message = msg,
+            wParam = (WPARAM)(nuint)wparam,
+            lParam = (LPARAM)lparam
+        };
+
+        Message[] messages =
+        [
+            Message.Create((HWND)hWnd, msg, (WPARAM)(nuint)wparam, (LPARAM)lparam),
+            Message.Create((HWND)hWnd, (MessageId)msg, (WPARAM)(nuint)wparam, (LPARAM)lparam),
+            Message.Create(&native)
+        ];
+
+        foreach (Message message in messages)
+        {
+            Assert.Equal(hWnd, message.HWnd);
+            Assert.Equal(unchecked((int)msg), message.Msg);
+            Assert.Equal(msg, (uint)message.MsgInternal);
+            Assert.Equal(wparam, message.WParam);
+            Assert.Equal((nuint)wparam, (nuint)message.WParamInternal);
+            Assert.Equal(lparam, message.LParam);
+            Assert.Equal(IntPtr.Zero, message.Result);
+
+            MSG roundTrip = message.ToMSG();
+            Assert.Equal((HWND)hWnd, roundTrip.hwnd);
+            Assert.Equal(msg, roundTrip.message);
+            Assert.Equal((nuint)wparam, (nuint)roundTrip.wParam);
+            Assert.Equal((nint)lparam, (nint)roundTrip.lParam);
+        }
     }
 
     public static IEnumerable<TheoryDataRow<Message, object, bool>> Equals_TestData()
