@@ -40,16 +40,33 @@ public class PaddingTests
         Assert.Equal(new Size(all * 2, all * 2), padding.Size);
     }
 
+    // Constructing a padding from four sides reports All only when every side matches, and reports
+    // -1 otherwise, so a uniform -1 padding is indistinguishable from a non-uniform one through All.
+    // Horizontal, Vertical and Size use unchecked addition, so extreme sides wrap around instead of
+    // throwing; the expected sums are written out explicitly to verify the wrapped results.
     [Theory]
-    [InlineData(-1, -2, -3, -4, -1)]
-    [InlineData(0, 0, 0, 0, 0)]
-    [InlineData(1, 1, 1, 1, 1)]
-    [InlineData(2, 1, 1, 1, -1)]
-    [InlineData(1, 2, 1, 1, -1)]
-    [InlineData(1, 1, 2, 1, -1)]
-    [InlineData(1, 1, 1, 2, -1)]
-    [InlineData(1, 2, 3, 4, -1)]
-    public void Padding_Ctor_Int_Int_Int_Int(int left, int top, int right, int bottom, int expectedAll)
+    [InlineData(-1, -2, -3, -4, -1, -4, -6)]
+    [InlineData(0, 0, 0, 0, 0, 0, 0)]
+    [InlineData(1, 1, 1, 1, 1, 2, 2)]
+    [InlineData(2, 1, 1, 1, -1, 3, 2)]
+    [InlineData(1, 2, 1, 1, -1, 2, 3)]
+    [InlineData(1, 1, 2, 1, -1, 3, 2)]
+    [InlineData(1, 1, 1, 2, -1, 2, 3)]
+    [InlineData(1, 2, 3, 4, -1, 4, 6)]
+    [InlineData(-1, -1, -1, -1, -1, -2, -2)]
+    [InlineData(int.MaxValue, int.MaxValue, int.MaxValue, int.MaxValue, int.MaxValue, -2, -2)]
+    [InlineData(int.MinValue, int.MinValue, int.MinValue, int.MinValue, int.MinValue, 0, 0)]
+    [InlineData(int.MaxValue, 0, 1, 0, -1, int.MinValue, 0)]
+    [InlineData(0, int.MinValue, 0, -1, -1, 0, int.MaxValue)]
+    [InlineData(int.MinValue, int.MaxValue, int.MaxValue, int.MinValue, -1, -1, -1)]
+    public void Padding_Ctor_Int_Int_Int_Int(
+        int left,
+        int top,
+        int right,
+        int bottom,
+        int expectedAll,
+        int expectedHorizontal,
+        int expectedVertical)
     {
         Padding padding = new(left, top, right, bottom);
         Assert.Equal(expectedAll, padding.All);
@@ -57,9 +74,9 @@ public class PaddingTests
         Assert.Equal(top, padding.Top);
         Assert.Equal(right, padding.Right);
         Assert.Equal(bottom, padding.Bottom);
-        Assert.Equal(right + left, padding.Horizontal);
-        Assert.Equal(top + bottom, padding.Vertical);
-        Assert.Equal(new Size(right + left, top + bottom), padding.Size);
+        Assert.Equal(expectedHorizontal, padding.Horizontal);
+        Assert.Equal(expectedVertical, padding.Vertical);
+        Assert.Equal(new Size(expectedHorizontal, expectedVertical), padding.Size);
     }
 
     [Fact]
