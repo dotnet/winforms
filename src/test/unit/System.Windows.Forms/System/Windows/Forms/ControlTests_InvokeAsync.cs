@@ -272,135 +272,61 @@ public partial class ControlTests
     [WinFormsFact]
     public async Task InvokeAsync_AsyncCallback_ExecutesOnUIThread()
     {
-        using var control = new TestControl();
-        control.EnsureHandle();
-
-        int? originalThread = Environment.CurrentManagedThreadId;
-        Assert.NotNull(originalThread);
-
-        int? newTaskThread = null;
-        int? invokeThreadBeforeAwaitInInvokeDelegate = null;
-        int? invokeThreadAfterAwaitInInvokeDelegate = null;
-
-        await Task.Run(async () =>
-        {
-            newTaskThread = Environment.CurrentManagedThreadId;
-            Assert.True(control.InvokeRequired);
-
-            // Invoke the async callback on the UI thread.
-            await control.InvokeAsync(UiAccessAsyncCallback)
-                .ConfigureAwait(false);
-        }).ConfigureAwait(false);
-
-        Assert.NotNull(newTaskThread);
-        Assert.NotEqual(originalThread.Value, newTaskThread.Value);
-        Assert.Equal(originalThread, invokeThreadBeforeAwaitInInvokeDelegate);
-
-        // Local function, which becomes the async callback to be invoked.
-        async ValueTask UiAccessAsyncCallback(CancellationToken ct)
-        {
-            invokeThreadBeforeAwaitInInvokeDelegate = Environment.CurrentManagedThreadId;
-
-            await Task.Delay(10, ct).ConfigureAwait(true);
-
-            invokeThreadAfterAwaitInInvokeDelegate = Environment.CurrentManagedThreadId;
-            Assert.Equal(invokeThreadBeforeAwaitInInvokeDelegate, invokeThreadAfterAwaitInInvokeDelegate);
-
-            await Task.Delay(10, ct).ConfigureAwait(false);
-
-            invokeThreadAfterAwaitInInvokeDelegate = Environment.CurrentManagedThreadId;
-            Assert.NotEqual(invokeThreadBeforeAwaitInInvokeDelegate, invokeThreadAfterAwaitInInvokeDelegate);
-        }
+        // The invocation stays pending across both captured and uncaptured awaits.
+        int ownerThread = Environment.CurrentManagedThreadId;
+        await VerifyPendingInvocationAsync(
+            suspensionCount: 2,
+            invoke: (control, suspend, finish, cancellationToken) => control.InvokeAsync(async _ =>
+            {
+                Assert.Equal(ownerThread, Environment.CurrentManagedThreadId);
+                await suspend().ConfigureAwait(true);
+                Assert.Equal(ownerThread, Environment.CurrentManagedThreadId);
+                await suspend().ConfigureAwait(false);
+                Assert.NotEqual(ownerThread, Environment.CurrentManagedThreadId);
+                finish();
+            }, cancellationToken));
     }
 
     [WinFormsFact]
     public async Task InvokeAsync_AsyncCallback_ExecutesOnUIThread_ControlInvocation()
     {
-        using var control = new TestControl();
-        control.EnsureHandle();
-
-        int? originalThread = Environment.CurrentManagedThreadId;
-        Assert.NotNull(originalThread);
-
-        int? newTaskThread = null;
-        int? invokeThreadInInvokeDelegate = null;
-
-        await Task.Run(async () =>
-        {
-            newTaskThread = Environment.CurrentManagedThreadId;
-            Assert.True(control.InvokeRequired);
-
-            // Invoke the async callback on the UI thread.
-            await control.InvokeAsync(UiAccessAsyncCallback)
-                .ConfigureAwait(false);
-        }).ConfigureAwait(false);
-
-        Assert.NotNull(newTaskThread);
-        Assert.NotEqual(originalThread.Value, newTaskThread.Value);
-        Assert.Equal(originalThread, invokeThreadInInvokeDelegate);
-
-        // Local function, which becomes the async callback to be invoked.
-        async ValueTask UiAccessAsyncCallback(CancellationToken ct)
-        {
-            invokeThreadInInvokeDelegate = Environment.CurrentManagedThreadId;
-
-            await Task.Delay(10, ct).ConfigureAwait(true);
-            Assert.False(control.InvokeRequired, "InvokeAsync should not be required after the first await with ConfigureAwait(true).");
-
-            await Task.Delay(10, ct).ConfigureAwait(true);
-            Assert.False(control.InvokeRequired, "InvokeAsync should not be required after a subsequent await with ConfigureAwait(true).");
-
-            await Task.Delay(10, ct).ConfigureAwait(false);
-            Assert.True(control.InvokeRequired, "InvokeAsync should always be required after an await with ConfigureAwait(false).");
-        }
+        // Repeated captured awaits preserve control access until the callback opts out.
+        int ownerThread = Environment.CurrentManagedThreadId;
+        await VerifyPendingInvocationAsync(
+            suspensionCount: 3,
+            invoke: (control, suspend, finish, cancellationToken) => control.InvokeAsync(async _ =>
+            {
+                Assert.Equal(ownerThread, Environment.CurrentManagedThreadId);
+                await suspend().ConfigureAwait(true);
+                Assert.False(control.InvokeRequired);
+                await suspend().ConfigureAwait(true);
+                Assert.False(control.InvokeRequired);
+                await suspend().ConfigureAwait(false);
+                Assert.True(control.InvokeRequired);
+                finish();
+            }, cancellationToken));
     }
 
     [WinFormsFact]
     public async Task InvokeAsync_AsyncCallbackT_ExecutesOnUIThread_AndReturnsValue()
     {
-        using var control = new TestControl();
-        control.EnsureHandle();
+        // The generic overload does not publish the result until the callback finishes.
+        int ownerThread = Environment.CurrentManagedThreadId;
+        Task<int> invocation = await VerifyPendingInvocationAsync(
+            suspensionCount: 2,
+            invoke: (control, suspend, finish, cancellationToken) => control.InvokeAsync<int>(async _ =>
+            {
+                Assert.Equal(ownerThread, Environment.CurrentManagedThreadId);
+                await suspend().ConfigureAwait(true);
+                Assert.Equal(ownerThread, Environment.CurrentManagedThreadId);
+                await suspend().ConfigureAwait(false);
+                Assert.NotEqual(ownerThread, Environment.CurrentManagedThreadId);
+                finish();
 
-        int? originalThread = Environment.CurrentManagedThreadId;
-        Assert.NotNull(originalThread);
+                return 99;
+            }, cancellationToken));
 
-        int? newTaskThread = null;
-        int? invokeThreadBeforeAwaitInInvokeDelegate = null;
-        int? invokeThreadAfterAwaitInInvokeDelegate = null;
-        int result = 0;
-
-        await Task.Run(async () =>
-        {
-            newTaskThread = Environment.CurrentManagedThreadId;
-            Assert.True(control.InvokeRequired);
-
-            // Invoke the async callback on the UI thread.
-            result = await control.InvokeAsync(UiAccessAsyncCallback)
-                .ConfigureAwait(false);
-        }).ConfigureAwait(false);
-
-        Assert.NotNull(newTaskThread);
-        Assert.NotEqual(originalThread.Value, newTaskThread.Value);
-        Assert.Equal(originalThread, invokeThreadBeforeAwaitInInvokeDelegate);
-        Assert.Equal(99, result);
-
-        // Local function, which becomes the async callback to be invoked.
-        async ValueTask<int> UiAccessAsyncCallback(CancellationToken ct)
-        {
-            invokeThreadBeforeAwaitInInvokeDelegate = Environment.CurrentManagedThreadId;
-
-            await Task.Delay(10, ct).ConfigureAwait(true);
-
-            invokeThreadAfterAwaitInInvokeDelegate = Environment.CurrentManagedThreadId;
-            Assert.Equal(invokeThreadBeforeAwaitInInvokeDelegate, invokeThreadAfterAwaitInInvokeDelegate);
-
-            await Task.Delay(10, ct).ConfigureAwait(false);
-
-            invokeThreadAfterAwaitInInvokeDelegate = Environment.CurrentManagedThreadId;
-            Assert.NotEqual(invokeThreadBeforeAwaitInInvokeDelegate, invokeThreadAfterAwaitInInvokeDelegate);
-
-            return 99;
-        }
+        Assert.Equal(99, await invocation);
     }
 
     [WinFormsFact]
