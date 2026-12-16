@@ -33,17 +33,35 @@ public class ButtonRendererTests
     [MemberData(nameof(ButtonStates))]
     public void DrawButton_IDeviceContext_DoesNotThrow(PushButtonState state)
     {
+        // Scenario: the state-only overload draws with forced visual styles and with the application setting;
+        // forcing unavailable visual styles fails explicitly, and the process-wide renderer setting is restored
+        // even if drawing fails.
         using Bitmap bitmap = new(60, 25);
         using Graphics graphics = Graphics.FromImage(bitmap);
         Rectangle bounds = new(0, 0, 60, 25);
 
-        ButtonRenderer.RenderMatchingApplicationState = false;
-        Exception? exception = Record.Exception(() => ButtonRenderer.DrawButton(graphics, bounds, state));
-        exception.Should().BeNull();
+        bool original = ButtonRenderer.RenderMatchingApplicationState;
+        try
+        {
+            ButtonRenderer.RenderMatchingApplicationState = false;
+            Exception? exception = Record.Exception(() => ButtonRenderer.DrawButton(graphics, bounds, state));
+            if (VisualStyleRenderer.IsSupported)
+            {
+                exception.Should().BeNull();
+            }
+            else
+            {
+                exception.Should().BeOfType<InvalidOperationException>();
+            }
 
-        ButtonRenderer.RenderMatchingApplicationState = true;
-        Exception? exception2 = Record.Exception(() => ButtonRenderer.DrawButton(graphics, bounds, state));
-        exception2.Should().BeNull();
+            ButtonRenderer.RenderMatchingApplicationState = true;
+            Exception? exception2 = Record.Exception(() => ButtonRenderer.DrawButton(graphics, bounds, state));
+            exception2.Should().BeNull();
+        }
+        finally
+        {
+            ButtonRenderer.RenderMatchingApplicationState = original;
+        }
     }
 
     [WinFormsTheory]
@@ -261,6 +279,9 @@ public class ButtonRendererTests
         TextFormatFlags flags,
         bool focused)
     {
+        // Scenario: the full overload draws with forced visual styles and with the application setting;
+        // forcing unavailable visual styles fails explicitly, and the process-wide renderer setting is restored
+        // even if drawing fails.
         using Bitmap bitmap = new(180, 80);
         using Graphics graphics = Graphics.FromImage(bitmap);
         Rectangle bounds = new(0, 0, 180, 80);
@@ -268,14 +289,225 @@ public class ButtonRendererTests
         using Bitmap image = new(40, 40);
         Rectangle imageBounds = new(40, 30, 40, 40);
 
-        ButtonRenderer.RenderMatchingApplicationState = false;
-        Exception? exception = Record.Exception(() =>
-            ButtonRenderer.DrawButton(graphics, bounds, buttonText, font, flags, image, imageBounds, focused, state));
-        exception.Should().BeNull();
+        bool original = ButtonRenderer.RenderMatchingApplicationState;
+        try
+        {
+            ButtonRenderer.RenderMatchingApplicationState = false;
+            Exception? exception = Record.Exception(() =>
+                ButtonRenderer.DrawButton(graphics, bounds, buttonText, font, flags, image, imageBounds, focused, state));
+            if (VisualStyleRenderer.IsSupported)
+            {
+                exception.Should().BeNull();
+            }
+            else
+            {
+                exception.Should().BeOfType<InvalidOperationException>();
+            }
 
-        ButtonRenderer.RenderMatchingApplicationState = true;
-        Exception? exception2 = Record.Exception(() =>
-            ButtonRenderer.DrawButton(graphics, bounds, buttonText, font, flags, image, imageBounds, focused, state));
-        exception2.Should().BeNull();
+            ButtonRenderer.RenderMatchingApplicationState = true;
+            Exception? exception2 = Record.Exception(() =>
+                ButtonRenderer.DrawButton(graphics, bounds, buttonText, font, flags, image, imageBounds, focused, state));
+            exception2.Should().BeNull();
+        }
+        finally
+        {
+            ButtonRenderer.RenderMatchingApplicationState = original;
+        }
+    }
+
+    [WinFormsTheory]
+    [MemberData(nameof(ButtonStates))]
+    public void IsBackgroundPartiallyTransparent_MatchesVisualStyleOrClassic(PushButtonState state)
+    {
+        // Scenario: with the application setting, transparency comes from the push button theme part when
+        // visual styles are in use and is always false for classic rendering.
+        bool expected = Application.RenderWithVisualStyles
+            && new VisualStyleRenderer(VisualStyleElement.Button.PushButton.Normal.ClassName, VisualStyleElement.Button.PushButton.Normal.Part, (int)state)
+                .IsBackgroundPartiallyTransparent();
+
+        ButtonRenderer.IsBackgroundPartiallyTransparent(state).Should().Be(expected);
+    }
+
+    public static TheoryData<PushButtonState, bool> ButtonStatesWithRenderMatching()
+    {
+        TheoryData<PushButtonState, bool> data = [];
+        foreach (PushButtonState state in Enum.GetValues<PushButtonState>())
+        {
+            data.Add(state, true);
+            data.Add(state, false);
+        }
+
+        return data;
+    }
+
+    [WinFormsTheory]
+    [MemberData(nameof(ButtonStatesWithRenderMatching))]
+    public void DrawButton_State_PaintsOnlyWithinBounds(PushButtonState state, bool renderMatchingApplicationState)
+    {
+        // Scenario: the background is drawn inside the requested bounds and nowhere else, whether the
+        // renderer follows the application setting or is forced to use visual styles.
+        Rectangle bounds = new(10, 5, 40, 20);
+        bool original = ButtonRenderer.RenderMatchingApplicationState;
+        try
+        {
+            ButtonRenderer.RenderMatchingApplicationState = renderMatchingApplicationState;
+            if (!renderMatchingApplicationState && !VisualStyleRenderer.IsSupported)
+            {
+                // Forcing visual styles where they are unavailable fails explicitly.
+                Action action = () => ButtonRenderingTestHelper.Render(60, 30, g => ButtonRenderer.DrawButton(g, bounds, state)).Dispose();
+                action.Should().Throw<InvalidOperationException>();
+                return;
+            }
+
+            using Bitmap bitmap = ButtonRenderingTestHelper.Render(60, 30, g => ButtonRenderer.DrawButton(g, bounds, state));
+            ButtonRenderingTestHelper.AssertPaintedOnlyWithin(bitmap, bounds);
+        }
+        finally
+        {
+            ButtonRenderer.RenderMatchingApplicationState = original;
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(PushButtonState.Pressed)]
+    [InlineData(PushButtonState.Disabled)]
+    public void DrawButton_State_DiffersFromNormal(PushButtonState state)
+    {
+        // Scenario: pressed and disabled buttons are visually distinct from a normal button.
+        Rectangle bounds = new(0, 0, 60, 24);
+        using Bitmap normal = ButtonRenderingTestHelper.Render(60, 24, g => ButtonRenderer.DrawButton(g, bounds, PushButtonState.Normal));
+        using Bitmap other = ButtonRenderingTestHelper.Render(60, 24, g => ButtonRenderer.DrawButton(g, bounds, state));
+
+        ButtonRenderingTestHelper.GetDifferentPixels(normal, other).Should().NotBeEmpty();
+    }
+
+    public enum ButtonOverload
+    {
+        Focus,
+        Text,
+        TextFlags,
+        Image,
+        TextImage,
+        TextFlagsImage
+    }
+
+    [WinFormsTheory]
+    [EnumData<ButtonOverload>]
+    public void DrawButton_Focused_DrawsFocusRectangleOnContentBounds(ButtonOverload overload)
+    {
+        // Scenario: each focus-aware overload adds a focus rectangle exactly on the perimeter of the
+        // button content bounds and changes nothing else.
+        Rectangle bounds = new(4, 4, 80, 30);
+        Rectangle imageBounds = new(30, 14, 10, 10);
+        using Bitmap image = ButtonRenderingTestHelper.CreateSolidImage(10, 10, Color.Blue);
+        Font? font = null;
+
+        void Draw(Graphics g, bool focused)
+        {
+            switch (overload)
+            {
+                case ButtonOverload.Focus:
+                    ButtonRenderer.DrawButton(g, bounds, focused, PushButtonState.Normal);
+                    break;
+                case ButtonOverload.Text:
+                    ButtonRenderer.DrawButton(g, bounds, null, font, focused, PushButtonState.Normal);
+                    break;
+                case ButtonOverload.TextFlags:
+                    ButtonRenderer.DrawButton(g, bounds, null, font, TextFormatFlags.Default, focused, PushButtonState.Normal);
+                    break;
+                case ButtonOverload.Image:
+                    ButtonRenderer.DrawButton(g, bounds, image, imageBounds, focused, PushButtonState.Normal);
+                    break;
+                case ButtonOverload.TextImage:
+                    ButtonRenderer.DrawButton(g, bounds, null, font, image, imageBounds, focused, PushButtonState.Normal);
+                    break;
+                case ButtonOverload.TextFlagsImage:
+                    ButtonRenderer.DrawButton(g, bounds, null, font, TextFormatFlags.Default, image, imageBounds, focused, PushButtonState.Normal);
+                    break;
+            }
+        }
+
+        using Bitmap unfocused = ButtonRenderingTestHelper.Render(90, 40, g => Draw(g, focused: false));
+        using Bitmap focusedBitmap = ButtonRenderingTestHelper.Render(90, 40, g => Draw(g, focused: true));
+
+        Rectangle contentBounds;
+        if (Application.RenderWithVisualStyles)
+        {
+            using Graphics graphics = Graphics.FromImage(unfocused);
+            contentBounds = new VisualStyleRenderer(VisualStyleElement.Button.PushButton.Normal)
+                .GetBackgroundContentRectangle(graphics, bounds);
+        }
+        else
+        {
+            contentBounds = Rectangle.Inflate(bounds, -3, -3);
+        }
+
+        List<Point> different = ButtonRenderingTestHelper.GetDifferentPixels(unfocused, focusedBitmap);
+        ButtonRenderingTestHelper.AssertFocusRectangle(different, contentBounds);
+    }
+
+    [WinFormsTheory]
+    [InlineData(ButtonOverload.Image)]
+    [InlineData(ButtonOverload.TextImage)]
+    [InlineData(ButtonOverload.TextFlagsImage)]
+    public void DrawButton_Image_DrawsImageOverBackgroundAtImageBounds(ButtonOverload overload)
+    {
+        // Scenario: the supplied image is scaled into the requested image bounds on top of a background drawn
+        // exactly as the background-only overload draws it, and nothing outside those bounds differs from drawing
+        // a fully transparent image.
+        Rectangle bounds = new(0, 0, 60, 30);
+        Rectangle imageBounds = new(20, 8, 12, 12);
+        using Bitmap image = ButtonRenderingTestHelper.CreateQuadrantImage(24);
+        using Bitmap transparentImage = ButtonRenderingTestHelper.CreateSolidImage(24, 24, Color.Transparent);
+
+        void Draw(Graphics g, Image source)
+        {
+            switch (overload)
+            {
+                case ButtonOverload.Image:
+                    ButtonRenderer.DrawButton(g, bounds, source, imageBounds, false, PushButtonState.Normal);
+                    break;
+                case ButtonOverload.TextImage:
+                    ButtonRenderer.DrawButton(g, bounds, null, null, source, imageBounds, false, PushButtonState.Normal);
+                    break;
+                case ButtonOverload.TextFlagsImage:
+                    ButtonRenderer.DrawButton(g, bounds, null, null, TextFormatFlags.Default, source, imageBounds, false, PushButtonState.Normal);
+                    break;
+            }
+        }
+
+        using Bitmap bitmap = ButtonRenderingTestHelper.Render(60, 30, g => Draw(g, image));
+        using Bitmap baseline = ButtonRenderingTestHelper.Render(60, 30, g => Draw(g, transparentImage));
+        using Bitmap backgroundOnly = ButtonRenderingTestHelper.Render(60, 30, g => ButtonRenderer.DrawButton(g, bounds, PushButtonState.Normal));
+
+        ButtonRenderingTestHelper.AssertImageDrawn(bitmap, baseline, backgroundOnly, imageBounds);
+    }
+
+    [WinFormsFact]
+    public void DrawButton_DoesNotDisposeOrAlterSuppliedResources()
+    {
+        // Scenario: the renderer borrows the caller's Graphics, Font and Image; they remain usable and the
+        // Graphics transform, clip and device context are left as they were. Text drawn into a clipped,
+        // translated Graphics must request that the clip and transform be preserved.
+        const TextFormatFlags preserve = TextFormatFlags.PreserveGraphicsClipping | TextFormatFlags.PreserveGraphicsTranslateTransform;
+        ButtonRenderingTestHelper.AssertResourcesNotOwned((g, font, image) =>
+        {
+            ButtonRenderer.DrawButton(g, new Rectangle(0, 0, 80, 30), "Text", font, preserve, image, new Rectangle(4, 4, 8, 8), true, PushButtonState.Pressed);
+            ButtonRenderer.DrawButton(g, new Rectangle(0, 0, 80, 30), "Text", font, preserve, true, PushButtonState.Hot);
+            ButtonRenderer.DrawButton(g, new Rectangle(0, 0, 80, 30), image, new Rectangle(4, 4, 8, 8), true, PushButtonState.Normal);
+            ButtonRenderer.DrawButton(g, new Rectangle(0, 0, 80, 30), true, PushButtonState.Default);
+        });
+    }
+
+    [Theory]
+    [InlineData(PushButtonState.Normal, ButtonState.Normal)]
+    [InlineData(PushButtonState.Hot, ButtonState.Normal)]
+    [InlineData(PushButtonState.Pressed, ButtonState.Pushed)]
+    [InlineData(PushButtonState.Disabled, ButtonState.Inactive)]
+    [InlineData(PushButtonState.Default, ButtonState.Normal)]
+    public void ConvertToButtonState_ReturnsExpected(PushButtonState state, ButtonState expected)
+    {
+        // Scenario: classic rendering maps each push button state to the matching ControlPaint button state.
+        ButtonRenderer.ConvertToButtonState(state).Should().Be(expected);
     }
 }
