@@ -10,20 +10,52 @@ namespace System.Windows.Forms.Tests;
 /// </summary>
 public class TextRendererClippingTests
 {
+    private const int Width = 128;
+    private const int Height = 40;
+    private const int NativeClipLeft = 24;
+    private const int ManagedClipRight = 64;
+    private const uint WhiteRgb = 0x00FF_FFFF;
+    private const uint RgbMask = 0x00FF_FFFF;
+
     // Text always obeys the native clip and only obeys the managed clip when requested.
+    // Inside the effective clip, the output must match an identical draw with no managed clip.
     // Drawing must leave both clips and the caller's text color intact.
     [WinFormsTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public unsafe void DrawText_GraphicsClip_AppliesOnlyWhenRequestedAndRestoresState(bool preserveGraphicsClipping)
+    public void DrawText_GraphicsClip_AppliesOnlyWhenRequestedAndRestoresState(bool preserveGraphicsClipping)
     {
-        const int Width = 128;
-        const int Height = 40;
-        const int NativeClipLeft = 24;
-        const int ManagedClipRight = 64;
-        const uint WhiteRgb = 0x00FF_FFFF;
-        const uint RgbMask = 0x00FF_FFFF;
+        uint[] reference = DrawClippedText(preserveGraphicsClipping, applyManagedClip: false);
+        uint[] actual = DrawClippedText(preserveGraphicsClipping, applyManagedClip: true);
 
+        bool paintedInsideBothClips = false;
+        bool paintedOutsideManagedClip = false;
+        for (int y = 0; y < Height; y++)
+        {
+            for (int x = 0; x < Width; x++)
+            {
+                int index = y * Width + x;
+                bool clippedByManagedClip = preserveGraphicsClipping && x >= ManagedClipRight;
+                uint expected = clippedByManagedClip ? WhiteRgb : reference[index];
+                Assert.True(expected == actual[index], $"Pixel ({x}, {y}) is 0x{actual[index]:X6}, expected 0x{expected:X6}.");
+
+                if (actual[index] == WhiteRgb)
+                {
+                    continue;
+                }
+
+                Assert.True(x >= NativeClipLeft, $"Pixel ({x}, {y}) is outside the native clip.");
+                paintedInsideBothClips |= x < ManagedClipRight;
+                paintedOutsideManagedClip |= x >= ManagedClipRight;
+            }
+        }
+
+        Assert.True(paintedInsideBothClips, "Text should paint pixels inside both clips.");
+        Assert.Equal(!preserveGraphicsClipping, paintedOutsideManagedClip);
+    }
+
+    private static unsafe uint[] DrawClippedText(bool preserveGraphicsClipping, bool applyManagedClip)
+    {
         using CreateDcScope dc = new(default);
         Assert.False(dc.IsNull);
 
@@ -53,12 +85,19 @@ public class TextRendererClippingTests
             Rectangle nativeClip = Rectangle.FromLTRB(NativeClipLeft, 0, Width, Height);
             using RegionScope clip = new(nativeClip);
             Assert.Equal(GDI_REGION_TYPE.SIMPLEREGION, PInvokeCore.SelectClipRgn(dc, clip));
-            COLORREF nativeTextColor = Color.Blue;
+
+            // Match the background so reusing the caller's color instead of the requested color paints nothing.
+            COLORREF nativeTextColor = Color.White;
             using SetTextColorScope textColor = new(dc, nativeTextColor);
 
             using Graphics graphics = Graphics.FromHdc(dc);
             Rectangle managedClip = new(0, 0, ManagedClipRight, Height);
-            graphics.SetClip(managedClip);
+            if (applyManagedClip)
+            {
+                graphics.SetClip(managedClip);
+            }
+
+            RectangleF expectedClipBounds = graphics.ClipBounds;
             using Font font = new("Arial", 24, GraphicsUnit.Pixel);
 
             TextFormatFlags flags = TextFormatFlags.SingleLine | TextFormatFlags.NoPadding;
@@ -81,29 +120,21 @@ public class TextRendererClippingTests
             Assert.Equal(GDI_REGION_TYPE.SIMPLEREGION, PInvoke.GetRgnBox(clip, &restoredClip));
             Assert.Equal(nativeClip, (Rectangle)restoredClip);
             Assert.Equal(nativeTextColor, PInvoke.GetTextColor(dc));
-            Assert.Equal((RectangleF)managedClip, graphics.ClipBounds);
+            Assert.Equal(expectedClipBounds, graphics.ClipBounds);
+            if (applyManagedClip)
+            {
+                Assert.Equal((RectangleF)managedClip, graphics.ClipBounds);
+            }
 
             // Flush batched GDI drawing before reading the DIB. GDI only defines the RGB channels.
             Assert.Equal(OBJ_TYPE.OBJ_MEMDC, (OBJ_TYPE)PInvokeCore.GetObjectType(dc));
-            bool paintedInsideBothClips = false;
-            bool paintedOutsideManagedClip = false;
-            for (int y = 0; y < Height; y++)
+            uint[] result = new uint[pixels.Length];
+            for (int i = 0; i < pixels.Length; i++)
             {
-                for (int x = 0; x < Width; x++)
-                {
-                    if ((pixels[y * Width + x] & RgbMask) == WhiteRgb)
-                    {
-                        continue;
-                    }
-
-                    Assert.True(x >= NativeClipLeft, $"Pixel ({x}, {y}) is outside the native clip.");
-                    paintedInsideBothClips |= x < ManagedClipRight;
-                    paintedOutsideManagedClip |= x >= ManagedClipRight;
-                }
+                result[i] = pixels[i] & RgbMask;
             }
 
-            Assert.True(paintedInsideBothClips, "Text should paint pixels inside both clips.");
-            Assert.Equal(!preserveGraphicsClipping, paintedOutsideManagedClip);
+            return result;
         }
         finally
         {
