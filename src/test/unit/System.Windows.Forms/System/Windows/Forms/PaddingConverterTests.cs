@@ -55,10 +55,55 @@ public class PaddingConverterTests
     [Theory]
     [InlineData("1,2,3")]
     [InlineData("1,2,3,4,5")]
+    [InlineData("1,2,3,4,")]
     public void PaddingConverter_ConvertFrom_InvalidString_ThrowsArgumentException(string value)
     {
+        // Text that does not split into exactly four parts (including a trailing separator) is rejected by the
+        // converter itself, with the original text and the expected format in the message and no underlying parse failure.
         PaddingConverter converter = new();
         Assert.Throws<ArgumentException>("value", () => converter.ConvertFrom(value));
+        ArgumentException exception = Assert.Throws<ArgumentException>("value", () => converter.ConvertFrom(null, CultureInfo.InvariantCulture, value));
+        Assert.Null(exception.InnerException);
+        Assert.Contains(value, exception.Message);
+        Assert.Contains("left, top, right, bottom", exception.Message);
+    }
+
+    public static IEnumerable<TheoryDataRow<string, Type>> ConvertFrom_InvalidComponent_TestData()
+    {
+        yield return new("1, 2, x, 4", typeof(FormatException));
+        yield return new("1.5, 2, 3, 4", typeof(FormatException));
+        yield return new("1, 2, 2147483648, 4", typeof(OverflowException));
+        yield return new("-2147483649, 2, 3, 4", typeof(OverflowException));
+        yield return new("1, , 3, 4", null);
+        yield return new("1,,3,4", null);
+    }
+
+    [Theory]
+    [MemberData(nameof(ConvertFrom_InvalidComponent_TestData))]
+    public void PaddingConverter_ConvertFrom_InvalidComponent_ThrowsArgumentExceptionWithCause(string value, Type innerExceptionType)
+    {
+        // Text with the right number of parts still fails when one part is not a valid Int32 (non-numeric, fractional,
+        // out of range or empty). The failure surfaces as an ArgumentException that wraps the underlying parse error.
+        PaddingConverter converter = new();
+        ArgumentException exception = Assert.Throws<ArgumentException>("value", () => converter.ConvertFrom(null, CultureInfo.InvariantCulture, value));
+        Assert.NotNull(exception.InnerException);
+        if (innerExceptionType is not null)
+        {
+            Assert.IsType(innerExceptionType, exception.InnerException);
+        }
+    }
+
+    [Fact]
+    public void PaddingConverter_ConvertFrom_ComponentText_UsesCultureNumberFormatAndHexPrefixes()
+    {
+        // Each part is parsed as an Int32 with the supplied culture's number format, so a culture-specific negative
+        // sign is honored; hexadecimal parts written with "0x", "&h" or "#" are also accepted.
+        PaddingConverter converter = new();
+        CultureInfo culture = CreateSemicolonListSeparatorCulture();
+        culture.NumberFormat.NegativeSign = "~";
+
+        Assert.Equal(new Padding(-1, 2, -3, 4), converter.ConvertFrom(null, culture, "~1; 2; ~3; 4"));
+        Assert.Equal(new Padding(16, 31, 10, 0), converter.ConvertFrom(null, CultureInfo.InvariantCulture, "0x10, &h1F, #A, 0"));
     }
 
     [Theory]
@@ -97,6 +142,12 @@ public class PaddingConverterTests
         yield return new(new Padding(-1, -2, -3, -4), "-1, -2, -3, -4", "-1; -2; -3; -4");
         yield return new(Padding.Empty, "0, 0, 0, 0", "0; 0; 0; 0");
         yield return new(default, "0, 0, 0, 0", "0; 0; 0; 0");
+
+        // The smallest and largest Int32 sides are formatted in full and parse back without overflow.
+        yield return new(new Padding(int.MinValue, int.MaxValue, 0, 1), "-2147483648, 2147483647, 0, 1", "-2147483648; 2147483647; 0; 1");
+
+        // Equal sides whose uniform flag was cleared by a side assignment still round-trip to an equal value.
+        yield return new(new Padding(5) { Left = 5 }, "5, 5, 5, 5", "5; 5; 5; 5");
     }
 
     [Theory]
@@ -139,6 +190,11 @@ public class PaddingConverterTests
         yield return new(new Padding(5), 5);
         yield return new(new Padding(1, 2, 3, 4), -1);
         yield return new(new Padding(-1, -2, -3, -4), -1);
+
+        // Int32 extremes survive the descriptor: a uniform maximum uses the single-value constructor, while
+        // mixed minimum and maximum sides use the four-side constructor and rebuild with All = -1.
+        yield return new(new Padding(int.MaxValue), int.MaxValue);
+        yield return new(new Padding(int.MinValue, int.MaxValue, 0, 1), -1);
     }
 
     [Theory]
@@ -149,6 +205,32 @@ public class PaddingConverterTests
         // through the four-side constructor, which collapses equal sides, so the rebuilt value reports All = 0.
         PaddingConverter converter = new();
         InstanceDescriptor descriptor = Assert.IsType<InstanceDescriptor>(converter.ConvertTo(padding, typeof(InstanceDescriptor)));
+
+        Padding result = Assert.IsType<Padding>(descriptor.Invoke());
+        Assert.Equal(padding, result);
+        Assert.Equal(expectedAll, result.All);
+    }
+
+    public static IEnumerable<TheoryDataRow<Padding, object[], int>> ConvertToInstanceDescriptor_SideHistory_TestData()
+    {
+        yield return new(new Padding(5) { Left = 5 }, [5, 5, 5, 5], 5);
+        yield return new(new Padding(1, 2, 3, 4) { All = 7 }, [7], 7);
+    }
+
+    [Theory]
+    [MemberData(nameof(ConvertToInstanceDescriptor_SideHistory_TestData))]
+    public void PaddingConverter_ConvertTo_InstanceDescriptor_FollowsUniformFlagFromEditHistory(Padding padding, object[] expectedArguments, int expectedAll)
+    {
+        // The descriptor follows whether the value is currently flagged as uniform, not whether its sides happen to
+        // be equal: assigning a side (even to the same value) emits the four-side constructor, while assigning All
+        // emits the single-value constructor. Either way the rebuilt Padding is equal to the original.
+        PaddingConverter converter = new();
+        InstanceDescriptor descriptor = Assert.IsType<InstanceDescriptor>(converter.ConvertTo(padding, typeof(InstanceDescriptor)));
+
+        Type[] parameterTypes = expectedArguments.Length == 1 ? [typeof(int)] : [typeof(int), typeof(int), typeof(int), typeof(int)];
+        Assert.Equal(typeof(Padding).GetConstructor(parameterTypes), descriptor.MemberInfo);
+        Assert.Equal(expectedArguments, descriptor.Arguments);
+        Assert.True(descriptor.IsComplete);
 
         Padding result = Assert.IsType<Padding>(descriptor.Invoke());
         Assert.Equal(padding, result);
