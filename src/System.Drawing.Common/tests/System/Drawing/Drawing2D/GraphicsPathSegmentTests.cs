@@ -33,6 +33,7 @@ public class GraphicsPathSegmentTests
         AssertPath(floatPath, expectedPoints, [Start, Line, Line, Line], new(0, 0, 30, 5));
     }
 
+#if NET9_0_OR_GREATER
     [Fact]
     public void AddLines_ReadOnlySpan_UsesOnlySpanPoints()
     {
@@ -60,6 +61,7 @@ public class GraphicsPathSegmentTests
         AssertExtensions.Throws<ArgumentException>("points", null, () => path.AddLines(ReadOnlySpan<Point>.Empty));
         path.PointCount.Should().Be(0);
     }
+#endif
 
     public static TheoryData<Rectangle, float, float, PointF[], RectangleF> AddArc_QuarterEllipse_TestData() => new()
     {
@@ -113,16 +115,46 @@ public class GraphicsPathSegmentTests
     [InlineData(720f)]
     public void AddArc_FullOrLargerSweep_ProducesClosedFullEllipse(float sweepAngle)
     {
-        // Sweeps of a full turn or more, in either direction, produce four Bezier segments covering
-        // the whole ellipse that start and end at the start angle, and GDI+ closes the figure.
+        // Sweeps of a full turn or more produce four quarter-circle Beziers that start and end at the
+        // start angle, visiting the quadrants in sweep order, and GDI+ closes the figure. Sweeps
+        // beyond a full turn add nothing more.
         using GraphicsPath path = new();
         path.AddArc(0f, 0f, 100f, 100f, 0f, sweepAngle);
 
-        path.PointCount.Should().Be(13);
-        path.PathTypes.Should().Equal([Start, .. Enumerable.Repeat(Bezier, 11), ClosedBezier]);
-        path.PathPoints[0].Should().BeApproximately(new PointF(100, 50), Precision);
-        path.PathPoints[^1].Should().BeApproximately(new PointF(100, 50), Precision);
-        path.GetBounds().Should().BeApproximately(new RectangleF(0, 0, 100, 100), Precision);
+        PointF[] clockwisePoints =
+        [
+            new(100, 50), new(100, 50 + Kappa50), new(50 + Kappa50, 100),
+            new(50, 100), new(50 - Kappa50, 100), new(0, 50 + Kappa50),
+            new(0, 50), new(0, 50 - Kappa50), new(50 - Kappa50, 0),
+            new(50, 0), new(50 + Kappa50, 0), new(100, 50 - Kappa50),
+            new(100, 50)
+        ];
+        PointF[] expectedPoints = sweepAngle > 0 ? clockwisePoints : [.. Enumerable.Reverse(clockwisePoints)];
+
+        AssertPath(path, expectedPoints, [Start, .. Enumerable.Repeat(Bezier, 11), ClosedBezier], new(0, 0, 100, 100));
+    }
+
+    [Fact]
+    public void AddArc_EllipseDiagonalAngles_EndWhereRaysMeetEllipse()
+    {
+        // Arc angles on a noncircular ellipse are measured from its center, so the end points are where
+        // the 45 and 135 degree rays meet the ellipse rather than scaled points of a circle. For the
+        // ellipse centered at (110, 70) with radii 100 and 50, a diagonal ray meets it at an offset of
+        // 100 * 50 / sqrt(100^2 + 50^2) along each axis.
+        const float DiagonalOffset = 44.72136f;
+
+        using GraphicsPath integerPath = new();
+        integerPath.AddArc(10, 20, 200, 100, 45f, 90f);
+        using GraphicsPath floatPath = new();
+        floatPath.AddArc(new RectangleF(10, 20, 200, 100), 45f, 90f);
+
+        foreach (GraphicsPath path in (ReadOnlySpan<GraphicsPath>)[integerPath, floatPath])
+        {
+            path.PathPoints[0].Should().BeApproximately(new PointF(110 + DiagonalOffset, 70 + DiagonalOffset), Precision);
+            path.PathPoints[^1].Should().BeApproximately(new PointF(110 - DiagonalOffset, 70 + DiagonalOffset), Precision);
+            (path.PointCount % 3).Should().Be(1);
+            path.PathTypes.Should().Equal([Start, .. Enumerable.Repeat(Bezier, path.PointCount - 1)]);
+        }
     }
 
     [Fact]
@@ -192,18 +224,23 @@ public class GraphicsPathSegmentTests
         integerArrayPath.AddBeziers(integerPoints);
         using GraphicsPath floatArrayPath = new();
         floatArrayPath.AddBeziers(floatPoints);
+        List<GraphicsPath> paths = [integerArrayPath, floatArrayPath];
+#if NET9_0_OR_GREATER
         using GraphicsPath integerSpanPath = new();
         integerSpanPath.AddBeziers((ReadOnlySpan<Point>)integerPoints);
         using GraphicsPath floatSpanPath = new();
         floatSpanPath.AddBeziers((ReadOnlySpan<PointF>)floatPoints);
+        paths.AddRange([integerSpanPath, floatSpanPath]);
+#endif
 
         byte[] expectedTypes = [Start, Bezier, Bezier, Bezier, Bezier, Bezier, Bezier];
-        foreach (GraphicsPath path in (ReadOnlySpan<GraphicsPath>)[integerArrayPath, floatArrayPath, integerSpanPath, floatSpanPath])
+        foreach (GraphicsPath path in paths)
         {
             AssertPath(path, floatPoints, expectedTypes, new(0, 0, 60, 20));
         }
     }
 
+#if NET9_0_OR_GREATER
     [Fact]
     public void AddBeziers_ReadOnlySpan_UsesOnlySpanPoints()
     {
@@ -220,6 +257,7 @@ public class GraphicsPathSegmentTests
         AssertPath(floatPath, expectedPoints, [Start, Bezier, Bezier, Bezier], new(0, 0, 4, 2));
         AssertPath(integerPath, expectedPoints, [Start, Bezier, Bezier, Bezier], new(0, 0, 4, 2));
     }
+#endif
 
     public static TheoryData<Point[]> AddBeziers_InvalidIntegerPointsLength_TestData() => new()
     {
@@ -237,7 +275,9 @@ public class GraphicsPathSegmentTests
         // and leave the path unchanged.
         using GraphicsPath path = new();
         AssertExtensions.Throws<ArgumentException>(null, () => path.AddBeziers(points));
+#if NET9_0_OR_GREATER
         AssertExtensions.Throws<ArgumentException>(null, () => path.AddBeziers((ReadOnlySpan<Point>)points));
+#endif
         path.PointCount.Should().Be(0);
     }
 
@@ -248,11 +288,15 @@ public class GraphicsPathSegmentTests
         // GDI+, which rejects it. Neither changes the path.
         using GraphicsPath path = new();
         path.AddBeziers(Array.Empty<Point>());
+#if NET9_0_OR_GREATER
         path.AddBeziers(ReadOnlySpan<Point>.Empty);
+#endif
         path.PointCount.Should().Be(0);
 
         AssertExtensions.Throws<ArgumentException>(null, () => path.AddBeziers(Array.Empty<PointF>()));
+#if NET9_0_OR_GREATER
         AssertExtensions.Throws<ArgumentException>(null, () => path.AddBeziers(ReadOnlySpan<PointF>.Empty));
+#endif
         path.PointCount.Should().Be(0);
     }
 
@@ -265,9 +309,10 @@ public class GraphicsPathSegmentTests
     public void AddCurve_OffsetAndSegments_MatchesSliceOfFullCurve(int offset, int numberOfSegments)
     {
         // A partial cardinal spline uses the neighbouring points outside the range for its tangents,
-        // so it must equal the corresponding Bezier segments of the curve through all points.
-        PointF[] floatPoints = [new(0, 0), new(10, 20), new(20, 0), new(30, 20), new(40, 0)];
-        Point[] integerPoints = [new(0, 0), new(10, 20), new(20, 0), new(30, 20), new(40, 0)];
+        // so it must equal the corresponding Bezier segments of the curve through all points. Uneven
+        // points give every interior vertex a distinct tangent with a nonzero vertical component.
+        PointF[] floatPoints = [new(0, 0), new(10, 30), new(25, 10), new(30, 40), new(50, 0)];
+        Point[] integerPoints = [new(0, 0), new(10, 30), new(25, 10), new(30, 40), new(50, 0)];
 
         using GraphicsPath fullCurve = new();
         fullCurve.AddCurve(floatPoints, 0.5f);
@@ -313,19 +358,23 @@ public class GraphicsPathSegmentTests
         floatOffsetPath.AddCurve(floatPoints, 0, 2, tension);
         using GraphicsPath integerOffsetPath = new();
         integerOffsetPath.AddCurve(integerPoints, 0, 2, tension);
+        List<GraphicsPath> paths = [floatArrayPath, integerArrayPath, floatOffsetPath, integerOffsetPath];
+#if NET9_0_OR_GREATER
         using GraphicsPath floatSpanPath = new();
         floatSpanPath.AddCurve((ReadOnlySpan<PointF>)floatPoints, tension);
         using GraphicsPath integerSpanPath = new();
         integerSpanPath.AddCurve((ReadOnlySpan<Point>)integerPoints, tension);
+        paths.AddRange([floatSpanPath, integerSpanPath]);
+#endif
 
         byte[] expectedTypes = [Start, Bezier, Bezier, Bezier, Bezier, Bezier, Bezier];
-        foreach (GraphicsPath path in (ReadOnlySpan<GraphicsPath>)
-            [floatArrayPath, integerArrayPath, floatOffsetPath, integerOffsetPath, floatSpanPath, integerSpanPath])
+        foreach (GraphicsPath path in paths)
         {
             AssertPath(path, expectedPoints, expectedTypes, new(0, 0, 20, 10));
         }
     }
 
+#if NET9_0_OR_GREATER
     [Fact]
     public void AddCurve_ReadOnlySpan_MatchesArrayOverloadsAndUsesOnlySpanPoints()
     {
@@ -373,6 +422,7 @@ public class GraphicsPathSegmentTests
         AssertExtensions.Throws<ArgumentException>(null, () => path.AddCurve((ReadOnlySpan<Point>)integerPoints.AsSpan(0, length), 0.5f));
         path.PointCount.Should().Be(0);
     }
+#endif
 
     [Fact]
     public void AddCurve_NegativeOffset_ThrowsArgumentException()
@@ -447,18 +497,23 @@ public class GraphicsPathSegmentTests
         floatArrayPath.AddClosedCurve(floatPoints, tension);
         using GraphicsPath integerArrayPath = new();
         integerArrayPath.AddClosedCurve(integerPoints, tension);
+        List<GraphicsPath> paths = [floatArrayPath, integerArrayPath];
+#if NET9_0_OR_GREATER
         using GraphicsPath floatSpanPath = new();
         floatSpanPath.AddClosedCurve((ReadOnlySpan<PointF>)floatPoints, tension);
         using GraphicsPath integerSpanPath = new();
         integerSpanPath.AddClosedCurve((ReadOnlySpan<Point>)integerPoints, tension);
+        paths.AddRange([floatSpanPath, integerSpanPath]);
+#endif
 
         byte[] expectedTypes = [Start, Bezier, Bezier, Bezier, Bezier, Bezier, Bezier, Bezier, Bezier, ClosedBezier];
-        foreach (GraphicsPath path in (ReadOnlySpan<GraphicsPath>)[floatArrayPath, integerArrayPath, floatSpanPath, integerSpanPath])
+        foreach (GraphicsPath path in paths)
         {
             AssertPath(path, expectedPoints, expectedTypes, expectedBounds);
         }
     }
 
+#if NET9_0_OR_GREATER
     [Fact]
     public void AddClosedCurve_ReadOnlySpan_MatchesArrayOverloadsAndUsesOnlySpanPoints()
     {
@@ -504,6 +559,7 @@ public class GraphicsPathSegmentTests
         AssertExtensions.Throws<ArgumentException>(null, () => path.AddClosedCurve((ReadOnlySpan<Point>)integerPoints.AsSpan(0, length), 0.5f));
         path.PointCount.Should().Be(0);
     }
+#endif
 
     [Fact]
     public void AddClosedCurve_AfterOpenFigure_StartsNewFigure()
