@@ -1606,6 +1606,54 @@ public partial class ImageAttributesTests
         AssertExtensions.Throws<ArgumentException>(null, () => imageAttr.ClearRemapTable(type));
     }
 
+    [Theory]
+    [InlineData(WrapMode.Tile)]
+    [InlineData(WrapMode.TileFlipX)]
+    [InlineData(WrapMode.TileFlipY)]
+    [InlineData(WrapMode.TileFlipXY)]
+    [InlineData(WrapMode.Clamp)]
+    public void SetWrapMode_NamedModes_AreConsumedByTextureBrush(WrapMode mode)
+    {
+        // Each overload transfers the requested mode to a brush using these attributes.
+        using Bitmap bitmap = new(2, 2);
+        using ImageAttributes defaultColor = new();
+        using ImageAttributes explicitColor = new();
+        using ImageAttributes clampFalse = new();
+        using ImageAttributes clampTrue = new();
+        WrapMode initialMode = mode == WrapMode.TileFlipX ? WrapMode.TileFlipY : WrapMode.TileFlipX;
+        defaultColor.SetWrapMode(initialMode);
+        explicitColor.SetWrapMode(initialMode);
+        clampFalse.SetWrapMode(initialMode);
+        clampTrue.SetWrapMode(initialMode);
+        defaultColor.SetWrapMode(mode);
+        explicitColor.SetWrapMode(mode, Color.Red);
+        clampFalse.SetWrapMode(mode, Color.Red, false);
+        clampTrue.SetWrapMode(mode, Color.Red, true);
+        using TextureBrush brushDefault = new(bitmap, new Rectangle(0, 0, 2, 2), defaultColor);
+        using TextureBrush brushColor = new(bitmap, new Rectangle(0, 0, 2, 2), explicitColor);
+        using TextureBrush brushFalse = new(bitmap, new Rectangle(0, 0, 2, 2), clampFalse);
+        using TextureBrush brushTrue = new(bitmap, new Rectangle(0, 0, 2, 2), clampTrue);
+        Assert.Equal(mode, brushDefault.WrapMode);
+        Assert.Equal(mode, brushColor.WrapMode);
+        Assert.Equal(mode, brushFalse.WrapMode);
+        Assert.Equal(mode, brushTrue.WrapMode);
+    }
+
+    [Theory]
+    [InlineData((WrapMode)(-1))]
+    [InlineData((WrapMode)5)]
+    [InlineData((WrapMode)int.MinValue)]
+    [InlineData((WrapMode)int.MaxValue)]
+    public void SetWrapMode_UndefinedMode_IsAccepted(WrapMode mode)
+    {
+        // Unlike the brush setters, GDI+ accepts undefined modes in these overloads.
+        using ImageAttributes attributes = new();
+        attributes.SetWrapMode(mode);
+        attributes.SetWrapMode(mode, Color.Red);
+        attributes.SetWrapMode(mode, Color.Red, true);
+        attributes.SetWrapMode(mode, Color.Red, false);
+    }
+
     [Fact]
     public void SetWrapMode_Disposed_ThrowsArgumentException()
     {

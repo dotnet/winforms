@@ -76,9 +76,11 @@ public partial class LinearGradientBrushTests
     [InlineData(WrapMode.Clamp)]
     [InlineData(WrapMode.Tile - 1)]
     [InlineData(WrapMode.Clamp + 1)]
+    [InlineData((WrapMode)int.MinValue)]
+    [InlineData((WrapMode)int.MaxValue)]
     public void WrapMode_SetRejected_PreservesWrapModeAndRendering(WrapMode wrapMode)
     {
-        // Clamp is a valid enum value that GDI+ refuses for linear gradients; out-of-range values fail earlier.
+        // GDI+ refuses Clamp; the managed setter rejects out-of-range values, including the integer extremes.
         using LinearGradientBrush brush = CreateHorizontalRedToBlueBrush();
         brush.WrapMode = WrapMode.TileFlipX;
 
