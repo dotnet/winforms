@@ -176,46 +176,46 @@ public sealed class DesignerActionPanelPropertyItemTests
     {
         // In a hosted designer, the related component's associable items from its designer are shown alongside
         // the primary item. Lines with the same member name stay bound to their own action lists, never to
-        // either component.
+        // either component. The two lists start in opposite states so that a line reading the wrong list, or
+        // either component for the primary line, shows the wrong initial check state.
         Mock<IUIService> uiService = CreateUIService();
         using TargetDesignSurface surface = new(uiService.Object);
         var primary = (TargetComponent)surface.Host.CreateComponent(typeof(TargetComponent), "primary");
         var related = (TargetComponent)surface.Host.CreateComponent(typeof(TargetComponent), "related");
-        primary.Enabled = true;
-        related.Enabled = true;
-        TargetActionList list = new(primary, "Primary", related);
+        TargetActionList list = new(primary, "Primary", related) { Enabled = true };
         TargetActionList relatedList = Assert.IsType<TargetDesigner>(surface.Host.GetDesigner(related)).List;
+        relatedList.Enabled = false;
         using DesignerActionPanel panel = new(surface);
 
         panel.UpdateTasks([list], [], "Title", subtitle: null);
 
         // Non-associable items from the related component's list are not shown.
         GetCheckBoxTexts(panel).Should().BeEquivalentTo(["Primary enabled", "Primary visible", "Designer enabled"]);
+        Assert.True(GetCheckBox(panel, "Primary enabled").Checked);
+        Assert.False(GetCheckBox(panel, "Designer enabled").Checked);
 
-        // Turn each line on, then off, checking both lists after every edit so a stray write to the other
-        // list is caught whether that list is currently on or off.
-        void AssertEnabled(bool primaryList, bool designerList)
+        // Check both lists after every edit. A stray write to the other list shows only when that list holds the
+        // opposite value, so the sequence has each line write true and false while the other list differs.
+        void Edit(string line, bool value, bool primaryList, bool designerList)
         {
+            GetCheckBox(panel, line).Checked = value;
             Assert.Equal(primaryList, list.Enabled);
             Assert.Equal(designerList, relatedList.Enabled);
         }
 
-        GetCheckBox(panel, "Designer enabled").Checked = true;
-        AssertEnabled(primaryList: false, designerList: true);
-
-        GetCheckBox(panel, "Primary enabled").Checked = true;
-        AssertEnabled(primaryList: true, designerList: true);
-
-        GetCheckBox(panel, "Primary enabled").Checked = false;
-        AssertEnabled(primaryList: false, designerList: true);
-
-        GetCheckBox(panel, "Designer enabled").Checked = false;
-        AssertEnabled(primaryList: false, designerList: false);
+        Edit("Primary enabled", false, primaryList: false, designerList: false);
+        Edit("Designer enabled", true, primaryList: false, designerList: true);
+        Edit("Primary enabled", true, primaryList: true, designerList: true);
+        Edit("Designer enabled", false, primaryList: true, designerList: false);
+        Edit("Designer enabled", true, primaryList: true, designerList: true);
+        Edit("Primary enabled", false, primaryList: false, designerList: true);
+        Edit("Designer enabled", false, primaryList: false, designerList: false);
+        Edit("Primary enabled", true, primaryList: true, designerList: false);
 
         Assert.False(list.Visible);
         Assert.False(relatedList.Visible);
-        Assert.True(primary.Enabled);
-        Assert.True(related.Enabled);
+        Assert.False(primary.Enabled);
+        Assert.False(related.Enabled);
         Assert.Same(related, list.EnabledItem.RelatedComponent);
     }
 

@@ -2,6 +2,9 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Reflection;
+using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
+using System.Runtime.Loader;
 
 namespace Microsoft.VisualBasic.ApplicationServices.Tests;
 
@@ -38,22 +41,77 @@ public class AssemblyInfoTests
     }
 
     [Fact]
+    public void AssemblyProperties_MissingAttributes_ReturnEmptyStrings()
+    {
+        // An assembly with no metadata attributes returns empty strings for each optional value.
+        AssemblyInfo assemblyInfo = new(CreateDynamicAssembly());
+
+        assemblyInfo.CompanyName.Should().BeEmpty();
+        assemblyInfo.Copyright.Should().BeEmpty();
+        assemblyInfo.Description.Should().BeEmpty();
+        assemblyInfo.ProductName.Should().BeEmpty();
+        assemblyInfo.Title.Should().BeEmpty();
+        assemblyInfo.Trademark.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Trademark_AttributePresent_ReturnsAttributeValue()
+    {
+        // A supplied trademark is returned instead of the empty fallback.
+        const string Trademark = "AssemblyInfo test trademark";
+        AssemblyBuilder assembly = CreateDynamicAssembly();
+        assembly.SetCustomAttribute(new CustomAttributeBuilder(
+            typeof(AssemblyTrademarkAttribute).GetConstructor([typeof(string)]),
+            [Trademark]));
+        AssemblyInfo assemblyInfo = new(assembly);
+
+        assemblyInfo.Trademark.Should().Be(Trademark);
+    }
+
+    [Fact]
     public void LoadedAssemblies()
     {
+        // A read-only snapshot stays unchanged when an assembly is later loaded in another context.
         var executingAssembly = Assembly.GetExecutingAssembly();
         AssemblyInfo assemblyInfo = new(executingAssembly);
-        var loadedAssemblies = assemblyInfo.LoadedAssemblies;
-        loadedAssemblies.Should().Contain(executingAssembly);
+        IList<Assembly> snapshot = assemblyInfo.LoadedAssemblies;
+        snapshot.Should().Contain(executingAssembly);
+        Action removeAssembly = () => snapshot.Remove(executingAssembly);
+        removeAssembly.Should().Throw<NotSupportedException>();
+
+        AssemblyLoadContext loadContext = new(name: null, isCollectible: true);
+        try
+        {
+            AssemblyBuilder laterAssembly;
+            using (loadContext.EnterContextualReflection())
+            {
+                laterAssembly = CreateDynamicAssembly();
+            }
+
+            snapshot.Should().NotContain(assembly => assembly.FullName == laterAssembly.FullName);
+            assemblyInfo.LoadedAssemblies.Should().Contain(assembly =>
+                assembly.FullName == laterAssembly.FullName && AssemblyLoadContext.GetLoadContext(assembly) == loadContext);
+        }
+        finally
+        {
+            loadContext.Unload();
+        }
     }
 
     [Fact]
     public void StackTrace()
     {
-        // Property is independent of the actual assembly.
+        // Reading the same instance from different call sites reports the current stack each time.
         AssemblyInfo assemblyInfo = new(Assembly.GetExecutingAssembly());
-        string stackTrace = assemblyInfo.StackTrace;
-        stackTrace.Should().Contain(nameof(AssemblyInfoTests));
+        ReadFirstStackTrace(assemblyInfo).Should().Contain(nameof(ReadFirstStackTrace));
+        ReadSecondStackTrace(assemblyInfo).Should().Contain(nameof(ReadSecondStackTrace));
     }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static string ReadFirstStackTrace(AssemblyInfo assemblyInfo) => assemblyInfo.StackTrace;
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static string ReadSecondStackTrace(AssemblyInfo assemblyInfo) => assemblyInfo.StackTrace;
 
     [Fact]
     public void WorkingSet()
@@ -70,4 +128,9 @@ public class AssemblyInfoTests
         var attribute = (TAttribute)assembly.GetCustomAttribute(typeof(TAttribute));
         return (attribute is null) ? "" : getAttributeValue(attribute);
     }
+
+    private static AssemblyBuilder CreateDynamicAssembly()
+        => AssemblyBuilder.DefineDynamicAssembly(
+            new AssemblyName($"{nameof(AssemblyInfoTests)}_{Guid.NewGuid():N}"),
+            AssemblyBuilderAccess.RunAndCollect);
 }
