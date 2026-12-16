@@ -5,6 +5,8 @@
 
 using System.ComponentModel;
 using System.Drawing;
+using System.Reflection;
+using Microsoft.DotNet.RemoteExecutor;
 
 namespace System.Windows.Forms.VisualStyles.Tests;
 
@@ -114,6 +116,128 @@ public class VisualStyleRendererTests
     public void VisualStyleRenderer_IsElementDefined_NullElement_ThrowsArgumentNullException()
     {
         Assert.Throws<ArgumentNullException>("element", () => VisualStyleRenderer.IsElementDefined(null));
+    }
+
+    public static IEnumerable<TheoryDataRow<string, int, int, bool>> IsElementDefined_ClassPartState_TestData()
+    {
+        // A defined part stays defined whatever state is requested, including states the theme doesn't have.
+        yield return new("BUTTON", 1, 0, true);
+        yield return new("BUTTON", 1, -1, true);
+        yield return new("BUTTON", 1, int.MinValue, true);
+        yield return new("BUTTON", 1, int.MaxValue, true);
+
+        // Part 0 refers to the theme class itself, so it is defined whenever the class exists.
+        yield return new("BUTTON", 0, 0, true);
+        yield return new("BUTTON", 0, int.MaxValue, true);
+
+        // An existing class doesn't make an undefined part valid, even with a valid state.
+        yield return new("BUTTON", -1, 1, false);
+        yield return new("BUTTON", int.MinValue, 1, false);
+        yield return new("BUTTON", int.MaxValue, 1, false);
+
+        // An unknown class is never defined, not even at the class level.
+        yield return new("NoSuchClassName", 1, 1, false);
+        yield return new("NoSuchClassName", 0, int.MaxValue, false);
+    }
+
+    [Theory]
+    [MemberData(nameof(IsElementDefined_ClassPartState_TestData))]
+    public void VisualStyleRenderer_IsElementDefined_ClassPartState_ReturnsExpected(string className, int part, int state, bool expected)
+    {
+        // Scenario: callers describe an element by class, part and state. Only the class and part are
+        // looked up in the current theme; the state never decides whether the element exists.
+        Assert.Equal(expected, VisualStyleRenderer.IsElementDefined(VisualStyleElement.CreateElement(className, part, state)));
+    }
+
+    public static IEnumerable<TheoryDataRow<string, string>> FactoryDescriptorParts_TestData()
+    {
+        foreach (Type classType in typeof(VisualStyleElement).GetNestedTypes(BindingFlags.Public))
+        {
+            foreach (Type partType in classType.GetNestedTypes(BindingFlags.Public))
+            {
+                if (GetFactoryDescriptors(partType).Any())
+                {
+                    yield return new(classType.Name, partType.Name);
+                }
+            }
+        }
+    }
+
+    private static IEnumerable<VisualStyleElement> GetFactoryDescriptors(Type partType) =>
+        partType.GetProperties(BindingFlags.Public | BindingFlags.Static)
+            .Where(property => property.PropertyType == typeof(VisualStyleElement))
+            .Select(property => (VisualStyleElement)property.GetValue(null));
+
+    private static bool IsDefinedByCurrentTheme(string className, int part)
+    {
+        // Ask the theme directly, without the renderer's handle cache. Part 0 refers to the class itself.
+        using PInvoke.OpenThemeDataScope theme = new(HWND.Null, className);
+        return !theme.IsNull && (part == 0 || (bool)PInvoke.IsThemePartDefined(theme, part, 0));
+    }
+
+    [Theory]
+    [MemberData(nameof(FactoryDescriptorParts_TestData))]
+    public void VisualStyleRenderer_IsElementDefined_FactoryDescriptor_MatchesRendererCreation(string className, string partName)
+    {
+        // Scenario: every public descriptor names a theme class and part, but the current theme may not
+        // define it. The answer must match what the theme itself reports for that class and part, must not
+        // depend on the descriptor's state, and a renderer can be created exactly when the element is defined.
+        Type partType = typeof(VisualStyleElement).GetNestedType(className).GetNestedType(partName);
+
+        foreach (VisualStyleElement element in GetFactoryDescriptors(partType))
+        {
+            bool expected = IsDefinedByCurrentTheme(element.ClassName, element.Part);
+            Assert.Equal(expected, VisualStyleRenderer.IsElementDefined(element));
+            Assert.Equal(expected, VisualStyleRenderer.IsElementDefined(VisualStyleElement.CreateElement(element.ClassName, element.Part, 0)));
+
+            if (expected)
+            {
+                VisualStyleRenderer renderer = new(element);
+                Assert.Equal(element.ClassName, renderer.Class);
+                Assert.Equal(element.Part, renderer.Part);
+                Assert.Equal(element.State, renderer.State);
+            }
+            else
+            {
+                Assert.Throws<ArgumentException>(() => new VisualStyleRenderer(element));
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(VisualStyleState.NoneEnabled)]
+    [InlineData(VisualStyleState.NonClientAreaEnabled)]
+    public void VisualStyleRenderer_IsElementDefined_ClientAreaStylesDisabled_ThrowsInvalidOperationException(VisualStyleState state)
+    {
+        // Scenario: an application turns off visual styles for its client area. Theme elements can then
+        // no longer be resolved, so lookups and renderer creation fail instead of claiming an element
+        // is or isn't defined. A separate process is used because the setting applies to the whole process.
+        RemoteExecutor.Invoke(static stateString =>
+        {
+            // Start from a process where the renderer is supported, so the failures below are caused by
+            // turning the client area styles off.
+            Application.VisualStyleState = VisualStyleState.ClientAndNonClientAreasEnabled;
+            Assert.True(VisualStyleRenderer.IsSupported);
+
+            VisualStyleState disabledState = Enum.Parse<VisualStyleState>(stateString);
+            Application.VisualStyleState = disabledState;
+            Assert.Equal(disabledState, Application.VisualStyleState);
+            Assert.False(VisualStyleRenderer.IsSupported);
+
+            string expectedMessage = VisualStyleInformation.IsEnabledByUser
+                ? SR.VisualStylesDisabledInClientArea
+                : SR.VisualStyleNotActive;
+
+            Assert.Equal(expectedMessage, Assert.Throws<InvalidOperationException>(
+                () => VisualStyleRenderer.IsElementDefined(VisualStyleElement.Button.PushButton.Normal)).Message);
+            Assert.Equal(expectedMessage, Assert.Throws<InvalidOperationException>(
+                () => VisualStyleRenderer.IsElementDefined(VisualStyleElement.CreateElement("NoSuchClassName", 0, 0))).Message);
+            Assert.Equal(expectedMessage, Assert.Throws<InvalidOperationException>(
+                () => new VisualStyleRenderer(VisualStyleElement.Button.PushButton.Normal)).Message);
+
+            // Argument validation still comes first.
+            Assert.Throws<ArgumentNullException>("element", () => VisualStyleRenderer.IsElementDefined(null));
+        }, state.ToString()).Dispose();
     }
 
     public static IEnumerable<TheoryDataRow<Rectangle>> DrawBackground_IDeviceContext_Rectangle_TestData()
