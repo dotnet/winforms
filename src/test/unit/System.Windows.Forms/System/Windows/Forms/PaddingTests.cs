@@ -5,6 +5,7 @@
 
 using System.ComponentModel;
 using System.Drawing;
+using System.Globalization;
 
 namespace System.Windows.Forms.Tests;
 
@@ -349,27 +350,101 @@ public class PaddingTests
     public static IEnumerable<TheoryDataRow<Padding, Padding, Padding>> Add_TestData()
     {
         yield return new(new Padding(1, 2, 3, 4), new Padding(2, 3, 4, 5), new Padding(3, 5, 7, 9));
+
+        // Adding Empty or default(Padding) leaves every side unchanged.
+        yield return new(new Padding(1, 2, 3, 4), Padding.Empty, new Padding(1, 2, 3, 4));
+        yield return new(default, new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 4));
+
+        // Adding two default values (no uniform All) produces a uniform zero result, so All becomes 0.
+        yield return new(default, default, new Padding(0));
+
+        // Non-uniform operands whose per-side sums match produce a uniform result with All set.
+        yield return new(new Padding(1, 2, 3, 4), new Padding(3, 2, 1, 0), new Padding(4));
+
+        // Negative sides are allowed; each side is summed independently.
+        yield return new(new Padding(1, 2, 3, 4), new Padding(-5, -7, -9, -11), new Padding(-4, -5, -6, -7));
+
+        // Sides use unchecked int addition: Left and Bottom wrap past MaxValue, Top wraps past MinValue,
+        // and Right does not wrap. Distinct results per side catch any side mix-up.
+        yield return new(
+            new Padding(int.MaxValue, int.MinValue, -3, int.MaxValue),
+            new Padding(1, -1, 5, int.MaxValue),
+            new Padding(int.MinValue, int.MaxValue, 2, -2));
+
+        // Right wraps from MinValue + MinValue to zero while the other sides stay in range.
+        yield return new(
+            new Padding(5, -7, int.MinValue, 0),
+            new Padding(-9, 4, int.MinValue, int.MinValue),
+            new Padding(-4, -3, 0, int.MinValue));
     }
 
     [Theory]
     [MemberData(nameof(Add_TestData))]
     public void Padding_Add_Invoke_ReturnsExpected(Padding p1, Padding p2, Padding expected)
     {
-        Assert.Equal(expected, p1 + p2);
-        Assert.Equal(expected, Padding.Add(p1, p2));
+        // The operator and the static method must agree side-wise and on whether the result is uniform.
+        Padding result = p1 + p2;
+        Padding staticResult = Padding.Add(p1, p2);
+
+        Assert.Equal(expected, result);
+        Assert.Equal(expected, staticResult);
+        AssertSides(expected, result);
+        AssertSides(expected, staticResult);
+
+        // Addition is commutative because each side is summed independently.
+        Assert.Equal(expected, p2 + p1);
     }
 
     public static IEnumerable<TheoryDataRow<Padding, Padding, Padding>> Subtract_TestData()
     {
         yield return new(new Padding(2, 3, 4, 5), new Padding(1, 2, 3, 4), new Padding(1, 1, 1, 1));
+
+        // Subtracting a value from itself yields a uniform zero result that matches Padding.Empty.
+        yield return new(new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 4), Padding.Empty);
+
+        // Subtracting Empty or default(Padding) leaves every side unchanged.
+        yield return new(new Padding(1, 2, 3, 4), Padding.Empty, new Padding(1, 2, 3, 4));
+        yield return new(new Padding(1, 2, 3, 4), default, new Padding(1, 2, 3, 4));
+
+        // Results may be negative; each side is subtracted independently.
+        yield return new(new Padding(1, 2, 3, 4), new Padding(2, 4, 6, 8), new Padding(-1, -2, -3, -4));
+
+        // A uniform -1 result has All == -1, the same value reported for non-uniform padding;
+        // the helper's uniform-flag check distinguishes the two states.
+        yield return new(Padding.Empty, new Padding(1), new Padding(-1));
+
+        // Sides use unchecked int subtraction: Left wraps past MinValue, Top and Right wrap past MaxValue,
+        // and Bottom does not wrap. Distinct results per side catch any side mix-up.
+        yield return new(
+            new Padding(int.MinValue, int.MaxValue, 0, 7),
+            new Padding(1, -1, int.MinValue, -3),
+            new Padding(int.MaxValue, int.MinValue, int.MinValue, 10));
     }
 
     [Theory]
     [MemberData(nameof(Subtract_TestData))]
     public void Padding_Subtract_Invoke_ReturnsExpected(Padding p1, Padding p2, Padding expected)
     {
-        Assert.Equal(expected, p1 - p2);
-        Assert.Equal(expected, Padding.Subtract(p1, p2));
+        // The operator and the static method must agree side-wise and on whether the result is uniform.
+        Padding result = p1 - p2;
+        Padding staticResult = Padding.Subtract(p1, p2);
+
+        Assert.Equal(expected, result);
+        Assert.Equal(expected, staticResult);
+        AssertSides(expected, result);
+        AssertSides(expected, staticResult);
+    }
+
+    private static void AssertSides(Padding expected, Padding actual)
+    {
+        Assert.Equal(expected.Left, actual.Left);
+        Assert.Equal(expected.Top, actual.Top);
+        Assert.Equal(expected.Right, actual.Right);
+        Assert.Equal(expected.Bottom, actual.Bottom);
+        Assert.Equal(expected.All, actual.All);
+
+        // All alone cannot distinguish uniform -1 from non-uniform padding, so compare the uniform flag too.
+        Assert.Equal(expected.ShouldSerializeAll(), actual.ShouldSerializeAll());
     }
 
     public static IEnumerable<TheoryDataRow<Padding, object, bool>> Equals_TestData()
@@ -386,13 +461,31 @@ public class PaddingTests
         yield return new(new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 3), false);
         yield return new(new Padding(1, 2, 3, 4), new Padding(1), false);
 
+        // A difference in Left alone must make the values unequal.
+        yield return new(new Padding(1), new Padding(2, 1, 1, 1), false);
+        yield return new(new Padding(1, 2, 3, 4), new Padding(0, 2, 3, 4), false);
+
         // Padding has no range validation, so negative sides compare by value like any other side.
         yield return new(new Padding(-1), new Padding(-1, -1, -1, -1), true);
         yield return new(new Padding(-1, -2, -3, -4), new Padding(-1, -2, -3, -4), true);
         yield return new(new Padding(-1, -2, -3, -4), new Padding(1, 2, 3, 4), false);
 
+        // Extreme int values compare side-wise; swapping the extremes between sides makes the values unequal.
+        yield return new(
+            new Padding(int.MinValue, int.MaxValue, int.MinValue, int.MaxValue),
+            new Padding(int.MinValue, int.MaxValue, int.MinValue, int.MaxValue),
+            true);
+        yield return new(
+            new Padding(int.MinValue, int.MaxValue, int.MinValue, int.MaxValue),
+            new Padding(int.MaxValue, int.MinValue, int.MaxValue, int.MinValue),
+            false);
+
         yield return new(new Padding(1, 2, 3, 4), new(), false);
         yield return new(new Padding(1, 2, 3, 4), null, false);
+
+        // Objects that are not Padding never compare equal, even when their value or text matches.
+        yield return new(new Padding(1), 1, false);
+        yield return new(new Padding(1), "{Left=1,Top=1,Right=1,Bottom=1}", false);
     }
 
     [Theory]
@@ -401,23 +494,34 @@ public class PaddingTests
     {
         if (other is Padding otherPadding)
         {
+            // The typed, object and operator comparisons must all agree in both directions.
+            Assert.Equal(expected, padding.Equals(otherPadding));
+            Assert.Equal(expected, otherPadding.Equals(padding));
             Assert.Equal(expected, padding == otherPadding);
+            Assert.Equal(expected, otherPadding == padding);
             Assert.Equal(!expected, padding != otherPadding);
+            Assert.Equal(!expected, otherPadding != padding);
             if (expected)
             {
                 // Only equal values are required to share a hash code; unequal values may collide.
                 Assert.Equal(padding.GetHashCode(), otherPadding.GetHashCode());
+                Assert.Equal(padding.ToString(), otherPadding.ToString());
             }
         }
 
         Assert.Equal(expected, padding.Equals(other));
     }
 
-    [Fact]
-    public void Padding_ToString_Invoke_ReturnsExpected()
+    [Theory]
+    [InlineData(1, 2, 3, 4, "{Left=1,Top=2,Right=3,Bottom=4}")]
+    [InlineData(-1, -2, -3, -4, "{Left=-1,Top=-2,Right=-3,Bottom=-4}")]
+    [InlineData(int.MinValue, int.MaxValue, 0, -1, "{Left=-2147483648,Top=2147483647,Right=0,Bottom=-1}")]
+    public void Padding_ToString_Invoke_ReturnsExpected(int left, int top, int right, int bottom, string expected)
     {
-        Padding padding = new(1, 2, 3, 4);
-        Assert.Equal("{Left=1,Top=2,Right=3,Bottom=4}", padding.ToString());
+        // Each side is formatted in Left, Top, Right, Bottom order, including negative and extreme values.
+        using ThreadCultureChange cultureChange = new(CultureInfo.InvariantCulture);
+        Padding padding = new(left, top, right, bottom);
+        Assert.Equal(expected, padding.ToString());
     }
 
     [Fact]
@@ -445,6 +549,36 @@ public class PaddingTests
         Assert.Equal(empty.GetHashCode(), defaultPadding.GetHashCode());
         Assert.Equal("{Left=0,Top=0,Right=0,Bottom=0}", defaultPadding.ToString());
         Assert.Equal(defaultPadding.ToString(), empty.ToString());
+    }
+
+    [Fact]
+    public void Padding_EqualNonZeroSidesWithDifferentAllState_CompareHashAndFormatIdentically()
+    {
+        // A value built with All = 5 and one built as non-uniform and then edited to have 5 on every side
+        // report different All values, but equality, hashing and formatting depend only on the four sides.
+        Padding uniform = new(5);
+        Padding edited = new(5, 0, 5, 5)
+        {
+            Top = 5
+        };
+
+        Assert.Equal(5, uniform.All);
+        Assert.Equal(-1, edited.All);
+        Assert.True(uniform.ShouldSerializeAll());
+        Assert.False(edited.ShouldSerializeAll());
+
+        Assert.True(uniform.Equals(edited));
+        Assert.True(edited.Equals((object)uniform));
+        Assert.True(uniform == edited);
+        Assert.False(uniform != edited);
+        Assert.Equal(uniform.GetHashCode(), edited.GetHashCode());
+        Assert.Equal(uniform.ToString(), edited.ToString());
+
+        // Arithmetic rebuilds the result from its sides, so a uniform result reports All again.
+        Assert.Equal(5, (edited + Padding.Empty).All);
+        Assert.Equal(5, Padding.Add(edited, default).All);
+        Assert.Equal(5, (edited - Padding.Empty).All);
+        Assert.Equal(5, Padding.Subtract(edited, default).All);
     }
 
     [Fact]
