@@ -167,6 +167,10 @@ public partial class FormTests
         Assert.Equal(300, control.Width);
         Assert.Equal(FormWindowState.Normal, control.WindowState);
         Assert.Equal(ScreenCaptureMode.Allow, control.FormScreenCaptureMode);
+        Assert.Equal(Color.Empty, control.FormBorderColor);
+        Assert.Equal(Color.Empty, control.FormCaptionBackColor);
+        Assert.Equal(Color.Empty, control.FormCaptionTextColor);
+        Assert.Equal(FormCornerPreference.Default, control.FormCornerPreference);
 
         Assert.False(control.IsHandleCreated);
     }
