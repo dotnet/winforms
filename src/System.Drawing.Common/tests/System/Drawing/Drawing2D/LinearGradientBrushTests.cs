@@ -158,9 +158,12 @@ public partial class LinearGradientBrushTests
     public void Ctor_RectangleF_LinearGradientMode_GradientDirection(
         LinearGradientMode mode, int topLeftRed, int topRightRed, int bottomLeftRed, int bottomRightRed)
     {
-        // Filling with the float constructor's brush gives the same direction as the integer overload.
+        // Fractional bounds are preserved and give the same direction as the integer overload.
         Rectangle bounds = new(0, 0, 64, 64);
-        using LinearGradientBrush brush = new((RectangleF)bounds, Color.Red, Color.Blue, mode);
+        RectangleF fractionalBounds = new(0.25f, 0.25f, bounds.Width, bounds.Height);
+        using LinearGradientBrush brush = new(fractionalBounds, Color.Red, Color.Blue, mode);
+
+        Assert.Equal(fractionalBounds, brush.Rectangle);
         AssertGradientDirection(brush, bounds, topLeftRed, topRightRed, bottomLeftRed, bottomRightRed);
     }
 

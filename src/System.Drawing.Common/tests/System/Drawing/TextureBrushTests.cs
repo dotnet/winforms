@@ -272,6 +272,8 @@ public partial class TextureBrushTests
     [Theory]
     [InlineData(WrapMode.Tile - 1)]
     [InlineData(WrapMode.Clamp + 1)]
+    [InlineData((WrapMode)int.MinValue)]
+    [InlineData((WrapMode)int.MaxValue)]
     public void Ctor_InvalidWrapMode_ThrowsInvalidEnumArgumentException(WrapMode wrapMode)
     {
         // Out-of-range wrap modes are rejected by the managed argument check before GDI+ is called,
@@ -749,6 +751,8 @@ public partial class TextureBrushTests
     [Theory]
     [InlineData(WrapMode.Tile - 1)]
     [InlineData(WrapMode.Clamp + 1)]
+    [InlineData((WrapMode)int.MinValue)]
+    [InlineData((WrapMode)int.MaxValue)]
     public void WrapMode_SetInvalid_ThrowsInvalidEnumArgumentException(WrapMode wrapMode)
     {
         // Setting an out-of-range wrap mode throws for the value parameter and leaves the current mode unchanged.

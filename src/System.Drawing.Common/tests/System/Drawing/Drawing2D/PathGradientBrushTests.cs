@@ -959,8 +959,11 @@ public partial class PathGradientBrushTests
     [Fact]
     public void WrapMode_Invalid_InvalidEnumArgumentException()
     {
+        // Invalid assignments do not alter the previous native wrap mode.
         using PathGradientBrush brush = new(_defaultFloatPoints);
-        Assert.ThrowsAny<ArgumentException>(() => brush.WrapMode = (WrapMode)int.MinValue);
+        brush.WrapMode = WrapMode.TileFlipX;
+        AssertExtensions.Throws<InvalidEnumArgumentException>("value", () => brush.WrapMode = (WrapMode)int.MinValue);
+        Assert.Equal(WrapMode.TileFlipX, brush.WrapMode);
     }
 
     private void AssertDefaults(PathGradientBrush brush)

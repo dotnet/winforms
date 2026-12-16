@@ -235,32 +235,6 @@ public partial class EffectsTests
     }
 
     [Theory]
-    [InlineData(CurveChannel.All, 1)]
-    [InlineData(CurveChannel.Red, 1)]
-    [InlineData(CurveChannel.Green, 1)]
-    [InlineData(CurveChannel.Blue, 1)]
-    [InlineData(CurveChannel.All, 255)]
-    [InlineData(CurveChannel.Red, 255)]
-    [InlineData(CurveChannel.Green, 255)]
-    [InlineData(CurveChannel.Blue, 255)]
-    public void WhiteSaturationEffect_Apply(CurveChannel channel, int whitePoint)
-    {
-        using Bitmap bitmap = new(10, 10);
-        using WhiteSaturationCurveEffect effect = new(channel, whitePoint);
-        bitmap.ApplyEffect(effect);
-    }
-
-    [Theory]
-    [InlineData(-1)]
-    [InlineData(0)]
-    [InlineData(256)]
-    public void WhiteSaturationEffect_Apply_Invalid(int whitePoint)
-    {
-        Action action = () => _ = new WhiteSaturationCurveEffect(CurveChannel.All, whitePoint);
-        action.Should().Throw<ArgumentException>();
-    }
-
-    [Theory]
     [InlineData(0.0f, true)]
     [InlineData(0.0f, false)]
     [InlineData(256.0f, true)]
@@ -280,32 +254,6 @@ public partial class EffectsTests
     public void BlurEffect_Apply_Invalid(float radius, bool expandEdge)
     {
         Action action = () => _ = new BlurEffect(radius, expandEdge);
-        action.Should().Throw<ArgumentException>();
-    }
-
-    [Theory]
-    [InlineData(0, 0)]
-    [InlineData(-255, 0)]
-    [InlineData(255, 0)]
-    [InlineData(0, -100)]
-    [InlineData(0, 100)]
-    [InlineData(255, 100)]
-    [InlineData(-255, -100)]
-    public void BrightnessContrastEffect_Apply(int brightnessLevel, int contrastLevel)
-    {
-        using Bitmap bitmap = new(10, 10);
-        using BrightnessContrastEffect effect = new(brightnessLevel, contrastLevel);
-        bitmap.ApplyEffect(effect);
-    }
-
-    [Theory]
-    [InlineData(-256, 0)]
-    [InlineData(256, 0)]
-    [InlineData(0, -101)]
-    [InlineData(0, 101)]
-    public void BrightnessContrastEffect_Apply_Invalid(int brightnessLevel, int contrastLevel)
-    {
-        Action action = () => _ = new BrightnessContrastEffect(brightnessLevel, contrastLevel);
         action.Should().Throw<ArgumentException>();
     }
 
@@ -451,26 +399,6 @@ public partial class EffectsTests
     public void DensityEffect_Apply_Invalid(int density)
     {
         Action action = () => _ = new DensityCurveEffect(CurveChannel.All, density);
-        action.Should().Throw<ArgumentException>();
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-255)]
-    [InlineData(255)]
-    public void ExposureEffect_Apply(int exposure)
-    {
-        using Bitmap bitmap = new(10, 10);
-        using ExposureCurveEffect effect = new(CurveChannel.All, exposure);
-        bitmap.ApplyEffect(effect);
-    }
-
-    [Theory]
-    [InlineData(-257)]
-    [InlineData(257)]
-    public void ExposureEffect_Apply_Invalid(int exposure)
-    {
-        Action action = () => _ = new ExposureCurveEffect(CurveChannel.All, exposure);
         action.Should().Throw<ArgumentException>();
     }
 

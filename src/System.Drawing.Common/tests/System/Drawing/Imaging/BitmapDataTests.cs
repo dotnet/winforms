@@ -116,6 +116,18 @@ public class BitmapDataTests
         Assert.Equal(pixelFormat, bd.PixelFormat);
     }
 
+    // Scenario: Scan0 stores a native address without truncating it to 32 bits on 64-bit processes.
+    [Fact]
+    public void Scan0_SetPointerSizedValue_ReturnsExpected()
+    {
+        BitmapData bd = new();
+        foreach (nint value in new[] { nint.MaxValue, nint.MinValue, (nint)(-1) })
+        {
+            bd.Scan0 = value;
+            Assert.Equal(value, bd.Scan0);
+        }
+    }
+
     // Scenario: Both zero aliases are accepted and replace a previously set format.
     [Fact]
     public void PixelFormat_SetZeroAlias_ClearsExistingFormat()
@@ -140,7 +152,9 @@ public class BitmapDataTests
     [InlineData(1)]
     [InlineData(0x10)]
     [InlineData(int.MinValue)]
+    [InlineData(int.MaxValue)]
     [InlineData(0x000C0000)]
+    [InlineData(0x0026200B)]
     [InlineData(0x002E200A)]
     [InlineData(0x0006200A)]
     [InlineData(0x00062009)]

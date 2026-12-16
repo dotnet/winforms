@@ -222,13 +222,20 @@ public class GraphicsPathDataTests
     [MemberData(nameof(Ctor_RejectedTypeBytes_TestData))]
     public void Ctor_RejectedTypeBytes_ProducesEmptyPath(byte[] types)
     {
-        // GDI+ discards point data whose type sequence cannot describe a valid path.
+        // GDI+ discards point data whose type sequence cannot describe a valid path, for array and span input.
         PointF[] points = CreatePoints(types.Length);
+        Point[] integerPoints = Array.ConvertAll(points, Point.Round);
 
         using GraphicsPath floatPath = new(points, (byte[])types.Clone());
-        using GraphicsPath integerPath = new(Array.ConvertAll(points, Point.Round), (byte[])types.Clone());
+        using GraphicsPath integerPath = new(integerPoints, (byte[])types.Clone());
+#if NET9_0_OR_GREATER
+        using GraphicsPath floatSpanPath = new((ReadOnlySpan<PointF>)points, types);
+        using GraphicsPath integerSpanPath = new((ReadOnlySpan<Point>)integerPoints, types);
 
+        foreach (GraphicsPath path in new[] { floatPath, integerPath, floatSpanPath, integerSpanPath })
+#else
         foreach (GraphicsPath path in new[] { floatPath, integerPath })
+#endif
         {
             Assert.Equal(0, path.PointCount);
             Assert.Empty(path.PathPoints);
