@@ -183,30 +183,89 @@ public partial class ApplicationTests
         Assert.Equal(RemoteExecutor.SuccessExitCode, handle.ExitCode);
     }
 
-    [Fact]
-    public void Application_SetDefaultVisualStylesMode_IsWriteOnce()
+    [Theory]
+    [InlineData(VisualStylesMode.Classic)]
+    [InlineData(VisualStylesMode.Disabled)]
+    [InlineData(VisualStylesMode.Net11)]
+    [InlineData(VisualStylesMode.Latest)]
+    public void Application_SetDefaultVisualStylesMode_IsWriteOnce(VisualStylesMode styleSetting)
     {
-        using RemoteInvokeHandle handle = RemoteExecutor.Invoke(() =>
+        // With visual styles enabled, an application starts in Classic and can pin its renderer only once.
+        RemoteExecutor.Invoke(static modeString =>
         {
-            VisualStylesMode expectedInitialMode = Application.UseVisualStyles
-                ? VisualStylesMode.Classic
-                : VisualStylesMode.Disabled;
-            Assert.Equal(expectedInitialMode, Application.DefaultVisualStylesMode);
+            VisualStylesMode mode = Enum.Parse<VisualStylesMode>(modeString);
+            VisualStylesMode differentMode = mode == VisualStylesMode.Latest ? VisualStylesMode.Net11 : VisualStylesMode.Latest;
 
-            Application.SetDefaultVisualStylesMode(VisualStylesMode.Net11);
-            Assert.Equal(
-                Application.UseVisualStyles ? VisualStylesMode.Net11 : VisualStylesMode.Disabled,
-                Application.DefaultVisualStylesMode);
+            Assert.True(Application.UseVisualStyles);
+            Assert.Equal(VisualStylesMode.Classic, Application.DefaultVisualStylesMode);
 
-            // Setting the same value again is allowed.
-            Application.SetDefaultVisualStylesMode(VisualStylesMode.Net11);
+            Application.SetDefaultVisualStylesMode(mode);
+            Assert.Equal(mode, Application.DefaultVisualStylesMode);
 
-            // Setting a different value after the mode has been established throws.
+            Application.SetDefaultVisualStylesMode(mode);
+            Assert.Equal(mode, Application.DefaultVisualStylesMode);
+
             Assert.Throws<InvalidOperationException>(
-                () => Application.SetDefaultVisualStylesMode(VisualStylesMode.Latest));
-        });
+                () => Application.SetDefaultVisualStylesMode(differentMode));
+            Assert.Equal(mode, Application.DefaultVisualStylesMode);
+        }, styleSetting.ToString()).Dispose();
+    }
 
-        Assert.Equal(RemoteExecutor.SuccessExitCode, handle.ExitCode);
+    [Fact]
+    public void Application_DefaultVisualStylesMode_WithoutVisualStyles_ReturnsDisabled()
+    {
+        // An application without visual styles reports Disabled even after pinning a renderer for later use.
+        RemoteInvokeOptions options = new();
+        options.StartInfo.Environment[ModuleInitializer.DisableVisualStylesEnvironmentVariable] = "1";
+
+        RemoteExecutor.Invoke(static () =>
+        {
+            Assert.False(Application.UseVisualStyles);
+            Assert.Equal(VisualStylesMode.Disabled, Application.DefaultVisualStylesMode);
+
+            Application.SetDefaultVisualStylesMode(VisualStylesMode.Net11);
+            Assert.Equal(VisualStylesMode.Disabled, Application.DefaultVisualStylesMode);
+
+            Application.EnableVisualStyles();
+            Assert.True(Application.UseVisualStyles);
+            Assert.Equal(VisualStylesMode.Net11, Application.DefaultVisualStylesMode);
+        }, options).Dispose();
+    }
+
+    [Fact]
+    public void Application_SetDefaultVisualStylesMode_Inherit_ThrowsArgumentException()
+    {
+        // The application has no parent to inherit from, and rejecting Inherit must not consume its first choice.
+        RemoteExecutor.Invoke(static () =>
+        {
+            Assert.Throws<ArgumentException>(
+                "styleSetting", () => Application.SetDefaultVisualStylesMode(VisualStylesMode.Inherit));
+
+            Application.SetDefaultVisualStylesMode(VisualStylesMode.Net11);
+            Assert.Throws<ArgumentException>(
+                "styleSetting", () => Application.SetDefaultVisualStylesMode(VisualStylesMode.Inherit));
+            Assert.Equal(VisualStylesMode.Net11, Application.DefaultVisualStylesMode);
+        }).Dispose();
+    }
+
+    [Theory]
+    [InlineData((VisualStylesMode)short.MinValue)]
+    [InlineData((VisualStylesMode)3)]
+    [InlineData((VisualStylesMode)(short.MaxValue - 1))]
+    public void Application_SetDefaultVisualStylesMode_Undefined_ThrowsInvalidEnumArgumentException(VisualStylesMode styleSetting)
+    {
+        // Undefined values are rejected both before and after the application pins a valid renderer.
+        RemoteExecutor.Invoke(static modeString =>
+        {
+            VisualStylesMode mode = Enum.Parse<VisualStylesMode>(modeString);
+            Assert.Throws<InvalidEnumArgumentException>(
+                "styleSetting", () => Application.SetDefaultVisualStylesMode(mode));
+
+            Application.SetDefaultVisualStylesMode(VisualStylesMode.Net11);
+            Assert.Throws<InvalidEnumArgumentException>(
+                "styleSetting", () => Application.SetDefaultVisualStylesMode(mode));
+            Assert.Equal(VisualStylesMode.Net11, Application.DefaultVisualStylesMode);
+        }, styleSetting.ToString()).Dispose();
     }
 
 #pragma warning restore SYSLIB5002
