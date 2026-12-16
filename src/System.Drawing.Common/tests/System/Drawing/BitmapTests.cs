@@ -1845,6 +1845,171 @@ public class BitmapTests : FileCleanupTestBase
         bitmap.UnlockBits(data);
     }
 
+    [Theory]
+    [InlineData(ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb)]
+    [InlineData(ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb)]
+    [InlineData(ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb)]
+    [InlineData(ImageLockMode.ReadOnly, PixelFormat.Format24bppRgb)]
+    [InlineData(ImageLockMode.WriteOnly, PixelFormat.Format24bppRgb)]
+    [InlineData(ImageLockMode.ReadWrite, PixelFormat.Format24bppRgb)]
+    public void LockBits_SuppliedBitmapData_OverwritesStaleFields(ImageLockMode mode, PixelFormat format)
+    {
+        // A caller-supplied descriptor is filled in place; stale values, including Reserved, never survive a lock.
+        using Bitmap bitmap = new(5, 4, PixelFormat.Format32bppArgb);
+        Rectangle rectangle = new(2, 1, 3, 2);
+        // Converted locks use a packed copy; same-format locks expose the bitmap's own row pitch.
+        int expectedStride = format == PixelFormat.Format24bppRgb ? (rectangle.Width * 3 + 3) & ~3 : bitmap.Width * 4;
+
+        int expectedReserved = GetNativeLockReserved(bitmap.Size, bitmap.PixelFormat, rectangle, mode, format);
+        int staleReserved = ~expectedReserved;
+        BitmapData supplied = new();
+
+        for (int attempt = 0; attempt < 2; attempt++)
+        {
+            // The same descriptor is reused for a second lock, reseeded so carried-over values cannot pass.
+            supplied.Width = 99;
+            supplied.Height = 98;
+            supplied.Stride = 97;
+            supplied.PixelFormat = PixelFormat.Format1bppIndexed;
+            supplied.Scan0 = 12345;
+            supplied.Reserved = staleReserved;
+
+            BitmapData data = bitmap.LockBits(rectangle, mode, format, supplied);
+
+            // Check the pointer before unlocking so a stale address is never handed back to GDI+.
+            Assert.NotEqual(IntPtr.Zero, data.Scan0);
+            Assert.NotEqual((IntPtr)12345, data.Scan0);
+            try
+            {
+                Assert.Same(supplied, data);
+                Assert.Equal(rectangle.Width, data.Width);
+                Assert.Equal(rectangle.Height, data.Height);
+                Assert.Equal(expectedStride, data.Stride);
+                Assert.Equal(format, data.PixelFormat);
+                Assert.Equal(expectedReserved, data.Reserved);
+            }
+            finally
+            {
+                bitmap.UnlockBits(data);
+            }
+        }
+    }
+
+    [Fact]
+    public unsafe void UnlockBits_UserInputBuffer_ReleasesCallerBuffer()
+    {
+        // After unlocking, the bitmap neither reads from nor writes to the caller-owned buffer.
+        using Bitmap bitmap = new(2, 2, PixelFormat.Format32bppArgb);
+        Rectangle rectangle = new(0, 0, 2, 2);
+        const ImageLockMode Mode = ImageLockMode.ReadWrite | ImageLockMode.UserInputBuffer;
+        int expectedReserved = GetNativeLockReserved(bitmap.Size, bitmap.PixelFormat, rectangle, Mode, PixelFormat.Format32bppArgb);
+        int[] buffer = new int[4];
+        fixed (int* pointer = buffer)
+        {
+            BitmapData supplied = new()
+            {
+                Width = 2,
+                Height = 2,
+                Stride = 8,
+                PixelFormat = PixelFormat.Format32bppArgb,
+                Scan0 = (IntPtr)pointer,
+                Reserved = ~expectedReserved
+            };
+
+            bitmap.LockBits(rectangle, Mode, PixelFormat.Format32bppArgb, supplied);
+            try
+            {
+                Assert.Equal(expectedReserved, supplied.Reserved);
+                buffer[0] = Color.Green.ToArgb();
+            }
+            finally
+            {
+                bitmap.UnlockBits(supplied);
+            }
+
+            // Unlocking only releases the lock; the descriptor keeps describing the caller's buffer.
+            Assert.Equal((IntPtr)pointer, supplied.Scan0);
+            Assert.Equal(8, supplied.Stride);
+            Assert.Equal(Color.Green.ToArgb(), bitmap.GetPixel(0, 0).ToArgb());
+
+            const int Sentinel = unchecked((int)0xCCCCCCCC);
+            Array.Fill(buffer, Sentinel);
+            Assert.Equal(Color.Green.ToArgb(), bitmap.GetPixel(0, 0).ToArgb());
+
+            bitmap.SetPixel(1, 1, Color.Red);
+            BitmapData data = bitmap.LockBits(new(0, 0, 2, 2), ImageLockMode.ReadWrite, PixelFormat.Format32bppArgb);
+            try
+            {
+                Assert.NotEqual((IntPtr)pointer, data.Scan0);
+                Marshal.WriteInt32(data.Scan0, Color.Blue.ToArgb());
+            }
+            finally
+            {
+                bitmap.UnlockBits(data);
+            }
+
+            Assert.All(buffer, value => Assert.Equal(Sentinel, value));
+            Assert.Equal(Color.Blue.ToArgb(), bitmap.GetPixel(0, 0).ToArgb());
+            Assert.Equal(Color.Red.ToArgb(), bitmap.GetPixel(1, 1).ToArgb());
+        }
+    }
+
+    // Locks an equivalent GDI+ bitmap without the managed wrapper and returns the opaque Reserved value GDI+ produces.
+    // Callers hold a live Bitmap, so GDI+ is already initialized.
+    private static unsafe int GetNativeLockReserved(Size size, PixelFormat bitmapFormat, Rectangle rectangle, ImageLockMode mode, PixelFormat lockFormat)
+    {
+        Assert.Equal(0, GdipCreateBitmapFromScan0(size.Width, size.Height, 0, (int)bitmapFormat, null, out nint nativeBitmap));
+        try
+        {
+            int bytesPerPixel = Image.GetPixelFormatSize(lockFormat) / 8;
+            int stride = (rectangle.Width * bytesPerPixel + 3) & ~3;
+            byte[] userBuffer = new byte[stride * rectangle.Height];
+            fixed (byte* scan0 = userBuffer)
+            {
+                NativeBitmapData data = new()
+                {
+                    Width = (uint)rectangle.Width,
+                    Height = (uint)rectangle.Height,
+                    Stride = stride,
+                    PixelFormat = (int)lockFormat,
+                    Scan0 = (nint)scan0
+                };
+
+                Assert.Equal(0, GdipBitmapLockBits(nativeBitmap, &rectangle, (uint)mode, (int)lockFormat, &data));
+                int reserved = (int)data.Reserved;
+                Assert.Equal(0, GdipBitmapUnlockBits(nativeBitmap, &data));
+                return reserved;
+            }
+        }
+        finally
+        {
+            Assert.Equal(0, GdipDisposeImage(nativeBitmap));
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeBitmapData
+    {
+        public uint Width;
+        public uint Height;
+        public int Stride;
+        public int PixelFormat;
+        public nint Scan0;
+        public nuint Reserved;
+    }
+
+    [DllImport("gdiplus.dll", ExactSpelling = true)]
+    private static extern unsafe int GdipCreateBitmapFromScan0(int width, int height, int stride, int format, byte* scan0, out nint bitmap);
+
+    [DllImport("gdiplus.dll", ExactSpelling = true)]
+    private static extern unsafe int GdipBitmapLockBits(nint bitmap, Rectangle* rect, uint flags, int format, NativeBitmapData* lockedBitmapData);
+
+    [DllImport("gdiplus.dll", ExactSpelling = true)]
+    private static extern unsafe int GdipBitmapUnlockBits(nint bitmap, NativeBitmapData* lockedBitmapData);
+
+    [DllImport("gdiplus.dll", ExactSpelling = true)]
+    private static extern int GdipDisposeImage(nint image);
+
     private static byte[] CreateLockBitsPixels(PixelFormat format = PixelFormat.Format24bppRgb)
     {
         byte[] pixels = new byte[5 * 4 * 4];
@@ -2083,11 +2248,24 @@ public class BitmapTests : FileCleanupTestBase
     [Fact]
     public void UnlockBits_AlreadyUnlocked_ThrowsExternalException()
     {
+        // A released descriptor keeps its last values but cannot release the lock a second time.
         using Bitmap bitmap = new(1, 1);
         BitmapData data = bitmap.LockBits(new Rectangle(0, 0, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat);
+        IntPtr scan0 = data.Scan0;
+        int reserved = data.Reserved;
         bitmap.UnlockBits(data);
 
+        Assert.Equal(1, data.Width);
+        Assert.Equal(1, data.Height);
+        Assert.Equal(4, data.Stride);
+        Assert.Equal(bitmap.PixelFormat, data.PixelFormat);
+        Assert.Equal(scan0, data.Scan0);
+        Assert.Equal(reserved, data.Reserved);
+        Assert.Throws<ExternalException>(() => bitmap.UnlockBits(data));
         Assert.Throws<ExternalException>(() => bitmap.UnlockBits(new BitmapData()));
+
+        data = bitmap.LockBits(new Rectangle(0, 0, 1, 1), ImageLockMode.ReadOnly, bitmap.PixelFormat);
+        bitmap.UnlockBits(data);
     }
 
     [Fact]
