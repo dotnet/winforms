@@ -1,6 +1,7 @@
 {
   "configProperties": {
     "TestSwitch.LocalAppContext.DisableCaching": "true",
-    "System.Runtime.Serialization.EnableUnsafeBinaryFormatterSerialization": "false"
+    "System.Runtime.Serialization.EnableUnsafeBinaryFormatterSerialization": "false",
+    "System.Windows.Forms.ShowAssertDialog": false
   }
 }

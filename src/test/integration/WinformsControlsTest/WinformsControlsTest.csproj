@@ -144,4 +144,9 @@
 
   <Import Project="..\..\..\..\pkg\Microsoft.Private.Winforms\sdk\dotnet-wpf\System.Windows.Forms.Analyzers.props" />
 
+  <ItemGroup>
+    <!-- Failed assertions must crash this test app, whose callers wait for it to exit, rather than wait on the assertion dialog. -->
+    <RuntimeHostConfigurationOption Include="System.Windows.Forms.ShowAssertDialog" Value="false" />
+  </ItemGroup>
+
 </Project>
