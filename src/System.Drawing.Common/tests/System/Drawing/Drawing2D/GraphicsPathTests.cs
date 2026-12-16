@@ -55,6 +55,7 @@ public class GraphicsPathTests
     [Fact]
     public void Ctor_SamePoints_Success()
     {
+        // Duplicate points are retained when the array overloads use the default fill mode.
         byte[] types = [0, 1, 1, 1, 1, 1];
         Point[] points = [
             new(1, 1), new(1, 1), new(1, 1),
@@ -68,21 +69,24 @@ public class GraphicsPathTests
 
         using GraphicsPath gp = new(points, types);
         using GraphicsPath gpf = new(fPoints, types);
-        Assert.Equal(FillMode.Alternate, gp.FillMode);
-        Assert.Equal(6, gp.PointCount);
-        Assert.Equal(FillMode.Alternate, gpf.FillMode);
-        Assert.Equal(6, gpf.PointCount);
-        types[0] = 1;
-        Assert.Equal(FillMode.Alternate, gp.FillMode);
-        Assert.Equal(6, gp.PointCount);
-        Assert.Equal(FillMode.Alternate, gpf.FillMode);
-        Assert.Equal(6, gpf.PointCount);
+        AssertConstructedPath(gp, fPoints, types, FillMode.Alternate);
+        AssertConstructedPath(gpf, fPoints, types, FillMode.Alternate);
     }
 
     [Fact]
     public void Ctor_PointsNull_ThrowsArgumentNullException()
     {
+        // Both point array overloads identify the null points argument.
         AssertExtensions.Throws<ArgumentNullException>("pts", () => new GraphicsPath((Point[])null, new byte[1]));
+        AssertExtensions.Throws<ArgumentNullException>("pts", () => new GraphicsPath((PointF[])null, new byte[1]));
+    }
+
+    [Fact]
+    public void Ctor_TypesNull_ThrowsArgumentNullException()
+    {
+        // A null type array is not treated as an empty span.
+        AssertExtensions.Throws<ArgumentNullException>("types", () => new GraphicsPath(Array.Empty<Point>(), (byte[])null));
+        AssertExtensions.Throws<ArgumentNullException>("types", () => new GraphicsPath(Array.Empty<PointF>(), (byte[])null));
     }
 
     public static IEnumerable<TheoryDataRow<int, int>> AddCurve_PointsTypesLengthMismatch_TestData()
@@ -95,8 +99,119 @@ public class GraphicsPathTests
     [MemberData(nameof(AddCurve_PointsTypesLengthMismatch_TestData))]
     public void Ctor_PointsTypesLengthMismatch_ThrowsArgumentException(int pointsLength, int typesLength)
     {
+        // Both point representations reject missing and surplus type bytes on array and span inputs.
         AssertExtensions.Throws<ArgumentException>(null, () => new GraphicsPath(new Point[pointsLength], new byte[typesLength]));
         AssertExtensions.Throws<ArgumentException>(null, () => new GraphicsPath(new PointF[pointsLength], new byte[typesLength]));
+#if NET9_0_OR_GREATER
+        AssertExtensions.Throws<ArgumentException>(null, () => new GraphicsPath(new Point[pointsLength].AsSpan(), new byte[typesLength].AsSpan()));
+        AssertExtensions.Throws<ArgumentException>(null, () => new GraphicsPath(new PointF[pointsLength].AsSpan(), new byte[typesLength].AsSpan()));
+#endif
+    }
+
+    [Theory]
+    [InlineData(FillMode.Alternate)]
+    [InlineData(FillMode.Winding)]
+    public void Ctor_PointsAndTypes_Integer(FillMode fillMode)
+    {
+        // Integer points and type flags round-trip independently of the caller's buffers.
+        Point[] points = [new(-4, 3), new(6, -2), new(7, 9)];
+        PointF[] expectedPoints = [new(-4, 3), new(6, -2), new(7, 9)];
+        byte[] expectedTypes =
+        [
+            (byte)PathPointType.Start,
+            (byte)(PathPointType.Line | PathPointType.PathMarker),
+            (byte)(PathPointType.Line | PathPointType.CloseSubpath)
+        ];
+        byte[] types = [.. expectedTypes];
+        using GraphicsPath path = new(points, types, fillMode);
+
+#if NET9_0_OR_GREATER
+        Point[] spanPoints = [new(100, 100), .. points, new(200, 200)];
+        byte[] spanTypes = [(byte)PathPointType.Line, .. types, (byte)PathPointType.Start];
+        using GraphicsPath spanPath = new(spanPoints.AsSpan(1, points.Length), spanTypes.AsSpan(1, types.Length), fillMode);
+        spanPoints[1] = default;
+        spanTypes[2] = (byte)PathPointType.Start;
+        AssertConstructedPath(spanPath, expectedPoints, expectedTypes, fillMode);
+#endif
+
+        points[0] = default;
+        types[1] = (byte)PathPointType.Start;
+        AssertConstructedPath(path, expectedPoints, expectedTypes, fillMode);
+    }
+
+    [Theory]
+    [InlineData(FillMode.Alternate)]
+    [InlineData(FillMode.Winding)]
+    public void Ctor_PointsAndTypes_Float(FillMode fillMode)
+    {
+        // Fractional points and Bezier type bytes survive construction without rounding or aliasing.
+        PointF[] expectedPoints = [new(-4.5f, 3.25f), new(6.5f, -2.25f), new(7.25f, 9.5f), new(10.5f, 11.25f)];
+        byte[] expectedTypes =
+        [
+            (byte)PathPointType.Start,
+            (byte)PathPointType.Bezier,
+            (byte)PathPointType.Bezier,
+            (byte)(PathPointType.Bezier | PathPointType.CloseSubpath)
+        ];
+        PointF[] points = [.. expectedPoints];
+        byte[] types = [.. expectedTypes];
+        using GraphicsPath path = new(points, types, fillMode);
+
+#if NET9_0_OR_GREATER
+        PointF[] spanPoints = [new(100, 100), .. points, new(200, 200)];
+        byte[] spanTypes = [(byte)PathPointType.Line, .. types, (byte)PathPointType.Start];
+        using GraphicsPath spanPath = new(spanPoints.AsSpan(1, points.Length), spanTypes.AsSpan(1, types.Length), fillMode);
+        spanPoints[1] = default;
+        spanTypes[2] = (byte)PathPointType.Start;
+        AssertConstructedPath(spanPath, expectedPoints, expectedTypes, fillMode);
+#endif
+
+        points[0] = default;
+        types[1] = (byte)PathPointType.Start;
+        AssertConstructedPath(path, expectedPoints, expectedTypes, fillMode);
+    }
+
+    [Fact]
+    public void Ctor_SingleStartPoint_Success()
+    {
+        // A path may contain only a start point, including when a span uses the default fill mode.
+        Point[] points = [new(-4, 3)];
+        PointF[] floatPoints = [new(-4.5f, 3.25f)];
+        byte[] types = [(byte)PathPointType.Start];
+        using GraphicsPath path = new(points, types);
+        using GraphicsPath floatPath = new(floatPoints, types);
+        AssertConstructedPath(path, [points[0]], types, FillMode.Alternate);
+        AssertConstructedPath(floatPath, floatPoints, types, FillMode.Alternate);
+
+#if NET9_0_OR_GREATER
+        using GraphicsPath spanPath = new(points.AsSpan(), types.AsSpan());
+        using GraphicsPath floatSpanPath = new(floatPoints.AsSpan(), types.AsSpan());
+        AssertConstructedPath(spanPath, [points[0]], types, FillMode.Alternate);
+        AssertConstructedPath(floatSpanPath, floatPoints, types, FillMode.Alternate);
+#endif
+    }
+
+    [Fact]
+    public void Ctor_EmptyPointsAndTypes_ThrowsArgumentException()
+    {
+        // Matching zero lengths still do not supply a start point to native construction.
+        AssertExtensions.Throws<ArgumentException>(null, () => new GraphicsPath(Array.Empty<Point>(), Array.Empty<byte>()));
+        AssertExtensions.Throws<ArgumentException>(null, () => new GraphicsPath(Array.Empty<PointF>(), Array.Empty<byte>()));
+#if NET9_0_OR_GREATER
+        AssertExtensions.Throws<ArgumentException>(null, () => new GraphicsPath(ReadOnlySpan<Point>.Empty, ReadOnlySpan<byte>.Empty));
+        AssertExtensions.Throws<ArgumentException>(null, () => new GraphicsPath(ReadOnlySpan<PointF>.Empty, ReadOnlySpan<byte>.Empty));
+#endif
+    }
+
+    private static void AssertConstructedPath(GraphicsPath path, PointF[] points, byte[] types, FillMode fillMode)
+    {
+        Assert.Equal(fillMode, path.FillMode);
+        Assert.Equal(points.Length, path.PointCount);
+        Assert.Equal(points, path.PathPoints);
+        Assert.Equal(types, path.PathTypes);
+        PathData data = path.PathData;
+        Assert.Equal(points, data.Points);
+        Assert.Equal(types, data.Types);
     }
 
     [Fact]
@@ -378,27 +493,37 @@ public class GraphicsPathTests
     [Fact]
     public void PathData_CannotChange()
     {
+        // Editing either array in a snapshot leaves the native path and later snapshots unchanged.
         using GraphicsPath gp = new();
         gp.AddRectangle(new Rectangle(1, 1, 2, 2));
-        Assert.Equal(1f, gp.PathData.Points[0].X);
-        Assert.Equal(1f, gp.PathData.Points[0].Y);
 
-        gp.PathData.Points[0] = new Point(0, 0);
-        Assert.Equal(1f, gp.PathData.Points[0].X);
-        Assert.Equal(1f, gp.PathData.Points[0].Y);
+        PathData data = gp.PathData;
+        Assert.Equal(new PointF(1, 1), data.Points[0]);
+        Assert.Equal((byte)PathPointType.Start, data.Types[0]);
+        data.Points[0] = default;
+        data.Types[0] = (byte)PathPointType.Line;
+
+        PathData snapshot = gp.PathData;
+        Assert.Equal(new PointF(1, 1), snapshot.Points[0]);
+        Assert.Equal((byte)PathPointType.Start, snapshot.Types[0]);
+        Assert.Equal(snapshot.Points, gp.PathPoints);
+        Assert.Equal(snapshot.Types, gp.PathTypes);
+        Assert.Equal(PointF.Empty, data.Points[0]);
+        Assert.Equal((byte)PathPointType.Line, data.Types[0]);
     }
 
     [Fact]
     public void PathPoints_CannotChange()
     {
+        // Reading the path again does not expose or overwrite the caller's edited copy.
         using GraphicsPath gp = new();
         gp.AddRectangle(new Rectangle(1, 1, 2, 2));
-        Assert.Equal(1f, gp.PathPoints[0].X);
-        Assert.Equal(1f, gp.PathPoints[0].Y);
+        PointF[] points = gp.PathPoints;
+        Assert.Equal(new PointF(1, 1), points[0]);
 
-        gp.PathPoints[0] = new Point(0, 0);
-        Assert.Equal(1f, gp.PathPoints[0].X);
-        Assert.Equal(1f, gp.PathPoints[0].Y);
+        points[0] = default;
+        Assert.Equal(new PointF(1, 1), gp.PathPoints[0]);
+        Assert.Equal(PointF.Empty, points[0]);
     }
 
     [Fact]
@@ -411,12 +536,15 @@ public class GraphicsPathTests
     [Fact]
     public void PathTypes_CannotChange()
     {
+        // Reading the path again does not expose or overwrite the caller's edited type bytes.
         using GraphicsPath gp = new();
         gp.AddRectangle(new Rectangle(1, 1, 2, 2));
-        Assert.Equal(0, gp.PathTypes[0]);
+        byte[] types = gp.PathTypes;
+        Assert.Equal((byte)PathPointType.Start, types[0]);
 
-        gp.PathTypes[0] = 1;
-        Assert.Equal(0, gp.PathTypes[0]);
+        types[0] = (byte)PathPointType.Line;
+        Assert.Equal((byte)PathPointType.Start, gp.PathTypes[0]);
+        Assert.Equal((byte)PathPointType.Line, types[0]);
     }
 
     [Fact]
