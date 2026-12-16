@@ -10,20 +10,23 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class InputLanguageChangedEventArgsTests
 {
-    public static IEnumerable<TheoryDataRow<CultureInfo, byte>> Ctor_CultureInfo_Byte_TestData()
-    {
-        yield return new(new CultureInfo("en-US"), 0);
-        yield return new(new CultureInfo("en-US"), 1);
-    }
-
+    // Scenario: constructing the event args from the culture of each installed keyboard layout resolves an
+    // installed layout for that culture and preserves the culture and character set. No particular language is
+    // assumed to be installed.
     [Theory]
-    [MemberData(nameof(Ctor_CultureInfo_Byte_TestData))]
-    public void Ctor_CultureInfo_Byte(CultureInfo culture, byte charSet)
+    [InlineData(0)]
+    [InlineData(1)]
+    public void Ctor_CultureInfo_Byte(byte charSet)
     {
-        InputLanguageChangedEventArgs e = new(culture, charSet);
-        Assert.Equal(InputLanguage.FromCulture(culture), e.InputLanguage);
-        Assert.Equal(culture, e.Culture);
-        Assert.Equal(charSet, e.CharSet);
+        foreach (InputLanguage installed in GetInstalledInputLanguages())
+        {
+            CultureInfo culture = installed.Culture;
+            InputLanguageChangedEventArgs e = new(culture, charSet);
+            Assert.Equal(InputLanguage.FromCulture(culture), e.InputLanguage);
+            Assert.Equal(culture, e.InputLanguage.Culture);
+            Assert.Equal(culture, e.Culture);
+            Assert.Equal(charSet, e.CharSet);
+        }
     }
 
     [Fact]
@@ -45,31 +48,32 @@ public class InputLanguageChangedEventArgsTests
         Assert.Throws<ArgumentException>("culture", () => new InputLanguageChangedEventArgs(culture, 0));
     }
 
-    public static IEnumerable<TheoryDataRow<InputLanguage, byte>> Ctor_InputLanguage_Byte_TestData()
-    {
-        yield return new(InputLanguage.FromCulture(CultureInfo.InvariantCulture), 0);
-        yield return new(InputLanguage.FromCulture(new CultureInfo("en")), 1);
-    }
-
+    // Scenario: constructing the event args from each installed keyboard layout keeps that exact layout and
+    // reports its culture and the given character set.
     [Theory]
-    [MemberData(nameof(Ctor_InputLanguage_Byte_TestData))]
-    public void Ctor_InputLanguage_Byte(InputLanguage inputLanguage, byte charSet)
+    [InlineData(0)]
+    [InlineData(1)]
+    public void Ctor_InputLanguage_Byte(byte charSet)
     {
-        if (inputLanguage is null)
+        foreach (InputLanguage installed in GetInstalledInputLanguages())
         {
-            // Couldn't get the language.
-            return;
+            InputLanguageChangedEventArgs e = new(installed, charSet);
+            Assert.Same(installed, e.InputLanguage);
+            Assert.Equal(installed.Culture, e.Culture);
+            Assert.Equal(charSet, e.CharSet);
         }
-
-        InputLanguageChangedEventArgs e = new(inputLanguage, charSet);
-        Assert.Equal(inputLanguage, e.InputLanguage);
-        Assert.Equal(inputLanguage.Culture, e.Culture);
-        Assert.Equal(charSet, e.CharSet);
     }
 
     [Fact]
     public void Ctor_NullInputLanguage_ThrowsNullReferenceException()
     {
         Assert.Throws<ArgumentNullException>("inputLanguage", () => new InputLanguageChangedEventArgs((InputLanguage)null, 0));
+    }
+
+    private static InputLanguageCollection GetInstalledInputLanguages()
+    {
+        InputLanguageCollection installed = InputLanguage.InstalledInputLanguages;
+        Assert.NotEmpty(installed);
+        return installed;
     }
 }
