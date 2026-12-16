@@ -32,9 +32,14 @@ public partial class ControlTests
     [WinFormsFact]
     public void Control_SuspendPainting_ScopeDisposes_Success()
     {
+        // A painting scope is a reference-type disposable and does not create a handle.
         using SubControl control = new();
 
-        using IDisposable scope = control.SuspendPainting();
+        using (IDisposable scope = control.SuspendPainting())
+        {
+            Assert.False(scope.GetType().IsValueType);
+            Assert.False(control.IsHandleCreated);
+        }
 
         Assert.False(control.IsHandleCreated);
     }
@@ -42,24 +47,88 @@ public partial class ControlTests
     [WinFormsFact]
     public void Control_SuspendPainting_ScopeDispose_IsIdempotent()
     {
-        using SubControl control = new();
+        // Disposing one painting scope twice cannot release another outstanding scope.
+        using RedrawTrackingControl control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
 
-        IDisposable scope = control.SuspendPainting();
-        scope.Dispose();
-        scope.Dispose();
+        using IDisposable outerScope = control.SuspendPainting();
+        using IDisposable innerScope = control.SuspendPainting();
 
-        Assert.False(control.IsHandleCreated);
+        Assert.Equal([false], control.RedrawStates);
+
+        outerScope.Dispose();
+        outerScope.Dispose();
+
+        Assert.True(control.IsUpdating());
+        Assert.Equal([false], control.RedrawStates);
+
+        innerScope.Dispose();
+        innerScope.Dispose();
+
+        Assert.False(control.IsUpdating());
+        Assert.Equal([false, true], control.RedrawStates);
     }
 
-    [WinFormsFact]
-    public async Task Control_SuspendPainting_ScopeSpansAwait_Success()
+    [Fact]
+    public void ISupportSuspendPainting_SuspendPainting_ScopeDispose_CallsEndOnce()
     {
-        using SubControl control = new();
+        // A custom painting target is notified only once when its scope is disposed repeatedly.
+        SuspendPaintingTarget target = new();
+        using IDisposable scope = target.SuspendPainting();
 
-        using IDisposable scope = control.SuspendPainting();
-        await Task.Yield();
+        Assert.Equal(1, target.BeginCallCount);
+        Assert.Equal(0, target.EndCallCount);
 
-        Assert.False(control.IsHandleCreated);
+        scope.Dispose();
+        scope.Dispose();
+
+        Assert.Equal(1, target.EndCallCount);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Control_SuspendPainting_ScopeSpansAwait_Success(bool throwAfterAwait)
+    {
+        // Layout and painting stay suspended across a UI await and resume even if the caller throws.
+        using RedrawTrackingControl control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        int uiThreadId = Environment.CurrentManagedThreadId;
+        int layoutCallCount = 0;
+        control.Layout += (_, _) => layoutCallCount++;
+        InvalidOperationException bodyException = new();
+
+        if (throwAfterAwait)
+        {
+            Assert.Same(bodyException, await Assert.ThrowsAsync<InvalidOperationException>(UseScopeAsync));
+        }
+        else
+        {
+            await UseScopeAsync();
+        }
+
+        Assert.Equal(1, layoutCallCount);
+        Assert.False(control.IsUpdating());
+        Assert.Equal([false, true], control.RedrawStates);
+
+        async Task UseScopeAsync()
+        {
+            using IDisposable scope = control.SuspendPainting(LayoutSuspendTraversal.TargetOnly);
+            control.PerformLayout();
+
+            await Task.Yield();
+            TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
+
+            Assert.Equal(uiThreadId, Environment.CurrentManagedThreadId);
+            Assert.Equal(0, layoutCallCount);
+            Assert.True(control.IsUpdating());
+            Assert.Equal([false], control.RedrawStates);
+
+            if (throwAfterAwait)
+            {
+                throw bodyException;
+            }
+        }
     }
 
     [WinFormsFact]
