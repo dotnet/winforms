@@ -346,6 +346,106 @@ public class PaddingTests
         Assert.Equal(value, padding.Bottom);
     }
 
+    [Theory]
+    [InlineData(nameof(Padding.Left))]
+    [InlineData(nameof(Padding.Top))]
+    [InlineData(nameof(Padding.Right))]
+    [InlineData(nameof(Padding.Bottom))]
+    public void Padding_Side_SetSameValueOnAll_ClearsAll(string side)
+    {
+        // Setting even an unchanged side of uniform padding clears its uniform state.
+        Padding padding = new(5);
+
+        switch (side)
+        {
+            case nameof(Padding.Left):
+                padding.Left = 5;
+                break;
+            case nameof(Padding.Top):
+                padding.Top = 5;
+                break;
+            case nameof(Padding.Right):
+                padding.Right = 5;
+                break;
+            case nameof(Padding.Bottom):
+                padding.Bottom = 5;
+                break;
+        }
+
+        Assert.Equal(-1, padding.All);
+        Assert.Equal(5, padding.Left);
+        Assert.Equal(5, padding.Top);
+        Assert.Equal(5, padding.Right);
+        Assert.Equal(5, padding.Bottom);
+    }
+
+    [Theory]
+    [InlineData(nameof(Padding.Left))]
+    [InlineData(nameof(Padding.Top))]
+    [InlineData(nameof(Padding.Right))]
+    [InlineData(nameof(Padding.Bottom))]
+    public void Padding_Side_SetToMatchOtherSides_LeavesAllNonuniform(string side)
+    {
+        // Equal sides reached through an individual setter retain the nonuniform sentinel.
+        Padding padding = side switch
+        {
+            nameof(Padding.Left) => new(4, 5, 5, 5),
+            nameof(Padding.Top) => new(5, 4, 5, 5),
+            nameof(Padding.Right) => new(5, 5, 4, 5),
+            _ => new(5, 5, 5, 4)
+        };
+
+        switch (side)
+        {
+            case nameof(Padding.Left):
+                padding.Left = 5;
+                break;
+            case nameof(Padding.Top):
+                padding.Top = 5;
+                break;
+            case nameof(Padding.Right):
+                padding.Right = 5;
+                break;
+            case nameof(Padding.Bottom):
+                padding.Bottom = 5;
+                break;
+        }
+
+        Assert.Equal(-1, padding.All);
+        Assert.Equal(5, padding.Left);
+        Assert.Equal(5, padding.Top);
+        Assert.Equal(5, padding.Right);
+        Assert.Equal(5, padding.Bottom);
+        Assert.Equal(new Padding(5), padding);
+
+        padding.All = 5;
+
+        Assert.Equal(5, padding.All);
+        Assert.Equal(5, padding.Left);
+        Assert.Equal(5, padding.Top);
+        Assert.Equal(5, padding.Right);
+        Assert.Equal(5, padding.Bottom);
+    }
+
+    [Fact]
+    public void Padding_MutatedCopies_DoNotChangeOriginalOrBoxedValue()
+    {
+        // Mutating either value copy leaves the boxed snapshot and original unchanged.
+        Padding original = new(1, 2, 3, 4);
+        object boxed = original;
+        Padding copy = (Padding)boxed;
+
+        original.All = 5;
+        copy.Left = 6;
+
+        Assert.Equal(new Padding(5), original);
+        Assert.Equal(5, original.All);
+        Assert.Equal(new Padding(6, 2, 3, 4), copy);
+        Assert.Equal(-1, copy.All);
+        Assert.Equal(new Padding(1, 2, 3, 4), (Padding)boxed);
+        Assert.Equal(-1, ((Padding)boxed).All);
+    }
+
     public static IEnumerable<TheoryDataRow<Padding, Padding, Padding>> Add_TestData()
     {
         yield return new(new Padding(1, 2, 3, 4), new Padding(2, 3, 4, 5), new Padding(3, 5, 7, 9));
