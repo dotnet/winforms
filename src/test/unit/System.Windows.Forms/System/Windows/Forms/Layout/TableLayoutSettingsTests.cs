@@ -7,6 +7,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Formatters.Binary;
+using System.Xml.Linq;
 using Moq;
 
 namespace System.Windows.Forms.Layout.Tests;
@@ -1765,6 +1766,74 @@ public class TableLayoutSettingsTests
 
         iSerializable.GetObjectData(info, context);
         Assert.Throws<SerializationException>(() => info.GetString("SerializedString"));
+    }
+
+    [WinFormsFact]
+    public void TableLayoutSettings_SerializedSettings_RestoreNamedPlacementAndStyles()
+    {
+        // Restore a captured layout into a different control tree without turning auto placement into a fixed cell.
+        const string PositionedName = "positioned";
+        const string AutomaticName = "automatic";
+        TableLayoutPanelCellPosition explicitPosition = new(0, 0);
+        TableLayoutPanelCellPosition autoPosition = new(-1, -1);
+        TableLayoutPanelCellPosition resolvedAutoPosition = new(1, 0);
+        SerializationInfo info = new(typeof(TableLayoutSettings), new FormatterConverter());
+
+        using (TableLayoutPanel source = new() { ColumnCount = 2, RowCount = 2 })
+        using (Control positioned = new() { Name = PositionedName })
+        using (Control automatic = new() { Name = AutomaticName })
+        {
+            source.Controls.Add(positioned, explicitPosition.Column, explicitPosition.Row);
+            source.Controls.Add(automatic);
+            source.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 24));
+            source.RowStyles.Add(new RowStyle(SizeType.Percent, 30.25f));
+            Assert.Equal(resolvedAutoPosition, source.GetPositionFromControl(automatic));
+
+            ((ISerializable)source.LayoutSettings).GetObjectData(info, default);
+
+            Assert.False(source.IsHandleCreated);
+            Assert.False(positioned.IsHandleCreated);
+            Assert.False(automatic.IsHandleCreated);
+        }
+
+        string serialized = info.GetString("SerializedString");
+        XElement automaticEntry = Assert.Single(XDocument.Parse(serialized).Descendants("Control"),
+            element => (string)element.Attribute("Name") == AutomaticName);
+        Assert.Equal(autoPosition.Column.ToString(CultureInfo.CurrentCulture), (string)automaticEntry.Attribute("Column"));
+        Assert.Equal(autoPosition.Row.ToString(CultureInfo.CurrentCulture), (string)automaticEntry.Attribute("Row"));
+
+        TypeConverter converter = TypeDescriptor.GetConverter(typeof(TableLayoutSettings));
+        TableLayoutSettings restored = Assert.IsType<TableLayoutSettings>(
+            converter.ConvertFromInvariantString(serialized));
+        Assert.Equal(explicitPosition, restored.GetCellPosition(PositionedName));
+        Assert.Equal(autoPosition, restored.GetCellPosition(AutomaticName));
+
+        using TableLayoutPanel target = new() { ColumnCount = 2, RowCount = 2 };
+        using Control targetAutomatic = new() { Name = AutomaticName };
+        using Control targetPositioned = new() { Name = PositionedName };
+        target.Controls.Add(targetAutomatic);
+        target.Controls.Add(targetPositioned, 1, 1);
+        Assert.Equal(explicitPosition, target.GetPositionFromControl(targetAutomatic));
+
+        target.LayoutSettings = restored;
+
+        Assert.Equal(explicitPosition, target.GetCellPosition(targetPositioned));
+        Assert.Equal(explicitPosition, target.GetPositionFromControl(targetPositioned));
+        Assert.Equal(autoPosition, target.GetCellPosition(targetAutomatic));
+        Assert.Equal(resolvedAutoPosition, target.GetPositionFromControl(targetAutomatic));
+        Assert.Same(targetPositioned, target.GetControlFromPosition(explicitPosition.Column, explicitPosition.Row));
+        Assert.Same(targetAutomatic, target.GetControlFromPosition(resolvedAutoPosition.Column, resolvedAutoPosition.Row));
+        ColumnStyle column = Assert.IsType<ColumnStyle>(Assert.Single(target.ColumnStyles));
+        RowStyle row = Assert.IsType<RowStyle>(Assert.Single(target.RowStyles));
+        Assert.Equal(SizeType.Absolute, column.SizeType);
+        Assert.Equal(24, column.Width);
+        Assert.Equal(SizeType.Percent, row.SizeType);
+        Assert.Equal(30.25f, row.Height);
+        Assert.Same(target, column.Owner);
+        Assert.Same(target, row.Owner);
+        Assert.False(target.IsHandleCreated);
+        Assert.False(targetPositioned.IsHandleCreated);
+        Assert.False(targetAutomatic.IsHandleCreated);
     }
 
     [WinFormsFact]
