@@ -109,7 +109,7 @@ public class FileDialogCustomPlacesCollectionTests
         FileDialogCustomPlace second = new(@"C:\Second");
         FileDialogCustomPlace inserted = new(@"C:\Inserted");
         FileDialogCustomPlace replacement = new(@"C:\Replacement");
-        FileDialogCustomPlace absent = new(@"C:\First");
+        FileDialogCustomPlace absent = new(@"C:\Replacement");
         FileDialogCustomPlace nullPlace = null!;
         FileDialogCustomPlacesCollection collection = [first, second];
 
@@ -125,7 +125,11 @@ public class FileDialogCustomPlacesCollectionTests
         Assert.DoesNotContain(first, collection);
         Assert.Equal(-1, collection.IndexOf(first));
 
+        // A different instance with the same path as a stored place is not a member.
+        Assert.Equal(replacement.Path, absent.Path);
+        Assert.Equal(-1, collection.IndexOf(absent));
         Assert.False(collection.Remove(absent));
+        Assert.Equal(new[] { inserted, replacement, second, nullPlace }, collection);
         Assert.True(collection.Remove(inserted));
         Assert.Equal(new[] { replacement, second, nullPlace }, collection);
 
