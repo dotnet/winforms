@@ -125,4 +125,149 @@ public class LinkLabel_LinkCollectionTests : IDisposable
 
         _linkCollection.Contains(_link).Should().Be(expected);
     }
+
+    // Adding a range that shares at least one character with an existing link is rejected.
+    [WinFormsTheory]
+    [InlineData(0, 3)]
+    [InlineData(4, 5)]
+    [InlineData(2, 3)]
+    [InlineData(3, 1)]
+    [InlineData(0, 10)]
+    public void LinkCollection_Add_OverlappingRange_ThrowsInvalidOperationException(int start, int length)
+    {
+        _linkLabel.Text = "0123456789";
+        _linkLabel.Links.Clear();
+        _linkLabel.Links.Add(2, 3);
+
+        Action act = () => _linkLabel.Links.Add(start, length);
+
+        act.Should().Throw<InvalidOperationException>();
+    }
+
+    // Ranges that only touch an existing link, and empty ranges, do not overlap; links stay ordered by start.
+    [WinFormsTheory]
+    [InlineData(0, 2)]
+    [InlineData(5, 2)]
+    [InlineData(3, 0)]
+    public void LinkCollection_Add_AdjacentOrEmptyRange_IsAccepted(int start, int length)
+    {
+        _linkLabel.Text = "0123456789";
+        _linkLabel.Links.Clear();
+        Link existing = _linkLabel.Links.Add(2, 3);
+
+        Link added = _linkLabel.Links.Add(start, length);
+
+        _linkLabel.Links.Count.Should().Be(2);
+        _linkLabel.Links.Contains(added).Should().BeTrue();
+        _linkLabel.Links.IndexOf(existing).Should().Be(start < 2 ? 1 : 0);
+    }
+
+    // A link with a negative length is rejected when added.
+    [WinFormsFact]
+    public void LinkCollection_Add_NegativeLength_ThrowsInvalidOperationException()
+    {
+        _linkLabel.Text = "0123456789";
+        _linkLabel.Links.Clear();
+
+        Action act = () => _linkLabel.Links.Add(1, -2);
+
+        act.Should().Throw<InvalidOperationException>();
+    }
+
+    // The first added link replaces the default link that spans the whole text.
+    [WinFormsFact]
+    public void LinkCollection_Add_FirstLink_ReplacesDefaultLink()
+    {
+        _linkLabel.Text = "0123456789";
+        _linkLabel.Links.Count.Should().Be(1);
+        _linkLabel.Links[0].Length.Should().Be(10);
+        _linkLabel.Links.LinksAdded.Should().BeFalse();
+
+        Link link = _linkLabel.Links.Add(4, 2, "data");
+
+        _linkLabel.Links.Count.Should().Be(1);
+        _linkLabel.Links[0].Should().BeSameAs(link);
+        _linkLabel.Links.LinksAdded.Should().BeTrue();
+        link.LinkData.Should().Be("data");
+        _linkLabel.LinkArea.Should().Be(new LinkArea(4, 2));
+    }
+
+    // Links are kept sorted by start position regardless of insertion order, and moving a link's start
+    // re-sorts the collection.
+    [WinFormsFact]
+    public void LinkCollection_Links_AreOrderedByStart()
+    {
+        _linkLabel.Text = "0123456789";
+        _linkLabel.Links.Clear();
+        Link late = _linkLabel.Links.Add(6, 2);
+        Link early = _linkLabel.Links.Add(0, 2);
+        Link middle = _linkLabel.Links.Add(3, 2);
+
+        _linkLabel.Links.Cast<Link>().Should().Equal(early, middle, late);
+
+        early.Start = 9;
+        early.Length = 1;
+
+        _linkLabel.Links.Cast<Link>().Should().Equal(middle, late, early);
+    }
+
+    // Removing a link that belongs to a different label leaves this label's links unchanged and does not
+    // give one of them keyboard focus.
+    [WinFormsFact]
+    public void LinkCollection_Remove_LinkOfOtherLabel_DoesNothing()
+    {
+        using LinkLabel otherLabel = new() { Text = "0123456789" };
+        Link foreign = otherLabel.Links.Add(0, 2);
+        using KeyboardLinkLabel label = new() { Text = "0123456789" };
+        label.Links.Clear();
+        Link own = label.Links.Add(0, 2);
+        int clickCount = 0;
+        label.LinkClicked += (sender, e) => clickCount++;
+
+        label.Links.Remove(foreign);
+
+        label.Links.Count.Should().Be(1);
+        label.Links[0].Should().BeSameAs(own);
+        otherLabel.Links.Contains(foreign).Should().BeTrue();
+
+        label.PressEnter();
+
+        clickCount.Should().Be(0);
+    }
+
+    // Removing owned links keeps the remaining links in order, and removing the last one leaves no
+    // actionable range.
+    [WinFormsFact]
+    public void LinkCollection_Remove_OwnedLinks_UpdatesRanges()
+    {
+        _linkLabel.Text = "0123456789";
+        _linkLabel.Links.Clear();
+        Link first = _linkLabel.Links.Add(0, 2);
+        Link middle = _linkLabel.Links.Add(3, 2);
+        Link last = _linkLabel.Links.Add(6, 2);
+
+        _linkLabel.Links.Remove(middle);
+
+        _linkLabel.Links.Cast<Link>().Should().Equal(first, last);
+        _linkLabel.TabStop.Should().BeTrue();
+
+        _linkLabel.Links.RemoveAt(0);
+
+        _linkLabel.Links.Cast<Link>().Should().Equal(last);
+        _linkLabel.LinkArea.Should().Be(new LinkArea(6, 2));
+
+        _linkLabel.Links.Remove(last);
+
+        _linkLabel.Links.Count.Should().Be(0);
+        _linkLabel.LinkArea.Should().Be(new LinkArea(0, 0));
+        _linkLabel.TabStop.Should().BeFalse();
+    }
+
+    /// <summary>
+    ///  Exposes keyboard handling of <see cref="LinkLabel"/> so tests can activate the focused link.
+    /// </summary>
+    private class KeyboardLinkLabel : LinkLabel
+    {
+        public void PressEnter() => OnKeyDown(new KeyEventArgs(Keys.Enter));
+    }
 }
