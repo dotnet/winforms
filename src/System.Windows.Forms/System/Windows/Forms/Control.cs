@@ -9486,6 +9486,12 @@ public unsafe partial class Control :
         => PreProcessControlMessageInternal(target: null, ref msg);
 
     internal static PreProcessControlState PreProcessControlMessageInternal(Control? target, ref Message message)
+        => PreProcessControlMessageInternal(target, ref message, previewModifiers: null);
+
+    internal static PreProcessControlState PreProcessControlMessageInternal(
+        Control? target,
+        ref Message message,
+        Keys? previewModifiers)
     {
         target ??= FromChildHandle(message.HWnd);
 
@@ -9501,7 +9507,7 @@ public unsafe partial class Control :
 
         try
         {
-            Keys keyData = (Keys)(nint)message.WParamInternal | ModifierKeys;
+            Keys keyData = (Keys)(nint)message.WParamInternal | (previewModifiers ?? ModifierKeys);
 
             // Allow control to preview key down message.
             if (message.Msg is ((int)PInvokeCore.WM_KEYDOWN) or ((int)PInvokeCore.WM_SYSKEYDOWN))
