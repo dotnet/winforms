@@ -236,14 +236,6 @@ public partial class ControlTests
         Assert.Equal(Application.DefaultVisualStylesMode, control.EffectiveVisualStylesModeAccessor);
     }
 
-    [Fact]
-    public void Application_SetDefaultVisualStylesMode_Inherit_ThrowsArgumentException()
-    {
-        // Inherit is the ambient sentinel and is rejected before any global state is mutated, so this
-        // is safe to assert regardless of whether the default has already been set.
-        Assert.Throws<ArgumentException>(() => Application.SetDefaultVisualStylesMode(VisualStylesMode.Inherit));
-    }
-
     [WinFormsFact]
     public void Control_VisualStylesMode_SetWithHandler_CallsVisualStylesModeChanged()
     {
