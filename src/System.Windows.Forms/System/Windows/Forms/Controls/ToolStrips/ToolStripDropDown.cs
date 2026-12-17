@@ -20,6 +20,7 @@ public partial class ToolStripDropDown : ToolStrip
     private BitVector32 _state;
     private Point _displayLocation = new(0, 0);
     private bool _saveSourceControl;
+    private (Point Anchor, ToolStripDropDownDirection Direction)? _directionalShow;
 
     private ToolStripDropDownDirection _childDropDownDirection = ToolStripDropDownDirection.Default;
     private ToolStripDropDownCloseReason _closeReason = ToolStripDropDownCloseReason.AppFocusChange;
@@ -1790,7 +1791,15 @@ public partial class ToolStripDropDown : ToolStrip
             && ScaleHelper.IsThreadPerMonitorV2Aware
             && DeviceDpi != (int)PInvoke.GetDpiForWindow(this))
         {
+            bool atRequestedLocation = Location == _displayLocation;
             RecreateHandle();
+            if (atRequestedLocation && OwnerItem is null && _directionalShow is { } show
+                && Visible && IsHandleCreated && !IsDisposed && !Disposing)
+            {
+                _displayLocation = CalculateDropDownLocation(show.Anchor, show.Direction).Location;
+                Location = _displayLocation;
+            }
+
             if (TopLevel)
             {
                 ApplyTopMost(true);
@@ -1845,9 +1854,10 @@ public partial class ToolStripDropDown : ToolStrip
     public void Show(Control control, Point position, ToolStripDropDownDirection direction)
     {
         SourceControlInternal = control.OrThrowIfNull();
-        _displayLocation = CalculateDropDownLocation(control.PointToScreen(position), direction).Location;
+        Point anchor = control.PointToScreen(position);
+        _displayLocation = CalculateDropDownLocation(anchor, direction).Location;
         Location = _displayLocation;
-        ShowCore();
+        ShowCore((anchor, direction));
     }
 
     /// <summary> show relative to control coordinates </summary>
@@ -1869,7 +1879,7 @@ public partial class ToolStripDropDown : ToolStrip
     {
         _displayLocation = CalculateDropDownLocation(position, direction).Location;
         Location = _displayLocation;
-        ShowCore();
+        ShowCore((position, direction));
     }
 
     /// <summary> show relative to screen coordinates </summary>
@@ -1880,9 +1890,18 @@ public partial class ToolStripDropDown : ToolStrip
         ShowCore();
     }
 
-    private void ShowCore()
+    private void ShowCore((Point Anchor, ToolStripDropDownDirection Direction)? directionalShow = null)
     {
-        Show();
+        var previousShow = _directionalShow;
+        _directionalShow = directionalShow;
+        try
+        {
+            Show();
+        }
+        finally
+        {
+            _directionalShow = previousShow;
+        }
     }
 
     private bool ShouldSerializeDropShadowEnabled()
