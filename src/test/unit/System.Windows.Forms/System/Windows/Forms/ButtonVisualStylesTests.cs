@@ -815,9 +815,53 @@ public class ButtonVisualStylesTests
         Assert.Equal(Color.White.ToArgb(), bitmap.GetPixel(centerX, 1).ToArgb());
         Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(0, centerY).ToArgb());
         Assert.Equal(Color.White.ToArgb(), bitmap.GetPixel(1, centerY).ToArgb());
+        Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(centerX, button.Height - 1).ToArgb());
+        Assert.Equal(Color.White.ToArgb(), bitmap.GetPixel(centerX, button.Height - 2).ToArgb());
+        Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(button.Width - 1, centerY).ToArgb());
+        Assert.Equal(Color.White.ToArgb(), bitmap.GetPixel(button.Width - 2, centerY).ToArgb());
         Assert.Equal(
             PixelOffsetMode.Default,
             graphics.PixelOffsetMode);
+    }
+
+    [WinFormsTheory]
+    [InlineData(96)]
+    [InlineData(144)]
+    [InlineData(192)]
+    public void ModernButtonDarkModeRenderer_FocusRing_ReachesAllFourEdges(int deviceDpi)
+    {
+        using Button button = new();
+        button.FlatAppearance.BorderColor = Color.Lime;
+        button.FlatAppearance.BorderSize = 1;
+
+        ModernButtonDarkModeRenderer renderer = new()
+        {
+            DeviceDpi = deviceDpi,
+            FlatAppearance = button.FlatAppearance
+        };
+        Rectangle bounds = new(
+            8,
+            8,
+            (int)Math.Round(120 * deviceDpi / 96f),
+            (int)Math.Round(40 * deviceDpi / 96f));
+        using Bitmap bitmap = new(bounds.Right + 8, bounds.Bottom + 8);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.Clear(Color.Magenta);
+        graphics.PixelOffsetMode = PixelOffsetMode.Default;
+
+        renderer.DrawFocusIndicator(graphics, bounds, isDefault: false);
+
+        int centerX = bounds.Left + (bounds.Width / 2);
+        int centerY = bounds.Top + (bounds.Height / 2);
+        Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(centerX, bounds.Top).ToArgb());
+        Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(centerX, bounds.Bottom - 1).ToArgb());
+        Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(bounds.Left, centerY).ToArgb());
+        Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(bounds.Right - 1, centerY).ToArgb());
+        Assert.Equal(Color.Magenta.ToArgb(), bitmap.GetPixel(centerX, bounds.Top - 1).ToArgb());
+        Assert.Equal(Color.Magenta.ToArgb(), bitmap.GetPixel(centerX, bounds.Bottom).ToArgb());
+        Assert.Equal(Color.Magenta.ToArgb(), bitmap.GetPixel(bounds.Left - 1, centerY).ToArgb());
+        Assert.Equal(Color.Magenta.ToArgb(), bitmap.GetPixel(bounds.Right, centerY).ToArgb());
+        Assert.Equal(PixelOffsetMode.Default, graphics.PixelOffsetMode);
     }
 
     [WinFormsFact]
