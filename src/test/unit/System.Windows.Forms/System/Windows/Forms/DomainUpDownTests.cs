@@ -1514,6 +1514,31 @@ public class DomainUpDownTests : IDisposable
         _control.SelectedIndex.Should().Be(-1);
     }
 
+    // Up-down notifications from the DomainUpDown button control select the previous item for the
+    // up button and the next item for the down button; undefined button values keep the selection.
+    [WinFormsTheory]
+    [InlineData(1, 0)]
+    [InlineData(2, 2)]
+    [InlineData(0, 1)]
+    [InlineData(3, 1)]
+    [InlineData(-1, 1)]
+    public void DomainUpDown_UpDownButtonsOnUpDown_ChangesSelectionForSupportedButtons(int buttonId, int expectedIndex)
+    {
+        _control.Items.AddRange(new string[] { "Item1", "Item2", "Item3" });
+        _control.SelectedIndex = 1;
+        int selectedItemChangedCount = 0;
+        _control.SelectedItemChanged += (sender, e) => selectedItemChangedCount++;
+
+        _control.UpDownButtonsInternal.TestAccessor.Dynamic.OnUpDown(new UpDownEventArgs(buttonId));
+
+        _control.SelectedIndex.Should().Be(expectedIndex);
+        _control.Text.Should().Be($"Item{expectedIndex + 1}");
+        selectedItemChangedCount.Should().Be(expectedIndex == 1 ? 0 : 1);
+        _control.IsHandleCreated.Should().BeFalse();
+        _control.UpDownButtonsInternal.IsHandleCreated.Should().BeFalse();
+        _control.TextBox.IsHandleCreated.Should().BeFalse();
+    }
+
     public class SubDomainUpDown : DomainUpDown
     {
         public new const int ScrollStateAutoScrolling = ScrollableControl.ScrollStateAutoScrolling;
