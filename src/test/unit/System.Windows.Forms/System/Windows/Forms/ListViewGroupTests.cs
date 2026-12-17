@@ -1456,4 +1456,288 @@ public class ListViewGroupTests
         listViewGroup.Items.Remove(listViewItem);
         Assert.True(accessor.IsToolTracked(listViewItem));
     }
+
+    [WinFormsFact]
+    public void ListViewGroup_Items_AddDetachedItems_SetsGroupAndKeepsOrder()
+    {
+        // A group that is not in any ListView owns the items added to it, in the order they were added.
+        ListViewGroup group = new();
+        ListViewItem first = new("first");
+        ListViewItem second = new("second");
+
+        Assert.Same(first, group.Items.Add(first));
+        Assert.Same(second, group.Items.Add(second));
+        ListViewItem third = group.Items.Add("third");
+
+        Assert.Equal([first, second, third], group.Items.Cast<ListViewItem>());
+        Assert.Same(group, first.Group);
+        Assert.Same(group, second.Group);
+        Assert.Same(group, third.Group);
+        Assert.Equal("third", third.Text);
+        Assert.Equal(1, group.Items.IndexOf(second));
+        Assert.Null(group.ListView);
+        Assert.Null(first.ListView);
+    }
+
+    [WinFormsFact]
+    public void ListViewGroup_Items_AddItemFromOtherGroup_TransfersMembership()
+    {
+        // Adding an item that belongs to another detached group moves it; the source group keeps its other items.
+        ListViewGroup source = new();
+        ListViewGroup target = new();
+        ListViewItem moved = new("moved");
+        ListViewItem remaining = new("remaining");
+        source.Items.Add(moved);
+        source.Items.Add(remaining);
+
+        target.Items.Add(moved);
+
+        Assert.Same(target, moved.Group);
+        Assert.Same(source, remaining.Group);
+        Assert.Equal([remaining], source.Items.Cast<ListViewItem>());
+        Assert.Equal([moved], target.Items.Cast<ListViewItem>());
+    }
+
+    [WinFormsFact]
+    public void ListViewGroup_Items_InsertDetachedItems_PlacesAtIndexAndTransfersMembership()
+    {
+        // Insert places items at the start, middle and end, and moves an item out of its previous group.
+        ListViewGroup source = new();
+        ListViewGroup group = new();
+        ListViewItem start = new("start");
+        ListViewItem middle = new("middle");
+        ListViewItem end = new("end");
+        ListViewItem existing = new("existing");
+        group.Items.Add(existing);
+        source.Items.Add(middle);
+
+        Assert.Same(start, group.Items.Insert(0, start));
+        Assert.Same(end, group.Items.Insert(group.Items.Count, end));
+        Assert.Same(middle, group.Items.Insert(1, middle));
+
+        Assert.Equal([start, middle, existing, end], group.Items.Cast<ListViewItem>());
+        Assert.Same(group, start.Group);
+        Assert.Same(group, middle.Group);
+        Assert.Same(group, end.Group);
+        Assert.Empty(source.Items);
+    }
+
+    [WinFormsTheory]
+    [InlineData(-1)]
+    [InlineData(2)]
+    public void ListViewGroup_Items_InsertInvalidIndex_ThrowsAndLeavesMembershipUnchanged(int index)
+    {
+        // An out-of-range insert is rejected before the item joins the group.
+        ListViewGroup group = new();
+        ListViewItem existing = new("existing");
+        ListViewItem item = new("item");
+        group.Items.Add(existing);
+
+        Assert.Throws<ArgumentOutOfRangeException>("index", () => group.Items.Insert(index, item));
+
+        Assert.Null(item.Group);
+        Assert.Equal([existing], group.Items.Cast<ListViewItem>());
+    }
+
+    [WinFormsFact]
+    public void ListViewGroup_Items_AddRangeArray_AppendsInOrderAndTransfersMembership()
+    {
+        // AddRange appends items in array order and removes each one from the group it previously belonged to.
+        ListViewGroup firstSource = new();
+        ListViewGroup secondSource = new();
+        ListViewGroup target = new();
+        ListViewItem existing = new("existing");
+        ListViewItem fromFirst = new("fromFirst");
+        ListViewItem fromSecond = new("fromSecond");
+        ListViewItem ungrouped = new("ungrouped");
+        ListViewItem staysInFirst = new("staysInFirst");
+        target.Items.Add(existing);
+        firstSource.Items.Add(fromFirst);
+        firstSource.Items.Add(staysInFirst);
+        secondSource.Items.Add(fromSecond);
+
+        target.Items.AddRange([fromFirst, ungrouped, fromSecond]);
+
+        Assert.Equal([existing, fromFirst, ungrouped, fromSecond], target.Items.Cast<ListViewItem>());
+        Assert.Same(target, fromFirst.Group);
+        Assert.Same(target, ungrouped.Group);
+        Assert.Same(target, fromSecond.Group);
+        Assert.Equal([staysInFirst], firstSource.Items.Cast<ListViewItem>());
+        Assert.Same(firstSource, staysInFirst.Group);
+        Assert.Empty(secondSource.Items);
+    }
+
+    [WinFormsFact]
+    public void ListViewGroup_Items_AddRangeOtherGroupItems_MovesAllItemsInOrder()
+    {
+        // AddRange with another group's item collection snapshots it, appends every item after the existing ones and empties the source.
+        ListViewGroup source = new();
+        ListViewGroup target = new();
+        ListViewItem existing = new("existing");
+        ListViewItem first = new("first");
+        ListViewItem second = new("second");
+        ListViewItem third = new("third");
+        target.Items.Add(existing);
+        source.Items.AddRange([first, second, third]);
+
+        target.Items.AddRange(source.Items);
+
+        Assert.Equal([existing, first, second, third], target.Items.Cast<ListViewItem>());
+        Assert.Empty(source.Items);
+        Assert.Same(target, existing.Group);
+        Assert.Same(target, first.Group);
+        Assert.Same(target, second.Group);
+        Assert.Same(target, third.Group);
+    }
+
+    [WinFormsFact]
+    public void ListViewGroup_Items_AddRangeNull_ThrowsArgumentNullException()
+    {
+        // Null ranges are rejected for both AddRange overloads without changing the group.
+        ListViewGroup group = new();
+
+        Assert.Throws<ArgumentNullException>("items", () => group.Items.AddRange((ListViewItem[])null));
+        Assert.Throws<ArgumentNullException>("items", () => group.Items.AddRange((ListView.ListViewItemCollection)null));
+        Assert.Empty(group.Items);
+    }
+
+    [WinFormsFact]
+    public void ListViewItem_Group_SetDetachedGroups_UpdatesGroupItems()
+    {
+        // Assigning ListViewItem.Group moves the item between detached groups, ignores repeated assignments and null clears it.
+        ListViewGroup first = new();
+        ListViewGroup second = new();
+        ListViewItem constructed = new("constructed", first);
+        ListViewItem item = new("item");
+
+        Assert.Equal([constructed], first.Items.Cast<ListViewItem>());
+
+        item.Group = first;
+        Assert.Same(first, item.Group);
+        Assert.Equal([constructed, item], first.Items.Cast<ListViewItem>());
+
+        item.Group = second;
+        Assert.Same(second, item.Group);
+        Assert.Equal([constructed], first.Items.Cast<ListViewItem>());
+        Assert.Equal([item], second.Items.Cast<ListViewItem>());
+
+        // Assigning the current group again must not add a second entry.
+        item.Group = second;
+        Assert.Equal([item], second.Items.Cast<ListViewItem>());
+
+        item.Group = null;
+        Assert.Null(item.Group);
+        Assert.Empty(second.Items);
+
+        item.Group = null;
+        Assert.Null(item.Group);
+        Assert.Equal([constructed], first.Items.Cast<ListViewItem>());
+        Assert.Same(first, constructed.Group);
+    }
+
+    [WinFormsFact]
+    public void ListViewGroup_Items_RemoveDetachedItems_ClearsGroupAndKeepsRemainingOrder()
+    {
+        // Remove, RemoveAt and RemoveByKey detach only the targeted item and keep the remaining items in order.
+        ListViewGroup group = new();
+        ListViewItem first = new("first") { Name = "first" };
+        ListViewItem second = new("second") { Name = "second" };
+        ListViewItem third = new("third") { Name = "third" };
+        ListViewItem fourth = new("fourth") { Name = "fourth" };
+        ListViewItem fifth = new("fifth") { Name = "fifth" };
+        group.Items.AddRange([first, second, third, fourth, fifth]);
+
+        group.Items.Remove(second);
+        Assert.Null(second.Group);
+        Assert.Equal([first, third, fourth, fifth], group.Items.Cast<ListViewItem>());
+
+        group.Items.RemoveAt(0);
+        Assert.Null(first.Group);
+        Assert.Equal([third, fourth, fifth], group.Items.Cast<ListViewItem>());
+
+        // The key match is case-insensitive and removes the middle survivor.
+        group.Items.RemoveByKey("FOURTH");
+        Assert.Null(fourth.Group);
+        Assert.Equal([third, fifth], group.Items.Cast<ListViewItem>());
+        Assert.Same(group, third.Group);
+        Assert.Same(group, fifth.Group);
+    }
+
+    [WinFormsFact]
+    public void ListViewGroup_Items_RemoveNonMember_LeavesBothGroupsUnchanged()
+    {
+        // Removing an item that belongs to a different group must not detach it from that group, and lookups still find only members.
+        ListViewGroup group = new();
+        ListViewGroup other = new();
+        ListViewItem member = new("member") { Name = "member" };
+        ListViewItem otherMember = new("otherMember");
+        ListViewItem ungrouped = new("ungrouped");
+        group.Items.Add(member);
+        other.Items.Add(otherMember);
+
+        group.Items.Remove(otherMember);
+        group.Items.Remove(ungrouped);
+        group.Items.RemoveByKey("missing");
+
+        Assert.True(group.Items.Contains(member));
+        Assert.Equal(0, group.Items.IndexOf(member));
+        Assert.True(group.Items.ContainsKey("MEMBER"));
+        Assert.False(group.Items.Contains(otherMember));
+        Assert.Equal(-1, group.Items.IndexOf(otherMember));
+        Assert.False(group.Items.ContainsKey("missing"));
+        Assert.Same(other, otherMember.Group);
+        Assert.Equal([otherMember], other.Items.Cast<ListViewItem>());
+        Assert.Null(ungrouped.Group);
+        Assert.Equal([member], group.Items.Cast<ListViewItem>());
+        Assert.Same(group, member.Group);
+    }
+
+    [WinFormsTheory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public void ListViewGroup_Items_RemoveAtInvalidIndex_ThrowsAndLeavesMembershipUnchanged(int index)
+    {
+        // An out-of-range RemoveAt is rejected and the existing member stays in the group.
+        ListViewGroup group = new();
+        ListViewItem member = new("member");
+        group.Items.Add(member);
+
+        Assert.Throws<ArgumentOutOfRangeException>("index", () => group.Items.RemoveAt(index));
+
+        Assert.Same(group, member.Group);
+        Assert.Equal([member], group.Items.Cast<ListViewItem>());
+    }
+
+    [WinFormsFact]
+    public void ListViewGroup_Items_ClearSingleItem_DetachesItem()
+    {
+        // Clearing a detached group with one item empties it and clears the item's group; clearing again is a no-op.
+        ListViewGroup group = new();
+        ListViewItem item = new("item");
+        group.Items.Add(item);
+
+        group.Items.Clear();
+
+        Assert.Empty(group.Items);
+        Assert.Null(item.Group);
+
+        group.Items.Clear();
+        Assert.Empty(group.Items);
+    }
+
+    [WinFormsFact]
+    public void ListViewGroup_Items_SetIndexerToCurrentItem_KeepsMembership()
+    {
+        // Assigning the item already stored at an index keeps the same membership and order.
+        ListViewGroup group = new();
+        ListViewItem first = new("first");
+        ListViewItem second = new("second");
+        group.Items.AddRange([first, second]);
+
+        group.Items[1] = second;
+
+        Assert.Equal([first, second], group.Items.Cast<ListViewItem>());
+        Assert.Same(group, first.Group);
+        Assert.Same(group, second.Group);
+    }
 }
