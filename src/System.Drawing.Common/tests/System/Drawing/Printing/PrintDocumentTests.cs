@@ -46,15 +46,27 @@ public class PrintDocumentTests : FileCleanupTestBase
         AssertDefaultPageSettings(document.DefaultPageSettings);
     }
 
+    // Assigning null replaces the document's page settings with a fresh instance, and assigning
+    // a caller-supplied instance stores that exact instance rather than a copy.
     [Fact]
     public void DefaultPageSettings_SetValue_ReturnsExpected()
     {
         using PrintDocument document = new();
+        PageSettings initialPageSettings = document.DefaultPageSettings;
+
         document.DefaultPageSettings = null;
-        Assert.IsAssignableFrom<PageSettings>(document.DefaultPageSettings);
+        Assert.NotNull(document.DefaultPageSettings);
+
+        // Compare references with constant messages so a failure never formats page settings,
+        // whose string form can query the printer.
+        Assert.False(
+            ReferenceEquals(initialPageSettings, document.DefaultPageSettings),
+            "Null page settings should be replaced by a new instance.");
 
         document.DefaultPageSettings = _pageSettings;
-        Assert.Equal(_pageSettings.PaperSize.Kind, _pageSettings.PaperSize.Kind);
+        Assert.True(
+            ReferenceEquals(_pageSettings, document.DefaultPageSettings),
+            "The assigned page settings should be stored.");
     }
 
     [Fact]
@@ -93,16 +105,27 @@ public class PrintDocumentTests : FileCleanupTestBase
         Assert.Equal(originAtMargins, document.OriginAtMargins);
     }
 
+    // A new document lazily supplies a standard controller and keeps returning it, keeps an
+    // assigned controller, and falls back to a standard controller when the assignment is cleared.
     [Fact]
     public void PrintController_SetValue_ReturnsExpected()
     {
         using PrintDocument document = new();
-        document.PrintController = null;
-        Assert.NotNull(document.PrintController);
+        PrintController defaultController = document.PrintController;
+        Assert.IsType<StandardPrintController>(defaultController);
+        Assert.Same(defaultController, document.PrintController);
 
-        StandardPrintController printController = new();
+        document.PrintController = null;
+        Assert.IsType<StandardPrintController>(document.PrintController);
+
+        PreviewPrintController printController = new();
         document.PrintController = printController;
         Assert.Same(printController, document.PrintController);
+
+        document.PrintController = null;
+        PrintController resetController = document.PrintController;
+        Assert.IsType<StandardPrintController>(resetController);
+        Assert.Same(resetController, document.PrintController);
     }
 
     [Fact(Skip = "Condition not met", SkipType = typeof(Helpers), SkipUnless = nameof(Helpers.AnyInstalledPrinters))]
