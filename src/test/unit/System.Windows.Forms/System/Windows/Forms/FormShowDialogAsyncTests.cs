@@ -81,6 +81,41 @@ public class FormShowDialogAsyncTests
         }
     }
 
+    // Scenario: a dialog that already has an owner is shown with a different modal owner, keeps that owner's window
+    // usable afterwards, and gets its original owner back after dismissal.
+    [WinFormsFact]
+    public async Task ShowDialogAsync_RestoresOriginalOwnerAfterDismissal()
+    {
+        using NonActivatingForm originalOwner = new();
+        using NonActivatingForm modalOwner = new();
+        using NonActivatingForm dialog = new() { Owner = originalOwner };
+        modalOwner.Show();
+        HWND modalOwnerHwnd = modalOwner.HWND;
+
+        using ModalWatchdog watchdog = new(dialog, modalOwner);
+        Task<DialogResult>? operation = null;
+        bool ownedByModalOwnerWhilePending = false;
+        dialog.Shown += (_, _) =>
+        {
+            ownedByModalOwnerWhilePending = dialog.Modal
+                && dialog.Owner == modalOwner
+                && !PInvoke.IsWindowEnabled(modalOwnerHwnd)
+                && operation is { IsCompleted: false };
+            dialog.DialogResult = DialogResult.OK;
+        };
+
+        operation = dialog.ShowDialogAsync(modalOwner);
+
+        Assert.Equal(DialogResult.OK, await WaitWithWatchdogAsync(operation, watchdog, TestContext.Current.CancellationToken));
+        Assert.True(ownedByModalOwnerWhilePending);
+        Assert.Same(originalOwner, dialog.Owner);
+        Assert.Contains(dialog, originalOwner.OwnedForms);
+        Assert.DoesNotContain(dialog, modalOwner.OwnedForms);
+        Assert.True(PInvoke.IsWindow(modalOwnerHwnd));
+        Assert.Equal(modalOwnerHwnd, modalOwner.HWND);
+        Assert.True(PInvoke.IsWindowEnabled(modalOwnerHwnd));
+    }
+
     // Scenario: conflicting async show calls are rejected immediately without replacing the pending show.
     [WinFormsTheory]
     [InlineData(false)]
