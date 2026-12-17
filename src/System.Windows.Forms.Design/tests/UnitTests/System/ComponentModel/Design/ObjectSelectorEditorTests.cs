@@ -127,14 +127,16 @@ public class ObjectSelectorEditorTests
     [InlineData(true, true)]
     public void ObjectSelectorEditor_EditValue_NestedSelectionAndEscape(bool subObjectSelector, bool escape)
     {
-        // A nested selection is committed unless Escape restores the original value.
+        // A nested selection is committed unless Escape restores the original value; either way the
+        // editor's current value is settled before the dropdown is asked to close.
         object original = new();
         object replacement = new();
         HierarchicalEditor editor = new(subObjectSelector, original, replacement);
         Mock<IWindowsFormsEditorService> service = new(MockBehavior.Strict);
         Mock<IServiceProvider> provider = new(MockBehavior.Strict);
         provider.Setup(p => p.GetService(typeof(IWindowsFormsEditorService))).Returns(service.Object);
-        service.Setup(s => s.CloseDropDown());
+        List<object> valuesAtClose = [];
+        service.Setup(s => s.CloseDropDown()).Callback(() => valuesAtClose.Add(editor.CurrentValue));
         ObjectSelectorEditor.Selector selector = null;
         service.Setup(s => s.DropDownControl(It.IsAny<Control>())).Callback<Control>(control =>
         {
@@ -175,7 +177,7 @@ public class ObjectSelectorEditorTests
         {
             Assert.Same(escape ? original : replacement, editor.EditValue(null, provider.Object, original));
             service.Verify(s => s.DropDownControl(It.IsAny<Control>()), Times.Once);
-            service.Verify(s => s.CloseDropDown(), Times.Once);
+            Assert.Same(escape ? original : replacement, Assert.Single(valuesAtClose));
         }
         finally
         {
