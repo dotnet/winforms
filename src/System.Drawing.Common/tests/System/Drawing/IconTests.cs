@@ -989,6 +989,322 @@ public class IconTests
         Assert.Throws<ObjectDisposedException>(() => icon.Save(new MemoryStream()));
     }
 
+    [Theory]
+    [InlineData(32)]
+    [InlineData(1)]
+    public void Save_IconData_WritesExactBytesAtCurrentPositionAndLeavesStreamOpen(int bitCount)
+    {
+        // Saving an icon that keeps its source data writes exactly those bytes at the caller's current position
+        // inside existing content, leaves the bytes before and after that range untouched, leaves the caller's
+        // stream open for further writes, and the saved bytes load back to the same pixels.
+        (byte[] data, Size size, uint[] expectedPixels) = GetIconFixture(bitCount);
+        const int Offset = 8;
+        byte[] existing = CreateStreamContent(Offset + data.Length + 16);
+        byte[] suffix = [0xDD, 0xEE];
+
+        using Icon icon = new(new MemoryStream(data), size.Width, size.Height);
+        using MemoryStream outputStream = new();
+        outputStream.Write(existing);
+        outputStream.Position = Offset;
+        icon.Save(outputStream);
+
+        Assert.True(outputStream.CanWrite);
+        Assert.Equal((long)(Offset + data.Length), outputStream.Position);
+        Assert.Equal((long)existing.Length, outputStream.Length);
+
+        byte[] expectedOutput = [.. existing];
+        data.CopyTo(expectedOutput, Offset);
+        byte[] output = outputStream.ToArray();
+        Assert.Equal(expectedOutput, output);
+
+        outputStream.Write(suffix);
+        suffix.CopyTo(expectedOutput, Offset + data.Length);
+        Assert.Equal(expectedOutput, outputStream.ToArray());
+
+        using Icon loaded = new(new MemoryStream(output[Offset..(Offset + data.Length)]), size.Width, size.Height);
+        Assert.Equal(size, loaded.Size);
+        using Bitmap bitmap = loaded.ToBitmap();
+        AssertIconPixels(bitmap, size, expectedPixels);
+    }
+
+    [Fact]
+    public void Save_HandleOnlyIcon_WritesAtCurrentPositionAndLeavesStreamOpen()
+    {
+        // An icon that only borrows a handle is saved through OLE. The icon must be written at the caller's
+        // current position inside existing content without disturbing the bytes before or after it, the stream
+        // must stay open for further writes, and the saved icon must reload with the same size and colors.
+        using Icon owner = new(Helpers.GetTestBitmapPath("16x16_one_entry_4bit.ico"), 16, 16);
+        using Icon icon = Icon.FromHandle(owner.Handle);
+        Size size = owner.Size;
+        Assert.Equal(new Size(16, 16), size);
+        Color[][] expectedPixels = GetPixels(owner);
+
+        const int Offset = 8;
+        byte[] existing = CreateStreamContent(Offset + 4096);
+        byte[] suffix = [0xDD, 0xEE];
+
+        using MemoryStream outputStream = new();
+        outputStream.Write(existing);
+        outputStream.Position = Offset;
+        icon.Save(outputStream);
+
+        Assert.True(outputStream.CanWrite);
+        int savedEnd = (int)outputStream.Position;
+        Assert.InRange(savedEnd, Offset + 1, existing.Length - 1);
+        Assert.Equal((long)existing.Length, outputStream.Length);
+
+        byte[] output = outputStream.ToArray();
+        Assert.Equal(existing[..Offset], output[..Offset]);
+        Assert.Equal(existing[savedEnd..], output[savedEnd..]);
+
+        // The written range must be exactly one icon file: its single directory entry ends where the save stopped.
+        ReadOnlySpan<byte> saved = output.AsSpan(Offset);
+        Assert.Equal(0, BitConverter.ToUInt16(saved[0..2]));
+        Assert.Equal(1, BitConverter.ToUInt16(saved[2..4]));
+        Assert.Equal(1, BitConverter.ToUInt16(saved[4..6]));
+        uint bytesInResource = BitConverter.ToUInt32(saved[14..18]);
+        uint imageOffset = BitConverter.ToUInt32(saved[18..22]);
+        Assert.Equal((long)savedEnd, Offset + imageOffset + bytesInResource);
+
+        outputStream.Write(suffix);
+        Assert.Equal(suffix, outputStream.ToArray()[savedEnd..(savedEnd + suffix.Length)]);
+
+        using Icon loaded = new(new MemoryStream(output[Offset..savedEnd]), size.Width, size.Height);
+        Assert.Equal(size, loaded.Size);
+        using Bitmap bitmap = loaded.ToBitmap();
+        Assert.Equal(size, bitmap.Size);
+        for (int y = 0; y < size.Height; y++)
+        {
+            for (int x = 0; x < size.Width; x++)
+            {
+                Color expected = expectedPixels[y][x];
+                Color actual = bitmap.GetPixel(x, y);
+                Assert.True(
+                    expected.R == actual.R && expected.G == actual.G && expected.B == actual.B,
+                    $"Expected {expected} at ({x}, {y}) but got {actual}.");
+            }
+        }
+    }
+
+    private static byte[] CreateStreamContent(int length)
+    {
+        byte[] content = new byte[length];
+        for (int i = 0; i < content.Length; i++)
+        {
+            content[i] = (byte)(0x5A ^ i);
+        }
+
+        return content;
+    }
+
+    [Fact]
+    public void ToBitmap_ArgbIconData_ReturnsExactPixelsFromAlphaChannel()
+    {
+        // A 32-bit icon entry is converted from its own color data: every pixel, including partial and zero alpha,
+        // keeps its exact ARGB value, rows are not flipped, and the AND mask neither hides pixels the alpha keeps
+        // nor changes the color stored in zero-alpha pixels.
+        (byte[] data, Size size, uint[] expectedPixels) = GetIconFixture(32);
+        using Icon icon = new(new MemoryStream(data), size.Width, size.Height);
+
+        using Bitmap bitmap = icon.ToBitmap();
+
+        Assert.Equal(PixelFormat.Format32bppArgb, bitmap.PixelFormat);
+        AssertIconPixels(bitmap, size, expectedPixels, exactTransparentColor: true);
+    }
+
+    [Fact]
+    public void ToBitmap_MonochromeIconData_UsesMaskForTransparency()
+    {
+        // A monochrome icon entry has no alpha channel, so its AND mask decides transparency: unmasked pixels
+        // keep their exact black or white color and masked pixels become fully transparent.
+        (byte[] data, Size size, uint[] expectedPixels) = GetIconFixture(1);
+        using Icon icon = new(new MemoryStream(data), size.Width, size.Height);
+
+        using Bitmap bitmap = icon.ToBitmap();
+
+        Assert.Equal(PixelFormat.Format32bppArgb, bitmap.PixelFormat);
+        AssertIconPixels(bitmap, size, expectedPixels);
+    }
+
+    [Theory]
+    [InlineData(32)]
+    [InlineData(1)]
+    public void ToBitmap_ReturnsBitmapIndependentOfIconAndOtherBitmaps(int bitCount)
+    {
+        // Each converted bitmap owns its pixels: changing one does not affect another conversion or the icon,
+        // and it stays fully usable (readable, writable and savable) after the icon and its handle are disposed.
+        (byte[] data, Size size, uint[] expectedPixels) = GetIconFixture(bitCount);
+        Icon icon = new(new MemoryStream(data), size.Width, size.Height);
+        IntPtr handle = icon.Handle;
+
+        using Bitmap first = icon.ToBitmap();
+        using Bitmap second = icon.ToBitmap();
+        Color changed = Color.FromArgb(0x7F, 0x12, 0x34, 0x56);
+        first.SetPixel(0, 0, changed);
+
+        Assert.Equal(changed, first.GetPixel(0, 0));
+        AssertIconPixels(second, size, expectedPixels);
+        using (Bitmap third = icon.ToBitmap())
+        {
+            AssertIconPixels(third, size, expectedPixels);
+        }
+
+        icon.Dispose();
+        Assert.False(IsLiveIconHandle(handle));
+
+        AssertIconPixels(second, size, expectedPixels);
+        uint[] firstExpected = [(uint)changed.ToArgb(), .. expectedPixels[1..]];
+        AssertIconPixels(first, size, firstExpected);
+
+        second.SetPixel(size.Width - 1, size.Height - 1, changed);
+        Assert.Equal(changed, second.GetPixel(size.Width - 1, size.Height - 1));
+
+        using MemoryStream pngStream = new();
+        first.Save(pngStream, ImageFormat.Png);
+        pngStream.Position = 0;
+        using Bitmap reloaded = new(pngStream);
+        AssertIconPixels(reloaded, size, firstExpected);
+    }
+
+    // Returns a deterministic single-entry icon file for a non-square image so row order and size are observable.
+    // 32-bit data uses straight ARGB values, including a zero-alpha pixel with color that the AND mask does not
+    // cover and an opaque pixel that it does; 1-bit data uses a black and white palette where masked pixels carry
+    // no color. Expected pixels with zero alpha are transparent.
+    private static (byte[] Data, Size Size, uint[] ExpectedPixels) GetIconFixture(int bitCount)
+    {
+        if (bitCount == 32)
+        {
+            uint[] pixels =
+            [
+                0xFF102030, 0x80405060, 0x00000000, 0x40FF0000,
+                0x00ABCDEF, 0xFF00FF00, 0xC00000FF, 0xFFFFFFFF
+            ];
+
+            bool[] mask = [false, false, true, false, false, true, false, false];
+            return (CreateIconData(4, 2, 32, pixels, mask), new Size(4, 2), pixels);
+        }
+
+        Assert.Equal(1, bitCount);
+        uint[] indices =
+        [
+            1, 0, 0, 1,
+            0, 1, 0, 0
+        ];
+
+        bool[] monochromeMask = [false, false, true, false, false, false, false, true];
+        uint[] expected =
+        [
+            0xFFFFFFFF, 0xFF000000, 0x00000000, 0xFFFFFFFF,
+            0xFF000000, 0xFFFFFFFF, 0xFF000000, 0x00000000
+        ];
+
+        return (CreateIconData(4, 2, 1, indices, monochromeMask), new Size(4, 2), expected);
+    }
+
+    private static byte[] CreateIconData(int width, int height, int bitCount, uint[] pixels, bool[] mask)
+    {
+        int colorStride = (width * bitCount + 31) / 32 * 4;
+        int maskStride = (width + 31) / 32 * 4;
+        int paletteSize = bitCount == 1 ? 2 * sizeof(uint) : 0;
+        int imageSize = 40 + paletteSize + (colorStride + maskStride) * height;
+
+        using MemoryStream stream = new();
+        using BinaryWriter writer = new(stream);
+
+        // ICONDIR and the single ICONDIRENTRY.
+        writer.Write((ushort)0);
+        writer.Write((ushort)1);
+        writer.Write((ushort)1);
+        writer.Write((byte)width);
+        writer.Write((byte)height);
+        writer.Write((byte)(bitCount == 1 ? 2 : 0));
+        writer.Write((byte)0);
+        writer.Write((ushort)1);
+        writer.Write((ushort)bitCount);
+        writer.Write(imageSize);
+        writer.Write(22);
+
+        // BITMAPINFOHEADER: the height covers both the color and the mask bitmaps.
+        writer.Write(40);
+        writer.Write(width);
+        writer.Write(height * 2);
+        writer.Write((ushort)1);
+        writer.Write((ushort)bitCount);
+        writer.Write(0);
+        writer.Write(0);
+        writer.Write(0);
+        writer.Write(0);
+        writer.Write(0);
+        writer.Write(0);
+
+        if (bitCount == 1)
+        {
+            writer.Write(0x00000000u);
+            writer.Write(0x00FFFFFFu);
+        }
+
+        // Both bitmaps are stored bottom-up.
+        for (int y = height - 1; y >= 0; y--)
+        {
+            byte[] row = new byte[colorStride];
+            for (int x = 0; x < width; x++)
+            {
+                uint pixel = pixels[y * width + x];
+                if (bitCount == 32)
+                {
+                    BitConverter.TryWriteBytes(row.AsSpan(x * 4), pixel);
+                }
+                else if (pixel != 0)
+                {
+                    row[x / 8] |= (byte)(0x80 >> (x % 8));
+                }
+            }
+
+            writer.Write(row);
+        }
+
+        for (int y = height - 1; y >= 0; y--)
+        {
+            byte[] row = new byte[maskStride];
+            for (int x = 0; x < width; x++)
+            {
+                if (mask[y * width + x])
+                {
+                    row[x / 8] |= (byte)(0x80 >> (x % 8));
+                }
+            }
+
+            writer.Write(row);
+        }
+
+        writer.Flush();
+        byte[] data = stream.ToArray();
+        Assert.Equal(22 + imageSize, data.Length);
+        return data;
+    }
+
+    private static void AssertIconPixels(Bitmap bitmap, Size size, uint[] expectedPixels, bool exactTransparentColor = false)
+    {
+        Assert.Equal(size, bitmap.Size);
+        for (int y = 0; y < size.Height; y++)
+        {
+            for (int x = 0; x < size.Width; x++)
+            {
+                uint expected = expectedPixels[y * size.Width + x];
+                Color actual = bitmap.GetPixel(x, y);
+                if (expected >> 24 == 0 && !exactTransparentColor)
+                {
+                    // Fully transparent pixels produced by masking or re-encoding have no meaningful color.
+                    Assert.True(actual.A == 0, $"Expected transparent pixel at ({x}, {y}) but got {actual}.");
+                }
+                else
+                {
+                    Assert.True(expected == (uint)actual.ToArgb(), $"Expected 0x{expected:X8} at ({x}, {y}) but got 0x{(uint)actual.ToArgb():X8}.");
+                }
+            }
+        }
+    }
+
     public static IEnumerable<TheoryDataRow<Icon>> ToBitmap_TestData()
     {
         yield return new(new Icon(Helpers.GetTestBitmapPath("16x16_one_entry_4bit.ico")));
