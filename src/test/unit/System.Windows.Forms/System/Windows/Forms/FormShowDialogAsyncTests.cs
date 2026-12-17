@@ -99,6 +99,7 @@ public class FormShowDialogAsyncTests
         {
             ownedByModalOwnerWhilePending = dialog.Modal
                 && dialog.Owner == modalOwner
+                && PInvokeCore.GetWindowLong(dialog, WINDOW_LONG_PTR_INDEX.GWL_HWNDPARENT) == (nint)modalOwnerHwnd
                 && !PInvoke.IsWindowEnabled(modalOwnerHwnd)
                 && operation is { IsCompleted: false };
             dialog.DialogResult = DialogResult.OK;
