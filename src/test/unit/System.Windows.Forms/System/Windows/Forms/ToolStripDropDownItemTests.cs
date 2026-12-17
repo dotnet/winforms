@@ -5,6 +5,7 @@
 
 using System.ComponentModel;
 using System.Drawing;
+using Microsoft.DotNet.RemoteExecutor;
 using Point = System.Drawing.Point;
 using Size = System.Drawing.Size;
 
@@ -484,6 +485,122 @@ public class ToolStripItemDropDownTests
         Assert.Empty(item.DropDownItems);
         Assert.Same(item.DropDownItems, item.DropDownItems);
         Assert.True(item.HasDropDown);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ToolStripDropDownItem_RescaleConstants_HostsWithoutHandles_ScaleFontsOnHandleCreation(bool explicitFont)
+    {
+        using RemoteInvokeHandle remote = RemoteExecutor.Invoke(explicitFontValue =>
+        {
+            Assert.True(Application.SetHighDpiMode(HighDpiMode.PerMonitorV2));
+            using Control reference = new();
+            reference.CreateControl();
+            int newDpi = reference.DeviceDpi;
+            int oldDpi = newDpi * 2;
+
+            using Font ownerFont = new(Control.DefaultFont.FontFamily, 11);
+            using Font textFont = new(Control.DefaultFont.FontFamily, 9);
+            using Font comboFont = new(Control.DefaultFont.FontFamily, 13);
+            using ToolStripDropDownButton item = new() { Font = ownerFont };
+            ToolStripTextBox textBox = new();
+            ToolStripComboBox comboBox = new();
+            if (bool.Parse(explicitFontValue))
+            {
+                textBox.Font = textFont;
+                comboBox.Font = comboFont;
+            }
+
+            item.DropDownItems.AddRange([textBox, comboBox]);
+            textBox.TextBox.DeviceDpiInternal = oldDpi;
+            comboBox.ComboBox.DeviceDpiInternal = oldDpi;
+            float originalTextSize = textBox.Font.SizeInPoints;
+            float originalComboSize = comboBox.Font.SizeInPoints;
+            Assert.False(textBox.TextBox.IsHandleCreated);
+            Assert.False(comboBox.ComboBox.IsHandleCreated);
+
+            item.ToolStrip_RescaleConstants(oldDpi, newDpi);
+            Assert.Equal(originalTextSize, textBox.Font.SizeInPoints);
+            Assert.Equal(originalComboSize, comboBox.Font.SizeInPoints);
+            textBox.TextBox.CreateControl(ignoreVisible: true);
+            comboBox.ComboBox.CreateControl(ignoreVisible: true);
+
+            Assert.True(textBox.TextBox.IsHandleCreated);
+            Assert.True(comboBox.ComboBox.IsHandleCreated);
+            Assert.Equal(newDpi, textBox.TextBox.DeviceDpi);
+            Assert.Equal(newDpi, comboBox.ComboBox.DeviceDpi);
+            Assert.Equal(originalTextSize / 2, textBox.Font.SizeInPoints);
+            Assert.Equal(originalComboSize / 2, comboBox.Font.SizeInPoints);
+        }, explicitFont.ToString());
+
+        Assert.Equal(RemoteExecutor.SuccessExitCode, remote.ExitCode);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ToolStripDropDownItem_RescaleConstants_HostsWithHandles_ScaleFontsOnce(bool notifyControlsFirst, bool explicitFont)
+    {
+        using RemoteInvokeHandle remote = RemoteExecutor.Invoke((notifyControlsFirstValue, explicitFontValue) =>
+        {
+            Assert.True(Application.SetHighDpiMode(HighDpiMode.PerMonitorV2));
+            using Font ownerFont = new(Control.DefaultFont.FontFamily, 11);
+            using Font textFont = new(Control.DefaultFont.FontFamily, 9);
+            using Font comboFont = new(Control.DefaultFont.FontFamily, 13);
+            using Font menuFont = new(Control.DefaultFont.FontFamily, 10);
+            using ToolStripDropDownButton item = new() { Font = ownerFont };
+            ToolStripTextBox textBox = new();
+            ToolStripComboBox comboBox = new();
+            ToolStripMenuItem menuItem = new() { Font = menuFont };
+            if (bool.Parse(explicitFontValue))
+            {
+                textBox.Font = textFont;
+                comboBox.Font = comboFont;
+            }
+
+            item.DropDownItems.AddRange([textBox, comboBox, menuItem]);
+            textBox.TextBox.CreateControl(ignoreVisible: true);
+            comboBox.ComboBox.CreateControl(ignoreVisible: true);
+            Assert.True(textBox.TextBox.IsHandleCreated);
+            Assert.True(comboBox.ComboBox.IsHandleCreated);
+            float originalTextSize = textBox.Font.SizeInPoints;
+            float originalComboSize = comboBox.Font.SizeInPoints;
+            int oldDpi = textBox.TextBox.DeviceDpi;
+            Assert.Equal(oldDpi, comboBox.ComboBox.DeviceDpi);
+            int newDpi = oldDpi * 2;
+            bool controlsFirst = bool.Parse(notifyControlsFirstValue);
+
+            if (controlsFirst)
+            {
+                PInvokeCore.SendMessage(textBox.TextBox, PInvokeCore.WM_DPICHANGED_BEFOREPARENT, (WPARAM)newDpi);
+                PInvokeCore.SendMessage(comboBox.ComboBox, PInvokeCore.WM_DPICHANGED_BEFOREPARENT, (WPARAM)newDpi);
+            }
+
+            item.ToolStrip_RescaleConstants(oldDpi, newDpi);
+            if (!controlsFirst)
+            {
+                PInvokeCore.SendMessage(textBox.TextBox, PInvokeCore.WM_DPICHANGED_BEFOREPARENT, (WPARAM)newDpi);
+                PInvokeCore.SendMessage(comboBox.ComboBox, PInvokeCore.WM_DPICHANGED_BEFOREPARENT, (WPARAM)newDpi);
+            }
+
+            Assert.Equal(newDpi, textBox.TextBox.DeviceDpi);
+            Assert.Equal(newDpi, comboBox.ComboBox.DeviceDpi);
+            Assert.Equal(originalTextSize * 2, textBox.Font.SizeInPoints);
+            Assert.Equal(originalComboSize * 2, comboBox.Font.SizeInPoints);
+            Assert.Equal(20, menuItem.Font.SizeInPoints);
+
+            item.ToolStrip_RescaleConstants(newDpi, oldDpi);
+            PInvokeCore.SendMessage(textBox.TextBox, PInvokeCore.WM_DPICHANGED_BEFOREPARENT, (WPARAM)oldDpi);
+            PInvokeCore.SendMessage(comboBox.ComboBox, PInvokeCore.WM_DPICHANGED_BEFOREPARENT, (WPARAM)oldDpi);
+            Assert.Equal(originalTextSize, textBox.Font.SizeInPoints);
+            Assert.Equal(originalComboSize, comboBox.Font.SizeInPoints);
+            Assert.Equal(10, menuItem.Font.SizeInPoints);
+        }, notifyControlsFirst.ToString(), explicitFont.ToString());
+
+        Assert.Equal(RemoteExecutor.SuccessExitCode, remote.ExitCode);
     }
 
     private class SubToolStripItem : ToolStripItem
