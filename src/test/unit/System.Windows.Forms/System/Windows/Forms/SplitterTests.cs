@@ -1239,6 +1239,7 @@ public class SplitterTests
     [InlineData(110, 72)]
     public void Splitter_SplitPosition_SetWithParentLeftChild_GetReturnsExpected(int value, int expected)
     {
+        // Setting the position resizes the adjacent control and reports the resulting bounds.
         using Control parent = new()
         {
             Width = 100,
@@ -1258,9 +1259,21 @@ public class SplitterTests
         Assert.Equal(child.Right, control.Left);
         int layoutCallCount = 0;
         control.Layout += (sender, e) => layoutCallCount++;
+        int movedCallCount = 0;
+        control.SplitterMoved += (sender, e) =>
+        {
+            Assert.Same(control, sender);
+            Assert.Equal(control.Location, new Point(e.X, e.Y));
+            Assert.Equal(
+                control.Location + new Size(child.Width / 2, child.Height / 2),
+                new Point(e.SplitX, e.SplitY));
+            movedCallCount++;
+        };
 
         control.SplitPosition = value;
         Assert.Equal(expected, control.SplitPosition);
+        Assert.Equal(control.SplitPosition, child.Width);
+        Assert.Equal(1, movedCallCount);
         Assert.False(control.IsHandleCreated);
         Assert.False(child.IsHandleCreated);
         Assert.False(parent.IsHandleCreated);
@@ -1268,9 +1281,34 @@ public class SplitterTests
         // Set same.
         control.SplitPosition = value;
         Assert.Equal(-1, control.SplitPosition);
+        Assert.Equal(1, movedCallCount);
         Assert.False(control.IsHandleCreated);
         Assert.False(child.IsHandleCreated);
         Assert.False(parent.IsHandleCreated);
+    }
+
+    [WinFormsFact]
+    public void Splitter_SplitPosition_SetWithConflictingMinimums_PrefersMinSize()
+    {
+        // When the docked target and remaining space cannot both meet their minimums, the target wins.
+        using Control parent = new() { ClientSize = new Size(140, 100) };
+        using Control fill = new() { Dock = DockStyle.Fill };
+        using Splitter control = new() { Dock = DockStyle.Top, MinSize = 30, MinExtra = parent.ClientSize.Height };
+        using Control target = new() { Dock = DockStyle.Top, Height = 50 };
+        parent.Controls.AddRange([fill, control, target]);
+
+        Assert.Equal(target.Bottom, control.Top);
+        control.SplitPosition = target.Height;
+
+        Assert.Equal(control.MinSize, control.SplitPosition);
+        Assert.Equal(control.MinSize, target.Height);
+        Assert.Equal(target.Bottom, control.Top);
+        Assert.Equal(control.Bottom, fill.Top);
+        Assert.Equal(parent.ClientSize.Height - control.Bottom, fill.Height);
+        Assert.False(parent.IsHandleCreated);
+        Assert.False(control.IsHandleCreated);
+        Assert.False(target.IsHandleCreated);
+        Assert.False(fill.IsHandleCreated);
     }
 
     [WinFormsTheory]
@@ -2239,6 +2277,124 @@ public class SplitterTests
         Assert.Equal(1, callCount);
         Assert.Equal(0, splitterMovingCallCount);
         Assert.Equal(0, splitterMovedCallCount);
+    }
+
+    [WinFormsTheory]
+    [InlineData(DockStyle.Left, -100, null, false)]
+    [InlineData(DockStyle.Left, 100, null, true)]
+    [InlineData(DockStyle.Right, 20, -10, true)]
+    [InlineData(DockStyle.Right, 20, -100, true)]
+    [InlineData(DockStyle.Top, -100, null, true)]
+    [InlineData(DockStyle.Top, 20, 100, true)]
+    [InlineData(DockStyle.Bottom, 20, 0, true)]
+    public void Splitter_MouseDrag_ClampsAndAppliesMovingEventPosition(
+        DockStyle dock, int proposedDelta, int? adjustedDelta, bool subscribeToMoving)
+    {
+        // Drag past either limit, or let a moving handler redirect the split or keep it at its original position.
+        using Control parent = new() { Visible = false, ClientSize = new Size(160, 140) };
+        using Control fill = new() { Dock = DockStyle.Fill };
+        using SubSplitter control = new() { Dock = dock, MinSize = 20, MinExtra = 30 };
+        using Control target = new() { Dock = dock, Size = new Size(60, 60) };
+        using Control reserved = new()
+        {
+            Size = new Size(15, 15),
+            Dock = dock switch
+            {
+                DockStyle.Left => DockStyle.Right,
+                DockStyle.Right => DockStyle.Left,
+                DockStyle.Top => DockStyle.Bottom,
+                _ => DockStyle.Top
+            }
+        };
+        parent.Controls.AddRange([fill, control, target, reserved]);
+
+        bool horizontal = dock is DockStyle.Left or DockStyle.Right;
+        int direction = dock is DockStyle.Right or DockStyle.Bottom ? -1 : 1;
+        int Extent(Size size) => horizontal ? size.Width : size.Height;
+        Size Offset(int delta) => horizontal ? new Size(direction * delta, 0) : new Size(0, direction * delta);
+
+        int initialPosition = Extent(target.Size);
+        Point initialLocation = control.Location;
+        int maxPosition = Extent(parent.ClientSize) - Extent(control.Size) - Extent(reserved.Size) - control.MinExtra;
+        int proposedPosition = Math.Clamp(initialPosition + proposedDelta, control.MinSize, maxPosition);
+        int finalPosition = adjustedDelta is int delta
+            ? Math.Clamp(initialPosition + delta, control.MinSize, maxPosition)
+            : proposedPosition;
+        Assert.Equal(initialPosition, control.SplitPosition);
+        Assert.NotEqual(IntPtr.Zero, parent.Handle);
+
+        List<(object Sender, Point Mouse, Point Split)> moving = [];
+        List<(object Sender, SplitterEventArgs Args, int SplitPosition, Rectangle TargetBounds)> moved = [];
+        void RecordMoving(object sender, SplitterEventArgs e)
+        {
+            moving.Add((sender, new Point(e.X, e.Y), new Point(e.SplitX, e.SplitY)));
+            if (adjustedDelta is int adjustment)
+            {
+                Point adjustedLocation = initialLocation + Offset(adjustment);
+                if (horizontal)
+                {
+                    e.SplitX = adjustedLocation.X;
+                }
+                else
+                {
+                    e.SplitY = adjustedLocation.Y;
+                }
+            }
+        }
+
+        control.SplitterMoved += (sender, e) => moved.Add((sender, e, control.SplitPosition, target.Bounds));
+
+        Point anchor = new(1, 2);
+        Point mouse = anchor + Offset(proposedDelta);
+        try
+        {
+            control.OnMouseDown(new MouseEventArgs(MouseButtons.Left, clicks: 1, x: anchor.X, y: anchor.Y, delta: 0));
+            if (adjustedDelta == 0)
+            {
+                const int PreviewDelta = 10;
+                Point firstMove = anchor + Offset(PreviewDelta);
+                control.OnMouseMove(new MouseEventArgs(MouseButtons.Left, clicks: 0, x: firstMove.X, y: firstMove.Y, delta: 0));
+                Assert.Equal(initialPosition + PreviewDelta, control.SplitPosition);
+                Assert.Equal(initialPosition, Extent(target.Size));
+                Assert.Empty(moved);
+            }
+
+            if (subscribeToMoving)
+            {
+                control.SplitterMoving += RecordMoving;
+            }
+
+            control.OnMouseMove(new MouseEventArgs(MouseButtons.Left, clicks: 0, x: mouse.X, y: mouse.Y, delta: 0));
+            if (subscribeToMoving)
+            {
+                var preview = Assert.Single(moving);
+                Assert.Same(control, preview.Sender);
+                Assert.Equal(initialLocation + new Size(mouse.X, mouse.Y), preview.Mouse);
+                Assert.Equal(initialLocation + Offset(proposedPosition - initialPosition), preview.Split);
+            }
+
+            Assert.Equal(finalPosition, control.SplitPosition);
+            Assert.Equal(initialPosition, Extent(target.Size));
+            Assert.Empty(moved);
+        }
+        finally
+        {
+            control.OnMouseUp(new MouseEventArgs(MouseButtons.Left, clicks: 1, x: mouse.X, y: mouse.Y, delta: 0));
+        }
+
+        var completed = Assert.Single(moved);
+        Assert.Same(control, completed.Sender);
+        Assert.Equal(finalPosition, completed.SplitPosition);
+        Assert.Equal(finalPosition, control.SplitPosition);
+        Assert.Equal(finalPosition, Extent(target.Size));
+        Assert.Equal(target.Bounds, completed.TargetBounds);
+        Assert.Equal(initialLocation + Offset(finalPosition - initialPosition), control.Location);
+        Assert.Equal(maxPosition + control.MinExtra - finalPosition, Extent(fill.Size));
+        Assert.True(Extent(fill.Size) >= control.MinExtra);
+        Assert.Equal(control.Location, new Point(completed.Args.X, completed.Args.Y));
+        Assert.Equal(
+            control.Location + new Size(target.Width / 2, target.Height / 2),
+            new Point(completed.Args.SplitX, completed.Args.SplitY));
     }
 
     public static IEnumerable<TheoryDataRow<SplitterEventArgs>> SplitterEventArgs_TestData()

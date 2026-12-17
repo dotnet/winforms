@@ -1127,6 +1127,44 @@ public class MetafileTests
         }
     }
 
+    [Theory]
+    [InlineData(200, 0x5169, 6f, 4f)]
+    [InlineData(400, 0x5031, 3f, 2f)]
+    public void WmfHandle_PlaceableHeader_UsesFileUnitsAndValidatesChecksum(
+        short unitsPerInch, short checksum, float widthInches, float heightInches)
+    {
+        // The same WMF content and bounds describe different physical sizes at different file units per inch.
+        // Native header lookup rejects the same otherwise valid header when just the checksum changes.
+        WmfPlaceableFileHeader placeableHeader = new()
+        {
+            BboxLeft = -100,
+            BboxTop = -200,
+            BboxRight = 1100,
+            BboxBottom = 600,
+            Inch = unitsPerInch,
+            Checksum = checksum
+        };
+
+        nint hmf = CreateWmfHandle(File.ReadAllBytes(GetPath(WmfFile)));
+        try
+        {
+            using Metafile metafile = new(hmf, placeableHeader);
+            MetafileHeader header = metafile.GetMetafileHeader();
+            Assert.True(header.IsWmfPlaceable());
+            Assert.Equal(new Rectangle(-100, -200, 1200, 800), header.Bounds);
+            Assert.Equal(widthInches, header.Bounds.Width / header.DpiX);
+            Assert.Equal(heightInches, header.Bounds.Height / header.DpiY);
+
+            Assert.True(Metafile.GetMetafileHeader(hmf, placeableHeader).IsWmfPlaceable());
+            placeableHeader.Checksum ^= 1;
+            AssertExtensions.Throws<ArgumentException>(null, () => Metafile.GetMetafileHeader(hmf, placeableHeader));
+        }
+        finally
+        {
+            DeleteMetaFile(hmf);
+        }
+    }
+
     [Fact]
     public void GetHenhmetafile_ReturnsExpected()
     {

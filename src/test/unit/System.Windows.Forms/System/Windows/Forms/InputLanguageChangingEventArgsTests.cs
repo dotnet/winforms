@@ -10,21 +10,23 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class InputLanguageChangingEventArgsTests
 {
-    public static IEnumerable<TheoryDataRow<CultureInfo, bool>> Ctor_CultureInfo_Bool_TestData()
-    {
-        yield return new(new CultureInfo("en-US"), true);
-        yield return new(new CultureInfo("en-US"), false);
-    }
-
+    // Scenario: constructing the event args from the culture of each installed keyboard layout resolves an
+    // installed layout for that culture, preserves the culture and system character set flag, and starts
+    // uncanceled. No particular language is assumed to be installed.
     [Theory]
-    [MemberData(nameof(Ctor_CultureInfo_Bool_TestData))]
-    public void Ctor_CultureInfo_Bool(CultureInfo culture, bool sysCharSet)
+    [BoolData]
+    public void Ctor_CultureInfo_Bool(bool sysCharSet)
     {
-        InputLanguageChangingEventArgs e = new(culture, sysCharSet);
-        Assert.Equal(InputLanguage.FromCulture(culture), e.InputLanguage);
-        Assert.Equal(culture, e.Culture);
-        Assert.Equal(sysCharSet, e.SysCharSet);
-        Assert.False(e.Cancel);
+        foreach (InputLanguage installed in GetInstalledInputLanguages())
+        {
+            CultureInfo culture = installed.Culture;
+            InputLanguageChangingEventArgs e = new(culture, sysCharSet);
+            Assert.Equal(InputLanguage.FromCulture(culture), e.InputLanguage);
+            Assert.Equal(culture, e.InputLanguage.Culture);
+            Assert.Equal(culture, e.Culture);
+            Assert.Equal(sysCharSet, e.SysCharSet);
+            Assert.False(e.Cancel);
+        }
     }
 
     [Fact]
@@ -46,31 +48,32 @@ public class InputLanguageChangingEventArgsTests
         Assert.Throws<ArgumentException>("culture", () => new InputLanguageChangingEventArgs(culture, true));
     }
 
-    public static IEnumerable<TheoryDataRow<InputLanguage, bool>> Ctor_InputLanguage_Bool_TestData()
-    {
-        yield return new(InputLanguage.FromCulture(CultureInfo.InvariantCulture), true);
-        yield return new(InputLanguage.FromCulture(new CultureInfo("en")), false);
-    }
-
+    // Scenario: constructing the event args from each installed keyboard layout keeps that exact layout,
+    // reports its culture and the given system character set flag, and starts uncanceled.
     [Theory]
-    [MemberData(nameof(Ctor_InputLanguage_Bool_TestData))]
-    public void Ctor_InputLanguage_Bool(InputLanguage inputLanguage, bool sysCharSet)
+    [BoolData]
+    public void Ctor_InputLanguage_Bool(bool sysCharSet)
     {
-        if (inputLanguage is null)
+        foreach (InputLanguage installed in GetInstalledInputLanguages())
         {
-            // Couldn't get the language.
-            return;
+            InputLanguageChangingEventArgs e = new(installed, sysCharSet);
+            Assert.Same(installed, e.InputLanguage);
+            Assert.Equal(installed.Culture, e.Culture);
+            Assert.Equal(sysCharSet, e.SysCharSet);
+            Assert.False(e.Cancel);
         }
-
-        InputLanguageChangingEventArgs e = new(inputLanguage, sysCharSet);
-        Assert.Equal(inputLanguage, e.InputLanguage);
-        Assert.Equal(inputLanguage.Culture, e.Culture);
-        Assert.Equal(sysCharSet, e.SysCharSet);
     }
 
     [Fact]
     public void Ctor_NullInputLanguage_ThrowsNullReferenceException()
     {
         Assert.Throws<ArgumentNullException>("inputLanguage", () => new InputLanguageChangingEventArgs((InputLanguage)null, true));
+    }
+
+    private static InputLanguageCollection GetInstalledInputLanguages()
+    {
+        InputLanguageCollection installed = InputLanguage.InstalledInputLanguages;
+        Assert.NotEmpty(installed);
+        return installed;
     }
 }

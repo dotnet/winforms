@@ -626,11 +626,13 @@ public class GraphicsPathTests
     [Fact]
     public void AddLines_SinglePoint_Success()
     {
+        // A single point starts a figure without adding a line, for both integer and float points.
         using GraphicsPath gpi = new();
         using GraphicsPath gpf = new();
-        gpi.AddLines(new PointF[] { new(1, 1) });
+        gpi.AddLines(new Point[] { new(1, 1) });
         Assert.Equal(1, gpi.PointCount);
         Assert.Equal(0, gpi.PathTypes[0]);
+        Assert.Equal(new PointF(1, 1), gpi.PathPoints[0]);
 
         gpf.AddLines(new PointF[] { new(1, 1) });
         Assert.Equal(1, gpf.PointCount);
@@ -797,12 +799,14 @@ public class GraphicsPathTests
         yield return new(new PointF[1] { new(1f, 1f) });
         yield return new(new PointF[2] { new(1f, 1f), new(2f, 2f) });
         yield return new(new PointF[3] { new(1f, 1f), new(2f, 2f), new(3f, 3f) });
+        yield return new(new PointF[5] { new(1f, 1f), new(2f, 2f), new(3f, 3f), new(4f, 4f), new(5f, 5f) });
     }
 
     [Theory]
     [MemberData(nameof(AddBeziers_InvalidFloatPointsLength_TestData))]
     public void AddBeziers_InvalidFloatPointsLength_ThrowsArgumentException(PointF[] points)
     {
+        // Float Bezier point lists must contain 3n + 1 points.
         using GraphicsPath gp = new();
         AssertExtensions.Throws<ArgumentException>(null, () => gp.AddBeziers(points));
     }
@@ -1030,17 +1034,18 @@ public class GraphicsPathTests
         AssertExtensions.Throws<ArgumentNullException>("points", () => gp.AddClosedCurve((Point[])null));
     }
 
-    public static IEnumerable<object[]> AddClosedCurve_InvalidPointsLength_TestData()
+    public static IEnumerable<TheoryDataRow<Point[]>> AddClosedCurve_InvalidPointsLength_TestData()
     {
-        yield return new object[] { Array.Empty<Point>() };
-        yield return new object[] { new Point[1] { new(1, 1) } };
-        yield return new object[] { new Point[2] { new(1, 1), new(2, 2) } };
+        yield return new(Array.Empty<Point>());
+        yield return new(new Point[1] { new(1, 1) });
+        yield return new(new Point[2] { new(1, 1), new(2, 2) });
     }
 
     [Theory]
-    [MemberData(nameof(AddCurve_InvalidPointsLength_TestData))]
+    [MemberData(nameof(AddClosedCurve_InvalidPointsLength_TestData))]
     public void AddClosedCurve_InvalidPointsLength_ThrowsArgumentException(Point[] points)
     {
+        // A closed curve needs at least three integer points.
         using GraphicsPath gp = new();
         AssertExtensions.Throws<ArgumentException>(null, () => gp.AddClosedCurve(points));
     }

@@ -5,6 +5,7 @@
 
 using System.Collections;
 using System.ComponentModel;
+using System.Data;
 using System.Drawing;
 using System.Globalization;
 using Moq;
@@ -1915,8 +1916,9 @@ public class ListControlTests
     [InlineData("value")]
     public void ListControl_SelectedValue_SetWithMatchingValue_Success(string valueMember)
     {
+        // A matching value moves selection to a different row, even when the member name differs in case.
         BindingContext context = [];
-        List<DataClass> dataSource = [new DataClass { Value = "StringValue" }];
+        List<DataClass> dataSource = [new() { Value = "First" }, new() { Value = "Second" }];
         using SubListControl control = new()
         {
             SelectedIndex = 0,
@@ -1925,15 +1927,85 @@ public class ListControlTests
             DataSource = dataSource
         };
 
-        control.SelectedValue = "StringValue";
-        Assert.Equal(0, control.SelectedIndex);
-        Assert.Equal("StringValue", control.SelectedValue);
+        Assert.Equal("First", control.SelectedValue);
+
+        control.SelectedValue = "Second";
+        Assert.Equal(1, control.SelectedIndex);
+        Assert.Equal("Second", control.SelectedValue);
         Assert.False(control.IsHandleCreated);
 
         // Set same.
-        control.SelectedValue = "StringValue";
+        control.SelectedValue = "Second";
+        Assert.Equal(1, control.SelectedIndex);
+        Assert.Equal("Second", control.SelectedValue);
+        Assert.False(control.IsHandleCreated);
+    }
+
+    [WinFormsTheory]
+    [InlineData(typeof(ListBox))]
+    [InlineData(typeof(ComboBox))]
+    [InlineData(typeof(CheckedListBox))]
+    public void ListControl_DataSource_DataTable_ResolvesMembersAndRefreshesSelection(Type controlType)
+    {
+        // Bound controls use table columns for display and selection and discard obsolete selections after a reset.
+        using DataTable table = new();
+        table.Columns.Add("Id", typeof(int));
+        table.Columns.Add("Label", typeof(string));
+        table.Rows.Add(11, "First row");
+        table.Rows.Add(42, "Second row");
+
+        BindingContext context = [];
+        using ListControl control = (ListControl)Activator.CreateInstance(controlType);
+        control.BindingContext = context;
+        control.DisplayMember = "Label";
+        control.ValueMember = "Id";
+        control.DataSource = table;
+
+        IList GetItems() => control switch
+        {
+            ListBox listBox => listBox.Items,
+            ComboBox comboBox => comboBox.Items,
+            _ => throw new InvalidOperationException()
+        };
+
+        var manager = (CurrencyManager)context[table];
+        Assert.Same(table.DefaultView, manager.List);
+        Assert.Equal(2, GetItems().Count);
         Assert.Equal(0, control.SelectedIndex);
-        Assert.Equal("StringValue", control.SelectedValue);
+        Assert.Equal(11, control.SelectedValue);
+
+        manager.Position = 1;
+        Assert.Equal(1, control.SelectedIndex);
+        Assert.Equal(42, control.SelectedValue);
+        Assert.Equal("Second row", control.GetItemText(GetItems()[control.SelectedIndex]));
+
+        control.SelectedValue = 11;
+        Assert.Equal(0, control.SelectedIndex);
+        Assert.Equal(11, control.SelectedValue);
+
+        control.DisplayMember = "Missing";
+        Assert.Throws<ArgumentException>("value", () => control.ValueMember = "Missing");
+        Assert.Equal("Label", control.DisplayMember);
+        Assert.Equal("Id", control.ValueMember);
+        Assert.Equal(0, control.SelectedIndex);
+        Assert.Equal(11, control.SelectedValue);
+        Assert.Equal("First row", control.GetItemText(GetItems()[control.SelectedIndex]));
+
+        table.Clear();
+        Assert.Empty(GetItems());
+        Assert.Equal(-1, control.SelectedIndex);
+        Assert.Null(control.SelectedValue);
+
+        table.Rows.Add(73, "New row");
+        Assert.Equal(0, control.SelectedIndex);
+        Assert.Equal(73, control.SelectedValue);
+        Assert.Equal("New row", control.GetItemText(Assert.Single(GetItems())));
+
+        control.DataSource = null;
+        Assert.Empty(GetItems());
+        Assert.Empty(control.DisplayMember);
+        Assert.Equal(-1, control.SelectedIndex);
+        Assert.Null(control.SelectedValue);
         Assert.False(control.IsHandleCreated);
     }
 
@@ -2362,9 +2434,9 @@ public class ListControlTests
     public static IEnumerable<TheoryDataRow<object, object, object>> GetItemText_HasHandler_TestData()
     {
         DataClass item = new() { Value = 3 };
-        yield return new(item, null, "3");
-        yield return new(item, new(), "3");
-        yield return new(item, item, "3");
+        yield return new(item, null, "3|00");
+        yield return new(item, new(), "3|00");
+        yield return new(item, item, "3|00");
         yield return new(item, "custom", "custom");
     }
 
@@ -2372,10 +2444,13 @@ public class ListControlTests
     [MemberData(nameof(GetItemText_HasHandler_TestData))]
     public void ListControl_GetItemText_HasHandler_CallsFormat(object item, object value, object expected)
     {
+        // A string from the Format event overrides numeric formatting; otherwise the format and provider apply.
         using SubListControl control = new()
         {
             FormattingEnabled = true,
-            DisplayMember = "Value"
+            DisplayMember = "Value",
+            FormatString = "0.00",
+            FormatInfo = new NumberFormatInfo { NumberDecimalSeparator = "|" }
         };
 
         // Handler.
@@ -2397,8 +2472,9 @@ public class ListControlTests
 
         // Should not call if the handler is removed.
         control.Format -= handler;
-        Assert.Equal("3", control.GetItemText(item));
+        Assert.Equal("3|00", control.GetItemText(item));
         Assert.Equal(1, callCount);
+        Assert.False(control.IsHandleCreated);
     }
 
     public static IEnumerable<TheoryDataRow<object, object>> GetItemText_HasHandlerFormattingDisabled_TestData()

@@ -518,37 +518,118 @@ public class SystemVisualSettingsTests
     [WinFormsFact]
     public void SystemVisualSettingsTracker_RawMessagesAreCoalescedForTopLevel()
     {
+        // A later batch with unchanged values raises no event, and removing the static handler leaves instance delivery intact.
         SystemVisualSettings initial = CreateSettings();
-        SystemVisualSettings next = CreateSettings(accentColor: Color.OrangeRed);
-        SystemVisualSettingsChangedEventHandler? applicationHandler = null;
+        SystemVisualSettings firstTransition = CreateSettings(accentColor: Color.OrangeRed);
+        SystemVisualSettings sampledSettings = firstTransition;
+        int snapshotReads = 0;
+        int applicationCallCount = 0;
+        SystemVisualSettingsChangedEventHandler applicationHandler = (sender, e) => applicationCallCount++;
 
         try
         {
-            SystemVisualSettingsTracker.ResetForTesting(initial, () => next);
-            using SubSystemVisualSettingsForm form = new();
+            SystemVisualSettingsTracker.ResetForTesting(initial, () =>
+            {
+                snapshotReads++;
+                return sampledSettings;
+            });
+
+            using SubSystemVisualSettingsForm form = new() { IgnoreAmbientVisualSettingsMessages = true };
             _ = form.Handle;
-            int applicationCallCount = 0;
             int controlCallCount = 0;
-            applicationHandler = (sender, e) => applicationCallCount++;
             Application.SystemVisualSettingsChanged += applicationHandler;
             form.SystemVisualSettingsChanged += (sender, e) => controlCallCount++;
 
+            int readsBeforeFirstBatch = snapshotReads;
             form.Dispatch(PInvokeCore.WM_SETTINGCHANGE);
             form.Dispatch(PInvokeCore.WM_THEMECHANGED);
             form.Dispatch(WmDwmColorizationColorChanged);
             form.Dispatch(PInvokeCore.WM_SYSCOLORCHANGE);
+            Assert.Equal(readsBeforeFirstBatch, snapshotReads);
+
             Application.DoEvents();
 
+            Assert.Equal(readsBeforeFirstBatch + 1, snapshotReads);
             Assert.Equal(1, applicationCallCount);
             Assert.Equal(1, controlCallCount);
+
+            int readsAfterFirstBatch = snapshotReads;
+            sampledSettings = CreateSettings(accentColor: firstTransition.AccentColor);
+            form.Dispatch(WmDwmColorizationColorChanged);
+            form.Dispatch(WmDwmColorizationColorChanged);
+            Assert.Equal(readsAfterFirstBatch, snapshotReads);
+
+            Application.DoEvents();
+
+            Assert.Equal(readsAfterFirstBatch + 1, snapshotReads);
+            Assert.Same(firstTransition, Application.SystemVisualSettings);
+            Assert.Equal(1, applicationCallCount);
+            Assert.Equal(1, controlCallCount);
+
+            Application.SystemVisualSettingsChanged -= applicationHandler;
+            sampledSettings = CreateSettings(accentColor: Color.MediumOrchid);
+            form.Dispatch(WmDwmColorizationColorChanged);
+            Application.DoEvents();
+
+            Assert.Same(sampledSettings, Application.SystemVisualSettings);
+            Assert.Equal(1, applicationCallCount);
+            Assert.Equal(2, controlCallCount);
         }
         finally
         {
-            if (applicationHandler is not null)
-            {
-                Application.SystemVisualSettingsChanged -= applicationHandler;
-            }
+            Application.SystemVisualSettingsChanged -= applicationHandler;
+            SystemVisualSettingsTracker.ResetForTesting();
+        }
+    }
 
+    [WinFormsFact]
+    public void Control_SystemVisualSettingsChanged_LateRefreshDoesNotNotifyDisposedOwner()
+    {
+        // A late refresh for a disposed form does not publish or route the transition; a live form still receives it.
+        SystemVisualSettings firstTransition = CreateSettings(accentColor: Color.OrangeRed);
+        SystemVisualSettings sampledSettings = firstTransition;
+
+        try
+        {
+            SystemVisualSettingsTracker.ResetForTesting(CreateSettings(), () => sampledSettings);
+            using SubSystemVisualSettingsForm disposed = new();
+            using SubSystemVisualSettingsForm live = new();
+            _ = disposed.Handle;
+            _ = live.Handle;
+
+            int disposedEventCount = 0;
+            int liveEventCount = 0;
+            disposed.SystemVisualSettingsChanged += (sender, e) => disposedEventCount++;
+            live.SystemVisualSettingsChanged += (sender, e) => liveEventCount++;
+
+            disposed.ProcessSystemVisualSettingsChange();
+            Assert.Equal(1, disposed.VisualSettingsOverrideCount);
+            Assert.Equal(1, disposedEventCount);
+            Assert.Equal(0, live.VisualSettingsOverrideCount);
+            Assert.Equal(0, liveEventCount);
+
+            live.ProcessSystemVisualSettingsChange();
+            Assert.Equal(1, live.VisualSettingsOverrideCount);
+            Assert.Equal(1, liveEventCount);
+
+            disposed.Dispose();
+            Assert.False(disposed.IsHandleCreated);
+            sampledSettings = CreateSettings(accentColor: Color.MediumOrchid);
+            disposed.ProcessSystemVisualSettingsChange();
+
+            Assert.Same(firstTransition, Application.SystemVisualSettings);
+            Assert.Equal(1, disposed.VisualSettingsOverrideCount);
+            Assert.Equal(1, disposedEventCount);
+
+            live.ProcessSystemVisualSettingsChange();
+            Assert.Same(sampledSettings, Application.SystemVisualSettings);
+            Assert.Equal(2, live.VisualSettingsOverrideCount);
+            Assert.Equal(2, liveEventCount);
+            Assert.Equal(1, disposed.VisualSettingsOverrideCount);
+            Assert.Equal(1, disposedEventCount);
+        }
+        finally
+        {
             SystemVisualSettingsTracker.ResetForTesting();
         }
     }
@@ -669,14 +750,20 @@ public class SystemVisualSettingsTests
     [WinFormsFact]
     public void Application_SystemVisualSettingsChanged_StaticSubscriptionRootsSubscriberUntilRemoved()
     {
+        // The static event keeps its subscriber alive until removal, even when the caller holds only weak references.
         (WeakReference subscriberReference, WeakReference<SystemVisualSettingsChangedEventHandler> handlerReference)
             = CreateStaticSubscription();
 
-        CollectGarbage();
+        try
+        {
+            CollectGarbage();
+            Assert.True(subscriberReference.IsAlive);
+        }
+        finally
+        {
+            RemoveStaticSubscription(handlerReference);
+        }
 
-        Assert.True(subscriberReference.IsAlive);
-
-        RemoveStaticSubscription(handlerReference);
         CollectGarbage();
 
         Assert.False(subscriberReference.IsAlive);
@@ -833,6 +920,31 @@ public class SystemVisualSettingsTests
 
     private sealed class SubSystemVisualSettingsForm : Form
     {
+        internal bool IgnoreAmbientVisualSettingsMessages { get; init; }
+
+        internal int VisualSettingsOverrideCount { get; private set; }
+
+        /// <inheritdoc/>
+        protected override void WndProc(ref Message m)
+        {
+            // Dispatch calls the base WndProc directly so only the test's notifications reach it.
+            if (IgnoreAmbientVisualSettingsMessages && (uint)m.Msg is
+                PInvokeCore.WM_SETTINGCHANGE or PInvokeCore.WM_THEMECHANGED
+                or WmDwmColorizationColorChanged or PInvokeCore.WM_SYSCOLORCHANGE)
+            {
+                return;
+            }
+
+            base.WndProc(ref m);
+        }
+
+        /// <inheritdoc/>
+        protected override void OnSystemVisualSettingsChanged(SystemVisualSettingsChangedEventArgs e)
+        {
+            VisualSettingsOverrideCount++;
+            base.OnSystemVisualSettingsChanged(e);
+        }
+
         public void OnInstanceSystemVisualSettingsChanged(
             object? sender,
             SystemVisualSettingsChangedEventArgs e)
