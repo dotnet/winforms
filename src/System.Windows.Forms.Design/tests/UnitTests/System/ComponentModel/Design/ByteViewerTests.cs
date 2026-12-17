@@ -4,6 +4,7 @@
 #nullable disable
 
 using System.Drawing;
+using System.Reflection;
 using System.Windows.Forms.TestUtilities;
 using Point = System.Drawing.Point;
 using Size = System.Drawing.Size;
@@ -844,6 +845,117 @@ public class ByteViewerTests
         Assert.Equal("123", textBox.Text);
         Assert.True(textBox.Visible);
         Assert.False(scrollBar.Visible);
+        Assert.False(control.IsHandleCreated);
+    }
+
+    // Auto keeps the requested mode while classifying short buffers, signatures and threshold samples.
+    [WinFormsTheory]
+    [InlineData(new byte[0], DisplayMode.Hexdump)]
+    [InlineData(new byte[] { 97, 98, 99, 100, 101, 102, 103 }, DisplayMode.Hexdump)]
+    [InlineData(new byte[] { 0, 0, 0, 0, 0, 0, 0, 0 }, DisplayMode.Hexdump)]
+    [InlineData(new byte[] { 255, 254, 65, 0, 66, 0, 67, 0 }, DisplayMode.Unicode)]
+    [InlineData(new byte[] { 254, 255, 65, 66, 0, 66, 0, 67 }, DisplayMode.Hexdump)]
+    [InlineData(new byte[] { 60, 63, 120, 109, 108, 32, 32, 32 }, DisplayMode.Ansi)]
+    [InlineData(new byte[] { 97, 98, 99, 100, 101, 102, 103, 104 }, DisplayMode.Unicode)]
+    [InlineData(new byte[] { 97, 98, 97, 98, 97, 98, 97, 98, 97, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, DisplayMode.Ansi)]
+    [InlineData(new byte[] { 97, 32, 97, 32, 97, 32, 97, 32, 33, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, DisplayMode.Ansi)]
+    [InlineData(new byte[] { 97, 32, 97, 32, 97, 32, 33, 32, 33, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, DisplayMode.Hexdump)]
+    public void ByteViewer_SetDisplayMode_Auto_ClassifiesBytes(byte[] bytes, DisplayMode expected)
+    {
+        using ByteViewer control = new();
+        control.SetBytes(bytes);
+        control.SetDisplayMode(DisplayMode.Auto);
+
+        Assert.Same(bytes, control.GetBytes());
+        Assert.Equal(DisplayMode.Auto, control.GetDisplayMode());
+        Assert.Equal(expected, typeof(ByteViewer).GetField("_realDisplayMode", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(control));
+        Assert.False(control.IsHandleCreated);
+    }
+
+    // Replacing data in Auto mode reclassifies it without changing the selected mode.
+    [WinFormsFact]
+    public void ByteViewer_SetBytes_Auto_ReclassifiesReplacement()
+    {
+        using ByteViewer control = new();
+        control.SetBytes([60, 63, 120, 109, 108, 32, 32, 32]);
+        control.SetDisplayMode(DisplayMode.Auto);
+        TextBox textBox = control.Controls.OfType<TextBox>().Single();
+        Assert.Equal("<?xml   ", textBox.Text);
+        Assert.True(textBox.Visible);
+
+        byte[] replacement = [0, 0, 0, 0, 0, 0, 0, 0];
+        control.SetBytes(replacement);
+        Assert.Same(replacement, control.GetBytes());
+        Assert.Equal(DisplayMode.Auto, control.GetDisplayMode());
+        Assert.False(textBox.Visible);
+        Assert.Equal(DisplayMode.Hexdump, typeof(ByteViewer).GetField("_realDisplayMode", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(control));
+        Assert.False(control.IsHandleCreated);
+    }
+
+    // Auto samples only the first 512 bytes of a large buffer when choosing a mode.
+    [WinFormsFact]
+    public void ByteViewer_SetDisplayMode_Auto_LargeBufferSamplesPrefix()
+    {
+        byte[] bytes = new byte[2048];
+        for (int i = 0; i < 512; i += 2)
+        {
+            bytes[i] = (byte)'a';
+            bytes[i + 1] = (byte)' ';
+        }
+
+        using ByteViewer control = new();
+        control.SetBytes(bytes);
+        control.SetDisplayMode(DisplayMode.Auto);
+
+        Assert.Same(bytes, control.GetBytes());
+        Assert.Equal(DisplayMode.Auto, control.GetDisplayMode());
+        Assert.Equal(DisplayMode.Ansi, typeof(ByteViewer).GetField("_realDisplayMode", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(control));
+        Assert.False(control.IsHandleCreated);
+    }
+
+    // A trailing unpaired Unicode byte is not displayed, but the original bytes are retained.
+    [WinFormsTheory]
+    [InlineData(new byte[0], "")]
+    [InlineData(new byte[] { 65 }, "")]
+    [InlineData(new byte[] { 65, 0, 66 }, "A")]
+    [InlineData(new byte[] { 65, 0, 66, 0, 67 }, "AB")]
+    public void ByteViewer_SetDisplayMode_Unicode_OddBytes(byte[] bytes, string expected)
+    {
+        byte[] originalBytes = (byte[])bytes.Clone();
+        using ByteViewer control = new();
+        control.SetBytes([90, 0]);
+        control.SetDisplayMode(DisplayMode.Unicode);
+        control.SetBytes(bytes);
+
+        Assert.Same(bytes, control.GetBytes());
+        Assert.Equal(originalBytes, control.GetBytes());
+        Assert.Equal(DisplayMode.Unicode, control.GetDisplayMode());
+        Assert.Equal(expected, control.Controls.OfType<TextBox>().Single().Text);
+        Assert.False(control.IsHandleCreated);
+    }
+
+    // Valid line indexes are retained; negative and past-the-end indexes reset to the first line.
+    [WinFormsTheory]
+    [InlineData(0, 0, 0)]
+    [InlineData(1, 0, 0)]
+    [InlineData(16, 1, 0)]
+    [InlineData(17, 1, 1)]
+    [InlineData(17, 2, 0)]
+    [InlineData(32, 1, 1)]
+    [InlineData(32, 2, 0)]
+    [InlineData(33, 2, 2)]
+    [InlineData(33, 3, 0)]
+    [InlineData(33, -1, 0)]
+    [InlineData(33, int.MinValue, 0)]
+    [InlineData(33, int.MaxValue, 0)]
+    public void ByteViewer_SetStartLine_ClampsInvalidIndexes(int byteCount, int line, int expected)
+    {
+        using ByteViewer control = new();
+        control.SetBytes(new byte[byteCount]);
+        control.SetStartLine(1);
+        control.SetStartLine(line);
+
+        Assert.Equal(expected, typeof(ByteViewer).GetField("_startLine", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(control));
         Assert.False(control.IsHandleCreated);
     }
 
