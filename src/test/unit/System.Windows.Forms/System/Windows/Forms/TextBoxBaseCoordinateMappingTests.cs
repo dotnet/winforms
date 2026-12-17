@@ -15,8 +15,9 @@ public class TextBoxBaseCoordinateMappingTests
 
     public static TheoryData<bool> ControlKinds => [false, true];
 
-    // Text ending in a non-empty line, text with an empty line in the middle, and text ending with a line break.
-    private static readonly string[][] s_lineSets = [["ab", "cde", "f"], ["ab", "", "cd"], ["ab", ""]];
+    // Text ending in a non-empty line, text with an empty line in the middle, and text ending with a line
+    // break after one or two lines.
+    private static readonly string[][] s_lineSets = [["ab", "cde", "f"], ["ab", "", "cd"], ["ab", ""], ["ab", "cd", ""]];
 
     public static IEnumerable<TheoryDataRow<bool, string[]>> HardLineBreaks_TestData()
     {
@@ -171,9 +172,9 @@ public class TextBoxBaseCoordinateMappingTests
         }
     }
 
-    // A point below the text hits the last line. Past the end of that line, or on the empty line after
-    // a trailing line break, there is no character, so the last character is returned instead of an
-    // index past the end of the text.
+    // A point to the right of the last line, or below the text, hits the last line. Past the end of that
+    // line, or on the empty line after a trailing line break, there is no character, so the last character
+    // is returned instead of an index past the end of the text.
     [WinFormsTheory]
     [MemberData(nameof(HardLineBreaks_TestData))]
     public void TextBoxBase_GetCharIndexFromPosition_PastEndOfText_ReturnsLastCharIndex(bool richTextBox, string[] lines)
@@ -183,6 +184,38 @@ public class TextBoxBaseCoordinateMappingTests
         int lastIndex = control.Text.Length - 1;
         Size clientSize = control.ClientSize;
         int textLeft = control.GetPositionFromCharIndex(0).X;
+
+        // A TextBox has no position for the start of an empty last line, so measure the last line with the
+        // same text plus a visible character appended to it.
+        string[] linesWithAppendedChar = [.. lines[..^1], lines[^1] + "x"];
+        using TextBoxBase appended = CreateMultilineControl(richTextBox, linesWithAppendedChar, wordWrap: false);
+        Point afterLastLine = appended.GetPositionFromCharIndex(lineStarts[^1] + lines[^1].Length);
+        if (lines[^1].Length > 0)
+        {
+            afterLastLine.Y.Should().Be(control.GetPositionFromCharIndex(lastIndex).Y);
+        }
+
+        // Right of the last line's text, at that line's own height and inside the client area.
+        Point rightOfLastLine = new(clientSize.Width - 2, afterLastLine.Y);
+        rightOfLastLine.X.Should().BeGreaterThan(afterLastLine.X);
+        control.ClientRectangle.Contains(rightOfLastLine).Should().BeTrue();
+        int rightOfLastLineIndex = control.GetCharIndexFromPosition(rightOfLastLine);
+        rightOfLastLineIndex.Should().Be(lastIndex);
+        if (lines[^1].Length > 0)
+        {
+            control.GetLineFromCharIndex(rightOfLastLineIndex).Should().Be(lines.Length - 1);
+        }
+
+        // The same height at the left margin hits the start of the last line, which shows the point above is
+        // on the last line even when that line is empty and its result is the preceding line break.
+        control.GetCharIndexFromPosition(new Point(textLeft, afterLastLine.Y)).Should().Be(Math.Min(lineStarts[^1], lastIndex));
+
+        // At the same right edge but on the first line's height, the hit stays on the first line, past its text.
+        int firstLineY = control.GetPositionFromCharIndex(0).Y;
+        afterLastLine.Y.Should().BeGreaterThan(firstLineY);
+        int rightOfFirstLineIndex = control.GetCharIndexFromPosition(new Point(clientSize.Width - 2, firstLineY));
+        rightOfFirstLineIndex.Should().BeGreaterThanOrEqualTo(lines[0].Length);
+        control.GetLineFromCharIndex(rightOfFirstLineIndex).Should().Be(0);
 
         control.GetCharIndexFromPosition(new Point(clientSize.Width - 2, clientSize.Height - 2)).Should().Be(lastIndex);
         control.GetCharIndexFromPosition(new Point(textLeft, clientSize.Height - 2))
