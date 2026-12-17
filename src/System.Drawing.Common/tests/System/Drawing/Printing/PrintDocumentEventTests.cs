@@ -8,8 +8,10 @@ namespace System.Drawing.Printing.Tests;
 /// </summary>
 public class PrintDocumentEventTests
 {
-    // Print two pages with handlers attached, then print again with the same controller after
-    // removing the handlers. The controller still processes a page, but the handlers no longer run.
+    // Print two pages with handlers attached; the second page switches to landscape settings with
+    // their own margins. Then print again with the same controller after removing the handlers.
+    // The controller still processes a page, but the handlers no longer run. Each job ends with
+    // the same uncanceled args it started with.
     [Fact]
     public void Print_HandlersReceiveLifecycleEventsUntilRemoved()
     {
@@ -23,6 +25,7 @@ public class PrintDocumentEventTests
         };
         var landscapeSettings = (PageSettings)defaultSettings.Clone();
         landscapeSettings.Landscape = true;
+        landscapeSettings.Margins = new Margins(left: 50, right: 70, top: 60, bottom: 80);
 
         using PrintDocument document = new()
         {
@@ -66,7 +69,7 @@ public class PrintDocumentEventTests
 
             bool firstPage = pagesPrinted == 0;
             Assert.Equal(firstPage ? new Rectangle(0, 0, 800, 1100) : new Rectangle(0, 0, 1100, 800), e.PageBounds);
-            Assert.Equal(firstPage ? new Rectangle(10, 20, 760, 1040) : new Rectangle(10, 20, 1060, 740), e.MarginBounds);
+            Assert.Equal(firstPage ? new Rectangle(10, 20, 760, 1040) : new Rectangle(50, 60, 980, 660), e.MarginBounds);
             e.HasMorePages = ++pagesPrinted == 1;
         };
         PrintEventHandler end = (sender, e) =>
@@ -93,7 +96,10 @@ public class PrintDocumentEventTests
                 "EndPrint", "OnEndPrint"
             ],
             calls);
+        Assert.Same(controller.StartArgs, controller.EndArgs);
+        Assert.False(controller.EndCancel);
 
+        PrintEventArgs? firstJobArgs = controller.StartArgs;
         calls.Clear();
         document.BeginPrint -= begin;
         document.QueryPageSettings -= query;
@@ -104,6 +110,10 @@ public class PrintDocumentEventTests
 
         Assert.Equal(["OnStartPrint", "OnStartPage", "OnEndPage", "OnEndPrint"], calls);
         Assert.Equal(new Rectangle(0, 0, 800, 1100), controller.PageArgs!.PageBounds);
+        Assert.NotNull(controller.StartArgs);
+        Assert.NotSame(firstJobArgs, controller.StartArgs);
+        Assert.Same(controller.StartArgs, controller.EndArgs);
+        Assert.False(controller.EndCancel);
     }
 
     /// <summary>
@@ -119,11 +129,17 @@ public class PrintDocumentEventTests
 
         public PrintPageEventArgs? PageArgs { get; private set; }
 
+        public PrintEventArgs? EndArgs { get; private set; }
+
+        public bool? EndCancel { get; private set; }
+
         /// <inheritdoc/>
         public override void OnStartPrint(PrintDocument document, PrintEventArgs e)
         {
             calls.Add(nameof(OnStartPrint));
             StartArgs = e;
+            EndArgs = null;
+            EndCancel = null;
             _pagesStarted = 0;
             // Both the default and replacement page settings specify paper size and orientation,
             // so page bounds never need to dereference this empty device-mode handle.
@@ -147,6 +163,8 @@ public class PrintDocumentEventTests
         /// <inheritdoc/>
         public override void OnEndPrint(PrintDocument document, PrintEventArgs e)
         {
+            EndArgs = e;
+            EndCancel = e.Cancel;
             base.OnEndPrint(document, e);
             calls.Add(nameof(OnEndPrint));
         }
