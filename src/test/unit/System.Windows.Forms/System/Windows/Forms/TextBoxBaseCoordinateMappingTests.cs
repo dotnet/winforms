@@ -67,7 +67,8 @@ public class TextBoxBaseCoordinateMappingTests
 
     // With word wrapping, a single logical line is split into several physical lines. Line numbers
     // and line start indices are physical, consistent with each other, and each wrapped line starts
-    // at the left text margin, below the previous one. Hit-testing a wrapped line's start finds it again.
+    // at the left text margin, below the previous one. Hit-testing a wrapped line's start, or a later
+    // character on that line, finds the same character again.
     [WinFormsTheory]
     [MemberData(nameof(ControlKinds))]
     public void TextBoxBase_WordWrap_MapsPhysicalLines(bool richTextBox)
@@ -100,6 +101,14 @@ public class TextBoxBaseCoordinateMappingTests
             position.Y.Should().BeGreaterThan(previousPosition.Y);
             control.ClientRectangle.Contains(position).Should().BeTrue($"line {line} is visible");
             control.GetCharIndexFromPosition(position).Should().Be(start);
+
+            // Every word has at least four letters, so the second character of a wrapped line is visible
+            // to the right of its start; hit-testing it must distinguish that column from the line start.
+            Point secondCharPosition = control.GetPositionFromCharIndex(start + 1);
+            secondCharPosition.Y.Should().Be(position.Y);
+            secondCharPosition.X.Should().BeGreaterThan(position.X);
+            control.ClientRectangle.Contains(secondCharPosition).Should().BeTrue();
+            control.GetCharIndexFromPosition(secondCharPosition).Should().Be(start + 1, $"second character of line {line}");
 
             previousStart = start;
             previousPosition = position;
