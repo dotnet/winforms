@@ -120,8 +120,8 @@ Namespace Microsoft.VisualBasic.Forms.Tests
             ex.InnerException.Should.BeSameAs(_innerException)
         End Sub
 
-        ' The legacy serialization constructor remains protected and is marked obsolete with the
-        ' SYSLIB0051 diagnostic, so it is a compatibility surface only. It is inspected by
+        ' The legacy serialization constructor remains protected and is marked obsolete, as a warning,
+        ' with the SYSLIB0051 diagnostic, so it is a compatibility surface only. It is inspected by
         ' reflection and not invoked, because binary serialization is not supported on .NET.
         <WinFormsTheory>
         <InlineData(GetType(CantStartSingleInstanceException))>
@@ -142,7 +142,10 @@ Namespace Microsoft.VisualBasic.Forms.Tests
             ctor.GetParameters().Select(Function(p) p.ParameterType).Should.Equal(
                 GetType(SerializationInfo), GetType(StreamingContext))
             ctor.IsFamily.Should.BeTrue()
-            ctor.GetCustomAttribute(Of ObsoleteAttribute)().DiagnosticId.Should.Be("SYSLIB0051")
+            Dim obsoleteInfo As ObsoleteAttribute = ctor.GetCustomAttribute(Of ObsoleteAttribute)()
+            obsoleteInfo.DiagnosticId.Should.Be("SYSLIB0051")
+            ' A warning rather than an error, so existing derived types still compile.
+            obsoleteInfo.IsError.Should.BeFalse()
             ctor.GetCustomAttribute(Of EditorBrowsableAttribute)().State _
                 .Should.Be(EditorBrowsableState.Advanced)
         End Sub
