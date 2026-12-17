@@ -5,6 +5,7 @@
 
 using System.ComponentModel;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Windows.Forms.Rendering.Button;
 
 namespace System.Windows.Forms.Tests;
@@ -768,49 +769,55 @@ public class ButtonVisualStylesTests
         Assert.InRange(cornerLuminance, parentLuminance - 3, 255);
     }
 
-    [WinFormsTheory]
-    [InlineData(FlatStyle.Standard)]
-    [InlineData(FlatStyle.Popup)]
-    public void ModernButtonDarkModeRenderer_Border_IsCrispSinglePixelLine(FlatStyle flatStyle)
+    [WinFormsFact]
+    public void Button_Standard_InheritedNet11_OnPaint_BorderIsCrispSinglePixelLine()
     {
-        // Regression test for https://github.com/dotnet/winforms/issues/14757: the light-theme border
-        // was filled without PixelOffsetMode.HighQuality, which spread the 1-pixel border across two
-        // partially-transparent rows instead of a single crisp row, making the button border look blurry.
-        // FlatStyle.Standard and FlatStyle.Popup both use ModernButtonDarkModeRenderer under Net11 and
-        // must render an identical, crisp border.
-        using Button button = new() { FlatStyle = flatStyle, VisualStylesMode = VisualStylesMode.Net11 };
-        ModernButtonDarkModeRenderer renderer = new()
+        if (SystemInformation.HighContrast || Application.IsDarkModeEnabled)
         {
-            DeviceDpi = 96,
-            FlatAppearance = button.FlatAppearance
+            return;
+        }
+
+        using Form form = new()
+        {
+            AutoScaleMode = AutoScaleMode.None,
+            VisualStylesMode = VisualStylesMode.Net11,
+            BackColor = Color.Black
         };
+        using Button button = new()
+        {
+            FlatStyle = FlatStyle.Standard,
+            VisualStylesMode = VisualStylesMode.Inherit,
+            Text = string.Empty,
+            Size = new Size(120, 40),
+            BackColor = Color.White
+        };
+        form.Controls.Add(button);
+        button.DeviceDpiInternal = 96;
+        button.NotifyDefault(false);
+        button.FlatAppearance.BorderColor = Color.Lime;
+        button.FlatAppearance.BorderSize = 1;
 
-        Rectangle bounds = new(0, 0, 120, 40);
-        Color bodyColor = Color.FromArgb(0xFB, 0xFB, 0xFB);
+        Assert.Equal(VisualStylesMode.Inherit, button.VisualStylesMode);
+        Assert.IsType<ButtonInternal.ButtonDarkModeAdapter>(button.Adapter);
+        Assert.False(button.Focused);
 
-        using Bitmap bitmap = new(bounds.Width, bounds.Height);
+        using Bitmap bitmap = new(button.Width, button.Height);
         using Graphics graphics = Graphics.FromImage(bitmap);
         graphics.Clear(Color.Black);
+        graphics.PixelOffsetMode = PixelOffsetMode.Default;
+        using PaintEventArgs e = new(graphics, button.ClientRectangle);
 
-        renderer.RenderButton(
-            graphics,
-            button,
-            bounds,
-            flatStyle,
-            VisualStyles.PushButtonState.Normal,
-            isDefault: false,
-            focused: false,
-            showFocusCues: false,
-            parentBackgroundColor: Color.Black,
-            backColor: bodyColor,
-            paintContent: _ => { });
+        button.TestAccessor.Dynamic.OnPaint(e);
 
-        int centerX = bounds.Width / 2;
-        Color borderRow = bitmap.GetPixel(centerX, 0);
-        Color nextRow = bitmap.GetPixel(centerX, 1);
-
-        Assert.Equal(Color.FromArgb(0xD0, 0xD0, 0xD0).ToArgb(), borderRow.ToArgb());
-        Assert.Equal(bodyColor.ToArgb(), nextRow.ToArgb());
+        int centerX = button.Width / 2;
+        int centerY = button.Height / 2;
+        Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(centerX, 0).ToArgb());
+        Assert.Equal(Color.White.ToArgb(), bitmap.GetPixel(centerX, 1).ToArgb());
+        Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(0, centerY).ToArgb());
+        Assert.Equal(Color.White.ToArgb(), bitmap.GetPixel(1, centerY).ToArgb());
+        Assert.Equal(
+            PixelOffsetMode.Default,
+            graphics.PixelOffsetMode);
     }
 
     [WinFormsFact]

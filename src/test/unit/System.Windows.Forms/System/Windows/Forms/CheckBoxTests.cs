@@ -5,6 +5,7 @@
 
 using System.ComponentModel;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Reflection;
 using System.Windows.Forms.TestUtilities;
 using Windows.Win32.System.Variant;
@@ -820,62 +821,73 @@ public class CheckBoxTests : AbstractButtonBaseTests
         Assert.False(renderer.IsAccentColorCached);
     }
 
-    [WinFormsFact]
-    public void CheckBox_ModernGlyph_PopupBorderThicknessMatchesStandard()
+    [WinFormsTheory]
+    [InlineData(FlatStyle.Standard)]
+    [InlineData(FlatStyle.Popup)]
+    public void CheckBox_InheritedNet11_OnPaint_GlyphBorderIsCrispSinglePixelLine(
+        FlatStyle flatStyle)
     {
-        // Regression test for https://github.com/dotnet/winforms/issues/14757:
-        // FlatStyle.Popup used to draw the glyph border twice as thick as FlatStyle.Standard,
-        // making it look overly bold and blurry. Both styles should use the same border thickness.
         if (SystemInformation.HighContrast)
         {
             return;
         }
 
-        using CheckBox box = new() { VisualStylesMode = VisualStylesMode.Net11 };
-        Rendering.CheckBox.AnimatedCheckGlyphRenderer renderer = box.CheckGlyphRenderer;
-        renderer.NotifyCheckStateChanged(CheckState.Unchecked);
-
-        Rectangle bounds = new(4, 4, 16, 16);
-
-        int standardThickness = MeasureTopBorderThickness(renderer, FlatStyle.Standard, bounds);
-        int popupThickness = MeasureTopBorderThickness(renderer, FlatStyle.Popup, bounds);
-
-        Assert.NotEqual(0, standardThickness);
-        Assert.Equal(standardThickness, popupThickness);
-    }
-
-    private static int MeasureTopBorderThickness(
-        Rendering.CheckBox.AnimatedCheckGlyphRenderer renderer,
-        FlatStyle flatStyle,
-        Rectangle bounds)
-    {
-        using Bitmap bitmap = new(24, 24);
-        using Graphics graphics = Graphics.FromImage(bitmap);
-
-        renderer.DrawGlyph(
-            graphics,
-            bounds,
-            flatStyle,
-            enabled: true,
-            hovered: false,
-            focused: false,
-            customOnColor: null,
-            customBorderColor: null);
-
-        int centerX = bounds.X + (bounds.Width / 2);
-        Color borderColor = bitmap.GetPixel(centerX, bounds.Y);
-        int thickness = 0;
-        for (int y = bounds.Y; y < bounds.Bottom; y++)
+        using Form form = new()
         {
-            if (bitmap.GetPixel(centerX, y).ToArgb() != borderColor.ToArgb())
-            {
-                break;
-            }
+            AutoScaleMode = AutoScaleMode.None,
+            VisualStylesMode = VisualStylesMode.Net11,
+            BackColor = Color.Magenta
+        };
+        using CheckBox box = new()
+        {
+            Appearance = Appearance.Normal,
+            FlatStyle = flatStyle,
+            VisualStylesMode = VisualStylesMode.Inherit,
+            CheckState = CheckState.Unchecked,
+            AutoSize = false,
+            Text = string.Empty,
+            Size = new Size(80, 40),
+            BackColor = Color.Magenta
+        };
+        form.Controls.Add(box);
+        box.DeviceDpiInternal = 96;
+        box.FlatAppearance.BorderColor = Color.Lime;
 
-            thickness++;
-        }
+        Assert.Equal(VisualStylesMode.Inherit, box.VisualStylesMode);
+        var adapter = Assert.IsType<ButtonInternal.CheckBoxModernAdapter>(box.Adapter);
+        Assert.False(box.Focused);
+        Assert.False(box.MouseIsOver);
 
-        return thickness;
+        using Bitmap bitmap = new(box.Width, box.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.Clear(Color.Magenta);
+        graphics.PixelOffsetMode = PixelOffsetMode.Default;
+        using PaintEventArgs e = new(graphics, box.ClientRectangle);
+
+        var layout = (ButtonInternal.ButtonBaseAdapter.LayoutOptions)
+            adapter.TestAccessor.Dynamic.Layout(e);
+        Rectangle bounds = layout.Layout().CheckBounds;
+        Assert.True(bounds.Width > 4 && bounds.Height > 4);
+
+        box.TestAccessor.Dynamic.OnPaint(e);
+
+        Color fillColor = Application.IsDarkModeEnabled
+            ? Color.FromArgb(0x2D, 0x2D, 0x2D)
+            : Color.White;
+        int centerX = bounds.Left + (bounds.Width / 2);
+        int centerY = bounds.Top + (bounds.Height / 2);
+
+        Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(centerX, bounds.Top).ToArgb());
+        Assert.Equal(fillColor.ToArgb(), bitmap.GetPixel(centerX, bounds.Top + 1).ToArgb());
+        Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(centerX, bounds.Bottom - 1).ToArgb());
+        Assert.Equal(fillColor.ToArgb(), bitmap.GetPixel(centerX, bounds.Bottom - 2).ToArgb());
+        Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(bounds.Left, centerY).ToArgb());
+        Assert.Equal(fillColor.ToArgb(), bitmap.GetPixel(bounds.Left + 1, centerY).ToArgb());
+        Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(bounds.Right - 1, centerY).ToArgb());
+        Assert.Equal(fillColor.ToArgb(), bitmap.GetPixel(bounds.Right - 2, centerY).ToArgb());
+        Assert.Equal(
+            PixelOffsetMode.Default,
+            graphics.PixelOffsetMode);
     }
 
     [Fact]
