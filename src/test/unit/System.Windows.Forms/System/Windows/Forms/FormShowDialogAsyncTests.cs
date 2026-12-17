@@ -16,8 +16,8 @@ public class FormShowDialogAsyncTests
     [InlineData(true, DialogResult.Retry)]
     public async Task ShowDialogAsync_ReturnsBeforeUiWorkDismissesDialog(bool withOwner, DialogResult expected)
     {
-        using Form owner = new();
-        using Form dialog = new();
+        using NonActivatingForm owner = new();
+        using NonActivatingForm dialog = new();
         if (withOwner)
         {
             owner.Show();
@@ -75,20 +75,29 @@ public class FormShowDialogAsyncTests
     [InlineData(true)]
     public async Task ShowDialogAsync_RejectsConflictingAsyncShow(bool startModal)
     {
-        using Form dialog = new();
-        dialog.Shown += (_, _) => dialog.Close();
+        using NonActivatingForm dialog = new();
+        using Timer watchdog = StartModalWatchdog(dialog);
+        Task? firstShow = null;
+        bool shownWithPendingTask = false;
+        dialog.Shown += (_, _) =>
+        {
+            shownWithPendingTask = dialog.Visible && dialog.Modal == startModal && firstShow is { IsCompleted: false };
+            dialog.Close();
+        };
 
-        Task firstShow = startModal ? dialog.ShowDialogAsync() : dialog.ShowAsync();
-        bool wasPending = !firstShow.IsCompleted;
+        firstShow = startModal ? dialog.ShowDialogAsync() : dialog.ShowAsync();
 
         Exception? duplicateDialog = Record.Exception(() => { _ = dialog.ShowDialogAsync(); });
         Exception? overlappingModeless = startModal
             ? Record.Exception(() => { _ = dialog.ShowAsync(); })
             : null;
 
+        bool remainedPending = !firstShow.IsCompleted;
         await firstShow.WaitAsync(s_timeout, TestContext.Current.CancellationToken);
 
-        Assert.True(wasPending);
+        Assert.True(watchdog.Enabled, "The form required watchdog dismissal.");
+        Assert.True(remainedPending);
+        Assert.True(shownWithPendingTask);
         Assert.IsType<InvalidOperationException>(duplicateDialog);
         if (startModal)
         {
@@ -100,7 +109,7 @@ public class FormShowDialogAsyncTests
     [WinFormsFact]
     public async Task ShowDialogAsync_VisibleFormFaultsReturnedTask()
     {
-        using Form dialog = new();
+        using NonActivatingForm dialog = new();
         dialog.Show();
 
         CancellationToken testToken = TestContext.Current.CancellationToken;
@@ -111,15 +120,24 @@ public class FormShowDialogAsyncTests
         Assert.False(dialog.Modal);
 
         dialog.Hide();
-        dialog.Load += (_, _) => dialog.DialogResult = DialogResult.OK;
+        using Timer watchdog = StartModalWatchdog(dialog);
+        bool shownModally = false;
+        dialog.Shown += (_, _) =>
+        {
+            shownModally = dialog.Visible && dialog.Modal;
+            dialog.DialogResult = DialogResult.OK;
+        };
+
         Assert.Equal(DialogResult.OK, await dialog.ShowDialogAsync().WaitAsync(s_timeout, testToken));
+        Assert.True(watchdog.Enabled, "The dialog required watchdog dismissal.");
+        Assert.True(shownModally);
     }
 
     // Scenario: after a successful show, the same form can start a new modal operation and return a different result.
     [WinFormsFact]
     public async Task ShowDialogAsync_CanShowSameFormAgain()
     {
-        using Form dialog = new();
+        using NonActivatingForm dialog = new();
         using Timer watchdog = StartModalWatchdog(dialog);
         CancellationToken testToken = TestContext.Current.CancellationToken;
         DialogResult expected = DialogResult.OK;
@@ -136,7 +154,7 @@ public class FormShowDialogAsyncTests
     [WinFormsFact]
     public async Task ShowDialogAsync_WhileSynchronousDialogIsActiveFaultsReturnedTask()
     {
-        using Form dialog = new();
+        using NonActivatingForm dialog = new();
         using Timer watchdog = StartModalWatchdog(dialog);
         Task? verifyRejection = null;
         dialog.Shown += (_, _) => verifyRejection = VerifyRejectionAsync();
@@ -170,9 +188,18 @@ public class FormShowDialogAsyncTests
         {
             watchdog.Stop();
             dialog.DialogResult = DialogResult.Cancel;
+            dialog.Hide();
         };
         watchdog.Start();
 
         return watchdog;
+    }
+
+    /// <summary>
+    ///  A form that is shown without being activated, so tests do not take the foreground.
+    /// </summary>
+    private sealed class NonActivatingForm : Form
+    {
+        protected override bool ShowWithoutActivation => true;
     }
 }
