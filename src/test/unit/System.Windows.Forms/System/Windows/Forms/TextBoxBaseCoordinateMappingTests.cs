@@ -62,7 +62,6 @@ public class TextBoxBaseCoordinateMappingTests
 
         control.GetFirstCharIndexFromLine(lines.Length).Should().Be(-1);
         control.GetLineFromCharIndex(text.Length).Should().Be(lines.Length - 1);
-        control.IsHandleCreated.Should().BeTrue();
     }
 
     // With word wrapping, a single logical line is split into several physical lines. Line numbers
@@ -98,6 +97,7 @@ public class TextBoxBaseCoordinateMappingTests
             Point position = control.GetPositionFromCharIndex(start);
             position.X.Should().Be(firstCharPosition.X, $"line {line} starts at index {start}");
             position.Y.Should().BeGreaterThan(previousPosition.Y);
+            control.ClientRectangle.Contains(position).Should().BeTrue($"line {line} is visible");
             control.GetCharIndexFromPosition(position).Should().Be(start);
 
             previousStart = start;
@@ -117,42 +117,57 @@ public class TextBoxBaseCoordinateMappingTests
         control.GetFirstCharIndexFromLine(1).Should().Be(-1);
         control.GetPositionFromCharIndex(WrappingText.Length - 1).Y
             .Should().Be(control.GetPositionFromCharIndex(0).Y);
+
+        // The end of the unwrapped line is reported past the right edge, where it would be drawn.
+        control.GetPositionFromCharIndex(WrappingText.Length - 1).X.Should().BeGreaterThan(control.ClientSize.Width);
     }
 
-    // The position reported for every visible character maps back to that same character, characters
-    // advance to the right within a line, and each following line is lower than the previous one.
+    // The position reported for every visible character maps back to that same character, every line starts
+    // at the left text margin, characters advance to the right within a line, and lines (including empty
+    // ones) are evenly spaced downward.
     [WinFormsTheory]
     [MemberData(nameof(HardLineBreaks_TestData))]
     public void TextBoxBase_HardLineBreaks_PositionsRoundTrip(bool richTextBox, string[] lines)
     {
         using TextBoxBase control = CreateMultilineControl(richTextBox, lines, wordWrap: false);
         int[] lineStarts = GetExpectedLineStarts(lines, LineBreakLength(richTextBox));
-        int? previousLineY = null;
+        Point origin = control.GetPositionFromCharIndex(0);
+
+        // An empty line's start is the line break that ends it. A TextBox has no position for the end of
+        // its text, so a trailing empty line can only be measured on a RichTextBox.
+        bool HasLineStartPosition(int line) => richTextBox || lineStarts[line] < control.Text.Length;
+
+        // The spacing between the first two lines; every following line must keep it.
+        int lineHeight = HasLineStartPosition(1) ? control.GetPositionFromCharIndex(lineStarts[1]).Y - origin.Y : 0;
+        if (HasLineStartPosition(1))
+        {
+            lineHeight.Should().BeGreaterThan(0);
+        }
 
         for (int line = 0; line < lines.Length; line++)
         {
+            if (HasLineStartPosition(line))
+            {
+                Point lineStart = control.GetPositionFromCharIndex(lineStarts[line]);
+                lineStart.Should().Be(new Point(origin.X, origin.Y + line * lineHeight), $"line {line} starts at index {lineStarts[line]}");
+            }
+
             int? previousX = null;
-            int? lineY = null;
             for (int index = lineStarts[line]; index < lineStarts[line] + lines[line].Length; index++)
             {
                 Point position = control.GetPositionFromCharIndex(index);
-                control.GetCharIndexFromPosition(position).Should().Be(index, $"position {position} of index {index}");
 
+                // Points outside the client area are clamped, so only an inside point proves the round trip.
+                control.ClientRectangle.Contains(position).Should().BeTrue($"position {position} of index {index}");
+                control.GetCharIndexFromPosition(position).Should().Be(index, $"position {position} of index {index}");
+                position.Y.Should().Be(origin.Y + line * lineHeight, $"index {index} is on line {line}");
                 if (previousX is int x)
                 {
                     position.X.Should().BeGreaterThan(x);
-                    position.Y.Should().Be(lineY);
-                }
-                else if (previousLineY is int y)
-                {
-                    position.Y.Should().BeGreaterThan(y);
                 }
 
                 previousX = position.X;
-                lineY = position.Y;
             }
-
-            previousLineY = lineY ?? previousLineY;
         }
     }
 
@@ -213,12 +228,13 @@ public class TextBoxBaseCoordinateMappingTests
             endPosition.Y.Should().BeGreaterThan(control.GetPositionFromCharIndex(lineStarts[^2]).Y);
         }
 
+        control.ClientRectangle.Contains(endPosition).Should().BeTrue();
         control.GetCharIndexFromPosition(endPosition).Should().Be(length - 1);
         control.GetPositionFromCharIndex(length + 1).Should().Be(Point.Empty);
         control.GetPositionFromCharIndex(-1).Should().Be(Point.Empty);
 
-        // The end of the text is exactly where a character appended to the same text would be drawn.
-        string[] linesWithAppendedChar = [.. lines[..^1], lines[^1] + " "];
+        // The end of the text is exactly where a visible character appended to the same text would be drawn.
+        string[] linesWithAppendedChar = [.. lines[..^1], lines[^1] + "x"];
         using TextBoxBase appended = CreateMultilineControl(richTextBox: true, linesWithAppendedChar, wordWrap: false);
         endPosition.Should().Be(appended.GetPositionFromCharIndex(length));
     }
@@ -292,6 +308,9 @@ public class TextBoxBaseCoordinateMappingTests
         // Size the text area in font units so every line of the short test texts is visible at any font size.
         control.ClientSize = new Size(control.Font.Height * 20, control.Font.Height * 8);
         control.Text = string.Join(richTextBox ? "\n" : "\r\n", lines);
+
+        // Create the native control so queries reach it and ClientSize reflects the actual client rectangle.
+        _ = control.Handle;
         return control;
     }
 
