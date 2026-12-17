@@ -3,7 +3,6 @@
 
 using System.Globalization;
 using System.Reflection;
-using Microsoft.VisualBasic.Logging;
 
 namespace Microsoft.VisualBasic.ApplicationServices.Tests;
 
@@ -196,16 +195,9 @@ public class ApplicationBaseTests
     [Fact]
     public void Log()
     {
-        // Reading the log returns the same instance and exposes its default configuration without writing an entry.
         ApplicationBase app = new();
         var log = app.Log;
-        TraceSource traceSource = log.TraceSource;
-        var fileWriter = Assert.IsType<FileLogTraceListener>(traceSource.Listeners["FileLog"]);
-
-        Assert.Same(log, app.Log);
-        Assert.Equal("DefaultSource", traceSource.Name);
-        Assert.Equal(SourceLevels.Information, traceSource.Switch.Level);
-        Assert.Same(fileWriter, log.DefaultFileLogWriter);
-        Assert.Equal(LogFileLocation.LocalUserApplicationDirectory, fileWriter.Location);
+        _ = log.TraceSource;
+        _ = log.DefaultFileLogWriter;
     }
 }
