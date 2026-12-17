@@ -283,7 +283,9 @@ public class FormShowDialogAsyncTests
         ///  <para>
         ///   A queued modal show resets the dialog result when it starts, so the dialog is dismissed repeatedly until
         ///   the show completes. A modeless show has no modal loop on the stack and completes when the form is disposed.
-        ///   If a modal show does not unwind within the wait limit, disposal of the forms is deferred until it does.
+        ///   If the dialog is still modal when the wait limit expires, disposal of the forms is deferred until the modal
+        ///   show unwinds. A pending task on a dialog that is no longer modal means the show never started or ended
+        ///   without completing its task, so the caller disposes the forms normally.
         ///  </para>
         /// </remarks>
         public async Task DismissAndDrainAsync(Task operation)
@@ -301,41 +303,77 @@ public class FormShowDialogAsyncTests
                 Dismiss();
             }
 
-            if (!operation.IsCompleted)
+            if (!operation.IsCompleted && _dialog.Modal)
             {
                 _dialog.SkipDispose = true;
                 _owner?.SkipDispose = true;
 
-                _ = DisposeAfterUnwindAsync(operation, _dialog, _owner);
+                DeferDisposalUntilUnwound(operation, _dialog, _owner);
             }
         }
 
-        // Disposes forms on the UI thread once a modal show that outlived the drain finally unwinds. The test has
-        // already failed by then, so cleanup failures are observed here instead of surfacing as unobserved task faults.
-        private static async Task DisposeAfterUnwindAsync(Task operation, NonActivatingForm dialog, NonActivatingForm? owner)
+        // Disposes the forms once a modal show that outlived the drain unwinds. Modal teardown destroys the dialog handle
+        // before the show returns, so cleanup is posted from that point straight to the UI thread's queue rather than
+        // depending on the task completing. The test has already failed by then, so a late fault from the show and any
+        // cleanup failure are observed here instead of surfacing as unobserved task exceptions.
+        private static void DeferDisposalUntilUnwound(Task operation, NonActivatingForm dialog, NonActivatingForm? owner)
         {
-            await operation.ConfigureAwait(
-                ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+            SynchronizationContext uiContext = SynchronizationContext.Current!;
+            bool cleanedUp = false;
 
-            try
+            dialog.HandleDestroyed += OnHandleDestroyed;
+            _ = ObserveOperationAsync();
+
+            void OnHandleDestroyed(object? sender, EventArgs e)
             {
-                dialog.SkipDispose = false;
-                dialog.Dispose();
-            }
-            catch
-            {
-            }
-            finally
-            {
-                if (owner is not null)
+                if (!dialog.RecreatingHandle)
                 {
-                    try
+                    uiContext.Post(_ => CleanUp(), state: null);
+                }
+            }
+
+            async Task ObserveOperationAsync()
+            {
+                try
+                {
+                    await operation;
+                }
+                catch
+                {
+                }
+
+                CleanUp();
+            }
+
+            void CleanUp()
+            {
+                if (cleanedUp)
+                {
+                    return;
+                }
+
+                cleanedUp = true;
+                dialog.HandleDestroyed -= OnHandleDestroyed;
+                try
+                {
+                    dialog.SkipDispose = false;
+                    dialog.Dispose();
+                }
+                catch
+                {
+                }
+                finally
+                {
+                    if (owner is not null)
                     {
-                        owner.SkipDispose = false;
-                        owner.Dispose();
-                    }
-                    catch
-                    {
+                        try
+                        {
+                            owner.SkipDispose = false;
+                            owner.Dispose();
+                        }
+                        catch
+                        {
+                        }
                     }
                 }
             }
