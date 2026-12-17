@@ -4342,6 +4342,26 @@ public partial class Form : ContainerControl
             }
         }
 
+        if (GetState(States.Modal)
+           && !TopMost
+           && IsHandleCreated
+           && _dialogResult == DialogResult.None)
+        {
+            HWND ownerHandle = (HWND)PInvokeCore.GetWindowLong(this, WINDOW_LONG_PTR_INDEX.GWL_HWNDPARENT);
+            if (!ownerHandle.IsNull
+                && (FromHandle(ownerHandle) is Form { TopMost: true }
+                    || ((WINDOW_EX_STYLE)PInvokeCore.GetWindowLong(ownerHandle, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE))
+                        .HasFlag(WINDOW_EX_STYLE.WS_EX_TOPMOST)))
+            {
+                // Promote the native window without changing the application's TopMost setting.
+                PInvoke.SetWindowPos(
+                    this,
+                    HWND.HWND_TOPMOST,
+                    0, 0, 0, 0,
+                    SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE);
+            }
+        }
+
         if (IsHandleCreated)
         {
             // Finally fire the new OnShown(unless the form has already been closed).
