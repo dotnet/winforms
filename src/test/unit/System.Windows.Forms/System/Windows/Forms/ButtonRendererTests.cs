@@ -373,12 +373,30 @@ public class ButtonRendererTests
     [InlineData(PushButtonState.Disabled)]
     public void DrawButton_State_DiffersFromNormal(PushButtonState state)
     {
-        // Scenario: pressed and disabled buttons are visually distinct from a normal button.
+        // Scenario: pressed and disabled buttons match the push button theme part for their state, or the
+        // classic frame for the matching ControlPaint button state. They differ from a normal button except
+        // for a classic disabled frame, which only looks disabled through its label.
         Rectangle bounds = new(0, 0, 60, 24);
         using Bitmap normal = ButtonRenderingTestHelper.Render(60, 24, g => ButtonRenderer.DrawButton(g, bounds, PushButtonState.Normal));
         using Bitmap other = ButtonRenderingTestHelper.Render(60, 24, g => ButtonRenderer.DrawButton(g, bounds, state));
+        using Bitmap reference = ButtonRenderingTestHelper.Render(60, 24, g =>
+        {
+            if (Application.RenderWithVisualStyles)
+            {
+                new VisualStyleRenderer(VisualStyleElement.Button.PushButton.Normal.ClassName, VisualStyleElement.Button.PushButton.Normal.Part, (int)state)
+                    .DrawBackground(g, bounds);
+            }
+            else
+            {
+                ControlPaint.DrawButton(g, bounds, ButtonRenderer.ConvertToButtonState(state));
+            }
+        });
 
-        ButtonRenderingTestHelper.GetDifferentPixels(normal, other).Should().NotBeEmpty();
+        ButtonRenderingTestHelper.GetDifferentPixels(reference, other).Should().BeEmpty();
+        if (Application.RenderWithVisualStyles || state != PushButtonState.Disabled)
+        {
+            ButtonRenderingTestHelper.GetDifferentPixels(normal, other).Should().NotBeEmpty();
+        }
     }
 
     public enum ButtonOverload

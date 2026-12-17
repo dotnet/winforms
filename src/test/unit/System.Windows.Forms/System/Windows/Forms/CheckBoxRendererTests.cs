@@ -416,10 +416,15 @@ public class CheckBoxRendererTests : AbstractButtonBaseTests
     [InlineData(ButtonState.Pushed, false, true, CheckBoxState.UncheckedPressed)]
     [InlineData(ButtonState.Inactive, false, true, CheckBoxState.UncheckedDisabled)]
     [InlineData(ButtonState.Pushed | ButtonState.Inactive, false, false, CheckBoxState.UncheckedPressed)]
+    [InlineData(ButtonState.Checked, true, false, CheckBoxState.MixedNormal)]
+    [InlineData(ButtonState.Checked, true, true, CheckBoxState.MixedHot)]
+    [InlineData(ButtonState.Checked | ButtonState.Pushed, true, false, CheckBoxState.MixedPressed)]
+    [InlineData(ButtonState.Checked | ButtonState.Inactive, true, false, CheckBoxState.MixedDisabled)]
     public void ConvertFromButtonState_ReturnsExpected(ButtonState buttonState, bool isMixed, bool isHot, CheckBoxState expected)
     {
-        // Scenario: mixed takes precedence over checked, and pressed over disabled over hot, when a classic
-        // button state is mapped back to a check box state.
+        // Scenario: mixed takes precedence over checked, including when an indeterminate check box also reports the
+        // checked flag, and pressed over disabled over hot, when a classic button state is mapped back to a check
+        // box state.
         CheckBoxRenderer.ConvertFromButtonState(buttonState, isMixed, isHot).Should().Be(expected);
     }
 
