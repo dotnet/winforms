@@ -8,7 +8,10 @@ namespace System.Windows.Forms.Tests;
 /// </summary>
 public class FormShowDialogAsyncTests
 {
-    private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(10);
+    // The watchdog dismisses a stuck modal loop and wakes the pending wait well before any wait gives up.
+    private static readonly TimeSpan s_watchdogInterval = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan s_waitTimeout = TimeSpan.FromSeconds(60);
+    private const string WatchdogMessage = "The dialog required watchdog dismissal.";
 
     // Scenario: the caller keeps processing UI work while the dialog is modal and gets its chosen result after dismissal.
     [WinFormsTheory]
@@ -30,13 +33,17 @@ public class FormShowDialogAsyncTests
         dialog.Shown += (_, _) => shown.TrySetResult(Environment.CurrentManagedThreadId);
 
         // A synchronous modal loop can pump messages without returning to the caller.
-        using Timer watchdog = StartModalWatchdog(dialog);
+        using ModalWatchdog watchdog = new(dialog);
         Task<DialogResult> operation = withOwner ? dialog.ShowDialogAsync(owner) : dialog.ShowDialogAsync();
-        DialogResult result;
 
         try
         {
-            int dialogThread = await shown.Task.WaitAsync(s_timeout, testToken);
+            // The operation must not finish before the dialog is shown, and a missing Shown must not wait out the timeout.
+            Task first = await Task.WhenAny(shown.Task, operation, watchdog.Fired).WaitAsync(s_waitTimeout, testToken);
+            Assert.False(watchdog.Fired.IsCompleted, WatchdogMessage);
+            Assert.Same(shown.Task, first);
+
+            int dialogThread = await shown.Task;
             Assert.Equal(callerThread, dialogThread);
             Assert.Equal(callerThread, Environment.CurrentManagedThreadId);
             Assert.False(operation.IsCompleted);
@@ -52,14 +59,19 @@ public class FormShowDialogAsyncTests
 
             Assert.Throws<InvalidOperationException>(() => { _ = dialog.ShowDialogAsync(); });
             Assert.Throws<InvalidOperationException>(() => { _ = dialog.ShowAsync(); });
+            Assert.False(operation.IsCompleted);
         }
-        finally
+        catch
         {
+            // Dismiss and drain the dialog without letting cleanup replace the original failure.
             dialog.DialogResult = expected;
-            result = await operation.WaitAsync(s_timeout, testToken);
+            await Task.WhenAny(operation, watchdog.Fired, Task.Delay(s_waitTimeout, testToken));
+            throw;
         }
 
-        Assert.True(watchdog.Enabled, "The dialog required watchdog dismissal.");
+        dialog.DialogResult = expected;
+        DialogResult result = await WaitWithWatchdogAsync(operation, watchdog, testToken);
+
         Assert.Equal(expected, result);
         Assert.False(dialog.Visible);
         Assert.False(dialog.Modal);
@@ -77,7 +89,7 @@ public class FormShowDialogAsyncTests
     public async Task ShowDialogAsync_RejectsConflictingAsyncShow(bool startModal)
     {
         using NonActivatingForm dialog = new();
-        using Timer watchdog = StartModalWatchdog(dialog);
+        using ModalWatchdog watchdog = new(dialog);
         Task? firstShow = null;
         bool loaded = false;
         bool shownWithPendingTask = false;
@@ -97,9 +109,8 @@ public class FormShowDialogAsyncTests
 
         bool rejectedBeforeLoad = !loaded;
         bool remainedPending = !firstShow.IsCompleted;
-        await firstShow.WaitAsync(s_timeout, TestContext.Current.CancellationToken);
+        await WaitWithWatchdogAsync(firstShow, watchdog, TestContext.Current.CancellationToken);
 
-        Assert.True(watchdog.Enabled, "The form required watchdog dismissal.");
         Assert.True(rejectedBeforeLoad);
         Assert.True(remainedPending);
         Assert.True(shownWithPendingTask);
@@ -120,22 +131,23 @@ public class FormShowDialogAsyncTests
         CancellationToken testToken = TestContext.Current.CancellationToken;
         Task<DialogResult> operation = dialog.ShowDialogAsync();
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => operation.WaitAsync(s_timeout, testToken));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => operation.WaitAsync(s_waitTimeout, testToken));
         Assert.True(dialog.Visible);
         Assert.False(dialog.Modal);
 
         dialog.Hide();
-        using Timer watchdog = StartModalWatchdog(dialog);
-        bool shownModally = false;
+        using ModalWatchdog watchdog = new(dialog);
+        Task<DialogResult>? retry = null;
+        bool shownModallyWhilePending = false;
         dialog.Shown += (_, _) =>
         {
-            shownModally = dialog.Visible && dialog.Modal;
+            shownModallyWhilePending = dialog.Visible && dialog.Modal && retry is { IsCompleted: false };
             dialog.DialogResult = DialogResult.OK;
         };
 
-        Assert.Equal(DialogResult.OK, await dialog.ShowDialogAsync().WaitAsync(s_timeout, testToken));
-        Assert.True(watchdog.Enabled, "The dialog required watchdog dismissal.");
-        Assert.True(shownModally);
+        retry = dialog.ShowDialogAsync();
+        Assert.Equal(DialogResult.OK, await WaitWithWatchdogAsync(retry, watchdog, testToken));
+        Assert.True(shownModallyWhilePending);
     }
 
     // Scenario: after a successful show, the same form can start a new modal operation and return a different result.
@@ -143,16 +155,37 @@ public class FormShowDialogAsyncTests
     public async Task ShowDialogAsync_CanShowSameFormAgain()
     {
         using NonActivatingForm dialog = new();
-        using Timer watchdog = StartModalWatchdog(dialog);
         CancellationToken testToken = TestContext.Current.CancellationToken;
-        DialogResult expected = DialogResult.OK;
-        dialog.Shown += (_, _) => dialog.DialogResult = expected;
 
-        Assert.Equal(DialogResult.OK, await dialog.ShowDialogAsync().WaitAsync(s_timeout, testToken));
+        Assert.Equal(DialogResult.OK, await ShowOnceAsync(DialogResult.OK));
+        Assert.Equal(DialogResult.Retry, await ShowOnceAsync(DialogResult.Retry));
 
-        expected = DialogResult.Retry;
-        Assert.Equal(DialogResult.Retry, await dialog.ShowDialogAsync().WaitAsync(s_timeout, testToken));
-        Assert.True(watchdog.Enabled, "The dialog required watchdog dismissal.");
+        // Each modal run gets its own watchdog and must stay pending until it is dismissed from Shown.
+        async Task<DialogResult> ShowOnceAsync(DialogResult expected)
+        {
+            using ModalWatchdog watchdog = new(dialog);
+            Task<DialogResult>? operation = null;
+            bool shownModallyWhilePending = false;
+            EventHandler onShown = (_, _) =>
+            {
+                shownModallyWhilePending = dialog.Visible && dialog.Modal && operation is { IsCompleted: false };
+                dialog.DialogResult = expected;
+            };
+
+            dialog.Shown += onShown;
+            try
+            {
+                operation = dialog.ShowDialogAsync();
+                DialogResult result = await WaitWithWatchdogAsync(operation, watchdog, testToken);
+                Assert.True(shownModallyWhilePending);
+
+                return result;
+            }
+            finally
+            {
+                dialog.Shown -= onShown;
+            }
+        }
     }
 
     // Scenario: a synchronous modal loop rejects a nested async show through its task and can still dismiss normally.
@@ -160,15 +193,16 @@ public class FormShowDialogAsyncTests
     public async Task ShowDialogAsync_WhileSynchronousDialogIsActiveFaultsReturnedTask()
     {
         using NonActivatingForm dialog = new();
-        using Timer watchdog = StartModalWatchdog(dialog);
+        using ModalWatchdog watchdog = new(dialog);
+        CancellationToken testToken = TestContext.Current.CancellationToken;
         Task? verifyRejection = null;
         dialog.Shown += (_, _) => verifyRejection = VerifyRejectionAsync();
 
         DialogResult result = dialog.ShowDialog();
 
         Assert.NotNull(verifyRejection);
-        await verifyRejection;
-        Assert.True(watchdog.Enabled, "The dialog required watchdog dismissal.");
+        await verifyRejection.WaitAsync(s_waitTimeout, testToken);
+        Assert.False(watchdog.Fired.IsCompleted, WatchdogMessage);
         Assert.Equal(DialogResult.OK, result);
 
         async Task VerifyRejectionAsync()
@@ -176,8 +210,9 @@ public class FormShowDialogAsyncTests
             try
             {
                 Task<DialogResult> nested = dialog.ShowDialogAsync();
-                await Assert.ThrowsAsync<InvalidOperationException>(
-                    () => nested.WaitAsync(s_timeout, TestContext.Current.CancellationToken));
+                await Task.WhenAny(nested, watchdog.Fired).WaitAsync(s_waitTimeout, testToken);
+                Assert.False(watchdog.Fired.IsCompleted, WatchdogMessage);
+                await Assert.ThrowsAsync<InvalidOperationException>(() => nested);
             }
             finally
             {
@@ -186,18 +221,47 @@ public class FormShowDialogAsyncTests
         }
     }
 
-    private static Timer StartModalWatchdog(Form dialog)
+    // Waits for a modal operation, failing promptly with the watchdog message if the watchdog had to dismiss the dialog.
+    private static async Task WaitWithWatchdogAsync(Task operation, ModalWatchdog watchdog, CancellationToken cancellationToken)
     {
-        Timer watchdog = new() { Interval = (int)s_timeout.TotalMilliseconds };
-        watchdog.Tick += (_, _) =>
-        {
-            watchdog.Stop();
-            dialog.DialogResult = DialogResult.Cancel;
-            dialog.Hide();
-        };
-        watchdog.Start();
+        await Task.WhenAny(operation, watchdog.Fired).WaitAsync(s_waitTimeout, cancellationToken);
+        Assert.False(watchdog.Fired.IsCompleted, WatchdogMessage);
+        await operation;
+    }
 
-        return watchdog;
+    private static async Task<DialogResult> WaitWithWatchdogAsync(
+        Task<DialogResult> operation,
+        ModalWatchdog watchdog,
+        CancellationToken cancellationToken)
+    {
+        await WaitWithWatchdogAsync((Task)operation, watchdog, cancellationToken);
+
+        return await operation;
+    }
+
+    /// <summary>
+    ///  Dismisses a dialog that is still shown after the watchdog interval and signals <see cref="Fired"/>.
+    /// </summary>
+    private sealed class ModalWatchdog : IDisposable
+    {
+        private readonly Timer _timer = new() { Interval = (int)s_watchdogInterval.TotalMilliseconds };
+        private readonly TaskCompletionSource _fired = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public ModalWatchdog(Form dialog)
+        {
+            _timer.Tick += (_, _) =>
+            {
+                _timer.Stop();
+                dialog.DialogResult = DialogResult.Cancel;
+                dialog.Hide();
+                _fired.TrySetResult();
+            };
+            _timer.Start();
+        }
+
+        public Task Fired => _fired.Task;
+
+        public void Dispose() => _timer.Dispose();
     }
 
     /// <summary>
