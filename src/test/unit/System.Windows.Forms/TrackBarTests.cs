@@ -681,13 +681,13 @@ public class TrackBarTests
         Assert.Equal(3, callCount);
     }
 
-    public static IEnumerable<object[]> ForeColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color>> ForeColor_Set_TestData()
     {
-        yield return new object[] { Color.Red };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3) };
-        yield return new object[] { Color.White };
-        yield return new object[] { Color.Black };
-        yield return new object[] { Color.Empty };
+        yield return new(Color.Red);
+        yield return new(Color.FromArgb(254, 1, 2, 3));
+        yield return new(Color.White);
+        yield return new(Color.Black);
+        yield return new(Color.Empty);
     }
 
     [WinFormsTheory]
@@ -846,12 +846,12 @@ public class TrackBarTests
         Assert.Equal(11, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETLINESIZE));
     }
 
-    public static IEnumerable<object[]> Handle_GetSize_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Orientation, Size>> Handle_GetSize_TestData()
     {
-        yield return new object[] { true, Orientation.Horizontal, new Size(104, s_dimension) };
-        yield return new object[] { true, Orientation.Vertical, new Size(s_dimension, s_dimension) };
-        yield return new object[] { false, Orientation.Horizontal, new Size(104, s_dimension) };
-        yield return new object[] { false, Orientation.Vertical, new Size(s_dimension, s_dimension) };
+        yield return new(true, Orientation.Horizontal, new Size(104, s_dimension));
+        yield return new(true, Orientation.Vertical, new Size(s_dimension, s_dimension));
+        yield return new(false, Orientation.Horizontal, new Size(104, s_dimension));
+        yield return new(false, Orientation.Vertical, new Size(s_dimension, s_dimension));
     }
 
     [WinFormsTheory]
@@ -867,22 +867,22 @@ public class TrackBarTests
         Assert.Equal(expected, control.Size);
     }
 
-    public static IEnumerable<object[]> ImeMode_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ImeMode, ImeMode>> ImeMode_Set_TestData()
     {
-        yield return new object[] { ImeMode.Inherit, ImeMode.NoControl };
-        yield return new object[] { ImeMode.NoControl, ImeMode.NoControl };
-        yield return new object[] { ImeMode.On, ImeMode.On };
-        yield return new object[] { ImeMode.Off, ImeMode.Off };
-        yield return new object[] { ImeMode.Disable, ImeMode.Disable };
-        yield return new object[] { ImeMode.Hiragana, ImeMode.Hiragana };
-        yield return new object[] { ImeMode.Katakana, ImeMode.Katakana };
-        yield return new object[] { ImeMode.KatakanaHalf, ImeMode.KatakanaHalf };
-        yield return new object[] { ImeMode.AlphaFull, ImeMode.AlphaFull };
-        yield return new object[] { ImeMode.Alpha, ImeMode.Alpha };
-        yield return new object[] { ImeMode.HangulFull, ImeMode.HangulFull };
-        yield return new object[] { ImeMode.Hangul, ImeMode.Hangul };
-        yield return new object[] { ImeMode.Close, ImeMode.Close };
-        yield return new object[] { ImeMode.OnHalf, ImeMode.On };
+        yield return new(ImeMode.Inherit, ImeMode.NoControl);
+        yield return new(ImeMode.NoControl, ImeMode.NoControl);
+        yield return new(ImeMode.On, ImeMode.On);
+        yield return new(ImeMode.Off, ImeMode.Off);
+        yield return new(ImeMode.Disable, ImeMode.Disable);
+        yield return new(ImeMode.Hiragana, ImeMode.Hiragana);
+        yield return new(ImeMode.Katakana, ImeMode.Katakana);
+        yield return new(ImeMode.KatakanaHalf, ImeMode.KatakanaHalf);
+        yield return new(ImeMode.AlphaFull, ImeMode.AlphaFull);
+        yield return new(ImeMode.Alpha, ImeMode.Alpha);
+        yield return new(ImeMode.HangulFull, ImeMode.HangulFull);
+        yield return new(ImeMode.Hangul, ImeMode.Hangul);
+        yield return new(ImeMode.Close, ImeMode.Close);
+        yield return new(ImeMode.OnHalf, ImeMode.On);
     }
 
     [WinFormsTheory]
@@ -1296,12 +1296,12 @@ public class TrackBarTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Orientation_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Orientation, Size, bool>> Orientation_Set_TestData()
     {
-        yield return new object[] { true, Orientation.Horizontal, new Size(104, s_dimension), false };
-        yield return new object[] { true, Orientation.Vertical, new Size(104, s_dimension), true };
-        yield return new object[] { false, Orientation.Horizontal, new Size(104, s_dimension), false };
-        yield return new object[] { false, Orientation.Vertical, new Size(104, s_dimension), false };
+        yield return new(true, Orientation.Horizontal, new Size(104, s_dimension), false);
+        yield return new(true, Orientation.Vertical, new Size(104, s_dimension), true);
+        yield return new(false, Orientation.Horizontal, new Size(104, s_dimension), false);
+        yield return new(false, Orientation.Vertical, new Size(104, s_dimension), false);
     }
 
     [WinFormsTheory]
@@ -1328,12 +1328,12 @@ public class TrackBarTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Orientation_SetWithCustomOldValue_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Orientation, Size, bool, bool>> Orientation_SetWithCustomOldValue_TestData()
     {
-        yield return new object[] { true, Orientation.Horizontal, new Size(s_dimension, s_dimension), false, true };
-        yield return new object[] { true, Orientation.Vertical, new Size(104, s_dimension), true, false };
-        yield return new object[] { false, Orientation.Horizontal, new Size(s_dimension, s_dimension), false, false };
-        yield return new object[] { false, Orientation.Vertical, new Size(104, s_dimension), false, false };
+        yield return new(true, Orientation.Horizontal, new Size(s_dimension, s_dimension), false, true);
+        yield return new(true, Orientation.Vertical, new Size(104, s_dimension), true, false);
+        yield return new(false, Orientation.Horizontal, new Size(s_dimension, s_dimension), false, false);
+        yield return new(false, Orientation.Vertical, new Size(104, s_dimension), false, false);
     }
 
     [WinFormsTheory]
@@ -1362,12 +1362,12 @@ public class TrackBarTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Orientation_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Orientation, Size, bool, bool, int>> Orientation_SetWithHandle_TestData()
     {
-        yield return new object[] { true, Orientation.Horizontal, new Size(104, s_dimension), false, false, 0 };
-        yield return new object[] { true, Orientation.Vertical, new Size(s_dimension, 104), true, false, 1 };
-        yield return new object[] { false, Orientation.Horizontal, new Size(104, s_dimension), false, false, 0 };
-        yield return new object[] { false, Orientation.Vertical, new Size(s_dimension, 104), false, false, 1 };
+        yield return new(true, Orientation.Horizontal, new Size(104, s_dimension), false, false, 0);
+        yield return new(true, Orientation.Vertical, new Size(s_dimension, 104), true, false, 1);
+        yield return new(false, Orientation.Horizontal, new Size(104, s_dimension), false, false, 0);
+        yield return new(false, Orientation.Vertical, new Size(s_dimension, 104), false, false, 1);
     }
 
     [WinFormsTheory]
@@ -1408,12 +1408,12 @@ public class TrackBarTests
         Assert.Equal(expectedCreatedCallCount, createdCallCount);
     }
 
-    public static IEnumerable<object[]> Orientation_SetWithCustomOldValueWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Orientation, Size, bool, bool, int>> Orientation_SetWithCustomOldValueWithHandle_TestData()
     {
-        yield return new object[] { true, Orientation.Horizontal, new Size(s_dimension, s_dimension), false, true, 1 };
-        yield return new object[] { true, Orientation.Vertical, new Size(s_dimension, s_dimension), true, false, 0 };
-        yield return new object[] { false, Orientation.Horizontal, new Size(s_dimension, s_dimension), false, false, 1 };
-        yield return new object[] { false, Orientation.Vertical, new Size(s_dimension, s_dimension), false, false, 0 };
+        yield return new(true, Orientation.Horizontal, new Size(s_dimension, s_dimension), false, true, 1);
+        yield return new(true, Orientation.Vertical, new Size(s_dimension, s_dimension), true, false, 0);
+        yield return new(false, Orientation.Horizontal, new Size(s_dimension, s_dimension), false, false, 1);
+        yield return new(false, Orientation.Vertical, new Size(s_dimension, s_dimension), false, false, 0);
     }
 
     [WinFormsTheory]
@@ -1962,7 +1962,7 @@ public class TrackBarTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.TickStyle = value);
     }
 
-    public static IEnumerable<object[]> Value_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Orientation, RightToLeft, bool, int>> Value_Set_TestData()
     {
         foreach (Orientation orientation in Enum.GetValues(typeof(Orientation)))
         {
@@ -1970,11 +1970,11 @@ public class TrackBarTests
             {
                 foreach (bool rightToLeftLayout in new bool[] { true, false })
                 {
-                    yield return new object[] { orientation, rightToLeft, rightToLeftLayout, 0 };
-                    yield return new object[] { orientation, rightToLeft, rightToLeftLayout, 1 };
-                    yield return new object[] { orientation, rightToLeft, rightToLeftLayout, 5 };
-                    yield return new object[] { orientation, rightToLeft, rightToLeftLayout, 9 };
-                    yield return new object[] { orientation, rightToLeft, rightToLeftLayout, 10 };
+                    yield return new(orientation, rightToLeft, rightToLeftLayout, 0);
+                    yield return new(orientation, rightToLeft, rightToLeftLayout, 1);
+                    yield return new(orientation, rightToLeft, rightToLeftLayout, 5);
+                    yield return new(orientation, rightToLeft, rightToLeftLayout, 9);
+                    yield return new(orientation, rightToLeft, rightToLeftLayout, 10);
                 }
             }
         }
@@ -2039,72 +2039,72 @@ public class TrackBarTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Value_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Orientation, RightToLeft, bool, int, int>> Value_SetWithHandle_TestData()
     {
-        yield return new object[] { Orientation.Horizontal, RightToLeft.Yes, true, 0, 0 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.Yes, false, 0, 10 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.No, true, 0, 0 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.No, false, 0, 0 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.Inherit, true, 0, 0 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.Inherit, false, 0, 0 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.Yes, true, 0, 10 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.Yes, false, 0, 10 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.No, true, 0, 10 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.No, false, 0, 10 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.Inherit, true, 0, 10 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.Inherit, false, 0, 10 };
+        yield return new(Orientation.Horizontal, RightToLeft.Yes, true, 0, 0);
+        yield return new(Orientation.Horizontal, RightToLeft.Yes, false, 0, 10);
+        yield return new(Orientation.Horizontal, RightToLeft.No, true, 0, 0);
+        yield return new(Orientation.Horizontal, RightToLeft.No, false, 0, 0);
+        yield return new(Orientation.Horizontal, RightToLeft.Inherit, true, 0, 0);
+        yield return new(Orientation.Horizontal, RightToLeft.Inherit, false, 0, 0);
+        yield return new(Orientation.Vertical, RightToLeft.Yes, true, 0, 10);
+        yield return new(Orientation.Vertical, RightToLeft.Yes, false, 0, 10);
+        yield return new(Orientation.Vertical, RightToLeft.No, true, 0, 10);
+        yield return new(Orientation.Vertical, RightToLeft.No, false, 0, 10);
+        yield return new(Orientation.Vertical, RightToLeft.Inherit, true, 0, 10);
+        yield return new(Orientation.Vertical, RightToLeft.Inherit, false, 0, 10);
 
-        yield return new object[] { Orientation.Horizontal, RightToLeft.Yes, true, 1, 1 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.Yes, false, 1, 9 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.No, true, 1, 1 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.No, false, 1, 1 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.Inherit, true, 1, 1 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.Inherit, false, 1, 1 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.Yes, true, 1, 9 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.Yes, false, 1, 9 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.No, true, 1, 9 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.No, false, 1, 9 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.Inherit, true, 1, 9 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.Inherit, false, 1, 9 };
+        yield return new(Orientation.Horizontal, RightToLeft.Yes, true, 1, 1);
+        yield return new(Orientation.Horizontal, RightToLeft.Yes, false, 1, 9);
+        yield return new(Orientation.Horizontal, RightToLeft.No, true, 1, 1);
+        yield return new(Orientation.Horizontal, RightToLeft.No, false, 1, 1);
+        yield return new(Orientation.Horizontal, RightToLeft.Inherit, true, 1, 1);
+        yield return new(Orientation.Horizontal, RightToLeft.Inherit, false, 1, 1);
+        yield return new(Orientation.Vertical, RightToLeft.Yes, true, 1, 9);
+        yield return new(Orientation.Vertical, RightToLeft.Yes, false, 1, 9);
+        yield return new(Orientation.Vertical, RightToLeft.No, true, 1, 9);
+        yield return new(Orientation.Vertical, RightToLeft.No, false, 1, 9);
+        yield return new(Orientation.Vertical, RightToLeft.Inherit, true, 1, 9);
+        yield return new(Orientation.Vertical, RightToLeft.Inherit, false, 1, 9);
 
-        yield return new object[] { Orientation.Horizontal, RightToLeft.Yes, true, 5, 5 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.Yes, false, 5, 5 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.No, true, 5, 5 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.No, false, 5, 5 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.Inherit, true, 5, 5 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.Inherit, false, 5, 5 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.Yes, true, 5, 5 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.Yes, false, 5, 5 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.No, true, 5, 5 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.No, false, 5, 5 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.Inherit, true, 5, 5 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.Inherit, false, 5, 5 };
+        yield return new(Orientation.Horizontal, RightToLeft.Yes, true, 5, 5);
+        yield return new(Orientation.Horizontal, RightToLeft.Yes, false, 5, 5);
+        yield return new(Orientation.Horizontal, RightToLeft.No, true, 5, 5);
+        yield return new(Orientation.Horizontal, RightToLeft.No, false, 5, 5);
+        yield return new(Orientation.Horizontal, RightToLeft.Inherit, true, 5, 5);
+        yield return new(Orientation.Horizontal, RightToLeft.Inherit, false, 5, 5);
+        yield return new(Orientation.Vertical, RightToLeft.Yes, true, 5, 5);
+        yield return new(Orientation.Vertical, RightToLeft.Yes, false, 5, 5);
+        yield return new(Orientation.Vertical, RightToLeft.No, true, 5, 5);
+        yield return new(Orientation.Vertical, RightToLeft.No, false, 5, 5);
+        yield return new(Orientation.Vertical, RightToLeft.Inherit, true, 5, 5);
+        yield return new(Orientation.Vertical, RightToLeft.Inherit, false, 5, 5);
 
-        yield return new object[] { Orientation.Horizontal, RightToLeft.Yes, true, 9, 9 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.Yes, false, 9, 1 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.No, true, 9, 9 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.No, false, 9, 9 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.Inherit, true, 9, 9 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.Inherit, false, 9, 9 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.Yes, true, 9, 1 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.Yes, false, 9, 1 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.No, true, 9, 1 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.No, false, 9, 1 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.Inherit, true, 9, 1 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.Inherit, false, 9, 1 };
+        yield return new(Orientation.Horizontal, RightToLeft.Yes, true, 9, 9);
+        yield return new(Orientation.Horizontal, RightToLeft.Yes, false, 9, 1);
+        yield return new(Orientation.Horizontal, RightToLeft.No, true, 9, 9);
+        yield return new(Orientation.Horizontal, RightToLeft.No, false, 9, 9);
+        yield return new(Orientation.Horizontal, RightToLeft.Inherit, true, 9, 9);
+        yield return new(Orientation.Horizontal, RightToLeft.Inherit, false, 9, 9);
+        yield return new(Orientation.Vertical, RightToLeft.Yes, true, 9, 1);
+        yield return new(Orientation.Vertical, RightToLeft.Yes, false, 9, 1);
+        yield return new(Orientation.Vertical, RightToLeft.No, true, 9, 1);
+        yield return new(Orientation.Vertical, RightToLeft.No, false, 9, 1);
+        yield return new(Orientation.Vertical, RightToLeft.Inherit, true, 9, 1);
+        yield return new(Orientation.Vertical, RightToLeft.Inherit, false, 9, 1);
 
-        yield return new object[] { Orientation.Horizontal, RightToLeft.Yes, true, 10, 10 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.Yes, false, 10, 0 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.No, true, 10, 10 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.No, false, 10, 10 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.Inherit, true, 10, 10 };
-        yield return new object[] { Orientation.Horizontal, RightToLeft.Inherit, false, 10, 10 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.Yes, true, 10, 0 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.Yes, false, 10, 0 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.No, true, 10, 0 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.No, false, 10, 0 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.Inherit, true, 10, 0 };
-        yield return new object[] { Orientation.Vertical, RightToLeft.Inherit, false, 10, 0 };
+        yield return new(Orientation.Horizontal, RightToLeft.Yes, true, 10, 10);
+        yield return new(Orientation.Horizontal, RightToLeft.Yes, false, 10, 0);
+        yield return new(Orientation.Horizontal, RightToLeft.No, true, 10, 10);
+        yield return new(Orientation.Horizontal, RightToLeft.No, false, 10, 10);
+        yield return new(Orientation.Horizontal, RightToLeft.Inherit, true, 10, 10);
+        yield return new(Orientation.Horizontal, RightToLeft.Inherit, false, 10, 10);
+        yield return new(Orientation.Vertical, RightToLeft.Yes, true, 10, 0);
+        yield return new(Orientation.Vertical, RightToLeft.Yes, false, 10, 0);
+        yield return new(Orientation.Vertical, RightToLeft.No, true, 10, 0);
+        yield return new(Orientation.Vertical, RightToLeft.No, false, 10, 0);
+        yield return new(Orientation.Vertical, RightToLeft.Inherit, true, 10, 0);
+        yield return new(Orientation.Vertical, RightToLeft.Inherit, false, 10, 0);
     }
 
     [WinFormsTheory]
@@ -2537,17 +2537,17 @@ public class TrackBarTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> MouseEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<MouseEventArgs>> MouseEventArgs_TestData()
     {
-        yield return new object[] { new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0) };
+        yield return new(new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Left, 0, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Right, 0, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Right, 1, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Right, 2, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Left, 3, 0, 0, 0));
+        yield return new(new MouseEventArgs(MouseButtons.Right, 3, 0, 0, 0));
     }
 
     [WinFormsTheory]
@@ -2602,14 +2602,14 @@ public class TrackBarTests
         Assert.Throws<NullReferenceException>(() => control.OnMouseWheel(null));
     }
 
-    public static IEnumerable<object[]> OnRightToLeftLayoutChanged_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, EventArgs>> OnRightToLeftLayoutChanged_TestData()
     {
-        yield return new object[] { RightToLeft.Yes, null };
-        yield return new object[] { RightToLeft.Yes, new EventArgs() };
-        yield return new object[] { RightToLeft.No, null };
-        yield return new object[] { RightToLeft.No, new EventArgs() };
-        yield return new object[] { RightToLeft.Inherit, null };
-        yield return new object[] { RightToLeft.Inherit, new EventArgs() };
+        yield return new(RightToLeft.Yes, null);
+        yield return new(RightToLeft.Yes, new EventArgs());
+        yield return new(RightToLeft.No, null);
+        yield return new(RightToLeft.No, new EventArgs());
+        yield return new(RightToLeft.Inherit, null);
+        yield return new(RightToLeft.Inherit, new EventArgs());
     }
 
     [WinFormsTheory]
@@ -2641,14 +2641,14 @@ public class TrackBarTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnRightToLeftLayoutChanged_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, EventArgs, int>> OnRightToLeftLayoutChanged_WithHandle_TestData()
     {
-        yield return new object[] { RightToLeft.Yes, null, 1 };
-        yield return new object[] { RightToLeft.Yes, new EventArgs(), 1 };
-        yield return new object[] { RightToLeft.No, null, 0 };
-        yield return new object[] { RightToLeft.No, new EventArgs(), 0 };
-        yield return new object[] { RightToLeft.Inherit, null, 0 };
-        yield return new object[] { RightToLeft.Inherit, new EventArgs(), 0 };
+        yield return new(RightToLeft.Yes, null, 1);
+        yield return new(RightToLeft.Yes, new EventArgs(), 1);
+        yield return new(RightToLeft.No, null, 0);
+        yield return new(RightToLeft.No, new EventArgs(), 0);
+        yield return new(RightToLeft.Inherit, null, 0);
+        yield return new(RightToLeft.Inherit, new EventArgs(), 0);
     }
 
     [WinFormsTheory]
@@ -2833,22 +2833,22 @@ public class TrackBarTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> SetBoundsCore_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Orientation, int, int, int, int, BoundsSpecified, int, int, int, int>> SetBoundsCore_TestData()
     {
         foreach (BoundsSpecified specified in Enum.GetValues(typeof(BoundsSpecified)))
         {
             foreach (Orientation orientation in Enum.GetValues(typeof(Orientation)))
             {
-                yield return new object[] { false, orientation, 0, 0, 104, s_dimension, specified, 104, s_dimension, 0, 0 };
-                yield return new object[] { false, orientation, 0, 0, 0, 0, specified, 0, 0, 0, 1 };
-                yield return new object[] { false, orientation, -1, -2, -3, -4, specified, -3, -4, 1, 1 };
-                yield return new object[] { false, orientation, 1, 0, 0, 0, specified, 0, 0, 1, 1 };
-                yield return new object[] { false, orientation, 0, 2, 0, 0, specified, 0, 0, 1, 1 };
-                yield return new object[] { false, orientation, 1, 2, 0, 0, specified, 0, 0, 1, 1 };
-                yield return new object[] { false, orientation, 0, 0, 1, 0, specified, 1, 0, 0, 1 };
-                yield return new object[] { false, orientation, 0, 0, 0, 2, specified, 0, 2, 0, 1 };
-                yield return new object[] { false, orientation, 0, 0, 1, 2, specified, 1, 2, 0, 1 };
-                yield return new object[] { false, orientation, 1, 2, 30, 40, specified, 30, 40, 1, 1 };
+                yield return new(false, orientation, 0, 0, 104, s_dimension, specified, 104, s_dimension, 0, 0);
+                yield return new(false, orientation, 0, 0, 0, 0, specified, 0, 0, 0, 1);
+                yield return new(false, orientation, -1, -2, -3, -4, specified, -3, -4, 1, 1);
+                yield return new(false, orientation, 1, 0, 0, 0, specified, 0, 0, 1, 1);
+                yield return new(false, orientation, 0, 2, 0, 0, specified, 0, 0, 1, 1);
+                yield return new(false, orientation, 1, 2, 0, 0, specified, 0, 0, 1, 1);
+                yield return new(false, orientation, 0, 0, 1, 0, specified, 1, 0, 0, 1);
+                yield return new(false, orientation, 0, 0, 0, 2, specified, 0, 2, 0, 1);
+                yield return new(false, orientation, 0, 0, 1, 2, specified, 1, 2, 0, 1);
+                yield return new(false, orientation, 1, 2, 30, 40, specified, 30, 40, 1, 1);
             }
         }
 
@@ -2859,30 +2859,30 @@ public class TrackBarTests
                 continue;
             }
 
-            yield return new object[] { true, Orientation.Horizontal, 0, 0, 104, s_dimension, specified, 104, s_dimension, 0, 0 };
-            yield return new object[] { true, Orientation.Horizontal, 0, 0, 0, 0, specified, 0, 0, 0, 1 };
-            yield return new object[] { true, Orientation.Horizontal, -1, -2, -3, -4, specified, -3, -4, 1, 1 };
-            yield return new object[] { true, Orientation.Horizontal, 1, 0, 0, 0, specified, 0, 0, 1, 1 };
-            yield return new object[] { true, Orientation.Horizontal, 0, 2, 0, 0, specified, 0, 0, 1, 1 };
-            yield return new object[] { true, Orientation.Horizontal, 1, 2, 0, 0, specified, 0, 0, 1, 1 };
-            yield return new object[] { true, Orientation.Horizontal, 0, 0, 1, 0, specified, 1, 0, 0, 1 };
-            yield return new object[] { true, Orientation.Horizontal, 0, 0, 0, 2, specified, 0, 2, 0, 1 };
-            yield return new object[] { true, Orientation.Horizontal, 0, 0, 1, 2, specified, 1, 2, 0, 1 };
-            yield return new object[] { true, Orientation.Horizontal, 1, 2, 30, 40, specified, 30, 40, 1, 1 };
+            yield return new(true, Orientation.Horizontal, 0, 0, 104, s_dimension, specified, 104, s_dimension, 0, 0);
+            yield return new(true, Orientation.Horizontal, 0, 0, 0, 0, specified, 0, 0, 0, 1);
+            yield return new(true, Orientation.Horizontal, -1, -2, -3, -4, specified, -3, -4, 1, 1);
+            yield return new(true, Orientation.Horizontal, 1, 0, 0, 0, specified, 0, 0, 1, 1);
+            yield return new(true, Orientation.Horizontal, 0, 2, 0, 0, specified, 0, 0, 1, 1);
+            yield return new(true, Orientation.Horizontal, 1, 2, 0, 0, specified, 0, 0, 1, 1);
+            yield return new(true, Orientation.Horizontal, 0, 0, 1, 0, specified, 1, 0, 0, 1);
+            yield return new(true, Orientation.Horizontal, 0, 0, 0, 2, specified, 0, 2, 0, 1);
+            yield return new(true, Orientation.Horizontal, 0, 0, 1, 2, specified, 1, 2, 0, 1);
+            yield return new(true, Orientation.Horizontal, 1, 2, 30, 40, specified, 30, 40, 1, 1);
         }
 
         foreach (BoundsSpecified specified in new BoundsSpecified[] { BoundsSpecified.Height, BoundsSpecified.Size, BoundsSpecified.All })
         {
-            yield return new object[] { true, Orientation.Horizontal, 0, 0, 104, s_dimension, specified, 104, s_dimension, 0, 0 };
-            yield return new object[] { true, Orientation.Horizontal, 0, 0, 0, 0, specified, 0, s_dimension, 0, 1 };
-            yield return new object[] { true, Orientation.Horizontal, -1, -2, -3, -4, specified, -3, s_dimension, 1, 1 };
-            yield return new object[] { true, Orientation.Horizontal, 1, 0, 0, 0, specified, 0, s_dimension, 1, 1 };
-            yield return new object[] { true, Orientation.Horizontal, 0, 2, 0, 0, specified, 0, s_dimension, 1, 1 };
-            yield return new object[] { true, Orientation.Horizontal, 1, 2, 0, 0, specified, 0, s_dimension, 1, 1 };
-            yield return new object[] { true, Orientation.Horizontal, 0, 0, 1, 0, specified, 1, s_dimension, 0, 1 };
-            yield return new object[] { true, Orientation.Horizontal, 0, 0, 0, 2, specified, 0, s_dimension, 0, 1 };
-            yield return new object[] { true, Orientation.Horizontal, 0, 0, 1, 2, specified, 1, s_dimension, 0, 1 };
-            yield return new object[] { true, Orientation.Horizontal, 1, 2, 30, 40, specified, 30, s_dimension, 1, 1 };
+            yield return new(true, Orientation.Horizontal, 0, 0, 104, s_dimension, specified, 104, s_dimension, 0, 0);
+            yield return new(true, Orientation.Horizontal, 0, 0, 0, 0, specified, 0, s_dimension, 0, 1);
+            yield return new(true, Orientation.Horizontal, -1, -2, -3, -4, specified, -3, s_dimension, 1, 1);
+            yield return new(true, Orientation.Horizontal, 1, 0, 0, 0, specified, 0, s_dimension, 1, 1);
+            yield return new(true, Orientation.Horizontal, 0, 2, 0, 0, specified, 0, s_dimension, 1, 1);
+            yield return new(true, Orientation.Horizontal, 1, 2, 0, 0, specified, 0, s_dimension, 1, 1);
+            yield return new(true, Orientation.Horizontal, 0, 0, 1, 0, specified, 1, s_dimension, 0, 1);
+            yield return new(true, Orientation.Horizontal, 0, 0, 0, 2, specified, 0, s_dimension, 0, 1);
+            yield return new(true, Orientation.Horizontal, 0, 0, 1, 2, specified, 1, s_dimension, 0, 1);
+            yield return new(true, Orientation.Horizontal, 1, 2, 30, 40, specified, 30, s_dimension, 1, 1);
         }
 
         foreach (BoundsSpecified specified in Enum.GetValues(typeof(BoundsSpecified)))
@@ -2892,30 +2892,30 @@ public class TrackBarTests
                 continue;
             }
 
-            yield return new object[] { true, Orientation.Vertical, 0, 0, 104, s_dimension, specified, 104, s_dimension, 0, 0 };
-            yield return new object[] { true, Orientation.Vertical, 0, 0, 0, 0, specified, 0, 0, 0, 1 };
-            yield return new object[] { true, Orientation.Vertical, -1, -2, -3, -4, specified, -3, -4, 1, 1 };
-            yield return new object[] { true, Orientation.Vertical, 1, 0, 0, 0, specified, 0, 0, 1, 1 };
-            yield return new object[] { true, Orientation.Vertical, 0, 2, 0, 0, specified, 0, 0, 1, 1 };
-            yield return new object[] { true, Orientation.Vertical, 1, 2, 0, 0, specified, 0, 0, 1, 1 };
-            yield return new object[] { true, Orientation.Vertical, 0, 0, 1, 0, specified, 1, 0, 0, 1 };
-            yield return new object[] { true, Orientation.Vertical, 0, 0, 0, 2, specified, 0, 2, 0, 1 };
-            yield return new object[] { true, Orientation.Vertical, 0, 0, 1, 2, specified, 1, 2, 0, 1 };
-            yield return new object[] { true, Orientation.Vertical, 1, 2, 30, 40, specified, 30, 40, 1, 1 };
+            yield return new(true, Orientation.Vertical, 0, 0, 104, s_dimension, specified, 104, s_dimension, 0, 0);
+            yield return new(true, Orientation.Vertical, 0, 0, 0, 0, specified, 0, 0, 0, 1);
+            yield return new(true, Orientation.Vertical, -1, -2, -3, -4, specified, -3, -4, 1, 1);
+            yield return new(true, Orientation.Vertical, 1, 0, 0, 0, specified, 0, 0, 1, 1);
+            yield return new(true, Orientation.Vertical, 0, 2, 0, 0, specified, 0, 0, 1, 1);
+            yield return new(true, Orientation.Vertical, 1, 2, 0, 0, specified, 0, 0, 1, 1);
+            yield return new(true, Orientation.Vertical, 0, 0, 1, 0, specified, 1, 0, 0, 1);
+            yield return new(true, Orientation.Vertical, 0, 0, 0, 2, specified, 0, 2, 0, 1);
+            yield return new(true, Orientation.Vertical, 0, 0, 1, 2, specified, 1, 2, 0, 1);
+            yield return new(true, Orientation.Vertical, 1, 2, 30, 40, specified, 30, 40, 1, 1);
         }
 
         foreach (BoundsSpecified specified in new BoundsSpecified[] { BoundsSpecified.Width, BoundsSpecified.Size, BoundsSpecified.All })
         {
-            yield return new object[] { true, Orientation.Vertical, 0, 0, 104, s_dimension, specified, s_dimension, s_dimension, 0, 1 };
-            yield return new object[] { true, Orientation.Vertical, 0, 0, 0, 0, specified, s_dimension, 0, 0, 1 };
-            yield return new object[] { true, Orientation.Vertical, -1, -2, -3, -4, specified, s_dimension, -4, 1, 1 };
-            yield return new object[] { true, Orientation.Vertical, 1, 0, 0, 0, specified, s_dimension, 0, 1, 1 };
-            yield return new object[] { true, Orientation.Vertical, 0, 2, 0, 0, specified, s_dimension, 0, 1, 1 };
-            yield return new object[] { true, Orientation.Vertical, 1, 2, 0, 0, specified, s_dimension, 0, 1, 1 };
-            yield return new object[] { true, Orientation.Vertical, 0, 0, 1, 0, specified, s_dimension, 0, 0, 1 };
-            yield return new object[] { true, Orientation.Vertical, 0, 0, 0, 2, specified, s_dimension, 2, 0, 1 };
-            yield return new object[] { true, Orientation.Vertical, 0, 0, 1, 2, specified, s_dimension, 2, 0, 1 };
-            yield return new object[] { true, Orientation.Vertical, 1, 2, 30, 40, specified, s_dimension, 40, 1, 1 };
+            yield return new(true, Orientation.Vertical, 0, 0, 104, s_dimension, specified, s_dimension, s_dimension, 0, 1);
+            yield return new(true, Orientation.Vertical, 0, 0, 0, 0, specified, s_dimension, 0, 0, 1);
+            yield return new(true, Orientation.Vertical, -1, -2, -3, -4, specified, s_dimension, -4, 1, 1);
+            yield return new(true, Orientation.Vertical, 1, 0, 0, 0, specified, s_dimension, 0, 1, 1);
+            yield return new(true, Orientation.Vertical, 0, 2, 0, 0, specified, s_dimension, 0, 1, 1);
+            yield return new(true, Orientation.Vertical, 1, 2, 0, 0, specified, s_dimension, 0, 1, 1);
+            yield return new(true, Orientation.Vertical, 0, 0, 1, 0, specified, s_dimension, 0, 0, 1);
+            yield return new(true, Orientation.Vertical, 0, 0, 0, 2, specified, s_dimension, 2, 0, 1);
+            yield return new(true, Orientation.Vertical, 0, 0, 1, 2, specified, s_dimension, 2, 0, 1);
+            yield return new(true, Orientation.Vertical, 1, 2, 30, 40, specified, s_dimension, 40, 1, 1);
         }
     }
 
@@ -3036,17 +3036,17 @@ public class TrackBarTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SetRange_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int, int, int>> SetRange_TestData()
     {
-        yield return new object[] { 0, 10, 0, 10, 5 };
-        yield return new object[] { 0, 9, 0, 9, 5 };
-        yield return new object[] { 1, 10, 1, 10, 5 };
-        yield return new object[] { 10, 0, 10, 10, 10 };
-        yield return new object[] { 1, 9, 1, 9, 5 };
-        yield return new object[] { 5, 9, 5, 9, 5 };
-        yield return new object[] { 6, 9, 6, 9, 6 };
-        yield return new object[] { 1, 5, 1, 5, 5 };
-        yield return new object[] { 1, 4, 1, 4, 4 };
+        yield return new(0, 10, 0, 10, 5);
+        yield return new(0, 9, 0, 9, 5);
+        yield return new(1, 10, 1, 10, 5);
+        yield return new(10, 0, 10, 10, 10);
+        yield return new(1, 9, 1, 9, 5);
+        yield return new(5, 9, 5, 9, 5);
+        yield return new(6, 9, 6, 9, 6);
+        yield return new(1, 5, 1, 5, 5);
+        yield return new(1, 4, 1, 4, 4);
     }
 
     [WinFormsTheory]
@@ -3065,17 +3065,17 @@ public class TrackBarTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SetRange_WithRange_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int, int, int, int>> SetRange_WithRange_TestData()
     {
-        yield return new object[] { 0, 10, 0, 10, 5, 0 };
-        yield return new object[] { 0, 9, 0, 9, 5, 1 };
-        yield return new object[] { 1, 10, 1, 10, 5, 1 };
-        yield return new object[] { 10, 0, 10, 10, 10, 1 };
-        yield return new object[] { 1, 9, 1, 9, 5, 1 };
-        yield return new object[] { 5, 9, 5, 9, 5, 1 };
-        yield return new object[] { 6, 9, 6, 9, 6, 1 };
-        yield return new object[] { 1, 5, 1, 5, 5, 1 };
-        yield return new object[] { 1, 4, 1, 4, 4, 1 };
+        yield return new(0, 10, 0, 10, 5, 0);
+        yield return new(0, 9, 0, 9, 5, 1);
+        yield return new(1, 10, 1, 10, 5, 1);
+        yield return new(10, 0, 10, 10, 10, 1);
+        yield return new(1, 9, 1, 9, 5, 1);
+        yield return new(5, 9, 5, 9, 5, 1);
+        yield return new(6, 9, 6, 9, 6, 1);
+        yield return new(1, 5, 1, 5, 5, 1);
+        yield return new(1, 4, 1, 4, 4, 1);
     }
 
     [WinFormsTheory]
@@ -3147,38 +3147,40 @@ public class TrackBarTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> WndProc_Scroll_TestData()
+    public static IEnumerable<TheoryDataRow<uint, IntPtr>> WndProc_Scroll_TestData()
     {
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, IntPtr.Zero };
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, PARAM.FromLowHigh(-1, int.MaxValue) };
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, PARAM.FromLowHigh(0, int.MaxValue) };
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, PARAM.FromLowHigh(1, int.MaxValue) };
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, PARAM.FromLowHigh(2, int.MaxValue) };
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, PARAM.FromLowHigh(3, int.MaxValue) };
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, PARAM.FromLowHigh(4, int.MaxValue) };
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, PARAM.FromLowHigh(5, int.MaxValue) };
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, PARAM.FromLowHigh(6, int.MaxValue) };
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, PARAM.FromLowHigh(7, int.MaxValue) };
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, PARAM.FromLowHigh(8, int.MaxValue) };
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, PARAM.FromLowHigh(9, int.MaxValue) };
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, IntPtr.Zero);
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, PARAM.FromLowHigh(-1, int.MaxValue));
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, PARAM.FromLowHigh(0, int.MaxValue));
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, PARAM.FromLowHigh(1, int.MaxValue));
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, PARAM.FromLowHigh(2, int.MaxValue));
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, PARAM.FromLowHigh(3, int.MaxValue));
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, PARAM.FromLowHigh(4, int.MaxValue));
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, PARAM.FromLowHigh(5, int.MaxValue));
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, PARAM.FromLowHigh(6, int.MaxValue));
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, PARAM.FromLowHigh(7, int.MaxValue));
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, PARAM.FromLowHigh(8, int.MaxValue));
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, PARAM.FromLowHigh(9, int.MaxValue));
 
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, IntPtr.Zero };
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, PARAM.FromLowHigh(-1, int.MaxValue) };
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, PARAM.FromLowHigh(0, int.MaxValue) };
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, PARAM.FromLowHigh(1, int.MaxValue) };
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, PARAM.FromLowHigh(2, int.MaxValue) };
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, PARAM.FromLowHigh(3, int.MaxValue) };
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, PARAM.FromLowHigh(4, int.MaxValue) };
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, PARAM.FromLowHigh(5, int.MaxValue) };
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, PARAM.FromLowHigh(6, int.MaxValue) };
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, PARAM.FromLowHigh(7, int.MaxValue) };
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, PARAM.FromLowHigh(8, int.MaxValue) };
-        yield return new object[] { MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, PARAM.FromLowHigh(9, int.MaxValue) };
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, IntPtr.Zero);
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, PARAM.FromLowHigh(-1, int.MaxValue));
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, PARAM.FromLowHigh(0, int.MaxValue));
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, PARAM.FromLowHigh(1, int.MaxValue));
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, PARAM.FromLowHigh(2, int.MaxValue));
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, PARAM.FromLowHigh(3, int.MaxValue));
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, PARAM.FromLowHigh(4, int.MaxValue));
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, PARAM.FromLowHigh(5, int.MaxValue));
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, PARAM.FromLowHigh(6, int.MaxValue));
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, PARAM.FromLowHigh(7, int.MaxValue));
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, PARAM.FromLowHigh(8, int.MaxValue));
+        yield return new(MessageId.WM_REFLECT | PInvokeCore.WM_VSCROLL, PARAM.FromLowHigh(9, int.MaxValue));
     }
 
     [WinFormsTheory]
     [MemberData(nameof(WndProc_Scroll_TestData))]
+#pragma warning disable xUnit1039 // Preserve the original uint rows for xUnit's int argument conversion.
     public void TrackBar_WndProc_InvokeScrollWithHandle_Success(int msg, IntPtr wParam)
+#pragma warning restore xUnit1039
     {
         using SubTrackBar control = new()
         {
@@ -3211,6 +3213,184 @@ public class TrackBarTests
         Assert.Equal(0, invalidatedCallCount);
         Assert.Equal(0, styleChangedCallCount);
         Assert.Equal(0, createdCallCount);
+    }
+
+    public static IEnumerable<TheoryDataRow<Orientation, int>> NativeScroll_TestData()
+    {
+        foreach (Orientation orientation in new[] { Orientation.Horizontal, Orientation.Vertical })
+        {
+            for (int code = 0; code <= 9; code++)
+            {
+                yield return new(orientation, code);
+            }
+        }
+    }
+
+    [WinFormsTheory]
+    [MemberData(nameof(NativeScroll_TestData))]
+    public void TrackBar_NativeScroll_ChangedPosition_RaisesEventsForAcceptedCodes(Orientation orientation, int code)
+    {
+        // A parent-routed native movement raises Scroll before ValueChanged; ignored and repeated notifications do not.
+        using Panel parent = new();
+        using TrackBar control = new() { Orientation = orientation };
+        parent.Controls.Add(control);
+        control.SetRange(-10, 20);
+        control.Value = 3;
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        List<string> events = [];
+        control.Scroll += (sender, e) => events.Add(nameof(TrackBar.Scroll));
+        control.ValueChanged += (sender, e) => events.Add(nameof(TrackBar.ValueChanged));
+
+        PInvokeCore.SendMessage(control, PInvoke.TBM_SETPOS, (WPARAM)(BOOL)true, (LPARAM)15);
+        uint message = orientation == Orientation.Horizontal
+            ? PInvokeCore.WM_HSCROLL
+            : PInvokeCore.WM_VSCROLL;
+        int positionPayload = code is 4 or 5 ? 15 : 0;
+        PInvokeCore.SendMessage(parent, message, (WPARAM)PARAM.FromLowHigh(code, positionPayload), (LPARAM)control.Handle);
+
+        bool accepted = code is not (4 or 9);
+        Assert.Equal(accepted ? new[] { nameof(TrackBar.Scroll), nameof(TrackBar.ValueChanged) } : [], events);
+        events.Clear();
+        PInvokeCore.SendMessage(parent, message, (WPARAM)PARAM.FromLowHigh(code, positionPayload), (LPARAM)control.Handle);
+        Assert.Empty(events);
+        if (!accepted)
+        {
+            PInvokeCore.SendMessage(parent, message, (WPARAM)PInvoke.TB_ENDTRACK, (LPARAM)control.Handle);
+            Assert.Equal(new[] { nameof(TrackBar.Scroll), nameof(TrackBar.ValueChanged) }, events);
+            events.Clear();
+        }
+
+        Assert.Equal(orientation == Orientation.Horizontal ? 15 : -5, control.Value);
+
+        control.Value = 20;
+        Assert.Equal(new[] { nameof(TrackBar.ValueChanged) }, events);
+        events.Clear();
+        control.Value = 20;
+        Assert.Empty(events);
+    }
+
+    [WinFormsFact]
+    public void TrackBar_NativeThumbTrack_UsesFullNativePosition()
+    {
+        // The native position, rather than the truncated notification payload, determines the value.
+        using TrackBar control = new() { TickStyle = TickStyle.None };
+        control.SetRange(0, 100000);
+        control.Value = 4464;
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        List<string> events = [];
+        control.Scroll += (sender, e) => events.Add(nameof(TrackBar.Scroll));
+        control.ValueChanged += (sender, e) => events.Add(nameof(TrackBar.ValueChanged));
+
+        PInvokeCore.SendMessage(control, PInvoke.TBM_SETPOS, (WPARAM)(BOOL)true, (LPARAM)70000);
+        PInvokeCore.SendMessage(control, MessageId.WM_REFLECT | PInvokeCore.WM_HSCROLL, (WPARAM)PARAM.FromLowHigh(5, 70000));
+        Assert.Equal(new[] { nameof(TrackBar.Scroll), nameof(TrackBar.ValueChanged) }, events);
+        events.Clear();
+        control.Value = 70000;
+        Assert.Empty(events);
+        Assert.Equal(70000, control.Value);
+    }
+
+    [WinFormsTheory]
+    [InlineData(Orientation.Horizontal, -5)]
+    [InlineData(Orientation.Vertical, 15)]
+    public void TrackBar_RecreateHandle_PreservesNativeRangePositionAndSteps(Orientation orientation, int expectedPosition)
+    {
+        // Non-default bounds and step sizes survive orientation and tick-style handle recreation.
+        using TrackBar control = new()
+        {
+            Orientation = orientation == Orientation.Horizontal ? Orientation.Vertical : Orientation.Horizontal
+        };
+        control.SetRange(-10, 20);
+        control.Value = -5;
+        control.LargeChange = 7;
+        control.SmallChange = 2;
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        control.Orientation = orientation;
+        AssertNativeState();
+        control.TickStyle = TickStyle.Both;
+        AssertNativeState();
+        Assert.Equal((uint)PInvoke.TBS_BOTH, (uint)PInvokeCore.GetWindowLong(control, WINDOW_LONG_PTR_INDEX.GWL_STYLE) & (uint)PInvoke.TBS_BOTH);
+
+        void AssertNativeState()
+        {
+            Assert.Equal(-10, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETRANGEMIN));
+            Assert.Equal(20, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETRANGEMAX));
+            Assert.Equal(expectedPosition, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETPOS));
+            Assert.Equal(7, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETPAGESIZE));
+            Assert.Equal(2, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETLINESIZE));
+            Assert.Equal(-5, control.Value);
+            uint style = (uint)PInvokeCore.GetWindowLong(control, WINDOW_LONG_PTR_INDEX.GWL_STYLE);
+            Assert.Equal(orientation == Orientation.Vertical ? (uint)PInvoke.TBS_VERT : 0u, style & (uint)PInvoke.TBS_VERT);
+        }
+    }
+
+    [WinFormsFact]
+    public void TrackBar_TickFrequency_UpdatesNativeTickCount()
+    {
+        // Changing frequency updates the native tick count, including after tick-style recreation.
+        using TrackBar control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        control.TickFrequency = 2;
+        Assert.Equal(6, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETNUMTICS));
+
+        control.TickStyle = TickStyle.TopLeft;
+        Assert.Equal(6, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETNUMTICS));
+        control.TickFrequency = 5;
+        Assert.Equal(3, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETNUMTICS));
+        control.TickStyle = TickStyle.None;
+        Assert.Equal(0, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETNUMTICS));
+    }
+
+    [WinFormsFact]
+    public void TrackBar_ManualTicks_UpdatesNativeTickPositions()
+    {
+        // A wide range uses explicitly placed native ticks, which change with the frequency.
+        using TrackBar control = new()
+        {
+            AutoSize = false,
+            Size = new Size(400, 50),
+            Maximum = 1000,
+            TickFrequency = 50
+        };
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        Assert.Equal(0u, (uint)PInvokeCore.GetWindowLong(control, WINDOW_LONG_PTR_INDEX.GWL_STYLE) & (uint)PInvoke.TBS_AUTOTICKS);
+        AssertTicks(50, 18);
+
+        control.TickFrequency = 100;
+        AssertTicks(100, 8);
+
+        void AssertTicks(int frequency, int requiredCount)
+        {
+            int count = (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETNUMTICS) - 2;
+            Assert.InRange(count, requiredCount, requiredCount + 1);
+            int[] actual = Enumerable.Range(0, count)
+                .Select(index => (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETTIC, (WPARAM)index))
+                .Order()
+                .ToArray();
+            int[] expected = Enumerable.Range(1, count).Select(index => index * frequency).ToArray();
+            Assert.Equal(expected, actual);
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(-11)]
+    [InlineData(21)]
+    public void TrackBar_Value_OutOfRangeWithHandle_PreservesNativePosition(int value)
+    {
+        // Invalid assignments outside non-default bounds leave the thumb and events unchanged.
+        using TrackBar control = new();
+        control.SetRange(-10, 20);
+        control.Value = 3;
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        int eventCount = 0;
+        control.Scroll += (sender, e) => eventCount++;
+        control.ValueChanged += (sender, e) => eventCount++;
+
+        Assert.Throws<ArgumentOutOfRangeException>("value", () => control.Value = value);
+        Assert.Equal(3, (int)PInvokeCore.SendMessage(control, PInvoke.TBM_GETPOS));
+        control.Value = 3;
+        Assert.Equal(0, eventCount);
+        Assert.Equal(3, control.Value);
     }
 
     [WinFormsFact]

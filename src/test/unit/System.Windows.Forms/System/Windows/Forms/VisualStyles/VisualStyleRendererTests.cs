@@ -5,22 +5,24 @@
 
 using System.ComponentModel;
 using System.Drawing;
+using System.Reflection;
+using Microsoft.DotNet.RemoteExecutor;
 
 namespace System.Windows.Forms.VisualStyles.Tests;
 
 // NB: doesn't require thread affinity
 public class VisualStyleRendererTests
 {
-    public static IEnumerable<object[]> Ctor_VisualStyleElement_TestData()
+    public static IEnumerable<TheoryDataRow<VisualStyleElement>> Ctor_VisualStyleElement_TestData()
     {
-        yield return new object[] { VisualStyleElement.Button.PushButton.Hot };
-        yield return new object[] { VisualStyleElement.Button.PushButton.Normal };
-        yield return new object[] { VisualStyleElement.Button.RadioButton.CheckedHot };
-        yield return new object[] { VisualStyleElement.Button.RadioButton.CheckedNormal };
-        yield return new object[] { VisualStyleElement.ComboBox.DropDownButton.Hot };
-        yield return new object[] { VisualStyleElement.ComboBox.DropDownButton.Normal };
-        yield return new object[] { VisualStyleElement.CreateElement("BUTTON", 0, int.MinValue) };
-        yield return new object[] { VisualStyleElement.CreateElement("BUTTON", 0, int.MaxValue) };
+        yield return new(VisualStyleElement.Button.PushButton.Hot);
+        yield return new(VisualStyleElement.Button.PushButton.Normal);
+        yield return new(VisualStyleElement.Button.RadioButton.CheckedHot);
+        yield return new(VisualStyleElement.Button.RadioButton.CheckedNormal);
+        yield return new(VisualStyleElement.ComboBox.DropDownButton.Hot);
+        yield return new(VisualStyleElement.ComboBox.DropDownButton.Normal);
+        yield return new(VisualStyleElement.CreateElement("BUTTON", 0, int.MinValue));
+        yield return new(VisualStyleElement.CreateElement("BUTTON", 0, int.MaxValue));
     }
 
     [Theory]
@@ -41,13 +43,13 @@ public class VisualStyleRendererTests
         Assert.Throws<ArgumentNullException>("className", () => new VisualStyleRenderer(null, 0, 0));
     }
 
-    public static IEnumerable<object[]> Ctor_InvalidElement_TestData()
+    public static IEnumerable<TheoryDataRow<VisualStyleElement>> Ctor_InvalidElement_TestData()
     {
-        yield return new object[] { VisualStyleElement.CreateElement("", 0, 0) };
-        yield return new object[] { VisualStyleElement.CreateElement("NoSuchClassName", 0, 0) };
-        yield return new object[] { VisualStyleElement.CreateElement("BUTTON", -1, 0) };
-        yield return new object[] { VisualStyleElement.CreateElement("BUTTON", int.MinValue, 0) };
-        yield return new object[] { VisualStyleElement.CreateElement("BUTTON", int.MaxValue, 0) };
+        yield return new(VisualStyleElement.CreateElement("", 0, 0));
+        yield return new(VisualStyleElement.CreateElement("NoSuchClassName", 0, 0));
+        yield return new(VisualStyleElement.CreateElement("BUTTON", -1, 0));
+        yield return new(VisualStyleElement.CreateElement("BUTTON", int.MinValue, 0));
+        yield return new(VisualStyleElement.CreateElement("BUTTON", int.MaxValue, 0));
     }
 
     [Theory]
@@ -90,17 +92,17 @@ public class VisualStyleRendererTests
         Assert.Equal(result, VisualStyleRenderer.IsSupported);
     }
 
-    public static IEnumerable<object[]> IsElementDefined_TestData()
+    public static IEnumerable<TheoryDataRow<VisualStyleElement, bool>> IsElementDefined_TestData()
     {
-        yield return new object[] { VisualStyleElement.Button.PushButton.Hot, true };
-        yield return new object[] { VisualStyleElement.Button.PushButton.Normal, true };
-        yield return new object[] { VisualStyleElement.Button.RadioButton.CheckedHot, true };
-        yield return new object[] { VisualStyleElement.Button.RadioButton.CheckedNormal, true };
-        yield return new object[] { VisualStyleElement.ComboBox.DropDownButton.Hot, true };
-        yield return new object[] { VisualStyleElement.ComboBox.DropDownButton.Normal, true };
+        yield return new(VisualStyleElement.Button.PushButton.Hot, true);
+        yield return new(VisualStyleElement.Button.PushButton.Normal, true);
+        yield return new(VisualStyleElement.Button.RadioButton.CheckedHot, true);
+        yield return new(VisualStyleElement.Button.RadioButton.CheckedNormal, true);
+        yield return new(VisualStyleElement.ComboBox.DropDownButton.Hot, true);
+        yield return new(VisualStyleElement.ComboBox.DropDownButton.Normal, true);
 
-        yield return new object[] { VisualStyleElement.CreateElement(string.Empty, 0, 0), false };
-        yield return new object[] { VisualStyleElement.CreateElement("NoSuchName", 0, 0), false };
+        yield return new(VisualStyleElement.CreateElement(string.Empty, 0, 0), false);
+        yield return new(VisualStyleElement.CreateElement("NoSuchName", 0, 0), false);
     }
 
     [Theory]
@@ -116,17 +118,139 @@ public class VisualStyleRendererTests
         Assert.Throws<ArgumentNullException>("element", () => VisualStyleRenderer.IsElementDefined(null));
     }
 
-    public static IEnumerable<object[]> DrawBackground_IDeviceContext_Rectangle_TestData()
+    public static IEnumerable<TheoryDataRow<string, int, int, bool>> IsElementDefined_ClassPartState_TestData()
     {
-        yield return new object[] { new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(0, 0, 3, 4) };
-        yield return new object[] { new Rectangle(0, 0, 0, 4) };
-        yield return new object[] { new Rectangle(0, 0, -1, 4) };
-        yield return new object[] { new Rectangle(0, 0, 3, 0) };
-        yield return new object[] { new Rectangle(0, 0, 3, -1) };
-        yield return new object[] { new Rectangle(0, 0, 0, 0) };
-        yield return new object[] { new Rectangle(0, 0, -1, -1) };
-        yield return new object[] { new Rectangle(-1, -2, 3, 4) };
+        // A defined part stays defined whatever state is requested, including states the theme doesn't have.
+        yield return new("BUTTON", 1, 0, true);
+        yield return new("BUTTON", 1, -1, true);
+        yield return new("BUTTON", 1, int.MinValue, true);
+        yield return new("BUTTON", 1, int.MaxValue, true);
+
+        // Part 0 refers to the theme class itself, so it is defined whenever the class exists.
+        yield return new("BUTTON", 0, 0, true);
+        yield return new("BUTTON", 0, int.MaxValue, true);
+
+        // An existing class doesn't make an undefined part valid, even with a valid state.
+        yield return new("BUTTON", -1, 1, false);
+        yield return new("BUTTON", int.MinValue, 1, false);
+        yield return new("BUTTON", int.MaxValue, 1, false);
+
+        // An unknown class is never defined, not even at the class level.
+        yield return new("NoSuchClassName", 1, 1, false);
+        yield return new("NoSuchClassName", 0, int.MaxValue, false);
+    }
+
+    [Theory]
+    [MemberData(nameof(IsElementDefined_ClassPartState_TestData))]
+    public void VisualStyleRenderer_IsElementDefined_ClassPartState_ReturnsExpected(string className, int part, int state, bool expected)
+    {
+        // Scenario: callers describe an element by class, part and state. Only the class and part are
+        // looked up in the current theme; the state never decides whether the element exists.
+        Assert.Equal(expected, VisualStyleRenderer.IsElementDefined(VisualStyleElement.CreateElement(className, part, state)));
+    }
+
+    public static IEnumerable<TheoryDataRow<string, string>> FactoryDescriptorParts_TestData()
+    {
+        foreach (Type classType in typeof(VisualStyleElement).GetNestedTypes(BindingFlags.Public))
+        {
+            foreach (Type partType in classType.GetNestedTypes(BindingFlags.Public))
+            {
+                if (GetFactoryDescriptors(partType).Any())
+                {
+                    yield return new(classType.Name, partType.Name);
+                }
+            }
+        }
+    }
+
+    private static IEnumerable<VisualStyleElement> GetFactoryDescriptors(Type partType) =>
+        partType.GetProperties(BindingFlags.Public | BindingFlags.Static)
+            .Where(property => property.PropertyType == typeof(VisualStyleElement))
+            .Select(property => (VisualStyleElement)property.GetValue(null));
+
+    private static bool IsDefinedByCurrentTheme(string className, int part)
+    {
+        // Ask the theme directly, without the renderer's handle cache. Part 0 refers to the class itself.
+        using PInvoke.OpenThemeDataScope theme = new(HWND.Null, className);
+        return !theme.IsNull && (part == 0 || (bool)PInvoke.IsThemePartDefined(theme, part, 0));
+    }
+
+    [Theory]
+    [MemberData(nameof(FactoryDescriptorParts_TestData))]
+    public void VisualStyleRenderer_IsElementDefined_FactoryDescriptor_MatchesRendererCreation(string className, string partName)
+    {
+        // Scenario: every public descriptor names a theme class and part, but the current theme may not
+        // define it. The answer must match what the theme itself reports for that class and part, must not
+        // depend on the descriptor's state, and a renderer can be created exactly when the element is defined.
+        Type partType = typeof(VisualStyleElement).GetNestedType(className).GetNestedType(partName);
+
+        foreach (VisualStyleElement element in GetFactoryDescriptors(partType))
+        {
+            bool expected = IsDefinedByCurrentTheme(element.ClassName, element.Part);
+            Assert.Equal(expected, VisualStyleRenderer.IsElementDefined(element));
+            Assert.Equal(expected, VisualStyleRenderer.IsElementDefined(VisualStyleElement.CreateElement(element.ClassName, element.Part, 0)));
+
+            if (expected)
+            {
+                VisualStyleRenderer renderer = new(element);
+                Assert.Equal(element.ClassName, renderer.Class);
+                Assert.Equal(element.Part, renderer.Part);
+                Assert.Equal(element.State, renderer.State);
+            }
+            else
+            {
+                Assert.Throws<ArgumentException>(() => new VisualStyleRenderer(element));
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(VisualStyleState.NoneEnabled)]
+    [InlineData(VisualStyleState.NonClientAreaEnabled)]
+    public void VisualStyleRenderer_IsElementDefined_ClientAreaStylesDisabled_ThrowsInvalidOperationException(VisualStyleState state)
+    {
+        // Scenario: an application turns off visual styles for its client area. Theme elements can then
+        // no longer be resolved, so lookups and renderer creation fail instead of claiming an element
+        // is or isn't defined. A separate process is used because the setting applies to the whole process.
+        RemoteExecutor.Invoke(static stateString =>
+        {
+            // Start from a process where the renderer is supported, so the failures below are caused by
+            // turning the client area styles off.
+            Application.VisualStyleState = VisualStyleState.ClientAndNonClientAreasEnabled;
+            Assert.True(VisualStyleRenderer.IsSupported);
+
+            VisualStyleState disabledState = Enum.Parse<VisualStyleState>(stateString);
+            Application.VisualStyleState = disabledState;
+            Assert.Equal(disabledState, Application.VisualStyleState);
+            Assert.False(VisualStyleRenderer.IsSupported);
+
+            string expectedMessage = VisualStyleInformation.IsEnabledByUser
+                ? SR.VisualStylesDisabledInClientArea
+                : SR.VisualStyleNotActive;
+
+            Assert.Equal(expectedMessage, Assert.Throws<InvalidOperationException>(
+                () => VisualStyleRenderer.IsElementDefined(VisualStyleElement.Button.PushButton.Normal)).Message);
+            Assert.Equal(expectedMessage, Assert.Throws<InvalidOperationException>(
+                () => VisualStyleRenderer.IsElementDefined(VisualStyleElement.CreateElement("NoSuchClassName", 0, 0))).Message);
+            Assert.Equal(expectedMessage, Assert.Throws<InvalidOperationException>(
+                () => new VisualStyleRenderer(VisualStyleElement.Button.PushButton.Normal)).Message);
+
+            // Argument validation still comes first.
+            Assert.Throws<ArgumentNullException>("element", () => VisualStyleRenderer.IsElementDefined(null));
+        }, state.ToString()).Dispose();
+    }
+
+    public static IEnumerable<TheoryDataRow<Rectangle>> DrawBackground_IDeviceContext_Rectangle_TestData()
+    {
+        yield return new(new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(0, 0, 3, 4));
+        yield return new(new Rectangle(0, 0, 0, 4));
+        yield return new(new Rectangle(0, 0, -1, 4));
+        yield return new(new Rectangle(0, 0, 3, 0));
+        yield return new(new Rectangle(0, 0, 3, -1));
+        yield return new(new Rectangle(0, 0, 0, 0));
+        yield return new(new Rectangle(0, 0, -1, -1));
+        yield return new(new Rectangle(-1, -2, 3, 4));
     }
 
     [Theory]
@@ -141,26 +265,26 @@ public class VisualStyleRendererTests
         Assert.Equal(0, renderer.LastHResult);
     }
 
-    public static IEnumerable<object[]> DrawBackground_IDeviceContext_Rectangle_Rectangle_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, Rectangle>> DrawBackground_IDeviceContext_Rectangle_Rectangle_TestData()
     {
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(0, 0, 3, 4), new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(0, 0, 0, 4), new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(0, 0, -1, 4), new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(0, 0, 3, 0), new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(0, 0, 3, -1), new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(0, 0, 0, 0), new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(0, 0, -1, -1), new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(-1, -2, 3, 4), new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Rectangle(0, 0, 3, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Rectangle(0, 0, 0, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Rectangle(0, 0, -1, 4) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Rectangle(0, 0, 3, 0) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Rectangle(0, 0, 3, -1) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Rectangle(0, 0, 0, 0) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Rectangle(0, 0, -1, -1) };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Rectangle(-1, -2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(0, 0, 3, 4), new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(0, 0, 0, 4), new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(0, 0, -1, 4), new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(0, 0, 3, 0), new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(0, 0, 3, -1), new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(0, 0, 0, 0), new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(0, 0, -1, -1), new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(-1, -2, 3, 4), new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Rectangle(0, 0, 3, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Rectangle(0, 0, 0, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Rectangle(0, 0, -1, 4));
+        yield return new(new Rectangle(1, 2, 3, 4), new Rectangle(0, 0, 3, 0));
+        yield return new(new Rectangle(1, 2, 3, 4), new Rectangle(0, 0, 3, -1));
+        yield return new(new Rectangle(1, 2, 3, 4), new Rectangle(0, 0, 0, 0));
+        yield return new(new Rectangle(1, 2, 3, 4), new Rectangle(0, 0, -1, -1));
+        yield return new(new Rectangle(1, 2, 3, 4), new Rectangle(-1, -2, 3, 4));
     }
 
     [Theory]
@@ -183,19 +307,19 @@ public class VisualStyleRendererTests
         Assert.Throws<ArgumentNullException>("dc", () => renderer.DrawBackground(null, new Rectangle(1, 2, 3, 4), new Rectangle(1, 2, 3, 4)));
     }
 
-    public static IEnumerable<object[]> DrawEdge_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, Edges, EdgeStyle, EdgeEffects>> DrawEdge_TestData()
     {
-        yield return new object[] { new Rectangle(1, 2, 3, 4), Edges.Left, EdgeStyle.Raised, EdgeEffects.None };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), Edges.Top, EdgeStyle.Bump, EdgeEffects.Mono };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), Edges.Left | Edges.Top | Edges.Right | Edges.Bottom | Edges.Diagonal, EdgeStyle.Sunken, EdgeEffects.FillInterior | EdgeEffects.Flat | EdgeEffects.Soft | EdgeEffects.Mono };
-        yield return new object[] { new Rectangle(0, 0, 3, 4), Edges.Left, EdgeStyle.Raised, EdgeEffects.None };
-        yield return new object[] { new Rectangle(0, 0, 0, 4), Edges.Left, EdgeStyle.Raised, EdgeEffects.None };
-        yield return new object[] { new Rectangle(0, 0, -1, 4), Edges.Left, EdgeStyle.Raised, EdgeEffects.None };
-        yield return new object[] { new Rectangle(0, 0, 3, 0), Edges.Left, EdgeStyle.Raised, EdgeEffects.None };
-        yield return new object[] { new Rectangle(0, 0, 3, -1), Edges.Left, EdgeStyle.Raised, EdgeEffects.None };
-        yield return new object[] { new Rectangle(0, 0, 0, 0), Edges.Left, EdgeStyle.Raised, EdgeEffects.None };
-        yield return new object[] { new Rectangle(0, 0, -1, -1), Edges.Left, EdgeStyle.Raised, EdgeEffects.None };
-        yield return new object[] { new Rectangle(-1, -2, 3, 4), Edges.Left, EdgeStyle.Raised, EdgeEffects.None };
+        yield return new(new Rectangle(1, 2, 3, 4), Edges.Left, EdgeStyle.Raised, EdgeEffects.None);
+        yield return new(new Rectangle(1, 2, 3, 4), Edges.Top, EdgeStyle.Bump, EdgeEffects.Mono);
+        yield return new(new Rectangle(1, 2, 3, 4), Edges.Left | Edges.Top | Edges.Right | Edges.Bottom | Edges.Diagonal, EdgeStyle.Sunken, EdgeEffects.FillInterior | EdgeEffects.Flat | EdgeEffects.Soft | EdgeEffects.Mono);
+        yield return new(new Rectangle(0, 0, 3, 4), Edges.Left, EdgeStyle.Raised, EdgeEffects.None);
+        yield return new(new Rectangle(0, 0, 0, 4), Edges.Left, EdgeStyle.Raised, EdgeEffects.None);
+        yield return new(new Rectangle(0, 0, -1, 4), Edges.Left, EdgeStyle.Raised, EdgeEffects.None);
+        yield return new(new Rectangle(0, 0, 3, 0), Edges.Left, EdgeStyle.Raised, EdgeEffects.None);
+        yield return new(new Rectangle(0, 0, 3, -1), Edges.Left, EdgeStyle.Raised, EdgeEffects.None);
+        yield return new(new Rectangle(0, 0, 0, 0), Edges.Left, EdgeStyle.Raised, EdgeEffects.None);
+        yield return new(new Rectangle(0, 0, -1, -1), Edges.Left, EdgeStyle.Raised, EdgeEffects.None);
+        yield return new(new Rectangle(-1, -2, 3, 4), Edges.Left, EdgeStyle.Raised, EdgeEffects.None);
     }
 
     [Theory]
@@ -332,17 +456,17 @@ public class VisualStyleRendererTests
         Assert.Throws<ArgumentOutOfRangeException>("imageIndex", () => renderer.DrawImage(graphics, new Rectangle(1, 2, 3, 4), imageList, imageIndex));
     }
 
-    public static IEnumerable<object[]> DrawParentBackground_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle>> DrawParentBackground_TestData()
     {
-        yield return new object[] { new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(0, 0, 3, 4) };
-        yield return new object[] { new Rectangle(0, 0, 0, 4) };
-        yield return new object[] { new Rectangle(0, 0, -1, 4) };
-        yield return new object[] { new Rectangle(0, 0, 3, 0) };
-        yield return new object[] { new Rectangle(0, 0, 3, -1) };
-        yield return new object[] { new Rectangle(0, 0, 0, 0) };
-        yield return new object[] { new Rectangle(0, 0, -1, -1) };
-        yield return new object[] { new Rectangle(-1, -2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(0, 0, 3, 4));
+        yield return new(new Rectangle(0, 0, 0, 4));
+        yield return new(new Rectangle(0, 0, -1, 4));
+        yield return new(new Rectangle(0, 0, 3, 0));
+        yield return new(new Rectangle(0, 0, 3, -1));
+        yield return new(new Rectangle(0, 0, 0, 0));
+        yield return new(new Rectangle(0, 0, -1, -1));
+        yield return new(new Rectangle(-1, -2, 3, 4));
     }
 
     [Theory]
@@ -359,17 +483,17 @@ public class VisualStyleRendererTests
         Assert.Equal(0, renderer.LastHResult);
     }
 
-    public static IEnumerable<object[]> DrawParentBackground_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle>> DrawParentBackground_WithHandle_TestData()
     {
-        yield return new object[] { new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new Rectangle(0, 0, 3, 4) };
-        yield return new object[] { new Rectangle(0, 0, 0, 4) };
-        yield return new object[] { new Rectangle(0, 0, -1, 4) };
-        yield return new object[] { new Rectangle(0, 0, 3, 0) };
-        yield return new object[] { new Rectangle(0, 0, 3, -1) };
-        yield return new object[] { new Rectangle(0, 0, 0, 0) };
-        yield return new object[] { new Rectangle(0, 0, -1, -1) };
-        yield return new object[] { new Rectangle(-1, -2, 3, 4) };
+        yield return new(new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(0, 0, 3, 4));
+        yield return new(new Rectangle(0, 0, 0, 4));
+        yield return new(new Rectangle(0, 0, -1, 4));
+        yield return new(new Rectangle(0, 0, 3, 0));
+        yield return new(new Rectangle(0, 0, 3, -1));
+        yield return new(new Rectangle(0, 0, 0, 0));
+        yield return new(new Rectangle(0, 0, -1, -1));
+        yield return new(new Rectangle(-1, -2, 3, 4));
     }
 
     [Theory]
@@ -395,19 +519,19 @@ public class VisualStyleRendererTests
         Assert.Throws<ArgumentNullException>("dc", () => renderer.DrawParentBackground(null, new Rectangle(1, 2, 3, 4), childControl));
     }
 
-    public static IEnumerable<object[]> DrawText_IDeviceContext_Rectangle_String_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, string>> DrawText_IDeviceContext_Rectangle_String_TestData()
     {
         foreach (string textToDraw in new string[] { null, string.Empty, "text" })
         {
-            yield return new object[] { new Rectangle(1, 2, 3, 4), textToDraw };
-            yield return new object[] { new Rectangle(0, 0, 3, 4), textToDraw };
-            yield return new object[] { new Rectangle(0, 0, 0, 4), textToDraw };
-            yield return new object[] { new Rectangle(0, 0, -1, 4), textToDraw };
-            yield return new object[] { new Rectangle(0, 0, 3, 0), textToDraw };
-            yield return new object[] { new Rectangle(0, 0, 3, -1), textToDraw };
-            yield return new object[] { new Rectangle(0, 0, 0, 0), textToDraw };
-            yield return new object[] { new Rectangle(0, 0, -1, -1), textToDraw };
-            yield return new object[] { new Rectangle(-1, -2, 3, 4), textToDraw };
+            yield return new(new Rectangle(1, 2, 3, 4), textToDraw);
+            yield return new(new Rectangle(0, 0, 3, 4), textToDraw);
+            yield return new(new Rectangle(0, 0, 0, 4), textToDraw);
+            yield return new(new Rectangle(0, 0, -1, 4), textToDraw);
+            yield return new(new Rectangle(0, 0, 3, 0), textToDraw);
+            yield return new(new Rectangle(0, 0, 3, -1), textToDraw);
+            yield return new(new Rectangle(0, 0, 0, 0), textToDraw);
+            yield return new(new Rectangle(0, 0, -1, -1), textToDraw);
+            yield return new(new Rectangle(-1, -2, 3, 4), textToDraw);
         }
     }
 
@@ -423,21 +547,21 @@ public class VisualStyleRendererTests
         Assert.Equal(0, renderer.LastHResult);
     }
 
-    public static IEnumerable<object[]> DrawText_IDeviceContext_Rectangle_String_Bool_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, string, bool>> DrawText_IDeviceContext_Rectangle_String_Bool_TestData()
     {
         foreach (string textToDraw in new string[] { null, string.Empty, "text" })
         {
             foreach (bool drawDisabled in new bool[] { true, false })
             {
-                yield return new object[] { new Rectangle(1, 2, 3, 4), textToDraw, drawDisabled };
-                yield return new object[] { new Rectangle(0, 0, 3, 4), textToDraw, drawDisabled };
-                yield return new object[] { new Rectangle(0, 0, 0, 4), textToDraw, drawDisabled };
-                yield return new object[] { new Rectangle(0, 0, -1, 4), textToDraw, drawDisabled };
-                yield return new object[] { new Rectangle(0, 0, 3, 0), textToDraw, drawDisabled };
-                yield return new object[] { new Rectangle(0, 0, 3, -1), textToDraw, drawDisabled };
-                yield return new object[] { new Rectangle(0, 0, 0, 0), textToDraw, drawDisabled };
-                yield return new object[] { new Rectangle(0, 0, -1, -1), textToDraw, drawDisabled };
-                yield return new object[] { new Rectangle(-1, -2, 3, 4), textToDraw, drawDisabled };
+                yield return new(new Rectangle(1, 2, 3, 4), textToDraw, drawDisabled);
+                yield return new(new Rectangle(0, 0, 3, 4), textToDraw, drawDisabled);
+                yield return new(new Rectangle(0, 0, 0, 4), textToDraw, drawDisabled);
+                yield return new(new Rectangle(0, 0, -1, 4), textToDraw, drawDisabled);
+                yield return new(new Rectangle(0, 0, 3, 0), textToDraw, drawDisabled);
+                yield return new(new Rectangle(0, 0, 3, -1), textToDraw, drawDisabled);
+                yield return new(new Rectangle(0, 0, 0, 0), textToDraw, drawDisabled);
+                yield return new(new Rectangle(0, 0, -1, -1), textToDraw, drawDisabled);
+                yield return new(new Rectangle(-1, -2, 3, 4), textToDraw, drawDisabled);
             }
         }
     }
@@ -454,21 +578,21 @@ public class VisualStyleRendererTests
         Assert.Equal(0, renderer.LastHResult);
     }
 
-    public static IEnumerable<object[]> DrawText_IDeviceContext_Rectangle_String_Bool_TextFormatFlags_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, string, bool, TextFormatFlags>> DrawText_IDeviceContext_Rectangle_String_Bool_TextFormatFlags_TestData()
     {
         foreach (string textToDraw in new string[] { null, string.Empty, "text" })
         {
             foreach (bool drawDisabled in new bool[] { true, false })
             {
-                yield return new object[] { new Rectangle(1, 2, 3, 4), textToDraw, drawDisabled, TextFormatFlags.Default };
-                yield return new object[] { new Rectangle(0, 0, 3, 4), textToDraw, drawDisabled, TextFormatFlags.VerticalCenter };
-                yield return new object[] { new Rectangle(0, 0, 0, 4), textToDraw, drawDisabled, TextFormatFlags.Default };
-                yield return new object[] { new Rectangle(0, 0, -1, 4), textToDraw, drawDisabled, TextFormatFlags.Default };
-                yield return new object[] { new Rectangle(0, 0, 3, 0), textToDraw, drawDisabled, TextFormatFlags.Default };
-                yield return new object[] { new Rectangle(0, 0, 3, -1), textToDraw, drawDisabled, TextFormatFlags.Default };
-                yield return new object[] { new Rectangle(0, 0, 0, 0), textToDraw, drawDisabled, TextFormatFlags.Default };
-                yield return new object[] { new Rectangle(0, 0, -1, -1), textToDraw, drawDisabled, TextFormatFlags.Default };
-                yield return new object[] { new Rectangle(-1, -2, 3, 4), textToDraw, drawDisabled, TextFormatFlags.Default };
+                yield return new(new Rectangle(1, 2, 3, 4), textToDraw, drawDisabled, TextFormatFlags.Default);
+                yield return new(new Rectangle(0, 0, 3, 4), textToDraw, drawDisabled, TextFormatFlags.VerticalCenter);
+                yield return new(new Rectangle(0, 0, 0, 4), textToDraw, drawDisabled, TextFormatFlags.Default);
+                yield return new(new Rectangle(0, 0, -1, 4), textToDraw, drawDisabled, TextFormatFlags.Default);
+                yield return new(new Rectangle(0, 0, 3, 0), textToDraw, drawDisabled, TextFormatFlags.Default);
+                yield return new(new Rectangle(0, 0, 3, -1), textToDraw, drawDisabled, TextFormatFlags.Default);
+                yield return new(new Rectangle(0, 0, 0, 0), textToDraw, drawDisabled, TextFormatFlags.Default);
+                yield return new(new Rectangle(0, 0, -1, -1), textToDraw, drawDisabled, TextFormatFlags.Default);
+                yield return new(new Rectangle(-1, -2, 3, 4), textToDraw, drawDisabled, TextFormatFlags.Default);
             }
         }
     }

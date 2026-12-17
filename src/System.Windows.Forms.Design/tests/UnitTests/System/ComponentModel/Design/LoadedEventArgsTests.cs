@@ -9,11 +9,11 @@ namespace System.ComponentModel.Design.Tests;
 
 public class LoadedEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Bool_ICollection_TestData()
+    public static IEnumerable<TheoryDataRow<bool, ICollection>> Ctor_Bool_ICollection_TestData()
     {
-        yield return new object[] { true, null };
-        yield return new object[] { false, Array.Empty<object>() };
-        yield return new object[] { true, new object[] { null } };
+        yield return new(true, null);
+        yield return new(false, Array.Empty<object>());
+        yield return new(true, new object[] { null });
     }
 
     [Theory]

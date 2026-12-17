@@ -147,9 +147,8 @@ public partial class MonthCalendar
                 NavigateDirection.NavigateDirection_PreviousSibling
                     => _calendarBodyAccessibleObject.RowsAccessibleObjects?.Find(this)?.Previous?.Value,
                 NavigateDirection.NavigateDirection_FirstChild
-                    => _monthCalendarAccessibleObject.ShowWeekNumbers && _rowIndex != -1
-                        ? WeekNumberCellAccessibleObject
-                        : CellsAccessibleObjects?.First?.Value,
+                    => (_rowIndex >= 0 ? WeekNumberCellAccessibleObject : null)
+                        ?? CellsAccessibleObjects?.First?.Value,
                 NavigateDirection.NavigateDirection_LastChild => CellsAccessibleObjects?.Last?.Value,
                 _ => base.FragmentNavigate(direction)
             };

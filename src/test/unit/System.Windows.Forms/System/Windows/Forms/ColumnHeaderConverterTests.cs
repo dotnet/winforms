@@ -45,60 +45,55 @@ public class ColumnHeaderConverterTests
         Assert.Equal(expected, converter.CanConvertTo(destinationType));
     }
 
-    public static IEnumerable<object[]> ConvertTo_InstanceDescriptor_TestData()
+    public static IEnumerable<TheoryDataRow<ColumnHeader, Type[], object[]>> ConvertTo_InstanceDescriptor_TestData()
     {
-        yield return new object[]
-        {
+        yield return new(
             new ColumnHeader(),
             Array.Empty<Type>(),
-            Array.Empty<object>()
-        };
-        yield return new object[]
-        {
+            Array.Empty<object>());
+        yield return new(
             new ColumnHeader("imageKey"),
             new Type[] { typeof(string) },
-            new object[] { "imageKey" }
-        };
-        yield return new object[]
-        {
+            new object[] { "imageKey" });
+        yield return new(
             new ColumnHeader(1),
             new Type[] { typeof(int) },
-            new object[] { 1 }
-        };
-        yield return new object[]
-        {
+            new object[] { 1 });
+        yield return new(
             new PrivateIntConstructor() { ImageIndex = 1 },
             Array.Empty<Type>(),
-            Array.Empty<object>()
-        };
-        yield return new object[]
-        {
+            Array.Empty<object>());
+        yield return new(
             new PrivateStringConstructor() { ImageKey = "imageKey" },
             Array.Empty<Type>(),
-            Array.Empty<object>()
-        };
-        yield return new object[]
-        {
+            Array.Empty<object>());
+        yield return new(
             new PrivateDefaultConstructor("imageKey"),
             new Type[] { typeof(string) },
-            new object[] { "imageKey" }
-        };
-        yield return new object[]
-        {
+            new object[] { "imageKey" });
+        yield return new(
             new PrivateDefaultConstructor(1),
             new Type[] { typeof(int) },
-            new object[] { 1 }
-        };
+            new object[] { 1 });
     }
 
     [Theory]
     [MemberData(nameof(ConvertTo_InstanceDescriptor_TestData))]
     public void ColumnHeaderConverter_ConvertTo_InstanceDescriptor_ReturnsExpected(ColumnHeader value, Type[] parameterTypes, object[] arguments)
     {
+        // Invoke the selected public constructor, including derived-type fallback constructors.
         ColumnHeaderConverter converter = new();
         InstanceDescriptor descriptor = Assert.IsType<InstanceDescriptor>(converter.ConvertTo(value, typeof(InstanceDescriptor)));
         Assert.Equal(value.GetType().GetConstructor(parameterTypes), descriptor.MemberInfo);
         Assert.Equal(arguments, descriptor.Arguments);
+        Assert.False(descriptor.IsComplete);
+        using ColumnHeader restored = Assert.IsAssignableFrom<ColumnHeader>(descriptor.Invoke());
+        Assert.Equal(value.GetType(), restored.GetType());
+        if (parameterTypes.Length > 0)
+        {
+            Assert.Equal(value.ImageIndex, restored.ImageIndex);
+            Assert.Equal(value.ImageKey, restored.ImageKey);
+        }
     }
 
     [WinFormsFact]

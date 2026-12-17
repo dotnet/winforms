@@ -22,10 +22,10 @@ public class DataGridViewRowAccessibleObjectTests : DataGridViewRow
         Assert.Null(accessibleObject.Help);
     }
 
-    public static IEnumerable<object[]> Ctor_DataGridViewRow_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewRow>> Ctor_DataGridViewRow_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new DataGridViewRow() };
+        yield return new(null);
+        yield return new(new DataGridViewRow());
     }
 
     [Theory]
@@ -40,9 +40,9 @@ public class DataGridViewRowAccessibleObjectTests : DataGridViewRow
         Assert.Null(accessibleObject.Help);
     }
 
-    public static IEnumerable<object[]> Bounds_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleObject, Rectangle>> Bounds_TestData()
     {
-        yield return new object[] { new DataGridViewRowAccessibleObject(new DataGridViewRow()), Rectangle.Empty };
+        yield return new(new DataGridViewRowAccessibleObject(new DataGridViewRow()), Rectangle.Empty);
     }
 
     [Theory]
@@ -52,10 +52,10 @@ public class DataGridViewRowAccessibleObjectTests : DataGridViewRow
         Assert.Equal(expected, accessibleObject.Bounds);
     }
 
-    public static IEnumerable<object[]> NoOwner_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleObject>> NoOwner_TestData()
     {
-        yield return new object[] { new DataGridViewRowAccessibleObject() };
-        yield return new object[] { new DataGridViewRowAccessibleObject(null) };
+        yield return new(new DataGridViewRowAccessibleObject());
+        yield return new(new DataGridViewRowAccessibleObject(null));
     }
 
     [Theory]
@@ -182,9 +182,9 @@ public class DataGridViewRowAccessibleObjectTests : DataGridViewRow
         Assert.Throws<InvalidOperationException>(() => accessibleObject.Owner = owner);
     }
 
-    public static IEnumerable<object[]> Parent_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleObject, AccessibleObject>> Parent_TestData()
     {
-        yield return new object[] { new DataGridViewRowAccessibleObject(new DataGridViewRow()), null };
+        yield return new(new DataGridViewRowAccessibleObject(new DataGridViewRow()), null);
     }
 
     [Theory]
@@ -201,9 +201,9 @@ public class DataGridViewRowAccessibleObjectTests : DataGridViewRow
         Assert.Throws<InvalidOperationException>(() => accessibleObject.Parent);
     }
 
-    public static IEnumerable<object[]> State_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleObject, AccessibleStates>> State_TestData()
     {
-        yield return new object[] { new DataGridViewRowAccessibleObject(new DataGridViewRow()), AccessibleStates.Selected | AccessibleStates.Selectable };
+        yield return new(new DataGridViewRowAccessibleObject(new DataGridViewRow()), AccessibleStates.Selected | AccessibleStates.Selectable);
     }
 
     [Theory]
@@ -220,9 +220,9 @@ public class DataGridViewRowAccessibleObjectTests : DataGridViewRow
         Assert.Throws<InvalidOperationException>(() => accessibleObject.State);
     }
 
-    public static IEnumerable<object[]> Value_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleObject, string>> Value_TestData()
     {
-        yield return new object[] { new DataGridViewRowAccessibleObject(new DataGridViewRow()), string.Empty };
+        yield return new(new DataGridViewRowAccessibleObject(new DataGridViewRow()), string.Empty);
     }
 
     [Theory]
@@ -327,12 +327,12 @@ public class DataGridViewRowAccessibleObjectTests : DataGridViewRow
         Assert.Throws<InvalidOperationException>(accessibleObject.GetSelected);
     }
 
-    public static IEnumerable<object[]> Navigate_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleObject, AccessibleNavigation, AccessibleObject>> Navigate_TestData()
     {
-        yield return new object[] { new DataGridViewRowAccessibleObject(new DataGridViewRow()), AccessibleNavigation.Up - 1, null };
-        yield return new object[] { new DataGridViewRowAccessibleObject(new DataGridViewRow()), AccessibleNavigation.LastChild + 1, null };
-        yield return new object[] { new DataGridViewRowAccessibleObject(new DataGridViewRow()), AccessibleNavigation.Left, null };
-        yield return new object[] { new DataGridViewRowAccessibleObject(new DataGridViewRow()), AccessibleNavigation.Right, null };
+        yield return new(new DataGridViewRowAccessibleObject(new DataGridViewRow()), AccessibleNavigation.Up - 1, null);
+        yield return new(new DataGridViewRowAccessibleObject(new DataGridViewRow()), AccessibleNavigation.LastChild + 1, null);
+        yield return new(new DataGridViewRowAccessibleObject(new DataGridViewRow()), AccessibleNavigation.Left, null);
+        yield return new(new DataGridViewRowAccessibleObject(new DataGridViewRow()), AccessibleNavigation.Right, null);
     }
 
     [Theory]

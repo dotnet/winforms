@@ -53,6 +53,9 @@ public abstract partial class CodeDomDesignerLoader
             return _host?.RootComponent;
         }
 
+        // TypeDescriptor only exposes extender properties whose Get and Set methods are public instance methods.
+#pragma warning disable CA1822 // Mark members as static
+
         /// <summary>
         ///  This is an extender property that we offer to all components
         ///  on the form. It implements the "GenerateMember" property, which
@@ -64,7 +67,7 @@ public abstract partial class CodeDomDesignerLoader
         [SRDescription(nameof(SR.CodeDomDesignerLoaderPropGenerateMember))]
         [Category("Design")]
         [HelpKeyword("Designer_GenerateMember")]
-        public static bool GetGenerateMember(IComponent comp)
+        public bool GetGenerateMember(IComponent comp)
         {
             if (comp.Site.TryGetService(out IDictionaryService? dictionary))
             {
@@ -90,7 +93,7 @@ public abstract partial class CodeDomDesignerLoader
         [Category("Design")]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         [HelpKeyword("Designer_Modifiers")]
-        public static MemberAttributes GetModifiers(IComponent comp)
+        public MemberAttributes GetModifiers(IComponent comp)
         {
             if (comp.Site.TryGetService(out IDictionaryService? dictionary))
             {
@@ -117,7 +120,7 @@ public abstract partial class CodeDomDesignerLoader
         ///  is a boolean that, if true, causes a field member to be generated for
         ///  the object.
         /// </summary>
-        public static void SetGenerateMember(IComponent comp, bool generate)
+        public void SetGenerateMember(IComponent comp, bool generate)
         {
             ISite? site = comp.Site;
 
@@ -163,12 +166,13 @@ public abstract partial class CodeDomDesignerLoader
         ///  is an enum representing the "public/protected/private" scope
         ///  of a component.
         /// </summary>
-        public static void SetModifiers(IComponent comp, MemberAttributes modifiers)
+        public void SetModifiers(IComponent comp, MemberAttributes modifiers)
         {
             if (comp.Site.TryGetService(out IDictionaryService? dictionary))
             {
                 dictionary.SetValue("Modifiers", modifiers);
             }
         }
+#pragma warning restore CA1822
     }
 }

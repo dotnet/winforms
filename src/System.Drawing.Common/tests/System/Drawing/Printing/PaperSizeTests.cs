@@ -68,13 +68,13 @@ public class PaperSizeTests
         yield return new object[] { 1 + (int)PaperKind.PrcEnvelopeNumber10Rotated };
     }
 
-    public static IEnumerable<object[]> Height_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int, int>> Height_Set_TestData()
     {
         foreach (object[] testData in RawKind_TestData())
         {
-            yield return new object[] { testData[0], -1 };
-            yield return new object[] { testData[0], 0 };
-            yield return new object[] { testData[0], 100 };
+            yield return new((int)testData[0], -1);
+            yield return new((int)testData[0], 0);
+            yield return new((int)testData[0], 100);
         }
     }
 
@@ -94,15 +94,15 @@ public class PaperSizeTests
         Assert.Equal(value, size.Height);
     }
 
-    public static IEnumerable<object[]> NonCustomRawKind_TestData()
+    public static IEnumerable<TheoryDataRow<int>> NonCustomRawKind_TestData()
     {
-        yield return new object[] { (int)PaperKind.A4 };
-        yield return new object[] { (int)PaperKind.JapaneseEnvelopeKakuNumber3 };
-        yield return new object[] { 999999 };
-        yield return new object[] { int.MaxValue };
-        yield return new object[] { -1 };
-        yield return new object[] { int.MinValue };
-        yield return new object[] { 1 + (int)PaperKind.PrcEnvelopeNumber10Rotated };
+        yield return new((int)PaperKind.A4);
+        yield return new((int)PaperKind.JapaneseEnvelopeKakuNumber3);
+        yield return new(999999);
+        yield return new(int.MaxValue);
+        yield return new(-1);
+        yield return new(int.MinValue);
+        yield return new(1 + (int)PaperKind.PrcEnvelopeNumber10Rotated);
     }
 
     [Theory]
@@ -116,19 +116,19 @@ public class PaperSizeTests
         AssertExtensions.Throws<ArgumentException>("value", null, () => size.Height = 1);
     }
 
-    public static IEnumerable<object[]> PaperName_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int, string?>> PaperName_Set_TestData()
     {
         foreach (object[] testData in RawKind_TestData())
         {
-            yield return new object[] { testData[0], null };
-            yield return new object[] { testData[0], string.Empty };
-            yield return new object[] { testData[0], "name" };
+            yield return new((int)testData[0], null);
+            yield return new((int)testData[0], string.Empty);
+            yield return new((int)testData[0], "name");
         }
     }
 
     [Theory]
     [MemberData(nameof(PaperName_Set_TestData))]
-    public void PaperName_Set_GetReturnsExpected(int rawKind, string value)
+    public void PaperName_Set_GetReturnsExpected(int rawKind, string? value)
     {
         PaperSize size = new()
         {
@@ -177,13 +177,13 @@ public class PaperSizeTests
         Assert.Equal(expectedKind, size.Kind);
     }
 
-    public static IEnumerable<object[]> Width_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int, int>> Width_Set_TestData()
     {
         foreach (object[] testData in RawKind_TestData())
         {
-            yield return new object[] { testData[0], -1 };
-            yield return new object[] { testData[0], 0 };
-            yield return new object[] { testData[0], 100 };
+            yield return new((int)testData[0], -1);
+            yield return new((int)testData[0], 0);
+            yield return new((int)testData[0], 100);
         }
     }
 
@@ -214,11 +214,11 @@ public class PaperSizeTests
         AssertExtensions.Throws<ArgumentException>("value", null, () => size.Width = 1);
     }
 
-    public static IEnumerable<object[]> ToString_TestData()
+    public static IEnumerable<TheoryDataRow<PaperSize, string>> ToString_TestData()
     {
-        yield return new object[] { new PaperSize(), "[PaperSize  Kind=Custom Height=0 Width=0]" };
-        yield return new object[] { new PaperSize("name", 1, 2), "[PaperSize name Kind=Custom Height=2 Width=1]" };
-        yield return new object[] { new PaperSize("name", -1, -2), "[PaperSize name Kind=Custom Height=-2 Width=-1]" };
+        yield return new(new PaperSize(), "[PaperSize  Kind=Custom Height=0 Width=0]");
+        yield return new(new PaperSize("name", 1, 2), "[PaperSize name Kind=Custom Height=2 Width=1]");
+        yield return new(new PaperSize("name", -1, -2), "[PaperSize name Kind=Custom Height=-2 Width=-1]");
     }
 
     [Theory]

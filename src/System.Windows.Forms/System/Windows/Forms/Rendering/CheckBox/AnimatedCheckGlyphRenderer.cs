@@ -12,7 +12,7 @@ namespace System.Windows.Forms.Rendering.CheckBox;
 /// </summary>
 internal sealed class AnimatedCheckGlyphRenderer : AnimatedControlRenderer
 {
-    private const int AnimationDuration = 220;
+    private const int AnimationDuration = 150;
 
     private float _checkAlphaCurrent;
     private float _checkAlphaStart;

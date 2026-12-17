@@ -145,40 +145,6 @@ public class PropertyManagerTests
         mockDataSource.Verify(o => o.EndEdit(), Times.Exactly(2));
     }
 
-    [WinFormsTheory(Skip = "Flaky test, see: https://github.com/dotnet/winforms/issues/1030")]
-    [InlineData(true, 0)]
-    [InlineData(false, 1)]
-    public void PropertyManager_EndCurrentEdit_IEditableObjectCurrentNotSuccess_DoesNotCallEndEdit(bool cancel, int expectedCallCount)
-    {
-        int callCount = 0;
-        EditableDataSource dataSource = new()
-        {
-            EndEditHandler = () =>
-            {
-                callCount++;
-            }
-        };
-
-        PropertyManager manager = new(dataSource);
-        using SubControl control = new() { Visible = true };
-        control.CreateControl();
-        ControlBindingsCollection controlBindings = new(control);
-        Binding cancelBinding = new("Value", dataSource, "Property", true);
-        BindingCompleteEventHandler bindingCompleteHandler = (sender, e) =>
-        {
-            e.Cancel = cancel;
-        };
-
-        cancelBinding.BindingComplete += bindingCompleteHandler;
-        controlBindings.Add(cancelBinding);
-        manager.Bindings.Add(cancelBinding);
-        manager.EndCurrentEdit();
-        Assert.Equal(expectedCallCount, callCount);
-
-        manager.EndCurrentEdit();
-        Assert.Equal(expectedCallCount * 2, callCount);
-    }
-
     [Fact]
     public void PropertyManager_EndCurrentEdit_NonNullCurrent_Nop()
     {
@@ -414,29 +380,5 @@ public class PropertyManagerTests
     private class DataSource
     {
         public int Property { get; set; }
-    }
-
-    private class SubControl : Control, INotifyPropertyChanged
-    {
-        event PropertyChangedEventHandler INotifyPropertyChanged.PropertyChanged
-        {
-            add { }
-            remove { }
-        }
-
-        public string Value { get; set; }
-    }
-
-    private class EditableDataSource : IEditableObject
-    {
-        public int Property { get; set; }
-
-        public void BeginEdit() => throw new NotImplementedException();
-
-        public void CancelEdit() => throw new NotImplementedException();
-
-        public Action EndEditHandler { get; set; }
-
-        public void EndEdit() => EndEditHandler();
     }
 }

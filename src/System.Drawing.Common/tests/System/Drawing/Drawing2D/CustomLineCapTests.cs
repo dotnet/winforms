@@ -1,45 +1,47 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.Runtime.CompilerServices;
+
 namespace System.Drawing.Drawing2D.Tests;
 
 public class CustomLineCapTests
 {
-    public static IEnumerable<object[]> Ctor_Path_Path_LineCap_Float_TestData()
+    public static IEnumerable<TheoryDataRow<GraphicsPath?, GraphicsPath?, LineCap, float, LineCap>> Ctor_Path_Path_LineCap_Float_TestData()
     {
-        yield return new object[] { new GraphicsPath(), null, LineCap.Flat, 0f, LineCap.Flat };
-        yield return new object[] { new GraphicsPath(), null, LineCap.Square, 1f, LineCap.Square };
-        yield return new object[] { new GraphicsPath(), null, LineCap.Round, -1f, LineCap.Round };
-        yield return new object[] { new GraphicsPath(), null, LineCap.Triangle, float.MaxValue, LineCap.Triangle };
+        yield return new(new GraphicsPath(), null, LineCap.Flat, 0f, LineCap.Flat);
+        yield return new(new GraphicsPath(), null, LineCap.Square, 1f, LineCap.Square);
+        yield return new(new GraphicsPath(), null, LineCap.Round, -1f, LineCap.Round);
+        yield return new(new GraphicsPath(), null, LineCap.Triangle, float.MaxValue, LineCap.Triangle);
         // All of these "anchor" values yield a "Flat" LineCap.
-        yield return new object[] { new GraphicsPath(), null, LineCap.NoAnchor, 0f, LineCap.Flat };
-        yield return new object[] { new GraphicsPath(), null, LineCap.SquareAnchor, 0f, LineCap.Flat };
-        yield return new object[] { new GraphicsPath(), null, LineCap.DiamondAnchor, 0f, LineCap.Flat };
-        yield return new object[] { new GraphicsPath(), null, LineCap.ArrowAnchor, 0f, LineCap.Flat };
+        yield return new(new GraphicsPath(), null, LineCap.NoAnchor, 0f, LineCap.Flat);
+        yield return new(new GraphicsPath(), null, LineCap.SquareAnchor, 0f, LineCap.Flat);
+        yield return new(new GraphicsPath(), null, LineCap.DiamondAnchor, 0f, LineCap.Flat);
+        yield return new(new GraphicsPath(), null, LineCap.ArrowAnchor, 0f, LineCap.Flat);
 
         // Boxy cap
         GraphicsPath strokePath = new();
         strokePath.AddRectangle(new Rectangle(0, 0, 10, 10));
-        yield return new object[] { null, strokePath, LineCap.Square, 0f, LineCap.Square };
+        yield return new(null, strokePath, LineCap.Square, 0f, LineCap.Square);
 
         // Hook-shaped cap
         strokePath = new GraphicsPath();
         strokePath.AddLine(new Point(0, 0), new Point(0, 5));
         strokePath.AddLine(new Point(0, 5), new Point(5, 1));
         strokePath.AddLine(new Point(5, 1), new Point(3, 1));
-        yield return new object[] { null, strokePath, LineCap.Flat, 0f, LineCap.Flat };
+        yield return new(null, strokePath, LineCap.Flat, 0f, LineCap.Flat);
 
         // Fill path -- Must intercept the Y-axis.
         GraphicsPath fillPath = new();
         fillPath.AddLine(new Point(-5, -10), new Point(0, 10));
         fillPath.AddLine(new Point(0, 10), new Point(5, -10));
         fillPath.AddLine(new Point(5, -10), new Point(-5, -10));
-        yield return new object[] { fillPath, null, LineCap.Flat, 0f, LineCap.Flat };
+        yield return new(fillPath, null, LineCap.Flat, 0f, LineCap.Flat);
     }
 
     [Theory]
     [MemberData(nameof(Ctor_Path_Path_LineCap_Float_TestData))]
-    public void Ctor_Path_Path_LineCap_Float(GraphicsPath fillPath, GraphicsPath strokePath, LineCap baseCap, float baseInset, LineCap expectedCap)
+    public void Ctor_Path_Path_LineCap_Float(GraphicsPath? fillPath, GraphicsPath? strokePath, LineCap baseCap, float baseInset, LineCap expectedCap)
     {
         using (fillPath)
         using (strokePath)
@@ -204,6 +206,121 @@ public class CustomLineCapTests
         Assert.Equal(value, customLineCap.WidthScale);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Clone_PathBackedCap_PreservesStateAndSurvivesEitherDisposalOrder(bool disposeSourceFirst)
+    {
+        // A path-backed cap and its clone keep their own state, regardless of which one is disposed first.
+        using GraphicsPath fillPath = new();
+        fillPath.AddPolygon([new Point(-5, -10), new Point(0, 10), new Point(5, -10)]);
+        using CustomLineCap source = new(fillPath, null, LineCap.Round, 2f)
+        {
+            StrokeJoin = LineJoin.Bevel,
+            WidthScale = 1.5f
+        };
+        source.SetStrokeCaps(LineCap.Square, LineCap.Triangle);
+
+        using CustomLineCap clone = Assert.IsType<CustomLineCap>(source.Clone());
+        Assert.NotSame(source, clone);
+        Assert.Equal(LineCap.Round, clone.BaseCap);
+        Assert.Equal(2f, clone.BaseInset);
+        Assert.Equal(LineJoin.Bevel, clone.StrokeJoin);
+        Assert.Equal(1.5f, clone.WidthScale);
+        clone.GetStrokeCaps(out LineCap startCap, out LineCap endCap);
+        Assert.Equal(LineCap.Square, startCap);
+        Assert.Equal(LineCap.Triangle, endCap);
+
+        bool[] sourcePixels = RenderCapPixels(source);
+        Assert.Contains(true, sourcePixels);
+        Assert.Equal(sourcePixels, RenderCapPixels(clone));
+
+        clone.BaseInset = 4f;
+        source.StrokeJoin = LineJoin.Round;
+        Assert.Equal(2f, source.BaseInset);
+        Assert.Equal(LineJoin.Bevel, clone.StrokeJoin);
+        clone.BaseInset = 2f;
+        source.StrokeJoin = LineJoin.Bevel;
+
+        if (disposeSourceFirst)
+        {
+            source.Dispose();
+            Assert.Equal(sourcePixels, RenderCapPixels(clone));
+        }
+        else
+        {
+            clone.Dispose();
+            Assert.Equal(sourcePixels, RenderCapPixels(source));
+        }
+    }
+
+    [Fact]
+    public void PenCapCopies_RemainUsableAfterPenDisposal()
+    {
+        // Caps already returned to the caller remain usable when the pen releases its own start and end caps.
+        using GraphicsPath strokePath = new();
+        strokePath.AddRectangle(new Rectangle(-3, -4, 6, 8));
+        using CustomLineCap startSource = new(null, strokePath, LineCap.Round, 2f);
+        using AdjustableArrowCap endSource = new(3f, 4f);
+        using Pen pen = new(Color.Black)
+        {
+            CustomStartCap = startSource,
+            CustomEndCap = endSource
+        };
+        using CustomLineCap startCopy = pen.CustomStartCap;
+        using CustomLineCap endCopy = pen.CustomEndCap;
+
+        pen.Dispose();
+
+        Assert.IsType<CustomLineCap>(startCopy);
+        Assert.Equal(2f, startCopy.BaseInset);
+        var arrowCopy = Assert.IsType<AdjustableArrowCap>(endCopy);
+        Assert.Equal(3f, arrowCopy.Width);
+        Assert.Equal(4f, arrowCopy.Height);
+    }
+
+    [Fact]
+    public void Dispose_DerivedCap_ClearsHandleAndSuppressesFinalization()
+    {
+        // Repeated public disposal passes true and leaves the handle cleared; finalization does not call the override.
+        List<DisposeCall> calls = [];
+        WeakReference cap = DisposeDerivedCapTwice(calls);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+
+        Assert.False(cap.IsAlive);
+        Assert.Collection(
+            calls,
+            call => Assert.Equal(new DisposeCall(Disposing: true, HadHandle: true, HasHandle: false), call),
+            call => Assert.Equal(new DisposeCall(Disposing: true, HadHandle: false, HasHandle: false), call));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Finalizer_DerivedCap_PassesFalseAndLeavesHandleCleared(bool releaseBeforeFinalization)
+    {
+        // An abandoned cap is finalized with false, even if a direct protected call already released the cap.
+        List<DisposeCall> calls = [];
+        AbandonDerivedCap(calls, releaseBeforeFinalization);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+
+        if (releaseBeforeFinalization)
+        {
+            Assert.Collection(
+                calls,
+                call => Assert.Equal(new DisposeCall(Disposing: false, HadHandle: true, HasHandle: false), call),
+                call => Assert.Equal(new DisposeCall(Disposing: false, HadHandle: false, HasHandle: false), call));
+        }
+        else
+        {
+            Assert.Equal(new DisposeCall(Disposing: false, HadHandle: true, HasHandle: false), Assert.Single(calls));
+        }
+    }
+
     [Fact]
     public void Disposed_MembersThrow()
     {
@@ -217,5 +334,80 @@ public class CustomLineCapTests
         AssertExtensions.Throws<ArgumentException>(null, customLineCap.Clone);
         AssertExtensions.Throws<ArgumentException>(null, () => customLineCap.SetStrokeCaps(LineCap.Flat, LineCap.Flat));
         AssertExtensions.Throws<ArgumentException>(null, () => customLineCap.GetStrokeCaps(out LineCap startCap, out LineCap endCap));
+    }
+
+    private static bool[] RenderCapPixels(CustomLineCap cap)
+    {
+        const int ImageSize = 96;
+        const int Axis = ImageSize / 2;
+        const int PenWidth = 2;
+
+        using Bitmap bitmap = new(ImageSize, ImageSize);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using Pen pen = new(Color.Black, PenWidth) { CustomEndCap = cap };
+        graphics.PageUnit = GraphicsUnit.Pixel;
+        graphics.Clear(Color.Transparent);
+        graphics.DrawLine(pen, 16, Axis, 64, Axis);
+
+        bool[] pixels = new bool[ImageSize * ImageSize];
+        for (int y = 0; y < ImageSize; y++)
+        {
+            if (Math.Abs(y - Axis) <= PenWidth)
+            {
+                continue;
+            }
+
+            for (int x = 0; x < ImageSize; x++)
+            {
+                pixels[y * ImageSize + x] = bitmap.GetPixel(x, y).A != 0;
+            }
+        }
+
+        return pixels;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference DisposeDerivedCapTwice(List<DisposeCall> calls)
+    {
+        using GraphicsPath strokePath = new();
+        RecordingCap cap = new(strokePath, calls);
+        cap.Dispose();
+        cap.Dispose();
+        return new WeakReference(cap);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void AbandonDerivedCap(List<DisposeCall> calls, bool releaseBeforeFinalization)
+    {
+        using GraphicsPath strokePath = new();
+        RecordingCap cap = new(strokePath, calls);
+        if (releaseBeforeFinalization)
+        {
+            cap.ReleaseNativeCap();
+        }
+
+        GC.KeepAlive(cap);
+    }
+
+    /// <summary>
+    ///  Records the disposal flag and native handle state without accessing the native cap after release.
+    /// </summary>
+    private readonly record struct DisposeCall(bool Disposing, bool HadHandle, bool HasHandle);
+
+    /// <summary>
+    ///  Exposes protected cleanup and records calls made through the base cap's disposal paths.
+    /// </summary>
+    private sealed class RecordingCap(GraphicsPath strokePath, List<DisposeCall> calls) : CustomLineCap(null, strokePath)
+    {
+        private readonly List<DisposeCall> _calls = calls;
+
+        internal void ReleaseNativeCap() => Dispose(disposing: false);
+
+        protected override unsafe void Dispose(bool disposing)
+        {
+            bool hadHandle = _nativeCap is not null;
+            base.Dispose(disposing);
+            _calls.Add(new DisposeCall(disposing, hadHandle, _nativeCap is not null));
+        }
     }
 }

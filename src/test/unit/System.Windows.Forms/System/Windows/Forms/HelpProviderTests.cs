@@ -70,11 +70,11 @@ public class HelpProviderTests
         Assert.Same(value, provider.Tag);
     }
 
-    public static IEnumerable<object[]> CanExtend_TestData()
+    public static IEnumerable<TheoryDataRow<object, bool>> CanExtend_TestData()
     {
-        yield return new object[] { null, false };
-        yield return new object[] { new(), false };
-        yield return new object[] { new Control(), true };
+        yield return new(null, false);
+        yield return new(new(), false);
+        yield return new(new Control(), true);
     }
 
     [WinFormsTheory]

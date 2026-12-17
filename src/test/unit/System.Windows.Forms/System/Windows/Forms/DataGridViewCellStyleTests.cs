@@ -156,13 +156,13 @@ public class DataGridViewCellStyleTests
         Assert.Equal(Color.Empty, style.BackColor);
     }
 
-    public static IEnumerable<object[]> DataSourceNullValue_TestData()
+    public static IEnumerable<TheoryDataRow<object, bool>> DataSourceNullValue_TestData()
     {
-        yield return new object[] { DBNull.Value, true };
-        yield return new object[] { null, false };
-        yield return new object[] { string.Empty, false };
-        yield return new object[] { "value", false };
-        yield return new object[] { new AlwaysEqual(), false };
+        yield return new(DBNull.Value, true);
+        yield return new(null, false);
+        yield return new(string.Empty, false);
+        yield return new("value", false);
+        yield return new(new AlwaysEqual(), false);
     }
 
     [Theory]
@@ -256,10 +256,10 @@ public class DataGridViewCellStyleTests
         Assert.True(style.IsDataSourceNullValueDefault);
     }
 
-    public static IEnumerable<object[]> Font_TestData()
+    public static IEnumerable<TheoryDataRow<Font>> Font_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { SystemFonts.DefaultFont };
+        yield return new((Font)null);
+        yield return new(SystemFonts.DefaultFont);
     }
 
     [Theory]
@@ -341,12 +341,12 @@ public class DataGridViewCellStyleTests
         Assert.Equal(expected, style.Format);
     }
 
-    public static IEnumerable<object[]> FormatProvider_TestData()
+    public static IEnumerable<TheoryDataRow<IFormatProvider, IFormatProvider, bool>> FormatProvider_TestData()
     {
-        yield return new object[] { null, CultureInfo.CurrentCulture, true };
+        yield return new(null, CultureInfo.CurrentCulture, true);
 
         NumberFormatInfo numberFormatInfo = new();
-        yield return new object[] { numberFormatInfo, numberFormatInfo, false };
+        yield return new(numberFormatInfo, numberFormatInfo, false);
     }
 
     [Theory]
@@ -378,13 +378,13 @@ public class DataGridViewCellStyleTests
         Assert.True(style.IsFormatProviderDefault);
     }
 
-    public static IEnumerable<object[]> NullValue_TestData()
+    public static IEnumerable<TheoryDataRow<object, bool>> NullValue_TestData()
     {
-        yield return new object[] { DBNull.Value, false };
-        yield return new object[] { null, false };
-        yield return new object[] { string.Empty, true };
-        yield return new object[] { "value", false };
-        yield return new object[] { new AlwaysEqual(), false };
+        yield return new(DBNull.Value, false);
+        yield return new(null, false);
+        yield return new(string.Empty, true);
+        yield return new("value", false);
+        yield return new(new AlwaysEqual(), false);
     }
 
     [Theory]
@@ -478,17 +478,17 @@ public class DataGridViewCellStyleTests
         Assert.True(style.IsNullValueDefault);
     }
 
-    public static IEnumerable<object[]> Padding_TestData()
+    public static IEnumerable<TheoryDataRow<Padding, Padding>> Padding_TestData()
     {
-        yield return new object[] { Padding.Empty, Padding.Empty };
-        yield return new object[] { new Padding(-1), Padding.Empty };
-        yield return new object[] { new Padding(-2), Padding.Empty };
-        yield return new object[] { new Padding(2), new Padding(2) };
-        yield return new object[] { new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 4) };
-        yield return new object[] { new Padding(-1, 2, 3, 4), new Padding(0, 2, 3, 4) };
-        yield return new object[] { new Padding(1, -2, 3, 4), new Padding(1, 0, 3, 4) };
-        yield return new object[] { new Padding(1, 2, -3, 4), new Padding(1, 2, 0, 4) };
-        yield return new object[] { new Padding(1, 2, 3, -4), new Padding(1, 2, 3, 0) };
+        yield return new(Padding.Empty, Padding.Empty);
+        yield return new(new Padding(-1), Padding.Empty);
+        yield return new(new Padding(-2), Padding.Empty);
+        yield return new(new Padding(2), new Padding(2));
+        yield return new(new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 4));
+        yield return new(new Padding(-1, 2, 3, 4), new Padding(0, 2, 3, 4));
+        yield return new(new Padding(1, -2, 3, 4), new Padding(1, 0, 3, 4));
+        yield return new(new Padding(1, 2, -3, 4), new Padding(1, 2, 0, 4));
+        yield return new(new Padding(1, 2, 3, -4), new Padding(1, 2, 3, 0));
     }
 
     [Theory]
@@ -835,196 +835,166 @@ public class DataGridViewCellStyleTests
         Assert.Equal(DataGridViewTriState.NotSet, style.WrapMode);
     }
 
-    public static IEnumerable<object[]> Equals_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewCellStyle, object, bool, bool?>> Equals_TestData()
     {
         Font font = SystemFonts.DefaultFont;
         NumberFormatInfo formatProvider = new();
 
-        yield return new object[] { new DataGridViewCellStyle(), new DataGridViewCellStyle(), true };
+        yield return new(new DataGridViewCellStyle(), new DataGridViewCellStyle(), true, null);
 
-        yield return new object[]
-        {
+        yield return new(
             new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.BottomCenter },
             new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.BottomCenter },
-            true
-        };
-        yield return new object[]
-        {
+            true, null
+        );
+        yield return new(
             new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.BottomCenter },
             new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.BottomRight },
-            false
-        };
-        yield return new object[]
-        {
+            false, null
+        );
+        yield return new(
             new DataGridViewCellStyle { BackColor = Color.Red },
             new DataGridViewCellStyle { BackColor = Color.Red },
-            true
-        };
-        yield return new object[]
-        {
+            true, null
+        );
+        yield return new(
             new DataGridViewCellStyle { BackColor = Color.Red },
             new DataGridViewCellStyle { BackColor = Color.Blue },
-            false
-        };
-        yield return new object[]
-        {
+            false, null
+        );
+        yield return new(
             new DataGridViewCellStyle { DataSourceNullValue = "dbNull" },
             new DataGridViewCellStyle { DataSourceNullValue = "dbNull" },
-            true
-        };
-        yield return new object[]
-        {
+            true, null
+        );
+        yield return new(
             new DataGridViewCellStyle { DataSourceNullValue = "dbNull" },
             new DataGridViewCellStyle { DataSourceNullValue = "other" },
-            false
-        };
-        yield return new object[]
-        {
+            false, null
+        );
+        yield return new(
             new DataGridViewCellStyle { DataSourceNullValue = null },
             new DataGridViewCellStyle { DataSourceNullValue = null },
-            true
-        };
-        yield return new object[]
-        {
+            true, null
+        );
+        yield return new(
             new DataGridViewCellStyle { DataSourceNullValue = null },
             new DataGridViewCellStyle { DataSourceNullValue = "other" },
-            false
-        };
-        yield return new object[]
-        {
+            false, null
+        );
+        yield return new(
             new DataGridViewCellStyle { ForeColor = Color.Red },
             new DataGridViewCellStyle { ForeColor = Color.Red },
-            true
-        };
-        yield return new object[]
-        {
+            true, null
+        );
+        yield return new(
             new DataGridViewCellStyle { ForeColor = Color.Red },
             new DataGridViewCellStyle { ForeColor = Color.Blue },
-            false
-        };
-        yield return new object[]
-        {
+            false, null
+        );
+        yield return new(
             new DataGridViewCellStyle { Font = font },
             new DataGridViewCellStyle { Font = font },
-            true
-        };
-        yield return new object[]
-        {
+            true, null
+        );
+        yield return new(
             new DataGridViewCellStyle { Font = font },
             new DataGridViewCellStyle { Font = SystemFonts.MenuFont },
-            false
-        };
-        yield return new object[]
-        {
+            false, null
+        );
+        yield return new(
             new DataGridViewCellStyle { Format = "format" },
             new DataGridViewCellStyle { Format = "format" },
-            true
-        };
-        yield return new object[]
-        {
+            true, null
+        );
+        yield return new(
             new DataGridViewCellStyle { Format = "format" },
             new DataGridViewCellStyle { Format = "other" },
-            false
-        };
-        yield return new object[]
-        {
+            false, null
+        );
+        yield return new(
             new DataGridViewCellStyle { FormatProvider = formatProvider },
             new DataGridViewCellStyle { FormatProvider = formatProvider },
-            true
-        };
-        yield return new object[]
-        {
+            true, null
+        );
+        yield return new(
             new DataGridViewCellStyle { FormatProvider = formatProvider },
             new DataGridViewCellStyle { FormatProvider = CultureInfo.CurrentCulture },
             false, true
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle { NullValue = "null" },
             new DataGridViewCellStyle { NullValue = "null" },
-            true
-        };
-        yield return new object[]
-        {
+            true, null
+        );
+        yield return new(
             new DataGridViewCellStyle { NullValue = "null" },
             new DataGridViewCellStyle { NullValue = "other" },
-            false
-        };
-        yield return new object[]
-        {
+            false, null
+        );
+        yield return new(
             new DataGridViewCellStyle { NullValue = null },
             new DataGridViewCellStyle { NullValue = null },
-            true
-        };
-        yield return new object[]
-        {
+            true, null
+        );
+        yield return new(
             new DataGridViewCellStyle { NullValue = null },
             new DataGridViewCellStyle { NullValue = "other" },
-            false
-        };
-        yield return new object[]
-        {
+            false, null
+        );
+        yield return new(
             new DataGridViewCellStyle { Padding = new Padding(1, 2, 3, 4) },
             new DataGridViewCellStyle { Padding = new Padding(1, 2, 3, 4) },
-            true
-        };
-        yield return new object[]
-        {
+            true, null
+        );
+        yield return new(
             new DataGridViewCellStyle { Padding = new Padding(1, 2, 3, 4) },
             new DataGridViewCellStyle { Padding = new Padding(2, 3, 4, 5) },
-            false
-        };
-        yield return new object[]
-        {
+            false, null
+        );
+        yield return new(
             new DataGridViewCellStyle { SelectionBackColor = Color.Red },
             new DataGridViewCellStyle { SelectionBackColor = Color.Red },
-            true
-        };
-        yield return new object[]
-        {
+            true, null
+        );
+        yield return new(
             new DataGridViewCellStyle { SelectionBackColor = Color.Red },
             new DataGridViewCellStyle { SelectionBackColor = Color.Blue },
-            false
-        };
-        yield return new object[]
-        {
+            false, null
+        );
+        yield return new(
             new DataGridViewCellStyle { SelectionForeColor = Color.Red },
             new DataGridViewCellStyle { SelectionForeColor = Color.Red },
-            true
-        };
-        yield return new object[]
-        {
+            true, null
+        );
+        yield return new(
             new DataGridViewCellStyle { SelectionForeColor = Color.Red },
             new DataGridViewCellStyle { SelectionForeColor = Color.Blue },
-            false
-        };
-        yield return new object[]
-        {
+            false, null
+        );
+        yield return new(
             new DataGridViewCellStyle { Tag = "tag" },
             new DataGridViewCellStyle { Tag = "tag" },
-            true
-        };
-        yield return new object[]
-        {
+            true, null
+        );
+        yield return new(
             new DataGridViewCellStyle { Tag = "tag" },
             new DataGridViewCellStyle { Tag = "other" },
-            false
-        };
-        yield return new object[]
-        {
+            false, null
+        );
+        yield return new(
             new DataGridViewCellStyle { WrapMode = DataGridViewTriState.True },
             new DataGridViewCellStyle { WrapMode = DataGridViewTriState.True },
-            true
-        };
-        yield return new object[]
-        {
+            true, null
+        );
+        yield return new(
             new DataGridViewCellStyle { WrapMode = DataGridViewTriState.True },
             new DataGridViewCellStyle { WrapMode = DataGridViewTriState.False },
-            false
-        };
+            false, null
+        );
 
-        yield return new object[] { new DataGridViewCellStyle(), new(), false };
-        yield return new object[] { new DataGridViewCellStyle(), null, false };
+        yield return new(new DataGridViewCellStyle(), new(), false, null);
+        yield return new(new DataGridViewCellStyle(), null, false, null);
     }
 
     [Theory]
@@ -1039,88 +1009,72 @@ public class DataGridViewCellStyleTests
         Assert.Equal(expected, style.Equals(other));
     }
 
-    public static IEnumerable<object[]> ToString_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewCellStyle, string>> ToString_TestData()
     {
-        yield return new object[] { new DataGridViewCellStyle(), "DataGridViewCellStyle { }" };
-        yield return new object[]
-        {
+        yield return new(new DataGridViewCellStyle(), "DataGridViewCellStyle { }");
+        yield return new(
             new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.BottomCenter },
             "DataGridViewCellStyle { Alignment=BottomCenter }"
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle { BackColor = Color.Red },
             "DataGridViewCellStyle { BackColor=Color [Red] }"
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle { DataSourceNullValue = "dbNull" },
             "DataGridViewCellStyle { DataSourceNullValue=dbNull }"
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle { DataSourceNullValue = null },
             "DataGridViewCellStyle { }"
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle { ForeColor = Color.Red },
             "DataGridViewCellStyle { ForeColor=Color [Red] }"
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle { Font = SystemFonts.DefaultFont },
             $"DataGridViewCellStyle {{ Font={SystemFonts.DefaultFont} }}"
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle { Format = "format" },
             "DataGridViewCellStyle { Format=format }"
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle { FormatProvider = new NumberFormatInfo() },
             "DataGridViewCellStyle { }"
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle { NullValue = "null" },
             "DataGridViewCellStyle { NullValue=null }"
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle { NullValue = null },
             "DataGridViewCellStyle { }"
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle { Padding = new Padding(1, 2, 3, 4) },
             "DataGridViewCellStyle { Padding={Left=1,Top=2,Right=3,Bottom=4} }"
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle { SelectionBackColor = Color.Red },
             "DataGridViewCellStyle { SelectionBackColor=Color [Red] }"
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle { SelectionForeColor = Color.Red },
             "DataGridViewCellStyle { SelectionForeColor=Color [Red] }"
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle { Tag = "tag" },
             "DataGridViewCellStyle { Tag=tag }"
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new DataGridViewCellStyle { WrapMode = DataGridViewTriState.True },
             "DataGridViewCellStyle { WrapMode=True }"
-        };
+        );
 
         Font font = SystemFonts.DefaultFont;
-        yield return new object[]
-        {
+        yield return new(
             new DataGridViewCellStyle
             {
                 Alignment = DataGridViewContentAlignment.BottomCenter,
@@ -1138,7 +1092,7 @@ public class DataGridViewCellStyleTests
                 WrapMode = DataGridViewTriState.True
             },
             $"DataGridViewCellStyle {{ BackColor=Color [Red], ForeColor=Color [Blue], SelectionBackColor=Color [Green], SelectionForeColor=Color [Yellow], Font={font}, NullValue=null, DataSourceNullValue=dbNull, Format=format, WrapMode=True, Alignment=BottomCenter, Padding={{Left=1,Top=2,Right=3,Bottom=4}}, Tag=tag }}"
-        };
+        );
     }
 
     [Theory]

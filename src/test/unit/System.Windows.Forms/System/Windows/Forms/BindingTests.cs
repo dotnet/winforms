@@ -11,12 +11,12 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class BindingTests
 {
-    public static IEnumerable<object[]> Ctor_String_Object_String_TestData()
+    public static IEnumerable<TheoryDataRow<string, object, string>> Ctor_String_Object_String_TestData()
     {
-        yield return new object[] { null, null, null };
-        yield return new object[] { string.Empty, new(), string.Empty };
-        yield return new object[] { "propertyName", new(), "dataMember" };
-        yield return new object[] { "propertyName", new(), "dataMember.subDataMember" };
+        yield return new(null, null, null);
+        yield return new(string.Empty, new object(), string.Empty);
+        yield return new("propertyName", new object(), "dataMember");
+        yield return new("propertyName", new object(), "dataMember.subDataMember");
     }
 
     [Theory]
@@ -40,12 +40,12 @@ public class BindingTests
         Assert.Same(propertyName, binding.PropertyName);
     }
 
-    public static IEnumerable<object[]> Ctor_String_Object_String_Bool_TestData()
+    public static IEnumerable<TheoryDataRow<string, object, string, bool>> Ctor_String_Object_String_Bool_TestData()
     {
-        yield return new object[] { null, null, null, true };
-        yield return new object[] { string.Empty, new(), string.Empty, true };
-        yield return new object[] { "propertyName", new(), "dataMember", false };
-        yield return new object[] { "propertyName", new(), "dataMember.subDataMember", false };
+        yield return new(null, null, null, true);
+        yield return new(string.Empty, new object(), string.Empty, true);
+        yield return new("propertyName", new object(), "dataMember", false);
+        yield return new("propertyName", new object(), "dataMember.subDataMember", false);
     }
 
     [Theory]
@@ -69,12 +69,12 @@ public class BindingTests
         Assert.Same(propertyName, binding.PropertyName);
     }
 
-    public static IEnumerable<object[]> Ctor_String_Object_String_Bool_DataSourceUpdateMode_TestData()
+    public static IEnumerable<TheoryDataRow<string, object, string, bool, DataSourceUpdateMode>> Ctor_String_Object_String_Bool_DataSourceUpdateMode_TestData()
     {
-        yield return new object[] { null, null, null, true, DataSourceUpdateMode.OnValidation };
-        yield return new object[] { string.Empty, new(), string.Empty, true, DataSourceUpdateMode.OnValidation - 1 };
-        yield return new object[] { "propertyName", new(), "dataMember", false, DataSourceUpdateMode.Never };
-        yield return new object[] { "propertyName", new(), "dataMember.subDataMember", false, DataSourceUpdateMode.Never + 1 };
+        yield return new(null, null, null, true, DataSourceUpdateMode.OnValidation);
+        yield return new(string.Empty, new object(), string.Empty, true, DataSourceUpdateMode.OnValidation - 1);
+        yield return new("propertyName", new object(), "dataMember", false, DataSourceUpdateMode.Never);
+        yield return new("propertyName", new object(), "dataMember.subDataMember", false, DataSourceUpdateMode.Never + 1);
     }
 
     [Theory]
@@ -98,12 +98,12 @@ public class BindingTests
         Assert.Same(propertyName, binding.PropertyName);
     }
 
-    public static IEnumerable<object[]> Ctor_String_Object_String_Bool_DataSourceUpdateMode_Object_TestData()
+    public static IEnumerable<TheoryDataRow<string, object, string, bool, DataSourceUpdateMode, object>> Ctor_String_Object_String_Bool_DataSourceUpdateMode_Object_TestData()
     {
-        yield return new object[] { null, null, null, true, DataSourceUpdateMode.OnValidation, null };
-        yield return new object[] { string.Empty, new(), string.Empty, true, DataSourceUpdateMode.OnValidation - 1, DBNull.Value };
-        yield return new object[] { "propertyName", new(), "dataMember", false, DataSourceUpdateMode.Never, new() };
-        yield return new object[] { "propertyName", new(), "dataMember.subDataMember", false, DataSourceUpdateMode.Never + 1, new() };
+        yield return new(null, null, null, true, DataSourceUpdateMode.OnValidation, null);
+        yield return new(string.Empty, new object(), string.Empty, true, DataSourceUpdateMode.OnValidation - 1, DBNull.Value);
+        yield return new("propertyName", new object(), "dataMember", false, DataSourceUpdateMode.Never, new object());
+        yield return new("propertyName", new object(), "dataMember.subDataMember", false, DataSourceUpdateMode.Never + 1, new object());
     }
 
     [Theory]
@@ -127,12 +127,12 @@ public class BindingTests
         Assert.Same(propertyName, binding.PropertyName);
     }
 
-    public static IEnumerable<object[]> Ctor_String_Object_String_Bool_DataSourceUpdateMode_Object_String_TestData()
+    public static IEnumerable<TheoryDataRow<string, object, string, bool, DataSourceUpdateMode, object, string>> Ctor_String_Object_String_Bool_DataSourceUpdateMode_Object_String_TestData()
     {
-        yield return new object[] { null, null, null, true, DataSourceUpdateMode.OnValidation, null, null };
-        yield return new object[] { string.Empty, new(), string.Empty, true, DataSourceUpdateMode.OnValidation - 1, DBNull.Value, string.Empty };
-        yield return new object[] { "propertyName", new(), "dataMember", false, DataSourceUpdateMode.Never, new(), "formatString" };
-        yield return new object[] { "propertyName", new(), "dataMember.subDataMember", false, DataSourceUpdateMode.Never + 1, new(), "formatString" };
+        yield return new(null, null, null, true, DataSourceUpdateMode.OnValidation, null, null);
+        yield return new(string.Empty, new object(), string.Empty, true, DataSourceUpdateMode.OnValidation - 1, DBNull.Value, string.Empty);
+        yield return new("propertyName", new object(), "dataMember", false, DataSourceUpdateMode.Never, new object(), "formatString");
+        yield return new("propertyName", new object(), "dataMember.subDataMember", false, DataSourceUpdateMode.Never + 1, new object(), "formatString");
     }
 
     [Theory]
@@ -156,12 +156,12 @@ public class BindingTests
         Assert.Same(propertyName, binding.PropertyName);
     }
 
-    public static IEnumerable<object[]> Ctor_String_Object_String_Bool_DataSourceUpdateMode_Object_String_IFormatProvider_TestData()
+    public static IEnumerable<TheoryDataRow<string, object, string, bool, DataSourceUpdateMode, object, string, IFormatProvider>> Ctor_String_Object_String_Bool_DataSourceUpdateMode_Object_String_IFormatProvider_TestData()
     {
-        yield return new object[] { null, null, null, true, DataSourceUpdateMode.OnValidation, null, null, null };
-        yield return new object[] { string.Empty, new(), string.Empty, true, DataSourceUpdateMode.OnValidation - 1, DBNull.Value, string.Empty, CultureInfo.CurrentCulture };
-        yield return new object[] { "propertyName", new(), "dataMember", false, DataSourceUpdateMode.Never, new(), "formatString", CultureInfo.InvariantCulture };
-        yield return new object[] { "propertyName", new(), "dataMember.subDataMember", false, DataSourceUpdateMode.Never + 1, new(), "formatString", CultureInfo.CurrentCulture };
+        yield return new(null, null, null, true, DataSourceUpdateMode.OnValidation, null, null, null);
+        yield return new(string.Empty, new object(), string.Empty, true, DataSourceUpdateMode.OnValidation - 1, DBNull.Value, string.Empty, CultureInfo.CurrentCulture);
+        yield return new("propertyName", new object(), "dataMember", false, DataSourceUpdateMode.Never, new object(), "formatString", CultureInfo.InvariantCulture);
+        yield return new("propertyName", new object(), "dataMember.subDataMember", false, DataSourceUpdateMode.Never + 1, new object(), "formatString", CultureInfo.CurrentCulture);
     }
 
     [Theory]
@@ -185,11 +185,11 @@ public class BindingTests
         Assert.Same(propertyName, binding.PropertyName);
     }
 
-    public static IEnumerable<object[]> DataSourceNullValue_Set_TestData()
+    public static IEnumerable<TheoryDataRow<object>> DataSourceNullValue_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
-        yield return new object[] { DBNull.Value };
+        yield return new(null);
+        yield return new(new object());
+        yield return new(DBNull.Value);
     }
 
     [Theory]
@@ -239,10 +239,10 @@ public class BindingTests
         Assert.Equal(value, binding.DataSourceUpdateMode);
     }
 
-    public static IEnumerable<object[]> FormatInfo_Set_TestData()
+    public static IEnumerable<TheoryDataRow<IFormatProvider>> FormatInfo_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { CultureInfo.CurrentCulture };
+        yield return new(null);
+        yield return new(CultureInfo.CurrentCulture);
     }
 
     [Theory]
@@ -294,11 +294,11 @@ public class BindingTests
         Assert.Equal(!value, binding.FormattingEnabled);
     }
 
-    public static IEnumerable<object[]> NullValue_Set_TestData()
+    public static IEnumerable<TheoryDataRow<object>> NullValue_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
-        yield return new object[] { DBNull.Value };
+        yield return new(null);
+        yield return new(new object());
+        yield return new(DBNull.Value);
     }
 
     [Theory]
@@ -316,10 +316,10 @@ public class BindingTests
         Assert.Same(value, binding.NullValue);
     }
 
-    public static IEnumerable<object[]> BindingCompleteEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<BindingCompleteEventArgs>> BindingCompleteEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new BindingCompleteEventArgs(null, BindingCompleteState.Success, BindingCompleteContext.ControlUpdate) };
+        yield return new(null);
+        yield return new(new BindingCompleteEventArgs(null, BindingCompleteState.Success, BindingCompleteContext.ControlUpdate));
     }
 
     [Theory]
@@ -371,11 +371,11 @@ public class BindingTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnBindingComplete_CriticalException_TestData()
+    public static IEnumerable<TheoryDataRow<BindingCompleteEventArgs, Exception>> OnBindingComplete_CriticalException_TestData()
     {
 #pragma warning disable CA2201 // Do not raise reserved exception types
-        yield return new object[] { null, new NullReferenceException() };
-        yield return new object[] { new BindingCompleteEventArgs(null, BindingCompleteState.Success, BindingCompleteContext.ControlUpdate), new NullReferenceException() };
+        yield return new(null, new NullReferenceException());
+        yield return new(new BindingCompleteEventArgs(null, BindingCompleteState.Success, BindingCompleteContext.ControlUpdate), new NullReferenceException());
 #pragma warning restore CA2201
     }
 
@@ -405,10 +405,10 @@ public class BindingTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnBindingComplete_NonCriticalException_TestData()
+    public static IEnumerable<TheoryDataRow<BindingCompleteEventArgs, Exception>> OnBindingComplete_NonCriticalException_TestData()
     {
-        yield return new object[] { null, new SecurityException() };
-        yield return new object[] { new BindingCompleteEventArgs(null, BindingCompleteState.Success, BindingCompleteContext.ControlUpdate), new SecurityException() };
+        yield return new(null, new SecurityException());
+        yield return new(new BindingCompleteEventArgs(null, BindingCompleteState.Success, BindingCompleteContext.ControlUpdate), new SecurityException());
     }
 
     [Theory]
@@ -437,22 +437,22 @@ public class BindingTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> ConvertEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<bool, ConvertEventArgs, object>> ConvertEventArgs_TestData()
     {
-        yield return new object[] { false, null, null };
-        yield return new object[] { false, new ConvertEventArgs(null, typeof(int)), null };
-        yield return new object[] { false, new ConvertEventArgs("1", null), "1" };
-        yield return new object[] { false, new ConvertEventArgs("1", typeof(string)), "1" };
-        yield return new object[] { false, new ConvertEventArgs("1", typeof(int)), 1 };
-        yield return new object[] { false, new ConvertEventArgs(1.1.ToString(CultureInfo.CurrentCulture), typeof(double)), 1.1 };
-        yield return new object[] { false, new ConvertEventArgs(DBNull.Value, typeof(int)), DBNull.Value };
+        yield return new(false, null, null);
+        yield return new(false, new ConvertEventArgs(null, typeof(int)), null);
+        yield return new(false, new ConvertEventArgs("1", null), "1");
+        yield return new(false, new ConvertEventArgs("1", typeof(string)), "1");
+        yield return new(false, new ConvertEventArgs("1", typeof(int)), 1);
+        yield return new(false, new ConvertEventArgs(1.1.ToString(CultureInfo.CurrentCulture), typeof(double)), 1.1);
+        yield return new(false, new ConvertEventArgs(DBNull.Value, typeof(int)), DBNull.Value);
 
         object o = new();
-        yield return new object[] { false, new ConvertEventArgs(o, typeof(object)), o };
-        yield return new object[] { false, new ConvertEventArgs(o, typeof(int)), o };
+        yield return new(false, new ConvertEventArgs(o, typeof(object)), o);
+        yield return new(false, new ConvertEventArgs(o, typeof(int)), o);
 
-        yield return new object[] { true, null, null };
-        yield return new object[] { true, new ConvertEventArgs("1", typeof(int)), "1" };
+        yield return new(true, null, null);
+        yield return new(true, new ConvertEventArgs("1", typeof(int)), "1");
     }
 
     [Theory]
@@ -533,12 +533,12 @@ public class BindingTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> ReadValue_TestData()
+    public static IEnumerable<TheoryDataRow<ControlUpdateMode, bool, int>> ReadValue_TestData()
     {
         foreach (ControlUpdateMode controlUpdateMode in Enum.GetValues(typeof(ControlUpdateMode)))
         {
-            yield return new object[] { controlUpdateMode, true, 1 };
-            yield return new object[] { controlUpdateMode, false, 0 };
+            yield return new(controlUpdateMode, true, 1);
+            yield return new(controlUpdateMode, false, 0);
         }
     }
 
@@ -579,12 +579,12 @@ public class BindingTests
         Assert.Equal(expectedCallCount, callCount);
     }
 
-    public static IEnumerable<object[]> WriteValue_TestData()
+    public static IEnumerable<TheoryDataRow<ControlUpdateMode, bool>> WriteValue_TestData()
     {
         foreach (ControlUpdateMode controlUpdateMode in Enum.GetValues(typeof(ControlUpdateMode)))
         {
-            yield return new object[] { controlUpdateMode, true };
-            yield return new object[] { controlUpdateMode, false };
+            yield return new(controlUpdateMode, true);
+            yield return new(controlUpdateMode, false);
         }
     }
 

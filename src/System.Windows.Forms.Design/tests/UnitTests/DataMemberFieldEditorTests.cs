@@ -17,7 +17,7 @@ public class DataMemberFieldEditorTests
     [Fact]
     public void GetEditStyle_ContextIsNull_ReturnsDropDown() => _editor.GetEditStyle(null).Should().Be(UITypeEditorEditStyle.DropDown);
 
-    public static IEnumerable<object[]> EditValueCases()
+    public static IEnumerable<TheoryDataRow<ITypeDescriptorContext?, IServiceProvider, object?>> EditValueCases()
     {
         string text = "Edited Text";
 
@@ -27,15 +27,13 @@ public class DataMemberFieldEditorTests
         Mock<IServiceProvider> providerMock = new();
         providerMock.Setup(p => p.GetService(typeof(IWindowsFormsEditorService))).Returns(new Mock<IWindowsFormsEditorService>().Object);
 
-        yield return new object[] { null!, null!, null! };
-        yield return new object[] { null!, null!, text };
+        yield return new(null, null!, null);
+        yield return new(null, null!, text);
 
-        yield return new object[]
-        {
+        yield return new(
             contextMock.Object,
             providerMock.Object,
-            text
-        };
+            text);
     }
 
     [Theory]

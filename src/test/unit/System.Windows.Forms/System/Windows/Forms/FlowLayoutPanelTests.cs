@@ -222,12 +222,12 @@ public class FlowLayoutPanelTests
         Assert.True(extenderProvider.CanExtend(extendee));
     }
 
-    public static IEnumerable<object[]> CanExtend_TestData()
+    public static IEnumerable<TheoryDataRow<object>> CanExtend_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
-        yield return new object[] { new Control() };
-        yield return new object[] { new Control { Parent = new() } };
+        yield return new(null);
+        yield return new(new object());
+        yield return new(new Control());
+        yield return new(new Control { Parent = new() });
     }
 
     [WinFormsTheory]
