@@ -26,8 +26,8 @@ public class FormShowDialogAsyncTests
 
         CancellationToken testToken = TestContext.Current.CancellationToken;
         int callerThread = Environment.CurrentManagedThreadId;
-        TaskCompletionSource shown = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        dialog.Shown += (_, _) => shown.TrySetResult();
+        TaskCompletionSource<int> shown = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        dialog.Shown += (_, _) => shown.TrySetResult(Environment.CurrentManagedThreadId);
 
         // A synchronous modal loop can pump messages without returning to the caller.
         using Timer watchdog = StartModalWatchdog(dialog);
@@ -36,7 +36,8 @@ public class FormShowDialogAsyncTests
 
         try
         {
-            await shown.Task.WaitAsync(s_timeout, testToken);
+            int dialogThread = await shown.Task.WaitAsync(s_timeout, testToken);
+            Assert.Equal(callerThread, dialogThread);
             Assert.Equal(callerThread, Environment.CurrentManagedThreadId);
             Assert.False(operation.IsCompleted);
             Assert.True(dialog.Visible);
@@ -78,7 +79,9 @@ public class FormShowDialogAsyncTests
         using NonActivatingForm dialog = new();
         using Timer watchdog = StartModalWatchdog(dialog);
         Task? firstShow = null;
+        bool loaded = false;
         bool shownWithPendingTask = false;
+        dialog.Load += (_, _) => loaded = true;
         dialog.Shown += (_, _) =>
         {
             shownWithPendingTask = dialog.Visible && dialog.Modal == startModal && firstShow is { IsCompleted: false };
@@ -92,10 +95,12 @@ public class FormShowDialogAsyncTests
             ? Record.Exception(() => { _ = dialog.ShowAsync(); })
             : null;
 
+        bool rejectedBeforeLoad = !loaded;
         bool remainedPending = !firstShow.IsCompleted;
         await firstShow.WaitAsync(s_timeout, TestContext.Current.CancellationToken);
 
         Assert.True(watchdog.Enabled, "The form required watchdog dismissal.");
+        Assert.True(rejectedBeforeLoad);
         Assert.True(remainedPending);
         Assert.True(shownWithPendingTask);
         Assert.IsType<InvalidOperationException>(duplicateDialog);
@@ -196,7 +201,7 @@ public class FormShowDialogAsyncTests
     }
 
     /// <summary>
-    ///  A form that is shown without being activated, so tests do not take the foreground.
+    ///  A form that requests non-activation when shown.
     /// </summary>
     private sealed class NonActivatingForm : Form
     {
