@@ -137,7 +137,8 @@ public class AnchorResizeLayoutTests
     [InlineData(true)]
     public void Anchor_AllEdges_AutoSizeUsesAvailableWidthAndHeight(bool useV2)
     {
-        // With all edges anchored, AutoSize must offer the available width and height to the child.
+        // With all edges anchored, AutoSize must offer the available width and height to the child,
+        // and limit it to its preferred size once more space is available than it needs.
         using AnchorLayoutV2Scope scope = new(useV2);
         using Panel parent = new() { Size = new Size(100, 90) };
         using PreferredSizePanel child = new(new Size(80, 70))
@@ -155,6 +156,10 @@ public class AnchorResizeLayoutTests
 
         parent.Size = new Size(80, 80);
         Assert.Equal(new Rectangle(20, 15, 20, 20), child.Bounds);
+
+        // The anchored space is now 140×100, larger than the preferred 80×70.
+        parent.Size = new Size(200, 160);
+        Assert.Equal(new Rectangle(20, 15, 80, 70), child.Bounds);
     }
 
     [WinFormsTheory]
