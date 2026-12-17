@@ -33,7 +33,7 @@ public class FormShowDialogAsyncTests
         dialog.Shown += (_, _) => shown.TrySetResult(Environment.CurrentManagedThreadId);
 
         // A synchronous modal loop can pump messages without returning to the caller.
-        using ModalWatchdog watchdog = new(dialog);
+        using ModalWatchdog watchdog = new(dialog, owner);
         Task<DialogResult> operation = withOwner ? dialog.ShowDialogAsync(owner) : dialog.ShowDialogAsync();
 
         try
@@ -63,9 +63,8 @@ public class FormShowDialogAsyncTests
         }
         catch
         {
-            // Dismiss and drain the dialog without letting cleanup replace the original failure.
-            dialog.DialogResult = expected;
-            await Task.WhenAny(operation, watchdog.Fired, Task.Delay(s_waitTimeout, testToken));
+            // Let the show unwind before the dialog is disposed, without letting cleanup replace the original failure.
+            await watchdog.DismissAndDrainAsync(operation);
             throw;
         }
 
@@ -221,11 +220,21 @@ public class FormShowDialogAsyncTests
         }
     }
 
-    // Waits for a modal operation, failing promptly with the watchdog message if the watchdog had to dismiss the dialog.
+    // Waits for a show operation, failing with the watchdog message if the watchdog had to dismiss the dialog.
+    // On any failure, including cancellation, a modal show unwinds before the caller disposes the dialog.
     private static async Task WaitWithWatchdogAsync(Task operation, ModalWatchdog watchdog, CancellationToken cancellationToken)
     {
-        await Task.WhenAny(operation, watchdog.Fired).WaitAsync(s_waitTimeout, cancellationToken);
-        Assert.False(watchdog.Fired.IsCompleted, WatchdogMessage);
+        try
+        {
+            await Task.WhenAny(operation, watchdog.Fired).WaitAsync(s_waitTimeout, cancellationToken);
+            Assert.False(watchdog.Fired.IsCompleted, WatchdogMessage);
+        }
+        catch
+        {
+            await watchdog.DismissAndDrainAsync(operation);
+            throw;
+        }
+
         await operation;
     }
 
@@ -245,21 +254,98 @@ public class FormShowDialogAsyncTests
     private sealed class ModalWatchdog : IDisposable
     {
         private readonly Timer _timer = new() { Interval = (int)s_watchdogInterval.TotalMilliseconds };
-        private readonly TaskCompletionSource _fired = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private static readonly TimeSpan s_redismissInterval = TimeSpan.FromMilliseconds(250);
 
-        public ModalWatchdog(Form dialog)
+        private readonly TaskCompletionSource _fired = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly NonActivatingForm _dialog;
+        private readonly NonActivatingForm? _owner;
+
+        public ModalWatchdog(NonActivatingForm dialog, NonActivatingForm? owner = null)
         {
+            _dialog = dialog;
+            _owner = owner;
             _timer.Tick += (_, _) =>
             {
                 _timer.Stop();
-                dialog.DialogResult = DialogResult.Cancel;
-                dialog.Hide();
+                Dismiss();
                 _fired.TrySetResult();
             };
             _timer.Start();
         }
 
         public Task Fired => _fired.Task;
+
+        /// <summary>
+        ///  Dismisses the dialog after a failure and, for a modal show, waits for it to unwind before the caller disposes
+        ///  the forms. This deliberately ignores test cancellation.
+        /// </summary>
+        /// <remarks>
+        ///  <para>
+        ///   A queued modal show resets the dialog result when it starts, so the dialog is dismissed repeatedly until
+        ///   the show completes. A modeless show has no modal loop on the stack and completes when the form is disposed.
+        ///   If a modal show does not unwind within the wait limit, disposal of the forms is deferred until it does.
+        ///  </para>
+        /// </remarks>
+        public async Task DismissAndDrainAsync(Task operation)
+        {
+            Dismiss();
+            if (operation is not Task<DialogResult>)
+            {
+                return;
+            }
+
+            Task limit = Task.Delay(s_waitTimeout);
+            while (!operation.IsCompleted && !limit.IsCompleted)
+            {
+                await Task.WhenAny(operation, Task.Delay(s_redismissInterval));
+                Dismiss();
+            }
+
+            if (!operation.IsCompleted)
+            {
+                _dialog.SkipDispose = true;
+                _owner?.SkipDispose = true;
+
+                _ = DisposeAfterUnwindAsync(operation, _dialog, _owner);
+            }
+        }
+
+        // Disposes forms on the UI thread once a modal show that outlived the drain finally unwinds. The test has
+        // already failed by then, so cleanup failures are observed here instead of surfacing as unobserved task faults.
+        private static async Task DisposeAfterUnwindAsync(Task operation, NonActivatingForm dialog, NonActivatingForm? owner)
+        {
+            await operation.ConfigureAwait(
+                ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+
+            try
+            {
+                dialog.SkipDispose = false;
+                dialog.Dispose();
+            }
+            catch
+            {
+            }
+            finally
+            {
+                if (owner is not null)
+                {
+                    try
+                    {
+                        owner.SkipDispose = false;
+                        owner.Dispose();
+                    }
+                    catch
+                    {
+                    }
+                }
+            }
+        }
+
+        private void Dismiss()
+        {
+            _dialog.DialogResult = DialogResult.Cancel;
+            _dialog.Hide();
+        }
 
         public void Dispose() => _timer.Dispose();
     }
@@ -269,6 +355,19 @@ public class FormShowDialogAsyncTests
     /// </summary>
     private sealed class NonActivatingForm : Form
     {
+        /// <summary>
+        ///  Gets or sets a value indicating whether disposal is deferred because a failed modal show has not unwound.
+        /// </summary>
+        public bool SkipDispose { get; set; }
+
         protected override bool ShowWithoutActivation => true;
+
+        protected override void Dispose(bool disposing)
+        {
+            if (!SkipDispose)
+            {
+                base.Dispose(disposing);
+            }
+        }
     }
 }
