@@ -2,8 +2,10 @@
 ' The .NET Foundation licenses this file to you under the MIT license.
 
 Imports System.Drawing
+Imports System.Text
 Imports System.Windows.Forms
 Imports FluentAssertions
+Imports Microsoft.DotNet.RemoteExecutor
 Imports Xunit
 
 Imports VbNativeMethods = Microsoft.VisualBasic.CompilerServices.NativeMethods
@@ -166,12 +168,21 @@ Namespace Microsoft.VisualBasic.Forms.Tests
             End Using
         End Sub
 
-        <WinFormsFact>
+        <Fact>
         Public Sub AppActivate_ProcessId_SkipsDisabledWindowAndFocusesEnabledVisibleWindow()
             ' Activating by process ID focuses the first window of the process, in z-order, that is enabled and
-            ' visible. A disabled window shown later, and therefore above it, is skipped. The test first confirms that
-            ' its disabled window is above its enabled window and that the enabled window is the first such window
-            ' of this process, so no other window can be activated.
+            ' visible. A disabled window shown later, and therefore above it, is skipped. Activation by process ID
+            ' considers every window of the process, including windows the test host owns, so the scenario runs in
+            ' a separate process whose only windows that can take input are the ones it creates.
+            ' Disposing the handle waits for the child with a timeout and rethrows any failure from it.
+            If RemoteExecutor.IsSupported Then
+                RemoteExecutor.Invoke(AddressOf ActivateOwnProcessSkipsDisabledWindow).Dispose()
+            End If
+        End Sub
+
+        Private Shared Sub ActivateOwnProcessSkipsDisabledWindow()
+            ' The test first confirms that its disabled window is above its enabled window and that the enabled window
+            ' is the first such window of this process, so no other window can be activated.
             Using target As Form = ShowForm(GetUniqueText(), topMost:=True),
                 disabled As Form = ShowForm(GetUniqueText(), enabled:=False, topMost:=True),
                 decoy As Form = ShowForm(GetUniqueText())
@@ -182,9 +193,9 @@ Namespace Microsoft.VisualBasic.Forms.Tests
                     Where(Function(hwnd) GetProcessId(hwnd) = Environment.ProcessId).
                     ToList()
                 processWindows.IndexOf(disabled.Handle).Should.BeInRange(0, processWindows.IndexOf(target.Handle) - 1)
-                processWindows.First(
-                    Function(hwnd) VbSafeNativeMethods.IsWindowEnabled(hwnd) AndAlso VbSafeNativeMethods.IsWindowVisible(hwnd)).
-                    Should.Be(target.Handle)
+                Dim firstActivatable As IntPtr = processWindows.First(
+                    Function(hwnd) VbSafeNativeMethods.IsWindowEnabled(hwnd) AndAlso VbSafeNativeMethods.IsWindowVisible(hwnd))
+                firstActivatable.Should.Be(target.Handle, "the window titled ""{0}"" would be activated instead", GetWindowTitle(firstActivatable))
 
                 Interaction.AppActivate(Environment.ProcessId)
 
@@ -257,6 +268,12 @@ Namespace Microsoft.VisualBasic.Forms.Tests
             Loop
 
             Return windows
+        End Function
+
+        Private Shared Function GetWindowTitle(hwnd As IntPtr) As String
+            Dim title As New StringBuilder(512)
+            VbNativeMethods.GetWindowText(hwnd, title, title.Capacity)
+            Return title.ToString()
         End Function
 
         Private Shared Function ShowForm(
