@@ -273,7 +273,7 @@ public sealed unsafe class EncoderParameter : IDisposable
 
         if (numerator1.Length != denominator1.Length ||
             numerator1.Length != denominator2.Length ||
-            denominator1.Length != denominator2.Length)
+            numerator1.Length != numerator2.Length)
             throw Status.InvalidParameter.GetException();
 
         _parameterValueType = EncoderParameterValueType.ValueTypeRationalRange;
