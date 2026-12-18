@@ -93,7 +93,4 @@ public class NetworkTests
         InvalidOperationException actual = Assert.Throws<InvalidOperationException>(() => network.Ping(address, -1));
         Assert.Equal(expected.Message, actual.Message);
     }
-
-    // Not tested:
-    //    Public Sub UploadFile(...) [multiple overloads]
 }
