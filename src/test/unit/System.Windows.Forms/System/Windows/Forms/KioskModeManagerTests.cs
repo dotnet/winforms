@@ -112,12 +112,168 @@ public class KioskModeManagerTests
         Assert.Equal(value, manager.MousePointerAutoHideDelay);
     }
 
-    [WinFormsFact]
-    public void KioskModeManager_MousePointerAutoHideDelay_SetNegative_ThrowsArgumentOutOfRangeException()
+    [WinFormsTheory]
+    [InlineData(-1)]
+    [InlineData(int.MinValue)]
+    public void KioskModeManager_MousePointerAutoHideDelay_SetNegative_ThrowsArgumentOutOfRangeException(int value)
     {
-        using KioskModeManager manager = new();
+        // A negative delay is rejected and the previously configured delay is kept.
+        using KioskModeManager manager = new()
+        {
+            MousePointerAutoHideDelay = 500
+        };
 
-        Assert.Throws<ArgumentOutOfRangeException>("value", () => manager.MousePointerAutoHideDelay = -1);
+        Assert.Throws<ArgumentOutOfRangeException>("value", () => manager.MousePointerAutoHideDelay = value);
+        Assert.Equal(500, manager.MousePointerAutoHideDelay);
+    }
+
+    [WinFormsFact]
+    public void KioskModeManager_MousePointerAutoHideDelay_SetPositiveWhenNotFullScreen_StartsTimerOnlyInFullScreen()
+    {
+        // A positive delay configured before fullscreen does not start the hide timer
+        // until the form actually enters fullscreen mode.
+        using Form form = new();
+        using KioskModeManager manager = new()
+        {
+            ContainerControl = form,
+            MousePointerAutoHideDelay = 1000
+        };
+
+        Assert.Null((object)manager.TestAccessor.Dynamic._mousePointerAutoHideTimer);
+
+        manager.FullScreen = true;
+        Timer timer = manager.TestAccessor.Dynamic._mousePointerAutoHideTimer;
+
+        Assert.True(timer.Enabled);
+        Assert.Equal(1000, timer.Interval);
+    }
+
+    [WinFormsFact]
+    public void KioskModeManager_FullScreen_WithZeroMousePointerAutoHideDelay_DoesNotStartTimer()
+    {
+        // The default delay of zero disables pointer hiding, so fullscreen creates no timer.
+        using Form form = new();
+        using KioskModeManager manager = new()
+        {
+            ContainerControl = form,
+            FullScreen = true
+        };
+
+        Assert.True(manager.FullScreen);
+        Assert.Null((object)manager.TestAccessor.Dynamic._mousePointerAutoHideTimer);
+    }
+
+    [WinFormsFact]
+    public void KioskModeManager_MousePointerAutoHideTimerTick_InFullScreen_HidesPointerAndStopsTimer()
+    {
+        // When the hide timer raises its Tick event in fullscreen, the pointer is hidden
+        // and the timer stops until mouse activity restarts it.
+        using Form form = new();
+        using KioskModeManager manager = new()
+        {
+            ContainerControl = form,
+            MousePointerAutoHideDelay = 1000,
+            FullScreen = true
+        };
+        Timer timer = manager.TestAccessor.Dynamic._mousePointerAutoHideTimer;
+        Assert.True(timer.Enabled);
+
+        timer.TestAccessor.Dynamic.OnTick(EventArgs.Empty);
+
+        Assert.True(manager.TestAccessor.Dynamic._isCursorHidden);
+        Assert.False(timer.Enabled);
+    }
+
+    [WinFormsTheory]
+    [InlineData("FullScreen", true)]
+    [InlineData("FullScreen", false)]
+    [InlineData("ToggleFullScreen", true)]
+    [InlineData("ToggleFullScreen", false)]
+    [InlineData("Escape", true)]
+    [InlineData("Escape", false)]
+    public void KioskModeManager_ExitFullScreen_ShowsPointerAndStopsTimer(string exitPath, bool hidePointer)
+    {
+        // Leaving fullscreen by any route stops a running hide timer or shows a pointer
+        // hidden by the component, and ignores a stale timer tick that was already queued.
+        using Form form = new();
+        using KioskModeManager manager = new()
+        {
+            ContainerControl = form,
+            MousePointerAutoHideDelay = 1000,
+            FullScreen = true
+        };
+        Timer timer = manager.TestAccessor.Dynamic._mousePointerAutoHideTimer;
+        HideMousePointerOrAssertTimerRunning(manager, timer, hidePointer);
+
+        switch (exitPath)
+        {
+            case "FullScreen":
+                manager.FullScreen = false;
+                break;
+            case "ToggleFullScreen":
+                manager.ToggleFullScreen();
+                break;
+            case "Escape":
+                Message message = Message.Create(form.Handle, (int)PInvokeCore.WM_KEYDOWN, (nint)Keys.Escape, 0);
+                WithModifierKeysReleased(() => manager.TestAccessor.Dynamic.ProcessMessage(message));
+                break;
+        }
+
+        Assert.False(manager.FullScreen);
+        Assert.False(manager.TestAccessor.Dynamic._isCursorHidden);
+        Assert.False(timer.Enabled);
+
+        manager.TestAccessor.Dynamic.OnMousePointerAutoHideTimerTick(null, EventArgs.Empty);
+        Assert.False(manager.TestAccessor.Dynamic._isCursorHidden);
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void KioskModeManager_ContainerControl_SetNullInFullScreen_ShowsPointerAndStopsTimer(bool hidePointer)
+    {
+        // Detaching the component from its fullscreen form stops a running hide timer or
+        // shows a pointer hidden by the component.
+        using Form form = new();
+        using KioskModeManager manager = new()
+        {
+            ContainerControl = form,
+            MousePointerAutoHideDelay = 1000,
+            FullScreen = true
+        };
+        Timer timer = manager.TestAccessor.Dynamic._mousePointerAutoHideTimer;
+        HideMousePointerOrAssertTimerRunning(manager, timer, hidePointer);
+
+        manager.ContainerControl = null;
+
+        Assert.False(manager.FullScreen);
+        Assert.False(manager.TestAccessor.Dynamic._isCursorHidden);
+        Assert.False(timer.Enabled);
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void KioskModeManager_DisposeInFullScreen_ShowsPointerAndDisposesTimer(bool hidePointer)
+    {
+        // Disposing the component in fullscreen shows a pointer hidden by the component,
+        // and stops, disposes and releases the hide timer.
+        using Form form = new();
+        using KioskModeManager manager = new()
+        {
+            ContainerControl = form,
+            MousePointerAutoHideDelay = 1000,
+            FullScreen = true
+        };
+        Timer timer = manager.TestAccessor.Dynamic._mousePointerAutoHideTimer;
+        int disposedCallCount = 0;
+        timer.Disposed += (sender, e) => disposedCallCount++;
+        HideMousePointerOrAssertTimerRunning(manager, timer, hidePointer);
+
+        manager.Dispose();
+
+        Assert.False(manager.TestAccessor.Dynamic._isCursorHidden);
+        Assert.Null((object)manager.TestAccessor.Dynamic._mousePointerAutoHideTimer);
+        Assert.False(timer.Enabled);
+        Assert.Equal(1, disposedCallCount);
     }
 
     [WinFormsFact]
@@ -1367,6 +1523,161 @@ public class KioskModeManagerTests
         Assert.False(manager.TestAccessor.Dynamic._isCursorHidden);
         Assert.True(timer.Enabled);
         Assert.Equal(1, timer.Interval);
+    }
+
+    [WinFormsTheory]
+    [InlineData((int)PInvokeCore.WM_MOUSEFIRST)]
+    [InlineData((int)PInvokeCore.WM_LBUTTONDOWN)]
+    [InlineData((int)PInvokeCore.WM_MOUSEWHEEL)]
+    [InlineData((int)PInvokeCore.WM_MOUSELAST)]
+    public void KioskModeManager_ProcessMessage_MouseActivity_ShowsPointerAndRestartsTimer(int msg)
+    {
+        // Every mouse message from the managed form shows a hidden pointer and restarts
+        // the hide timer. While the countdown is already running, mouse activity rearms
+        // the native timer so hiding is postponed.
+        using Form form = new();
+        using KioskModeManager manager = new()
+        {
+            ContainerControl = form,
+            MousePointerAutoHideDelay = 1000,
+            FullScreen = true
+        };
+        manager.TestAccessor.Dynamic.OnMousePointerAutoHideTimerTick(null, EventArgs.Empty);
+        Timer timer = manager.TestAccessor.Dynamic._mousePointerAutoHideTimer;
+        Assert.True(manager.TestAccessor.Dynamic._isCursorHidden);
+        Assert.False(timer.Enabled);
+
+        Message message = Message.Create(form.Handle, msg, 0, 0);
+        manager.TestAccessor.Dynamic.ProcessMessage(message);
+
+        Assert.False(manager.TestAccessor.Dynamic._isCursorHidden);
+        Assert.True(timer.Enabled);
+        Assert.Equal(1000, timer.Interval);
+
+        nuint timerId = GetNativeTimerId(timer);
+        manager.TestAccessor.Dynamic.ProcessMessage(message);
+
+        Assert.False(manager.TestAccessor.Dynamic._isCursorHidden);
+        Assert.True(timer.Enabled);
+        Assert.NotEqual(timerId, GetNativeTimerId(timer));
+    }
+
+    [WinFormsTheory]
+    [InlineData((int)PInvokeCore.WM_MOUSEFIRST - 1)]
+    [InlineData((int)PInvokeCore.WM_MOUSELAST + 1)]
+    [InlineData((int)PInvokeCore.WM_KEYUP)]
+    public void KioskModeManager_ProcessMessage_NonMouseMessage_KeepsPointerHidden(int msg)
+    {
+        // Messages outside the mouse message range are not mouse activity, so the pointer
+        // stays hidden and the hide timer is not restarted.
+        using Form form = new();
+        using KioskModeManager manager = new()
+        {
+            ContainerControl = form,
+            MousePointerAutoHideDelay = 1000,
+            FullScreen = true
+        };
+        manager.TestAccessor.Dynamic.OnMousePointerAutoHideTimerTick(null, EventArgs.Empty);
+        Timer timer = manager.TestAccessor.Dynamic._mousePointerAutoHideTimer;
+
+        Message message = Message.Create(form.Handle, msg, 0, 0);
+        manager.TestAccessor.Dynamic.ProcessMessage(message);
+
+        Assert.True(manager.TestAccessor.Dynamic._isCursorHidden);
+        Assert.False(timer.Enabled);
+        Assert.True(manager.FullScreen);
+    }
+
+    [WinFormsFact]
+    public void KioskModeManager_ProcessMessage_MouseMoveFromChildControl_ShowsPointerAndRestartsTimer()
+    {
+        // Mouse activity over a child control of the managed form counts as activity in
+        // the form, so the hidden pointer is shown and the hide timer restarts.
+        using Form form = new();
+        using Button button = new();
+        form.Controls.Add(button);
+        using KioskModeManager manager = new()
+        {
+            ContainerControl = form,
+            MousePointerAutoHideDelay = 1000,
+            FullScreen = true
+        };
+        manager.TestAccessor.Dynamic.OnMousePointerAutoHideTimerTick(null, EventArgs.Empty);
+        Timer timer = manager.TestAccessor.Dynamic._mousePointerAutoHideTimer;
+        Assert.True(manager.TestAccessor.Dynamic._isCursorHidden);
+        Assert.NotEqual(IntPtr.Zero, form.Handle);
+        Assert.True(PInvoke.IsChild(form, button));
+
+        Message message = Message.Create(button.Handle, (int)PInvokeCore.WM_MOUSEMOVE, 0, 0);
+        manager.TestAccessor.Dynamic.ProcessMessage(message);
+
+        Assert.False(manager.TestAccessor.Dynamic._isCursorHidden);
+        Assert.True(timer.Enabled);
+    }
+
+    [WinFormsFact]
+    public void KioskModeManager_ProcessMessage_MouseMoveFromUnrelatedWindow_KeepsPointerHidden()
+    {
+        // Mouse activity in a window outside the managed form does not show the pointer
+        // or restart the hide timer.
+        using Form form = new();
+        using Form otherForm = new();
+        using KioskModeManager manager = new()
+        {
+            ContainerControl = form,
+            MousePointerAutoHideDelay = 1000,
+            FullScreen = true
+        };
+        manager.TestAccessor.Dynamic.OnMousePointerAutoHideTimerTick(null, EventArgs.Empty);
+        Timer timer = manager.TestAccessor.Dynamic._mousePointerAutoHideTimer;
+
+        Message message = Message.Create(otherForm.Handle, (int)PInvokeCore.WM_MOUSEMOVE, 0, 0);
+        manager.TestAccessor.Dynamic.ProcessMessage(message);
+
+        Assert.True(manager.TestAccessor.Dynamic._isCursorHidden);
+        Assert.False(timer.Enabled);
+    }
+
+    [WinFormsFact]
+    public void KioskModeManager_ProcessMessage_MouseMoveWhenNotFullScreen_DoesNotStartTimer()
+    {
+        // Outside fullscreen, mouse activity does not start pointer hiding even when a
+        // positive delay is configured.
+        using Form form = new();
+        using KioskModeManager manager = new()
+        {
+            ContainerControl = form,
+            MousePointerAutoHideDelay = 1000
+        };
+
+        Message message = Message.Create(form.Handle, (int)PInvokeCore.WM_MOUSEMOVE, 0, 0);
+        manager.TestAccessor.Dynamic.ProcessMessage(message);
+
+        Assert.False(manager.FullScreen);
+        Assert.False(manager.TestAccessor.Dynamic._isCursorHidden);
+        Assert.Null((object)manager.TestAccessor.Dynamic._mousePointerAutoHideTimer);
+    }
+
+    private static void HideMousePointerOrAssertTimerRunning(KioskModeManager manager, Timer timer, bool hidePointer)
+    {
+        if (hidePointer)
+        {
+            manager.TestAccessor.Dynamic.OnMousePointerAutoHideTimerTick(null, EventArgs.Empty);
+            Assert.True(manager.TestAccessor.Dynamic._isCursorHidden);
+        }
+        else
+        {
+            Assert.True(timer.Enabled);
+            Assert.False(manager.TestAccessor.Dynamic._isCursorHidden);
+        }
+    }
+
+    private static nuint GetNativeTimerId(Timer timer)
+    {
+        // Each SetTimer call uses a new identifier, so a changed identifier shows the
+        // native countdown was restarted.
+        object timerWindow = timer.TestAccessor.Dynamic._timerWindow;
+        return timerWindow.TestAccessor.Dynamic._timerID;
     }
 
     private static unsafe void WithModifierKeysReleased(Action callback)
