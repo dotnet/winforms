@@ -927,18 +927,6 @@ public class FileSystemProxyTests : FileCleanupTestBase
         Assert.True(HasExpectedData(SourceFileNameWithPath, SourceData));
     }
 
-    // Not tested:
-    //   public Microsoft.VisualBasic.FileIO.TextFieldParser OpenTextFieldParser(string file) { throw null; }
-    //   public Microsoft.VisualBasic.FileIO.TextFieldParser OpenTextFieldParser(string file, params int[] fieldWidths) { throw null; }
-    //   public Microsoft.VisualBasic.FileIO.TextFieldParser OpenTextFieldParser(string file, params string[] delimiters) { throw null; }
-    //   public System.IO.StreamReader OpenTextFileReader(string file) { throw null; }
-    //   public System.IO.StreamReader OpenTextFileReader(string file, System.Text.Encoding encoding) { throw null; }
-    //   public System.IO.StreamWriter OpenTextFileWriter(string file, bool append) { throw null; }
-    //   public System.IO.StreamWriter OpenTextFileWriter(string file, bool append, System.Text.Encoding encoding) { throw null; }
-    //   public byte[] ReadAllBytes(string file) { throw null; }
-    //   public string ReadAllText(string file) { throw null; }
-    //   public string ReadAllText(string file, System.Text.Encoding encoding) { throw null; }
-
     [Fact]
     public void RenameDirectory_Directory_NewName()
     {
@@ -1018,11 +1006,6 @@ public class FileSystemProxyTests : FileCleanupTestBase
         Assert.ThrowsAny<IOException>(() => Search(api, file, SearchOption.SearchTopLevelOnly));
         Assert.True(HasExpectedData(file, SourceData));
     }
-
-    // Not tested:
-    //   public void WriteAllBytes(string file, byte[] data, bool append) { }
-    //   public void WriteAllText(string file, string text, bool append) { }
-    //   public void WriteAllText(string file, string text, bool append, System.Text.Encoding encoding) { }
 
     private static void AssertSamePaths(IEnumerable<string> actual, params string[] expected) =>
         Assert.Equal(expected.Order(StringComparer.Ordinal), actual.Order(StringComparer.Ordinal));
