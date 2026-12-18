@@ -15,13 +15,13 @@ namespace System.Windows.Forms.Tests;
 [Collection("Sequential")] // The native WebBrowser cannot be instantiated on concurrent UI threads.
 public class WebBrowserDocumentConfigurationTests
 {
+    // The page only defines a function, so loading it never depends on script running; the tests call the function
+    // after the document has completed.
     private const string HostScriptHtml = """
         <html>
         <head>
             <script>
-                var result;
-                try { result = window.external.Echo("from page"); } catch (e) { result = "no host"; }
-                document.title = result;
+                function callHost(value) { try { return window.external.Echo(value); } catch (e) { return "no host"; } }
             </script>
         </head>
         <body></body>
@@ -110,18 +110,17 @@ public class WebBrowserDocumentConfigurationTests
     }
 
     // Scenario: script in a local page reaches the COM-visible ObjectForScripting through window.external, passing an
-    // argument to a host method and using the value the host returns.
+    // argument to a host method and returning the value the host produces.
     [WinFormsFact]
     public async Task WebBrowser_ObjectForScripting_PageScript_CallsHostObject()
     {
         ScriptHost host = new();
         using Control parent = new();
-        using WebBrowser control = new() { Parent = parent, ObjectForScripting = host };
+        using WebBrowser control = new() { Parent = parent, ScriptErrorsSuppressed = true, ObjectForScripting = host };
+        HtmlDocument document = await LoadFileAsync(control, HostScriptHtml);
 
-        await LoadAsync(control, () => control.DocumentText = HostScriptHtml);
-
+        Assert.Equal("host:from page", document.InvokeScript("callHost", ["from page"]));
         Assert.Equal("from page", Assert.Single(host.Received));
-        Assert.Equal("host:from page", control.DocumentTitle);
     }
 
     // Scenario: without an ObjectForScripting, page script has no host object to call through window.external.
@@ -129,11 +128,10 @@ public class WebBrowserDocumentConfigurationTests
     public async Task WebBrowser_ObjectForScripting_Null_PageScriptCannotCallHost()
     {
         using Control parent = new();
-        using WebBrowser control = new() { Parent = parent };
+        using WebBrowser control = new() { Parent = parent, ScriptErrorsSuppressed = true };
+        HtmlDocument document = await LoadFileAsync(control, HostScriptHtml);
 
-        await LoadAsync(control, () => control.DocumentText = HostScriptHtml);
-
-        Assert.Equal("no host", control.DocumentTitle);
+        Assert.Equal("no host", document.InvokeScript("callHost", ["from page"]));
     }
 
     // Scenario: the browser's document host hands the current ObjectForScripting, or no object, to the native
@@ -211,27 +209,21 @@ public class WebBrowserDocumentConfigurationTests
     }
 
     // Scenario: turning off AllowWebBrowserDrop reparses the current in-memory document with its content intact, and
-    // the native drop registration stays off when a new document is loaded. The page reports each parse to a host
-    // object, so the wait ends only on a fresh parse of the restored markup, not on the earlier document.
+    // the native drop registration stays off when a new document is loaded. The live text is changed first, so the
+    // wait ends only on a fresh parse of the restored markup, not on the earlier, modified document.
     [WinFormsFact]
     public async Task WebBrowser_AllowWebBrowserDrop_Disabled_PersistsAcrossDocumentLoads()
     {
-        const string FirstHtml = """
-            <html>
-            <head><title>First</title><script>try { window.external.Echo("first"); } catch (e) { }</script></head>
-            <body><p id="first">First</p></body>
-            </html>
-            """;
-        ScriptHost host = new();
         using Control parent = new();
-        using WebBrowser control = new() { Parent = parent, ObjectForScripting = host };
-        await LoadAsync(control, () => control.DocumentText = FirstHtml, () => host.Received.Count == 1);
+        using WebBrowser control = new() { Parent = parent };
+        await LoadAsync(control, () => control.DocumentText = "<html><head><title>First</title></head><body><p id=\"first\">First</p></body></html>");
         Assert.True(GetNativeRegisterAsDropTarget(control));
+        control.Document!.GetElementById("first")!.InnerText = "Modified";
 
         await LoadAsync(
             control,
             () => control.AllowWebBrowserDrop = false,
-            () => host.Received.Count == 2 && control.Document?.GetElementById("first") is not null);
+            () => control.Document?.GetElementById("first")?.InnerText == "First");
         Assert.False(control.AllowWebBrowserDrop);
         Assert.False(GetNativeRegisterAsDropTarget(control));
         Assert.Equal("First", control.DocumentTitle);
@@ -357,6 +349,27 @@ public class WebBrowserDocumentConfigurationTests
         {
             control.DocumentCompleted -= handler;
         }
+    }
+
+    // Loads markup from a local file and waits for its DocumentCompleted. Script-bearing pages use this path with
+    // script errors suppressed, so no dialog can block the load.
+    private static async Task<HtmlDocument> LoadFileAsync(WebBrowser control, string html)
+    {
+        TaskCompletionSource<bool> source = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        WebBrowserDocumentCompletedEventHandler handler = (sender, e) => source.TrySetResult(true);
+        control.DocumentCompleted += handler;
+        try
+        {
+            using TempFile file = TempFile.Create(Encoding.UTF8.GetBytes(html));
+            await Task.Run(() => control.Navigate(file.Path));
+            Assert.True(await WaitAsync(source));
+        }
+        finally
+        {
+            control.DocumentCompleted -= handler;
+        }
+
+        return control.Document!;
     }
 
     // Bounds a wait for a native browser event so that a missing event fails the test instead of hanging the run.
