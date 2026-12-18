@@ -719,9 +719,14 @@ public class ToolTipTests
     [StringWithNullData]
     public void ToolTip_Show_InvokeStringIWin32WindowControlWindow_Nop(string text)
     {
+        // Showing a tooltip for a control whose top-level window is not active must neither create the
+        // native tooltip nor leave a managed association behind.
         using ToolTip toolTip = new();
         using Control control = new();
         toolTip.Show(text, control);
+
+        toolTip.GetHandleCreated().Should().BeFalse();
+        toolTip.GetToolTip(control).Should().BeEmpty();
     }
 
     [WinFormsTheory]
@@ -747,9 +752,15 @@ public class ToolTipTests
     [MemberData(nameof(Show_StringIWin32WindowInt_TestData))]
     public void ToolTip_Show_InvokeStringIWin32WindowIntControlWindow_Nop(string text, int duration)
     {
+        // Showing a tooltip for a duration on a control whose top-level window is not active must neither
+        // create the native tooltip nor leave a managed association or timer behind.
         using ToolTip toolTip = new();
         using Control control = new();
         toolTip.Show(text, control, duration);
+
+        toolTip.GetHandleCreated().Should().BeFalse();
+        toolTip.GetToolTip(control).Should().BeEmpty();
+        ((Timer)toolTip.TestAccessor.Dynamic._timer).Should().BeNull();
     }
 
     [WinFormsTheory]
@@ -967,6 +978,498 @@ public class ToolTipTests
         currentTimer.Enabled.Should().BeTrue();
         spy.HiddenCount.Should().Be(changeText ? 1 : 0);
         PInvokeCore.GetWindowText(spy).Should().Be(changeText ? "New" : "Original");
+    }
+
+    [WinFormsTheory]
+    [InlineData((string)null)]
+    [InlineData("")]
+    public void ToolTip_SetToolTip_HandleCreatedTarget_SynchronizesSingleNativeTool(string clearedCaption)
+    {
+        // A caption set on a control whose handles exist registers exactly one native tool for that window.
+        // Setting the same or a new caption updates the tool in place, and clearing the caption removes it
+        // from both the managed association and the native tooltip.
+        using ToolTip toolTip = new();
+        using Control topLevel = new();
+        using Control target = new();
+        CreateHandles(topLevel, target);
+
+        toolTip.SetToolTip(target, "First");
+        toolTip.GetHandleCreated().Should().BeTrue();
+        AssertSingleNativeTool(toolTip, target, "First");
+
+        toolTip.SetToolTip(target, "First");
+        AssertSingleNativeTool(toolTip, target, "First");
+
+        toolTip.SetToolTip(target, "Second");
+        toolTip.GetToolTip(target).Should().Be("Second");
+        AssertSingleNativeTool(toolTip, target, "Second");
+
+        toolTip.SetToolTip(target, clearedCaption);
+        toolTip.GetToolTip(target).Should().BeEmpty();
+        GetNativeToolCount(toolTip).Should().Be(0);
+    }
+
+    [WinFormsFact]
+    public void ToolTip_SetToolTip_BeforeHandlesCreated_RegistersNativeToolWhenHandlesAreCreated()
+    {
+        // A caption assigned before any window exists is kept only as a managed association. The native
+        // tooltip and the tool are created once the target and its top-level control receive handles.
+        using ToolTip toolTip = new();
+        using Control topLevel = new();
+        using Control target = new();
+        topLevel.Controls.Add(target);
+
+        toolTip.SetToolTip(target, "Caption");
+        toolTip.GetToolTip(target).Should().Be("Caption");
+        target.IsHandleCreated.Should().BeFalse();
+        toolTip.GetHandleCreated().Should().BeFalse();
+
+        topLevel.CreateControl();
+
+        target.IsHandleCreated.Should().BeTrue();
+        toolTip.GetHandleCreated().Should().BeTrue();
+        AssertSingleNativeTool(toolTip, target, "Caption");
+    }
+
+    [WinFormsFact]
+    public void ToolTip_SetToolTip_TargetHandleRecreated_ReregistersSingleNativeTool()
+    {
+        // Recreating the target's handle removes the tool for the destroyed window and registers one tool for
+        // the new window, so no stale native tool keeps pointing at the old handle.
+        using ToolTip toolTip = new();
+        using Control topLevel = new();
+        using RecreatableControl target = new();
+        CreateHandles(topLevel, target);
+        toolTip.SetToolTip(target, "Caption");
+        HWND originalTargetWindow = target.HWND;
+
+        target.RecreateHandle();
+
+        // Check without the lazily creating HWND getter so the handle under test is not created here.
+        target.IsHandleCreated.Should().BeTrue();
+        target.HWND.Should().NotBe(originalTargetWindow);
+        ((bool)PInvoke.IsWindow(originalTargetWindow)).Should().BeFalse();
+        AssertSingleNativeTool(toolTip, target, "Caption");
+    }
+
+    [WinFormsFact]
+    public void ToolTip_SetToolTip_TopLevelHandleRecreated_ReregistersToolOnNewNativeTooltip()
+    {
+        // Recreating the top-level control's handle destroys the native tooltip it owns. As soon as the new
+        // top-level handle exists, a new native tooltip is created for it and the existing association, whose
+        // control handle is parked meanwhile, is registered on it again.
+        using ToolTip toolTip = new();
+        using RecreatableControl topLevel = new();
+        using Control target = new();
+        CreateHandles(topLevel, target);
+        toolTip.SetToolTip(target, "Caption");
+        HWND originalToolTipWindow = toolTip.HWND;
+        HWND originalTargetWindow = target.HWND;
+        bool toolTipHandleOnTopLevelCreated = false;
+        int toolCountOnTopLevelCreated = -1;
+        bool targetToolOnTopLevelCreated = false;
+
+        // Runs after the tooltip's own handler, before the parked child is restored or recreated. Only capture
+        // state here: an assertion thrown during window creation would escape the native callback.
+        topLevel.HandleCreated += (sender, e) =>
+        {
+            toolTipHandleOnTopLevelCreated = toolTip.GetHandleCreated();
+            if (toolTipHandleOnTopLevelCreated)
+            {
+                toolCountOnTopLevelCreated = (int)PInvokeCore.SendMessage(toolTip, PInvoke.TTM_GETTOOLCOUNT);
+                targetToolOnTopLevelCreated = toolCountOnTopLevelCreated == 1
+                    && TryGetNativeTool(toolTip, 0, out TTTOOLINFOW tool, out _)
+                    && tool.uId == (nuint)(nint)originalTargetWindow;
+            }
+        };
+
+        topLevel.RecreateHandle();
+
+        toolTipHandleOnTopLevelCreated.Should().BeTrue();
+        toolCountOnTopLevelCreated.Should().Be(1);
+        targetToolOnTopLevelCreated.Should().BeTrue();
+        ((bool)PInvoke.IsWindow(originalToolTipWindow)).Should().BeFalse();
+        target.IsHandleCreated.Should().BeTrue();
+        AssertSingleNativeTool(toolTip, target, "Caption");
+    }
+
+    [WinFormsFact]
+    public void ToolTip_SetToolTip_DisposedTarget_RemovesOnlyItsNativeTool()
+    {
+        // Disposing one associated control deletes its native tool while the tool of another associated
+        // control, and the native tooltip itself, remain intact.
+        using ToolTip toolTip = new();
+        using Control topLevel = new();
+        using Control survivor = new();
+        using Control disposedTarget = new();
+        CreateHandles(topLevel, disposedTarget, survivor);
+        toolTip.SetToolTip(disposedTarget, "Disposed");
+        toolTip.SetToolTip(survivor, "Survivor");
+        GetNativeToolCount(toolTip).Should().Be(2);
+
+        disposedTarget.Dispose();
+
+        toolTip.GetHandleCreated().Should().BeTrue();
+        AssertSingleNativeTool(toolTip, survivor, "Survivor");
+    }
+
+    [WinFormsFact]
+    public void ToolTip_RemoveAll_HandleCreatedTargets_RemovesNativeToolsAndStopsTracking()
+    {
+        // RemoveAll deletes every native tool from the existing native tooltip and stops listening to the former
+        // targets, so recreating a former target's handle neither registers a tool nor tracks it again.
+        using ToolTip toolTip = new();
+        using Control topLevel = new();
+        using RecreatableControl first = new();
+        using Control second = new();
+        CreateHandles(topLevel, first, second);
+        toolTip.SetToolTip(first, "First");
+        toolTip.SetToolTip(second, "Second");
+        HWND toolTipWindow = toolTip.HWND;
+        GetNativeToolCount(toolTip).Should().Be(2);
+        int hookCount = first.KeyboardToolTipHookCount;
+        int unhookCount = first.KeyboardToolTipUnhookCount;
+        hookCount.Should().BeGreaterThan(0);
+
+        toolTip.RemoveAll();
+
+        toolTip.HWND.Should().Be(toolTipWindow);
+        GetNativeToolCount(toolTip).Should().Be(0);
+        toolTip.GetToolTip(first).Should().BeEmpty();
+        toolTip.GetToolTip(second).Should().BeEmpty();
+        first.KeyboardToolTipUnhookCount.Should().Be(unhookCount + 1);
+
+        first.RecreateHandle();
+
+        first.IsHandleCreated.Should().BeTrue();
+        toolTip.HWND.Should().Be(toolTipWindow);
+        GetNativeToolCount(toolTip).Should().Be(0);
+        toolTip.GetToolTip(first).Should().BeEmpty();
+        first.KeyboardToolTipHookCount.Should().Be(hookCount);
+        first.KeyboardToolTipUnhookCount.Should().Be(unhookCount + 1);
+    }
+
+    [WinFormsFact]
+    public void ToolTip_Hide_TargetsWithoutDisplayedTip_PreservesRegisteredNativeTool()
+    {
+        // Hiding a tooltip that is not displayed re-registers the associated control's tool with its caption
+        // instead of losing or duplicating it, does not register a control that has no caption, and later
+        // caption changes still reach the native tool.
+        using ToolTip toolTip = new();
+        using Control topLevel = new();
+        using Control target = new();
+        using Control uncaptioned = new();
+        CreateHandles(topLevel, target, uncaptioned);
+        toolTip.SetToolTip(target, "Caption");
+
+        toolTip.Hide(uncaptioned);
+
+        toolTip.GetToolTip(uncaptioned).Should().BeEmpty();
+        AssertSingleNativeTool(toolTip, target, "Caption");
+
+        toolTip.Hide(target);
+
+        toolTip.GetToolTip(target).Should().Be("Caption");
+        AssertSingleNativeTool(toolTip, target, "Caption");
+
+        toolTip.SetToolTip(target, "Updated");
+
+        AssertSingleNativeTool(toolTip, target, "Updated");
+    }
+
+    [WinFormsTheory]
+    [InlineData(RightToLeft.No, false, false)]
+    [InlineData(RightToLeft.Yes, false, true)]
+    [InlineData(RightToLeft.Yes, true, false)]
+    public void ToolTip_SetToolTip_RightToLeftTopLevel_SetsNativeReadingOrder(
+        RightToLeft rightToLeft,
+        bool mirroredTarget,
+        bool expectedRtlReading)
+    {
+        // A tool under a right-to-left top-level control requests right-to-left reading order, unless the target
+        // window is mirrored and already reverses its layout. Left-to-right controls never request it. The flags
+        // WinForms sends are captured, because the native tooltip may report adjusted flags for mirrored windows.
+        using ToolTip toolTip = new();
+        using Control topLevel = new() { RightToLeft = rightToLeft };
+        using Control target = mirroredTarget ? new MirroredControl() : new Control();
+        CreateHandles(topLevel, target);
+        target.IsMirrored.Should().Be(mirroredTarget);
+        toolTip.SetToolTip(target, "Caption");
+        using ToolTipMessageSpy spy = new(toolTip.HWND, PInvoke.TTM_SETTOOLINFOW);
+
+        // Updating the caption resends the tool information computed the same way as the initial registration.
+        toolTip.SetToolTip(target, "Updated");
+
+        spy.ToolFlags.Should().ContainSingle().Which.HasFlag(TOOLTIP_FLAGS.TTF_RTLREADING).Should().Be(expectedRtlReading);
+        AssertSingleNativeTool(toolTip, target, "Updated");
+    }
+
+    [WinFormsTheory]
+    [InlineData(nameof(ToolTip.IsBalloon), true, PInvoke.TTS_BALLOON, true)]
+    [InlineData(nameof(ToolTip.ShowAlways), true, PInvoke.TTS_ALWAYSTIP, true)]
+    [InlineData(nameof(ToolTip.StripAmpersands), true, PInvoke.TTS_NOPREFIX, false)]
+    [InlineData(nameof(ToolTip.UseAnimation), false, PInvoke.TTS_NOANIMATE, true)]
+    [InlineData(nameof(ToolTip.UseFading), false, PInvoke.TTS_NOFADE, true)]
+    public void ToolTip_StyleProperty_SetWithRegisteredTool_RecreatesNativeTooltipWithSingleTool(
+        string propertyName,
+        bool value,
+        uint style,
+        bool expectedStyle)
+    {
+        // Changing a property that maps to a native tooltip style, including balloon mode, replaces the native
+        // tooltip with one that has the new style. The previous window is destroyed and the association is
+        // registered exactly once on the replacement, leaving no stale or duplicate tools.
+        using ToolTip toolTip = new();
+        using Control topLevel = new();
+        using Control target = new();
+        CreateHandles(topLevel, target);
+        toolTip.SetToolTip(target, "Caption");
+        HWND originalToolTipWindow = toolTip.HWND;
+        HasWindowStyle(originalToolTipWindow, style).Should().Be(!expectedStyle);
+
+        typeof(ToolTip).GetProperty(propertyName).SetValue(toolTip, value);
+
+        toolTip.GetHandleCreated().Should().BeTrue();
+        ((bool)PInvoke.IsWindow(originalToolTipWindow)).Should().BeFalse();
+        HasWindowStyle(toolTip.HWND, style).Should().Be(expectedStyle);
+        AssertSingleNativeTool(toolTip, target, "Caption");
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void ToolTip_Delays_NativeTooltip_ReceivesConfiguredDelays(bool automatic)
+    {
+        // Delays configured before the native tooltip exists are applied when it is created, either derived from
+        // AutomaticDelay or taken from the individually set delays. Later changes are forwarded immediately, and
+        // setting AutomaticDelay again re-derives every delay from the native control.
+        using ToolTip toolTip = new();
+        if (automatic)
+        {
+            toolTip.AutomaticDelay = 100;
+        }
+        else
+        {
+            toolTip.InitialDelay = 300;
+            toolTip.AutoPopDelay = 7000;
+            toolTip.ReshowDelay = 60;
+        }
+
+        toolTip.Handle.Should().NotBe(IntPtr.Zero);
+
+        GetNativeDelay(toolTip, PInvoke.TTDT_INITIAL).Should().Be(automatic ? 100 : 300);
+        GetNativeDelay(toolTip, PInvoke.TTDT_AUTOPOP).Should().Be(automatic ? 1000 : 7000);
+        GetNativeDelay(toolTip, PInvoke.TTDT_RESHOW).Should().Be(automatic ? 20 : 60);
+
+        toolTip.InitialDelay = 250;
+
+        GetNativeDelay(toolTip, PInvoke.TTDT_INITIAL).Should().Be(250);
+        GetNativeDelay(toolTip, PInvoke.TTDT_AUTOPOP).Should().Be(automatic ? 1000 : 7000);
+        GetNativeDelay(toolTip, PInvoke.TTDT_RESHOW).Should().Be(automatic ? 20 : 60);
+
+        toolTip.AutomaticDelay = 200;
+
+        GetNativeDelay(toolTip, PInvoke.TTDT_INITIAL).Should().Be(200);
+        GetNativeDelay(toolTip, PInvoke.TTDT_AUTOPOP).Should().Be(2000);
+        GetNativeDelay(toolTip, PInvoke.TTDT_RESHOW).Should().Be(40);
+        toolTip.InitialDelay.Should().Be(200);
+        toolTip.AutoPopDelay.Should().Be(2000);
+        toolTip.ReshowDelay.Should().Be(40);
+    }
+
+    [WinFormsFact]
+    public void ToolTip_Active_SetWithNativeTooltip_ForwardsOnlyChangedState()
+    {
+        // Once the native tooltip exists, toggling Active forwards the new state to it, while assigning the
+        // current value sends nothing.
+        using ToolTip toolTip = new();
+        toolTip.Handle.Should().NotBe(IntPtr.Zero);
+        using ToolTipMessageSpy spy = new(toolTip.HWND, PInvoke.TTM_ACTIVATE);
+
+        toolTip.Active = false;
+        toolTip.Active = false;
+        toolTip.Active = true;
+        toolTip.Active = true;
+
+        spy.WParamsAreNonZero.Should().Equal(false, true);
+    }
+
+    [WinFormsFact]
+    public void ToolTip_Dispose_WithRegisteredTarget_DestroysNativeTooltipAndDetachesTarget()
+    {
+        // Disposing the tooltip destroys its native window, forgets the association and stops tracking the
+        // target, so recreating the target's handle afterwards neither throws nor touches the disposed tooltip.
+        using Control topLevel = new();
+        using RecreatableControl target = new();
+        CreateHandles(topLevel, target);
+        using ToolTip toolTip = new();
+        toolTip.SetToolTip(target, "Caption");
+        HWND toolTipWindow = toolTip.HWND;
+        int hookCount = target.KeyboardToolTipHookCount;
+        int unhookCount = target.KeyboardToolTipUnhookCount;
+
+        toolTip.Dispose();
+
+        ((bool)PInvoke.IsWindow(toolTipWindow)).Should().BeFalse();
+        toolTip.GetHandleCreated().Should().BeFalse();
+        toolTip.GetToolTip(target).Should().BeEmpty();
+        target.KeyboardToolTipUnhookCount.Should().Be(unhookCount + 1);
+
+        target.RecreateHandle();
+
+        target.IsHandleCreated.Should().BeTrue();
+        toolTip.GetHandleCreated().Should().BeFalse();
+        target.KeyboardToolTipHookCount.Should().Be(hookCount);
+        target.KeyboardToolTipUnhookCount.Should().Be(unhookCount + 1);
+    }
+
+    private static void CreateHandles(Control topLevel, params Control[] targets)
+    {
+        topLevel.Controls.AddRange(targets);
+        topLevel.CreateControl();
+        foreach (Control target in targets)
+        {
+            target.IsHandleCreated.Should().BeTrue();
+        }
+    }
+
+    private static int GetNativeToolCount(ToolTip toolTip)
+    {
+        // Never let the query itself create a replacement native tooltip.
+        toolTip.GetHandleCreated().Should().BeTrue();
+        return (int)PInvokeCore.SendMessage(toolTip, PInvoke.TTM_GETTOOLCOUNT);
+    }
+
+    private static int GetNativeDelay(ToolTip toolTip, uint delayType)
+        => (int)PInvokeCore.SendMessage(toolTip, PInvoke.TTM_GETDELAYTIME, (WPARAM)delayType);
+
+    private static bool HasWindowStyle(HWND hwnd, uint style)
+        => ((uint)PInvokeCore.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_STYLE) & style) != 0;
+
+    private static TTTOOLINFOW GetNativeTool(ToolTip toolTip, int index, out string text)
+    {
+        toolTip.GetHandleCreated().Should().BeTrue();
+        TryGetNativeTool(toolTip, index, out TTTOOLINFOW tool, out text).Should().BeTrue();
+        return tool;
+    }
+
+    // Non-asserting query, safe to call from window-creation callbacks.
+    private static unsafe bool TryGetNativeTool(ToolTip toolTip, int index, out TTTOOLINFOW tool, out string text)
+    {
+        tool = default;
+        text = string.Empty;
+
+        // Never let the query itself create a replacement native tooltip.
+        if (!toolTip.GetHandleCreated())
+        {
+            return false;
+        }
+
+        const int BufferLength = 256;
+        uint size = (uint)default(ToolInfoWrapper<Control>).TestAccessor.Dynamic.TTTOOLINFO_V2_Size;
+        char* buffer = stackalloc char[BufferLength];
+        buffer[0] = '\0';
+        TTTOOLINFOW info = new()
+        {
+            cbSize = size,
+            lpszText = buffer
+        };
+
+        if ((int)PInvokeCore.SendMessage(toolTip, PInvoke.TTM_ENUMTOOLSW, (WPARAM)index, (LPARAM)(void*)&info) == 0)
+        {
+            return false;
+        }
+
+        text = new string(buffer);
+
+        // The text buffer is stack memory that expires on return; don't hand out a dangling pointer.
+        info.lpszText = default;
+        tool = info;
+        return true;
+    }
+
+    private static void AssertSingleNativeTool(ToolTip toolTip, Control target, string expectedText)
+    {
+        GetNativeToolCount(toolTip).Should().Be(1);
+        TTTOOLINFOW tool = GetNativeTool(toolTip, 0, out string text);
+        tool.hwnd.Should().Be(target.HWND);
+        tool.uId.Should().Be((nuint)(nint)target.HWND);
+        tool.uFlags.Should().HaveFlag(TOOLTIP_FLAGS.TTF_IDISHWND | TOOLTIP_FLAGS.TTF_SUBCLASS | TOOLTIP_FLAGS.TTF_TRANSPARENT);
+        text.Should().Be(expectedText);
+    }
+
+    /// <summary>
+    ///  Exposes handle recreation and counts keyboard tooltip tracking for association and cleanup tests.
+    /// </summary>
+    private sealed class RecreatableControl : Control
+    {
+        public int KeyboardToolTipHookCount { get; private set; }
+
+        public int KeyboardToolTipUnhookCount { get; private set; }
+
+        public new void RecreateHandle() => base.RecreateHandle();
+
+        internal override void OnKeyboardToolTipHook(ToolTip toolTip)
+        {
+            KeyboardToolTipHookCount++;
+            base.OnKeyboardToolTipHook(toolTip);
+        }
+
+        internal override void OnKeyboardToolTipUnhook(ToolTip toolTip)
+        {
+            KeyboardToolTipUnhookCount++;
+            base.OnKeyboardToolTipUnhook(toolTip);
+        }
+    }
+
+    /// <summary>
+    ///  Creates a window with a mirrored (right-to-left) layout.
+    /// </summary>
+    private sealed class MirroredControl : Control
+    {
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams cp = base.CreateParams;
+                cp.ExStyle |= (int)WINDOW_EX_STYLE.WS_EX_LAYOUTRTL;
+                return cp;
+            }
+        }
+    }
+
+    /// <summary>
+    ///  Records whether each occurrence of a message sent to the native tooltip had a non-zero wParam and, for
+    ///  tool information messages, the tool flags as sent before the native tooltip processes them.
+    /// </summary>
+    private sealed class ToolTipMessageSpy : NativeWindow, IDisposable
+    {
+        private readonly uint _message;
+
+        public ToolTipMessageSpy(HWND hwnd, uint message)
+        {
+            _message = message;
+            AssignHandle(hwnd);
+        }
+
+        public List<bool> WParamsAreNonZero { get; } = [];
+
+        public List<TOOLTIP_FLAGS> ToolFlags { get; } = [];
+
+        protected override unsafe void WndProc(ref Message m)
+        {
+            if (m.Msg == (int)_message)
+            {
+                WParamsAreNonZero.Add(m.WParam != IntPtr.Zero);
+                if ((_message is PInvoke.TTM_SETTOOLINFOW or PInvoke.TTM_ADDTOOLW) && m.LParam != IntPtr.Zero)
+                {
+                    ToolFlags.Add(((TTTOOLINFOW*)m.LParam)->uFlags);
+                }
+            }
+
+            base.WndProc(ref m);
+        }
+
+        public void Dispose() => ReleaseHandle();
     }
 
     /// <summary>
