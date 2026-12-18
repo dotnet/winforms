@@ -3737,6 +3737,58 @@ public class UpDownBaseTests
         paint.Should().NotThrow();
     }
 
+    // Raising the button control's up-down notification forwards the original sender and
+    // argument instance to subscribers and calls only the parent hook matching the button value;
+    // undefined values reach subscribers but call neither hook. No handle is created.
+    [WinFormsTheory]
+    [InlineData(1, 1, 0)]
+    [InlineData(2, 0, 1)]
+    [InlineData(0, 0, 0)]
+    [InlineData(3, 0, 0)]
+    [InlineData(-1, 0, 0)]
+    [InlineData(int.MaxValue, 0, 0)]
+    public void UpDownBase_UpDownButtonsOnUpDown_InvokesMatchingButtonHook(
+        int buttonId,
+        int expectedUpCallCount,
+        int expectedDownCallCount)
+    {
+        int upCallCount = 0;
+        int downCallCount = 0;
+        using CustomValidateUpDownBase control = new()
+        {
+            UpButtonAction = () => upCallCount++,
+            DownButtonAction = () => downCallCount++
+        };
+        UpDownBase.UpDownButtons buttons = control.UpDownButtonsInternal;
+        UpDownEventArgs eventArgs = new(buttonId);
+        int handlerCallCount = 0;
+        UpDownEventHandler handler = (sender, e) =>
+        {
+            sender.Should().BeSameAs(buttons);
+            e.Should().BeSameAs(eventArgs);
+            handlerCallCount++;
+        };
+        buttons.UpDown += handler;
+
+        buttons.TestAccessor.Dynamic.OnUpDown(eventArgs);
+
+        handlerCallCount.Should().Be(1);
+        upCallCount.Should().Be(expectedUpCallCount);
+        downCallCount.Should().Be(expectedDownCallCount);
+        eventArgs.ButtonID.Should().Be(buttonId);
+
+        // Removing the subscriber stops its notifications while the parent hooks keep running.
+        buttons.UpDown -= handler;
+        buttons.TestAccessor.Dynamic.OnUpDown(eventArgs);
+
+        handlerCallCount.Should().Be(1);
+        upCallCount.Should().Be(expectedUpCallCount * 2);
+        downCallCount.Should().Be(expectedDownCallCount * 2);
+        control.IsHandleCreated.Should().BeFalse();
+        buttons.IsHandleCreated.Should().BeFalse();
+        control.TextBox.IsHandleCreated.Should().BeFalse();
+    }
+
     private sealed class SubUpDownButtons(UpDownBase parent) : UpDownBase.UpDownButtons(parent)
     {
         public new void OnPaint(PaintEventArgs e) => base.OnPaint(e);

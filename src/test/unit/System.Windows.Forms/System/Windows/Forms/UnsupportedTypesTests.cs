@@ -89,13 +89,21 @@ public class UnsupportedTypesTests
             .Should().Throw<PlatformNotSupportedException>();
     }
 
-    [Fact]
+    [WinFormsFact]
     public void Control_ContextMenu()
     {
+        // Clearing the legacy context menu does not clear a configured context menu strip.
+        using ContextMenuStrip menuStrip = new();
         using Control control = new();
 
         control.ContextMenu.Should().BeNull();
+        control.ContextMenuStrip = menuStrip;
+        control.ContextMenu.Should().BeNull();
+
         control.ContextMenu = null;
+        control.ContextMenu.Should().BeNull();
+        control.ContextMenuStrip.Should().BeSameAs(menuStrip);
+        control.IsHandleCreated.Should().BeFalse();
     }
 
     [Fact]
@@ -113,20 +121,40 @@ public class UnsupportedTypesTests
         void Control_ContextMenuChanged1(object? sender, EventArgs e) => contextMenuChangedCount++;
     }
 
-    [Fact]
+    [WinFormsFact]
     public void Form_Menu()
     {
+        // Clearing the legacy menu does not clear the form's configured main menu strip.
+        using MenuStrip menuStrip = new();
         using Form form = new();
 
         form.Menu.Should().BeNull();
+        form.MainMenuStrip = menuStrip;
+        form.Menu.Should().BeNull();
+
         form.Menu = null;
+        form.Menu.Should().BeNull();
+        form.MainMenuStrip.Should().BeSameAs(menuStrip);
+        form.IsHandleCreated.Should().BeFalse();
     }
 
-    [Fact]
+    [WinFormsFact]
     public void Form_MergedMenu()
     {
+        // A successful merge into the modern main menu does not populate the legacy merged menu.
+        using MenuStrip source = new();
+        using MenuStrip target = new();
         using Form form = new();
+
         form.MergedMenu.Should().BeNull();
+        form.Controls.Add(target);
+        form.MainMenuStrip = target;
+
+        ToolStripItem item = source.Items.Add("File");
+        ToolStripManager.Merge(source, target).Should().BeTrue();
+        target.Items[0].Should().BeSameAs(item);
+        form.MergedMenu.Should().BeNull();
+        form.IsHandleCreated.Should().BeFalse();
     }
 
     [Fact]

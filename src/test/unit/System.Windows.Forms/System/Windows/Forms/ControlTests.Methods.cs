@@ -14515,6 +14515,98 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
+    [WinFormsTheory]
+    [InlineData(0, 0)]
+    [InlineData(10, 20)]
+    [InlineData(-5, -6)]
+    public unsafe void Control_WndProc_InvokeHelpWithHandler_RaisesHelpRequested(int x, int y)
+    {
+        // When the user presses F1, Windows sends WM_HELP with the mouse position. The control raises
+        // HelpRequested with that position, and a handled request is not forwarded to the parent window.
+        using HelpMessageCountingControl parent = new();
+        Assert.NotEqual(IntPtr.Zero, parent.Handle);
+        using Control control = new()
+        {
+            Parent = parent
+        };
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        Assert.Equal(parent.HWND, PInvoke.GetParent(control));
+        int callCount = 0;
+        control.HelpRequested += (sender, e) =>
+        {
+            Assert.Same(control, sender);
+            Assert.Equal(new Point(x, y), e.MousePos);
+            Assert.False(e.Handled);
+            callCount++;
+        };
+
+        HELPINFO info = new()
+        {
+            cbSize = (uint)sizeof(HELPINFO),
+            MousePos = new Point(x, y)
+        };
+        PInvokeCore.SendMessage(control, PInvokeCore.WM_HELP, 0, ref info);
+
+        Assert.Equal(1, callCount);
+        Assert.Equal(0, parent.HelpMessageCount);
+    }
+
+    [WinFormsFact]
+    public unsafe void Control_WndProc_InvokeHelpWithParentHandler_RaisesParentHelpRequestedOnce()
+    {
+        // A WM_HELP message for a child without a handler bubbles to the parent's HelpRequested
+        // handler exactly once, with the original mouse position.
+        using HelpMessageCountingControl parent = new();
+        Assert.NotEqual(IntPtr.Zero, parent.Handle);
+        using Control control = new()
+        {
+            Parent = parent
+        };
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        Assert.Equal(parent.HWND, PInvoke.GetParent(control));
+        int parentCallCount = 0;
+        parent.HelpRequested += (sender, e) =>
+        {
+            Assert.Same(parent, sender);
+            Assert.Equal(new Point(3, 4), e.MousePos);
+            parentCallCount++;
+        };
+
+        HELPINFO info = new()
+        {
+            cbSize = (uint)sizeof(HELPINFO),
+            MousePos = new Point(3, 4)
+        };
+        PInvokeCore.SendMessage(control, PInvokeCore.WM_HELP, 0, ref info);
+
+        Assert.Equal(1, parentCallCount);
+        Assert.Equal(0, parent.HelpMessageCount);
+    }
+
+    [WinFormsFact]
+    public unsafe void Control_WndProc_InvokeHelpWithoutHandlers_ForwardsToParentWindow()
+    {
+        // When no control handles the help request, the child passes WM_HELP to default window
+        // processing, which forwards the message to the parent window.
+        using HelpMessageCountingControl parent = new();
+        Assert.NotEqual(IntPtr.Zero, parent.Handle);
+        using Control control = new()
+        {
+            Parent = parent
+        };
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        Assert.Equal(parent.HWND, PInvoke.GetParent(control));
+
+        HELPINFO info = new()
+        {
+            cbSize = (uint)sizeof(HELPINFO),
+            MousePos = new Point(5, 6)
+        };
+        PInvokeCore.SendMessage(control, PInvokeCore.WM_HELP, 0, ref info);
+
+        Assert.Equal(1, parent.HelpMessageCount);
+    }
+
     [WinFormsFact]
     public void Control_WndProc_InvokeImeNotifyCallCountWithoutHandle_Success()
     {
@@ -15886,5 +15978,22 @@ public partial class ControlTests
         }
 
         public new void CreateHandle() => base.CreateHandle();
+    }
+
+    private class HelpMessageCountingControl : Control
+    {
+        public int HelpMessageCount { get; private set; }
+
+        protected override void WndProc(ref Message m)
+        {
+            // Count and consume WM_HELP so it is not forwarded beyond the test's window hierarchy.
+            if (m.Msg == (int)PInvokeCore.WM_HELP)
+            {
+                HelpMessageCount++;
+                return;
+            }
+
+            base.WndProc(ref m);
+        }
     }
 }
