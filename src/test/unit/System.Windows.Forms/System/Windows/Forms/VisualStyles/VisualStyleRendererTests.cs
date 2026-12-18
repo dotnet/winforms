@@ -733,19 +733,22 @@ public class VisualStyleRendererTests
     public void VisualStyleRenderer_DrawText_FormatFlags_ArePassedToNativeDrawing()
     {
         // Scenario: text format flags move themed text exactly as the native theme API does, so text aligned
-        // to the bottom-right corner is drawn somewhere other than default top-left text.
+        // to the bottom-right corner is drawn somewhere other than default top-left text. Every bitmap uses
+        // a background that contrasts with the theme's text color, so the text stays visible under any theme,
+        // including contrast themes with light text.
         VisualStyleElement element = VisualStyleElement.Button.PushButton.Normal;
         VisualStyleRenderer renderer = new(element);
         Rectangle bounds = new(0, 0, 40, 40);
         TextFormatFlags bottomRight = TextFormatFlags.SingleLine | TextFormatFlags.Bottom | TextFormatFlags.Right;
+        Color background = ContrastingBackground(renderer);
 
-        using Bitmap actualDefault = RenderWithGraphics(graphics => renderer.DrawText(graphics, bounds, "W", false, TextFormatFlags.Default), 40);
-        using Bitmap actualBottomRight = RenderWithGraphics(graphics => renderer.DrawText(graphics, bounds, "W", false, bottomRight), 40);
+        using Bitmap actualDefault = RenderWithGraphics(graphics => renderer.DrawText(graphics, bounds, "W", false, TextFormatFlags.Default), 40, background);
+        using Bitmap actualBottomRight = RenderWithGraphics(graphics => renderer.DrawText(graphics, bounds, "W", false, bottomRight), 40, background);
         using Bitmap expectedDefault = RenderNatively(hdc =>
-            PInvoke.DrawThemeText((HTHEME)renderer.Handle, hdc, element.Part, element.State, "W", 1, (DRAW_TEXT_FORMAT)TextFormatFlags.Default, 0, bounds), 40);
+            PInvoke.DrawThemeText((HTHEME)renderer.Handle, hdc, element.Part, element.State, "W", 1, (DRAW_TEXT_FORMAT)TextFormatFlags.Default, 0, bounds), 40, background);
         using Bitmap expectedBottomRight = RenderNatively(hdc =>
-            PInvoke.DrawThemeText((HTHEME)renderer.Handle, hdc, element.Part, element.State, "W", 1, (DRAW_TEXT_FORMAT)bottomRight, 0, bounds), 40);
-        using Bitmap untouched = RenderNatively(hdc => { }, 40);
+            PInvoke.DrawThemeText((HTHEME)renderer.Handle, hdc, element.Part, element.State, "W", 1, (DRAW_TEXT_FORMAT)bottomRight, 0, bounds), 40, background);
+        using Bitmap untouched = RenderNatively(hdc => { }, 40, background);
 
         AssertSamePixels(expectedDefault, actualDefault);
         AssertSamePixels(expectedBottomRight, actualBottomRight);
@@ -1049,15 +1052,28 @@ public class VisualStyleRendererTests
         Assert.Equal(new Rectangle(10, 10, 30, 30), (Rectangle)box);
     }
 
-    private static Bitmap RenderWithGraphics(Action<Graphics> draw, int size = 10)
+    private static Color ContrastingBackground(VisualStyleRenderer renderer)
+    {
+        // Without a theme text color, themed text uses the device context's default black text color.
+        Color textColor = renderer.GetColor(ColorProperty.TextColor);
+        if (renderer.LastHResult < 0)
+        {
+            textColor = Color.Black;
+        }
+
+        int luminance = (textColor.R * 299 + textColor.G * 587 + textColor.B * 114) / 1000;
+        return luminance >= 128 ? Color.Black : Color.White;
+    }
+
+    private static Bitmap RenderWithGraphics(Action<Graphics> draw, int size = 10, Color? background = null)
     {
         Bitmap bitmap = new(size, size);
         try
         {
             using (Graphics graphics = Graphics.FromImage(bitmap))
             {
-                // An opaque background makes dark, transparently drawn themed text visible.
-                graphics.Clear(Color.White);
+                // An opaque background makes transparently drawn themed text visible.
+                graphics.Clear(background ?? Color.White);
                 draw(graphics);
             }
 
@@ -1070,14 +1086,14 @@ public class VisualStyleRendererTests
         }
     }
 
-    private static Bitmap RenderNatively(Action<HDC> draw, int size = 10)
+    private static Bitmap RenderNatively(Action<HDC> draw, int size = 10, Color? background = null)
     {
         Bitmap bitmap = new(size, size);
         try
         {
             using (Graphics graphics = Graphics.FromImage(bitmap))
             {
-                graphics.Clear(Color.White);
+                graphics.Clear(background ?? Color.White);
                 using DeviceContextHdcScope hdc = new(graphics, applyGraphicsState: false);
                 draw(hdc);
             }
