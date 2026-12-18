@@ -231,11 +231,11 @@ public class ComboBox_ComboBoxItemAccessibleObjectTests
         }
     }
 
-    public static IEnumerable<object[]> ComboBoxItemAccessibleObject_ScrollIntoView_DoNothing_IfControlIsNotEnabled_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle>> ComboBoxItemAccessibleObject_ScrollIntoView_DoNothing_IfControlIsNotEnabled_TestData()
     {
         foreach (ComboBoxStyle comboBoxStyle in Enum.GetValues(typeof(ComboBoxStyle)))
         {
-            yield return new object[] { comboBoxStyle };
+            yield return new(comboBoxStyle);
         }
     }
 
@@ -272,7 +272,7 @@ public class ComboBox_ComboBoxItemAccessibleObjectTests
         Assert.Equal(0, actual); // ScrollIntoView didn't scroll to the tested item because the ComboBox is disabled
     }
 
-    public static IEnumerable<object[]> ComboBoxItemAccessibleObject_ScrollIntoView_EnsureVisible_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle, bool, int, int>> ComboBoxItemAccessibleObject_ScrollIntoView_EnsureVisible_TestData()
     {
         foreach (bool scrollingDown in new[] { true, false })
         {
@@ -282,7 +282,7 @@ public class ComboBox_ComboBoxItemAccessibleObjectTests
 
                 for (int index = 0; index < itemsCount; index += 10)
                 {
-                    yield return new object[] { comboBoxStyle, scrollingDown, index, itemsCount };
+                    yield return new(comboBoxStyle, scrollingDown, index, itemsCount);
                 }
             }
         }
@@ -365,7 +365,7 @@ public class ComboBox_ComboBoxItemAccessibleObjectTests
         Assert.Equal(expected, actual);
     }
 
-    public static IEnumerable<object[]> ComboBoxItemAccessibleObject_Bounds_ReturnsCorrect_IfComboBoxIsScrollable_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle, int, Point>> ComboBoxItemAccessibleObject_Bounds_ReturnsCorrect_IfComboBoxIsScrollable_TestData()
     {
         foreach (ComboBoxStyle comboBoxStyle in Enum.GetValues(typeof(ComboBoxStyle)))
         {
@@ -377,7 +377,7 @@ public class ComboBox_ComboBoxItemAccessibleObjectTests
                 int x = comboBoxStyle == ComboBoxStyle.Simple ? 10 : 9;
                 Point point = new(x, y + initialYPosition);
 
-                yield return new object[] { comboBoxStyle, index, point };
+                yield return new(comboBoxStyle, index, point);
             }
         }
     }
@@ -420,7 +420,7 @@ public class ComboBox_ComboBoxItemAccessibleObjectTests
         Assert.Equal(15, actual.Height); // All items are the same height
     }
 
-    public static IEnumerable<object[]> ComboBoxItemAccessibleObject_Bounds_ReturnsCorrect_ForDifferentHeightItems_TestData()
+    public static IEnumerable<TheoryDataRow<ComboBoxStyle, int, Rectangle>> ComboBoxItemAccessibleObject_Bounds_ReturnsCorrect_ForDifferentHeightItems_TestData()
     {
         foreach (ComboBoxStyle comboBoxStyle in Enum.GetValues(typeof(ComboBoxStyle)))
         {
@@ -440,7 +440,7 @@ public class ComboBox_ComboBoxItemAccessibleObjectTests
                     y += DifferentHeightComboBox.GetCustomItemHeight(i); // Calculate the sum of heights of all items before the current
                 }
 
-                yield return new object[] { comboBoxStyle, index, new Rectangle(x, y, width, height) };
+                yield return new(comboBoxStyle, index, new Rectangle(x, y, width, height));
             }
         }
     }

@@ -1,6 +1,7 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using Microsoft.DotNet.RemoteExecutor;
 using Microsoft.VisualBasic.FileIO;
 using SearchOption = Microsoft.VisualBasic.FileIO.SearchOption;
 
@@ -46,6 +47,33 @@ public class FileSystemProxyTests : FileCleanupTestBase
         Assert.Equal(_fileSystem.CombinePath(TestDirectory, null), TestDirectory);
         Assert.Equal(_fileSystem.CombinePath(TestDirectory, ""), TestDirectory);
         Assert.Equal(_fileSystem.CombinePath(TestDirectory, "Test"), Path.Join(TestDirectory, "Test"));
+    }
+
+    [Fact]
+    public void CombinePath_NormalizesDotSegmentsAndTrailingSeparator()
+    {
+        // Combining noncanonical parts resolves dot segments and removes the final separator.
+        string baseDirectory = Path.Join(TestDirectory, ".");
+        Assert.Equal(Path.Join(TestDirectory, "result"), _fileSystem.CombinePath(baseDirectory, @"unused\..\result\"));
+    }
+
+    [Fact]
+    public void CombinePath_RejectsMalformedParts()
+    {
+        // A NUL in either supplied path is invalid.
+        Assert.Throws<ArgumentException>(() => _fileSystem.CombinePath(TestDirectory + "\0", "result"));
+        Assert.Throws<ArgumentException>(() => _fileSystem.CombinePath(TestDirectory, "re\0sult"));
+    }
+
+    [Fact]
+    public void CombinePath_WithoutRelativePathOnlyRequiresNonemptyBase()
+    {
+        // With no second path, a nonempty base is still required but is returned verbatim.
+        Assert.Throws<ArgumentNullException>("baseDirectory", () => _fileSystem.CombinePath(null, null));
+        Assert.Throws<ArgumentNullException>("baseDirectory", () => _fileSystem.CombinePath("", ""));
+        string malformedBase = TestDirectory + "\0";
+        Assert.Equal(malformedBase, _fileSystem.CombinePath(malformedBase, null));
+        Assert.Equal(malformedBase, _fileSystem.CombinePath(malformedBase, ""));
     }
 
     [Fact]
@@ -195,11 +223,30 @@ public class FileSystemProxyTests : FileCleanupTestBase
     [Fact]
     public void CurrentDirectorySet()
     {
-        string SavedCurrentDirectory = Directory.GetCurrentDirectory();
-        _fileSystem.CurrentDirectory = TestDirectory;
-        Assert.Equal(TestDirectory, _fileSystem.CurrentDirectory);
-        _fileSystem.CurrentDirectory = SavedCurrentDirectory;
-        Assert.Equal(_fileSystem.CurrentDirectory, SavedCurrentDirectory);
+        // Change only the child process's directory and verify it through System.IO.
+        RemoteExecutor.Invoke(static target =>
+        {
+            string saved = Directory.GetCurrentDirectory();
+            FileSystemProxy fileSystem = new Devices.ServerComputer().FileSystem;
+            try
+            {
+                fileSystem.CurrentDirectory = Path.Join(target, ".");
+                Assert.Equal(target, Directory.GetCurrentDirectory());
+                Assert.Equal(target, fileSystem.CurrentDirectory);
+
+                Assert.Throws<ArgumentNullException>(() => { fileSystem.CurrentDirectory = null!; });
+                Assert.Throws<ArgumentException>(() => { fileSystem.CurrentDirectory = ""; });
+                Assert.Throws<ArgumentException>(() => { fileSystem.CurrentDirectory = target + "\0"; });
+                Assert.Throws<DirectoryNotFoundException>(() => { fileSystem.CurrentDirectory = Path.Join(target, "missing"); });
+                Assert.Equal(target, Directory.GetCurrentDirectory());
+            }
+            finally
+            {
+                Directory.SetCurrentDirectory(saved);
+            }
+
+            return RemoteExecutor.SuccessExitCode;
+        }, TestDirectory, new RemoteInvokeOptions { TimeOut = 60_000 }).Dispose();
     }
 
     [Fact]
@@ -355,11 +402,40 @@ public class FileSystemProxyTests : FileCleanupTestBase
     }
 
     [Fact]
+    public void GetDirectoryInfo_MissingDirectory()
+    {
+        // A missing directory still has a normalized identity, without being created.
+        string expected = Path.Join(TestDirectory, "missing");
+        DirectoryInfo info = _fileSystem.GetDirectoryInfo(Path.Join(TestDirectory, ".", "missing"));
+        Assert.Equal(expected, info.FullName);
+        Assert.False(info.Exists);
+    }
+
+    [Fact]
+    public void GetDirectoryInfo_InvalidPath()
+    {
+        // Directory metadata follows DirectoryInfo validation for null, empty and malformed paths.
+        Assert.Throws<ArgumentNullException>(() => _fileSystem.GetDirectoryInfo(null));
+        Assert.Throws<ArgumentException>(() => _fileSystem.GetDirectoryInfo(""));
+        Assert.Throws<ArgumentException>(() => _fileSystem.GetDirectoryInfo(TestDirectory + "\0"));
+    }
+
+    [Fact]
     public void GetDriveInfo_Drive()
     {
-        var Drives = DriveInfo.GetDrives();
-        Assert.True(Drives.Length > 0);
-        Assert.Equal(_fileSystem.GetDriveInfo(Drives[0].Name).Name, new DriveInfo(Drives[0].Name).Name);
+        // A bare drive letter and its full root identify the same drive without opening it.
+        string root = Path.GetPathRoot(Environment.SystemDirectory);
+        Assert.Equal(root, _fileSystem.GetDriveInfo(root).Name);
+        Assert.Equal(root, _fileSystem.GetDriveInfo(root[..1]).Name);
+    }
+
+    [Fact]
+    public void GetDriveInfo_InvalidDrive()
+    {
+        // A drive name must be present and start with a valid drive letter.
+        Assert.Throws<ArgumentNullException>(() => _fileSystem.GetDriveInfo(null));
+        Assert.Throws<ArgumentException>(() => _fileSystem.GetDriveInfo(""));
+        Assert.Throws<ArgumentException>(() => _fileSystem.GetDriveInfo("1"));
     }
 
     [Fact]
@@ -384,6 +460,26 @@ public class FileSystemProxyTests : FileCleanupTestBase
         Assert.Equal(info.LastWriteTime, FileInfoFromSystemIO.LastWriteTime);
         Assert.Equal(info.Length, FileInfoFromSystemIO.Length);
         Assert.Equal(info.Name, FileInfoFromSystemIO.Name);
+    }
+
+    [Fact]
+    public void GetFileInfo_MissingFile()
+    {
+        // A missing file still has a normalized identity, without being created.
+        string expected = Path.Join(TestDirectory, "missing.txt");
+        FileInfo info = _fileSystem.GetFileInfo(Path.Join(TestDirectory, ".", "missing.txt"));
+        Assert.Equal(expected, info.FullName);
+        Assert.False(info.Exists);
+    }
+
+    [Fact]
+    public void GetFileInfo_InvalidPath()
+    {
+        // File metadata treats empty like null and rejects malformed paths and trailing separators.
+        Assert.Throws<ArgumentNullException>("file", () => _fileSystem.GetFileInfo(null));
+        Assert.Throws<ArgumentNullException>("file", () => _fileSystem.GetFileInfo(""));
+        Assert.Throws<ArgumentException>(() => _fileSystem.GetFileInfo(Path.Join(TestDirectory, "bad\0file")));
+        Assert.Throws<ArgumentException>("file", () => _fileSystem.GetFileInfo(Path.Join(TestDirectory, "not-a-file\\")));
     }
 
     [Fact]
@@ -470,10 +566,47 @@ public class FileSystemProxyTests : FileCleanupTestBase
         Assert.Equal(_fileSystem.GetName(TestDirectory), Path.GetFileName(TestDirectory));
     }
 
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("", "")]
+    [InlineData(@"folder\report.txt", "report.txt")]
+    [InlineData(@"folder\", "")]
+    public void GetName_ExtractsFinalPathSegment(string path, string expected)
+    {
+        // Extract a name lexically, preserving null and returning no name after a separator.
+        Assert.Equal(expected, _fileSystem.GetName(path));
+    }
+
+    [Fact]
+    public void GetName_DoesNotValidateFileSystemCharacters()
+    {
+        // Extracting a name is lexical even when the name could not be used on disk.
+        Assert.Equal("bad\0name.txt", _fileSystem.GetName("folder\\bad\0name.txt"));
+    }
+
     [Fact]
     public void GetParentPath_Path()
     {
         Assert.Equal(_fileSystem.GetParentPath(TestDirectory), Path.GetDirectoryName(TestDirectory));
+    }
+
+    [Theory]
+    [InlineData(@"folder\\subfolder\child\", @"folder\subfolder")]
+    [InlineData(@"folder\..\child\report.txt", @"folder\..\child")]
+    public void GetParentPath_RelativePath(string path, string expected)
+    {
+        // Normalize separators without resolving dot segments or anchoring relative input to the cwd.
+        Assert.Equal(expected, _fileSystem.GetParentPath(path));
+    }
+
+    [Fact]
+    public void GetParentPath_InvalidPath()
+    {
+        // A root has no parent; null, empty and malformed paths also fail validation.
+        Assert.Throws<ArgumentException>("path", () => _fileSystem.GetParentPath(Path.GetPathRoot(TestDirectory)));
+        Assert.Throws<ArgumentNullException>(() => _fileSystem.GetParentPath(null));
+        Assert.Throws<ArgumentException>(() => _fileSystem.GetParentPath(""));
+        Assert.Throws<ArgumentException>(() => _fileSystem.GetParentPath(TestDirectory + "\0"));
     }
 
     [Fact]

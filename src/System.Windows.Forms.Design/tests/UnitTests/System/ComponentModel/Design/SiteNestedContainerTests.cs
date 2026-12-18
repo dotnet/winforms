@@ -10,7 +10,7 @@ namespace System.ComponentModel.Design.Tests;
 
 public class SiteNestedContainerTests
 {
-    public static IEnumerable<object[]> CreateNestedContainer_TestData()
+    public static IEnumerable<TheoryDataRow<ISite, string, string, string>> CreateNestedContainer_TestData()
     {
         static ISite CreateSite(string name)
         {
@@ -29,36 +29,36 @@ public class SiteNestedContainerTests
 
         foreach (ISite site in new ISite[] { null, CreateSite(null) })
         {
-            yield return new object[] { site, null, null, null };
-            yield return new object[] { site, null, string.Empty, string.Empty };
-            yield return new object[] { site, null, "componentName", "componentName" };
-            yield return new object[] { site, string.Empty, null, null };
-            yield return new object[] { site, string.Empty, string.Empty, string.Empty };
-            yield return new object[] { site, string.Empty, "componentName", "componentName" };
-            yield return new object[] { site, "containerName", null, null };
-            yield return new object[] { site, "containerName", string.Empty, ".containerName." };
-            yield return new object[] { site, "containerName", "componentName", ".containerName.componentName" };
+            yield return new(site, null, null, null);
+            yield return new(site, null, string.Empty, string.Empty);
+            yield return new(site, null, "componentName", "componentName");
+            yield return new(site, string.Empty, null, null);
+            yield return new(site, string.Empty, string.Empty, string.Empty);
+            yield return new(site, string.Empty, "componentName", "componentName");
+            yield return new(site, "containerName", null, null);
+            yield return new(site, "containerName", string.Empty, ".containerName.");
+            yield return new(site, "containerName", "componentName", ".containerName.componentName");
         }
 
-        yield return new object[] { CreateSite(string.Empty), null, null, null };
-        yield return new object[] { CreateSite(string.Empty), null, string.Empty, "." };
-        yield return new object[] { CreateSite(string.Empty), null, "componentName", ".componentName" };
-        yield return new object[] { CreateSite(string.Empty), string.Empty, null, null };
-        yield return new object[] { CreateSite(string.Empty), string.Empty, string.Empty, "." };
-        yield return new object[] { CreateSite(string.Empty), string.Empty, "componentName", ".componentName" };
-        yield return new object[] { CreateSite(string.Empty), "containerName", null, null };
-        yield return new object[] { CreateSite(string.Empty), "containerName", string.Empty, ".containerName." };
-        yield return new object[] { CreateSite(string.Empty), "containerName", "componentName", ".containerName.componentName" };
+        yield return new(CreateSite(string.Empty), null, null, null);
+        yield return new(CreateSite(string.Empty), null, string.Empty, ".");
+        yield return new(CreateSite(string.Empty), null, "componentName", ".componentName");
+        yield return new(CreateSite(string.Empty), string.Empty, null, null);
+        yield return new(CreateSite(string.Empty), string.Empty, string.Empty, ".");
+        yield return new(CreateSite(string.Empty), string.Empty, "componentName", ".componentName");
+        yield return new(CreateSite(string.Empty), "containerName", null, null);
+        yield return new(CreateSite(string.Empty), "containerName", string.Empty, ".containerName.");
+        yield return new(CreateSite(string.Empty), "containerName", "componentName", ".containerName.componentName");
 
-        yield return new object[] { CreateSite("ownerName"), null, null, null };
-        yield return new object[] { CreateSite("ownerName"), null, string.Empty, "ownerName." };
-        yield return new object[] { CreateSite("ownerName"), null, "componentName", "ownerName.componentName" };
-        yield return new object[] { CreateSite("ownerName"), string.Empty, null, null };
-        yield return new object[] { CreateSite("ownerName"), string.Empty, string.Empty, "ownerName." };
-        yield return new object[] { CreateSite("ownerName"), string.Empty, "componentName", "ownerName.componentName" };
-        yield return new object[] { CreateSite("ownerName"), "containerName", null, null };
-        yield return new object[] { CreateSite("ownerName"), "containerName", string.Empty, "ownerName.containerName." };
-        yield return new object[] { CreateSite("ownerName"), "containerName", "componentName", "ownerName.containerName.componentName" };
+        yield return new(CreateSite("ownerName"), null, null, null);
+        yield return new(CreateSite("ownerName"), null, string.Empty, "ownerName.");
+        yield return new(CreateSite("ownerName"), null, "componentName", "ownerName.componentName");
+        yield return new(CreateSite("ownerName"), string.Empty, null, null);
+        yield return new(CreateSite("ownerName"), string.Empty, string.Empty, "ownerName.");
+        yield return new(CreateSite("ownerName"), string.Empty, "componentName", "ownerName.componentName");
+        yield return new(CreateSite("ownerName"), "containerName", null, null);
+        yield return new(CreateSite("ownerName"), "containerName", string.Empty, "ownerName.containerName.");
+        yield return new(CreateSite("ownerName"), "containerName", "componentName", "ownerName.containerName.componentName");
     }
 
     [WinFormsTheory]
@@ -102,9 +102,9 @@ public class SiteNestedContainerTests
         Assert.Empty(host.Container.Components);
     }
 
-    public static IEnumerable<object[]> Add_InvalidNameCreationServiceParentProvider_TestData()
+    public static IEnumerable<TheoryDataRow<IServiceProvider>> Add_InvalidNameCreationServiceParentProvider_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Mock<IServiceProvider> nullMockServiceProvider = new(MockBehavior.Strict);
         nullMockServiceProvider
@@ -119,7 +119,7 @@ public class SiteNestedContainerTests
         nullMockServiceProvider
             .Setup(p => p.GetService(typeof(IInheritanceService)))
             .Returns(null);
-        yield return new object[] { nullMockServiceProvider.Object };
+        yield return new(nullMockServiceProvider.Object);
 
         Mock<IServiceProvider> invalidMockServiceProvider = new(MockBehavior.Strict);
         invalidMockServiceProvider
@@ -134,14 +134,14 @@ public class SiteNestedContainerTests
         invalidMockServiceProvider
             .Setup(p => p.GetService(typeof(IInheritanceService)))
             .Returns(null);
-        yield return new object[] { invalidMockServiceProvider.Object };
+        yield return new(invalidMockServiceProvider.Object);
     }
 
-    public static IEnumerable<object[]> Add_ComponentParentProvider_TestData()
+    public static IEnumerable<TheoryDataRow<IServiceProvider>> Add_ComponentParentProvider_TestData()
     {
-        foreach (object[] testData in Add_InvalidNameCreationServiceParentProvider_TestData())
+        foreach (TheoryDataRow<IServiceProvider> testData in Add_InvalidNameCreationServiceParentProvider_TestData())
         {
-            yield return new object[] { testData[0] };
+            yield return new(testData.Data);
         }
 
         foreach (string name in new string[] { null, string.Empty, "name" })
@@ -163,7 +163,7 @@ public class SiteNestedContainerTests
             mockServiceProvider
                 .Setup(p => p.GetService(typeof(INameCreationService)))
                 .Returns(mockNameCreationService.Object);
-            yield return new object[] { mockServiceProvider.Object };
+            yield return new(mockServiceProvider.Object);
         }
     }
 
@@ -281,22 +281,22 @@ public class SiteNestedContainerTests
         Assert.Null(component4.Site.Name);
     }
 
-    public static IEnumerable<object[]> Add_IExtenderProviderServiceWithoutDefault_TestData()
+    public static IEnumerable<TheoryDataRow<Component, int>> Add_IExtenderProviderServiceWithoutDefault_TestData()
     {
-        yield return new object[] { new RootDesignerComponent(), 0 };
-        yield return new object[] { new RootExtenderProviderDesignerComponent(), 1 };
+        yield return new(new RootDesignerComponent(), 0);
+        yield return new(new RootExtenderProviderDesignerComponent(), 1);
 
         RootExtenderProviderDesignerComponent readOnlyComponent = new();
         TypeDescriptor.AddAttributes(readOnlyComponent, new InheritanceAttribute(InheritanceLevel.InheritedReadOnly));
-        yield return new object[] { readOnlyComponent, 0 };
+        yield return new(readOnlyComponent, 0);
 
         RootExtenderProviderDesignerComponent inheritedComponent = new();
         TypeDescriptor.AddAttributes(inheritedComponent, new InheritanceAttribute(InheritanceLevel.Inherited));
-        yield return new object[] { inheritedComponent, 1 };
+        yield return new(inheritedComponent, 1);
 
         RootExtenderProviderDesignerComponent notInheritedComponent = new();
         TypeDescriptor.AddAttributes(notInheritedComponent, new InheritanceAttribute(InheritanceLevel.NotInherited));
-        yield return new object[] { notInheritedComponent, 1 };
+        yield return new(notInheritedComponent, 1);
     }
 
     [WinFormsTheory]
@@ -357,22 +357,22 @@ public class SiteNestedContainerTests
         mockExtenderProviderService.Verify(s => s.AddExtenderProvider(component as IExtenderProvider), Times.Exactly(expectedCallCount * 3));
     }
 
-    public static IEnumerable<object[]> Add_IExtenderProviderServiceWithDefault_TestData()
+    public static IEnumerable<TheoryDataRow<Component, bool>> Add_IExtenderProviderServiceWithDefault_TestData()
     {
-        yield return new object[] { new RootDesignerComponent(), false };
-        yield return new object[] { new RootExtenderProviderDesignerComponent(), true };
+        yield return new(new RootDesignerComponent(), false);
+        yield return new(new RootExtenderProviderDesignerComponent(), true);
 
         RootExtenderProviderDesignerComponent readOnlyComponent = new();
         TypeDescriptor.AddAttributes(readOnlyComponent, new InheritanceAttribute(InheritanceLevel.InheritedReadOnly));
-        yield return new object[] { readOnlyComponent, false };
+        yield return new(readOnlyComponent, false);
 
         RootExtenderProviderDesignerComponent inheritedComponent = new();
         TypeDescriptor.AddAttributes(inheritedComponent, new InheritanceAttribute(InheritanceLevel.Inherited));
-        yield return new object[] { inheritedComponent, true };
+        yield return new(inheritedComponent, true);
 
         RootExtenderProviderDesignerComponent notInheritedComponent = new();
         TypeDescriptor.AddAttributes(notInheritedComponent, new InheritanceAttribute(InheritanceLevel.NotInherited));
-        yield return new object[] { notInheritedComponent, true };
+        yield return new(notInheritedComponent, true);
     }
 
     [WinFormsTheory]
@@ -446,9 +446,9 @@ public class SiteNestedContainerTests
         mockExtenderProviderService.Verify(s => s.AddExtenderProvider(component as IExtenderProvider), Times.Never());
     }
 
-    public static IEnumerable<object[]> InvalidIExtenderProviderService_TestData()
+    public static IEnumerable<TheoryDataRow<Mock<IServiceProvider>>> InvalidIExtenderProviderService_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Mock<IServiceProvider> nullMockServiceProvider = new(MockBehavior.Strict);
         nullMockServiceProvider
@@ -461,7 +461,7 @@ public class SiteNestedContainerTests
             .Setup(p => p.GetService(typeof(IExtenderProviderService)))
             .Returns(null)
             .Verifiable();
-        yield return new object[] { nullMockServiceProvider };
+        yield return new(nullMockServiceProvider);
 
         Mock<IServiceProvider> invalidMockServiceProvider = new(MockBehavior.Strict);
         invalidMockServiceProvider
@@ -474,7 +474,7 @@ public class SiteNestedContainerTests
             .Setup(p => p.GetService(typeof(IExtenderProviderService)))
             .Returns(new object())
             .Verifiable();
-        yield return new object[] { invalidMockServiceProvider };
+        yield return new(invalidMockServiceProvider);
     }
 
     [WinFormsTheory]
@@ -555,10 +555,10 @@ public class SiteNestedContainerTests
         Assert.Equal(2, componentAddedCallCount);
     }
 
-    public static IEnumerable<object[]> Add_NoRootDesigner_TestData()
+    public static IEnumerable<TheoryDataRow<IComponent>> Add_NoRootDesigner_TestData()
     {
-        yield return new object[] { new Component() };
-        yield return new object[] { new DesignerComponent() };
+        yield return new(new Component());
+        yield return new(new DesignerComponent());
     }
 
     [WinFormsTheory]
@@ -704,22 +704,22 @@ public class SiteNestedContainerTests
         Assert.Null(component.Site);
     }
 
-    public static IEnumerable<object[]> Remove_IExtenderProviderServiceWithoutDefault_TestData()
+    public static IEnumerable<TheoryDataRow<Component, int, int>> Remove_IExtenderProviderServiceWithoutDefault_TestData()
     {
-        yield return new object[] { new RootDesignerComponent(), 0, 0 };
-        yield return new object[] { new RootExtenderProviderDesignerComponent(), 1, 1 };
+        yield return new(new RootDesignerComponent(), 0, 0);
+        yield return new(new RootExtenderProviderDesignerComponent(), 1, 1);
 
         RootExtenderProviderDesignerComponent readOnlyComponent = new();
         TypeDescriptor.AddAttributes(readOnlyComponent, new InheritanceAttribute(InheritanceLevel.InheritedReadOnly));
-        yield return new object[] { readOnlyComponent, 0, 1 };
+        yield return new(readOnlyComponent, 0, 1);
 
         RootExtenderProviderDesignerComponent inheritedComponent = new();
         TypeDescriptor.AddAttributes(inheritedComponent, new InheritanceAttribute(InheritanceLevel.Inherited));
-        yield return new object[] { inheritedComponent, 1, 1 };
+        yield return new(inheritedComponent, 1, 1);
 
         RootExtenderProviderDesignerComponent notInheritedComponent = new();
         TypeDescriptor.AddAttributes(notInheritedComponent, new InheritanceAttribute(InheritanceLevel.NotInherited));
-        yield return new object[] { notInheritedComponent, 1, 1 };
+        yield return new(notInheritedComponent, 1, 1);
     }
 
     [WinFormsTheory]
@@ -769,22 +769,22 @@ public class SiteNestedContainerTests
         mockExtenderProviderService.Verify(s => s.RemoveExtenderProvider(component as IExtenderProvider), Times.Exactly(expectedRemoveCallCount));
     }
 
-    public static IEnumerable<object[]> Remove_IExtenderProviderServiceWithDefault_TestData()
+    public static IEnumerable<TheoryDataRow<Component>> Remove_IExtenderProviderServiceWithDefault_TestData()
     {
-        yield return new object[] { new RootDesignerComponent() };
-        yield return new object[] { new RootExtenderProviderDesignerComponent() };
+        yield return new(new RootDesignerComponent());
+        yield return new(new RootExtenderProviderDesignerComponent());
 
         RootExtenderProviderDesignerComponent readOnlyComponent = new();
         TypeDescriptor.AddAttributes(readOnlyComponent, new InheritanceAttribute(InheritanceLevel.InheritedReadOnly));
-        yield return new object[] { readOnlyComponent };
+        yield return new(readOnlyComponent);
 
         RootExtenderProviderDesignerComponent inheritedComponent = new();
         TypeDescriptor.AddAttributes(inheritedComponent, new InheritanceAttribute(InheritanceLevel.Inherited));
-        yield return new object[] { inheritedComponent };
+        yield return new(inheritedComponent);
 
         RootExtenderProviderDesignerComponent notInheritedComponent = new();
         TypeDescriptor.AddAttributes(notInheritedComponent, new InheritanceAttribute(InheritanceLevel.NotInherited));
-        yield return new object[] { notInheritedComponent };
+        yield return new(notInheritedComponent);
     }
 
     [WinFormsTheory]

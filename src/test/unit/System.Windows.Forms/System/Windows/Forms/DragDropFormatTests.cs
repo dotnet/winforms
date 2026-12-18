@@ -19,7 +19,7 @@ namespace System.Windows.Forms.Tests;
 [UISettings(MaxAttempts = 3)] // Try up to 3 times before failing.
 public unsafe class DragDropFormatTests
 {
-    public static IEnumerable<object[]> DragDropFormat_TestData()
+    public static IEnumerable<TheoryDataRow<FORMATETC, STGMEDIUM>> DragDropFormat_TestData()
     {
         FORMATETC formatEtc = new()
         {
@@ -40,7 +40,7 @@ public unsafe class DragDropFormatTests
         };
 
         SaveInDragLoopToHandle((HGLOBAL)medium.unionmember, inDragLoop: true);
-        yield return new object[] { formatEtc, medium };
+        yield return new(formatEtc, medium);
 
         MemoryStream memoryStream = new();
         IStream.Interface iStream = new ComManagedStream(memoryStream);
@@ -60,7 +60,7 @@ public unsafe class DragDropFormatTests
             unionmember = Marshal.GetIUnknownForObject(iStream)
         };
 
-        yield return new object[] { formatEtc, medium };
+        yield return new(formatEtc, medium);
     }
 
     [Theory]

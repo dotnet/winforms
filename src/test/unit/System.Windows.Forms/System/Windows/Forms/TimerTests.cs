@@ -3,6 +3,7 @@
 
 #nullable disable
 
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using Moq;
 
@@ -406,6 +407,110 @@ public class TimerTests
         timer.Tick -= handler;
         timer.OnTick(eventArgs);
         Assert.Equal(1, callCount);
+    }
+
+    // Scenario: a due timer waits for the UI pump, ticks on its owning thread, and stops delivering
+    // once stopped or disposed even though the thread continues pumping.
+    [StaTheory]
+    [BoolData]
+    public void Timer_Tick_MessagePumpControlsDelivery(bool dispose)
+    {
+        try
+        {
+            VerifyMessagePumpDelivery(dispose);
+        }
+        finally
+        {
+            Application.ExitThread();
+        }
+    }
+
+    private static void VerifyMessagePumpDelivery(bool dispose)
+    {
+        const int TickInterval = 50;
+        using Timer timer = new() { Interval = int.MaxValue };
+        ConcurrentQueue<(Thread Thread, object Sender, EventArgs Arguments)> ticks = new();
+        Thread owner = Thread.CurrentThread;
+        timer.Tick += (sender, e) => ticks.Enqueue((Thread.CurrentThread, sender, e));
+
+        Assert.False(Application.MessageLoop);
+        timer.Start();
+        Assert.True(timer.Enabled);
+        timer.Interval = TickInterval;
+
+        HWND timerWindow = GetTimerWindow(timer);
+        WaitForQueuedTimerMessage(timerWindow);
+        Assert.False(Application.MessageLoop);
+        Assert.Empty(ticks);
+
+        Application.DoEvents();
+
+        Assert.NotEmpty(ticks);
+        Assert.True(PInvoke.IsWindow(timerWindow));
+
+        int tickCountBeforeShutdown = ticks.Count;
+        WaitForQueuedTimerMessage(timerWindow);
+        if (dispose)
+        {
+            timer.Dispose();
+        }
+        else
+        {
+            timer.Stop();
+        }
+
+        Assert.False(timer.Enabled);
+        Assert.False(PInvoke.IsWindow(timerWindow));
+        Assert.Equal(tickCountBeforeShutdown, ticks.Count);
+
+        using Timer sentinel = new() { Interval = 2 * TickInterval };
+        bool sentinelTicked = false;
+        sentinel.Tick += (_, _) => sentinelTicked = true;
+        sentinel.Start();
+        WaitForQueuedTimerMessage(GetTimerWindow(sentinel));
+        Application.DoEvents();
+
+        Assert.True(sentinelTicked, "A second timer should still tick while messages are pumped.");
+        Assert.Equal(tickCountBeforeShutdown, ticks.Count);
+        Assert.All(ticks, tick =>
+        {
+            Assert.Same(owner, tick.Thread);
+            Assert.Same(timer, tick.Sender);
+            Assert.Same(EventArgs.Empty, tick.Arguments);
+        });
+    }
+
+    private static HWND GetTimerWindow(Timer timer)
+    {
+        object nativeWindow = timer.TestAccessor.Dynamic._timerWindow;
+        var window = Assert.IsAssignableFrom<NativeWindow>(nativeWindow);
+        Assert.False(window.HWND.IsNull);
+        return window.HWND;
+    }
+
+    private static unsafe void WaitForQueuedTimerMessage(HWND window)
+    {
+        const int TimeoutMilliseconds = 10_000;
+        long deadline = Environment.TickCount64 + TimeoutMilliseconds;
+
+        while (true)
+        {
+            // A wake can be unrelated. Confirm this window's message without removing or dispatching it.
+            MSG message = default;
+            if (PInvokeCore.PeekMessage(
+                &message, window, PInvokeCore.WM_TIMER, PInvokeCore.WM_TIMER, PEEK_MESSAGE_REMOVE_TYPE.PM_NOREMOVE))
+            {
+                Assert.Equal(PInvokeCore.WM_TIMER, message.message);
+                Assert.Equal(window, message.hwnd);
+                return;
+            }
+
+            long remaining = deadline - Environment.TickCount64;
+            Assert.True(remaining > 0, "No WM_TIMER was queued for the timer window before the deadline.");
+            uint result = (uint)PInvokeCore.MsgWaitForMultipleObjectsEx(
+                0, null, (uint)remaining, QUEUE_STATUS_FLAGS.QS_TIMER, 0);
+            Assert.True(result == (uint)WAIT_EVENT.WAIT_OBJECT_0, $"Waiting for timer input returned 0x{result:X}.");
+        }
     }
 
     [WinFormsFact]

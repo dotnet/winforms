@@ -41,12 +41,12 @@ public class ColorTranslatorTests
         yield return (unchecked((int)0x80000008), SystemColors.WindowText);
     }
 
-    public static IEnumerable<object[]> ToWin32Color_TestData()
+    public static IEnumerable<TheoryDataRow<Color, int>> ToWin32Color_TestData()
     {
-        yield return new object[] { default(Color), 0 };
-        yield return new object[] { Color.Red, 255 };
-        yield return new object[] { Color.White, 16777215 };
-        yield return new object[] { Color.FromArgb(1, 2, 3), 197121 };
+        yield return new(default, 0);
+        yield return new(Color.Red, 255);
+        yield return new(Color.White, 16777215);
+        yield return new(Color.FromArgb(1, 2, 3), 197121);
     }
 
     [Theory]
@@ -56,20 +56,20 @@ public class ColorTranslatorTests
         Assert.Equal(expected, ColorTranslator.ToWin32(color));
     }
 
-    public static IEnumerable<object[]> FromOle_TestData()
+    public static IEnumerable<TheoryDataRow<int, Color>> FromOle_TestData()
     {
-        yield return new object[] { int.MinValue, SystemColors.ScrollBar };
-        yield return new object[] { -1, Color.White };
-        yield return new object[] { 0, Color.Black };
-        yield return new object[] { 197121, Color.FromArgb(1, 2, 3) };
-        yield return new object[] { 16777215, Color.White };
-        yield return new object[] { int.MaxValue, Color.White };
-        yield return new object[] { unchecked((int)0x8000001F), Color.FromArgb(255, 31, 0, 0) };
-        yield return new object[] { unchecked((int)0x80000019), Color.FromArgb(255, 25, 0, 0) };
+        yield return new(int.MinValue, SystemColors.ScrollBar);
+        yield return new(-1, Color.White);
+        yield return new(0, Color.Black);
+        yield return new(197121, Color.FromArgb(1, 2, 3));
+        yield return new(16777215, Color.White);
+        yield return new(int.MaxValue, Color.White);
+        yield return new(unchecked((int)0x8000001F), Color.FromArgb(255, 31, 0, 0));
+        yield return new(unchecked((int)0x80000019), Color.FromArgb(255, 25, 0, 0));
 
         foreach ((int oleColor, Color color) in SystemColors_TestData())
         {
-            yield return new object[] { oleColor, color };
+            yield return new(oleColor, color);
         }
     }
 
@@ -81,22 +81,22 @@ public class ColorTranslatorTests
         Assert.Equal(color, ColorTranslator.FromWin32(oleColor));
     }
 
-    public static IEnumerable<object[]> ToOle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, int>> ToOle_TestData()
     {
-        yield return new object[] { default(Color), 0 };
-        yield return new object[] { Color.Red, 255 };
-        yield return new object[] { Color.White, 16777215 };
-        yield return new object[] { Color.FromArgb(1, 2, 3), 197121 };
+        yield return new(default, 0);
+        yield return new(Color.Red, 255);
+        yield return new(Color.White, 16777215);
+        yield return new(Color.FromArgb(1, 2, 3), 197121);
 
         foreach ((int oleColor, Color color) in SystemColors_TestData())
         {
-            yield return new object[] { color, oleColor };
+            yield return new(color, oleColor);
         }
 
         // These system colors are equivalent to Control, ControlLight and ControlDark.
-        yield return new object[] { SystemColors.ButtonFace, unchecked((int)0x8000000F) };
-        yield return new object[] { SystemColors.ButtonHighlight, unchecked((int)0x80000014) };
-        yield return new object[] { SystemColors.ButtonShadow, unchecked((int)0x80000010) };
+        yield return new(SystemColors.ButtonFace, unchecked((int)0x8000000F));
+        yield return new(SystemColors.ButtonHighlight, unchecked((int)0x80000014));
+        yield return new(SystemColors.ButtonShadow, unchecked((int)0x80000010));
     }
 
     [Theory]
@@ -138,51 +138,55 @@ public class ColorTranslatorTests
         yield return ("#1F2E3D", Color.FromArgb(31, 46, 61));
     }
 
-    public static IEnumerable<object[]> FromHtml_TestData()
+    public static IEnumerable<TheoryDataRow<object?, Color>> FromHtml_TestData()
     {
-        yield return new object[] { null, Color.Empty };
-        yield return new object[] { "", Color.Empty };
-        yield return new object[] { "  ", Color.Empty };
-        yield return new object[] { "''", Color.FromName("") };
-        yield return new object[] { "\"\"", Color.FromName("") };
+        yield return new(null, Color.Empty);
+        yield return new("", Color.Empty);
+        yield return new("  ", Color.Empty);
+        yield return new("''", Color.FromName(""));
+        yield return new("\"\"", Color.FromName(""));
 
-        yield return new object[] { "#1B3", Color.FromArgb(17, 187, 51) };
-        yield return new object[] { "  #1F2E3D  ", Color.FromArgb(31, 46, 61) };
+        yield return new("#1B3", Color.FromArgb(17, 187, 51));
+        yield return new("  #1F2E3D  ", Color.FromArgb(31, 46, 61));
 
-        yield return new object[] { "ActiveBorder", SystemColors.ActiveBorder };
-        yield return new object[] { "ACTIVEBORDER", SystemColors.ActiveBorder };
-        yield return new object[] { "  Blue  ", Color.Blue };
-        yield return new object[] { "'Blue'", Color.Blue };
-        yield return new object[] { "\"Blue\"", Color.Blue };
-        yield return new object[] { "'None'", Color.FromName("None") };
-        yield return new object[] { "\"None\"", Color.FromName("None") };
-        yield return new object[] { "255,0,0", Color.Red };
+        yield return new("ActiveBorder", SystemColors.ActiveBorder);
+        yield return new("ACTIVEBORDER", SystemColors.ActiveBorder);
+        yield return new("  Blue  ", Color.Blue);
+        yield return new("'Blue'", Color.Blue);
+        yield return new("\"Blue\"", Color.Blue);
+        yield return new("'None'", Color.FromName("None"));
+        yield return new("\"None\"", Color.FromName("None"));
+        yield return new("255,0,0", Color.Red);
 
         // Color(argb)
-        yield return new object[] { 498, Color.FromArgb(0, 0, 1, 242) };
-        yield return new object[] { "&h1F2", Color.FromArgb(0, 0, 1, 242) };
-        yield return new object[] { "&h1F2", Color.FromArgb(0, 0, 1, 242) };
+        yield return new(498, Color.FromArgb(0, 0, 1, 242));
+        yield return new("&h1F2", Color.FromArgb(0, 0, 1, 242));
+        yield return new("&h1F2", Color.FromArgb(0, 0, 1, 242));
 
         // Color(red, green, blue)
-        yield return new object[] { "1, 0x2, &h3", Color.FromArgb(1, 2, 3) };
+        yield return new("1, 0x2, &h3", Color.FromArgb(1, 2, 3));
 
         // Color(alpha, red, green, blue)
-        yield return new object[] { "1, 2, 0x3, &h4", Color.FromArgb(1, 2, 3, 4) };
+        yield return new("1, 2, 0x3, &h4", Color.FromArgb(1, 2, 3, 4));
 
         foreach ((string htmlColor, Color color) in HtmlColors_TestData())
         {
-            yield return new object[] { htmlColor, color };
+            yield return new(htmlColor, color);
         }
 
         // Some of the SystemColors.Control colors don't roundtrip.
-        yield return new object[] { "threedface", SystemColors.Control };
-        yield return new object[] { "threedhighlight", SystemColors.ControlLight };
-        yield return new object[] { "threedlightshadow", SystemColors.ControlLightLight };
+        yield return new("threedface", SystemColors.Control);
+        yield return new("threedhighlight", SystemColors.ControlLight);
+        yield return new("threedlightshadow", SystemColors.ControlLightLight);
     }
 
     [Theory]
     [MemberData(nameof(FromHtml_TestData))]
-    public void FromHtml_String_ReturnsExpected(string htmlColor, Color expected)
+    public void FromHtml_String_ReturnsExpected(
+#pragma warning disable xUnit1039 // Preserve the boxed integer row that xUnit converts to a string.
+        string? htmlColor,
+#pragma warning restore xUnit1039
+        Color expected)
     {
         using (new ThreadCultureChange(CultureInfo.InvariantCulture, CultureInfo.InvariantCulture))
         {
@@ -232,23 +236,23 @@ public class ColorTranslatorTests
         }
     }
 
-    public static IEnumerable<object[]> ToHtml_TestData()
+    public static IEnumerable<TheoryDataRow<Color, string>> ToHtml_TestData()
     {
-        yield return new object[] { Color.Empty, "" };
+        yield return new(Color.Empty, "");
 
         foreach ((string htmlColor, Color color) in HtmlColors_TestData())
         {
-            yield return new object[] { color, htmlColor };
+            yield return new(color, htmlColor);
         }
 
         // SystemColors.ControlLight don't roundtrip.
-        yield return new object[] { SystemColors.ControlLight, "buttonface" };
-        yield return new object[] { SystemColors.GradientActiveCaption, "activecaption" };
-        yield return new object[] { SystemColors.HotTrack, "highlight" };
-        yield return new object[] { SystemColors.MenuHighlight, "highlighttext" };
-        yield return new object[] { SystemColors.GradientInactiveCaption, "inactivecaption" };
-        yield return new object[] { SystemColors.MenuBar, "menu" };
-        yield return new object[] { SystemColors.ButtonShadow, "" };
+        yield return new(SystemColors.ControlLight, "buttonface");
+        yield return new(SystemColors.GradientActiveCaption, "activecaption");
+        yield return new(SystemColors.HotTrack, "highlight");
+        yield return new(SystemColors.MenuHighlight, "highlighttext");
+        yield return new(SystemColors.GradientInactiveCaption, "inactivecaption");
+        yield return new(SystemColors.MenuBar, "menu");
+        yield return new(SystemColors.ButtonShadow, "");
     }
 
     [Theory]

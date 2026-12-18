@@ -9,13 +9,13 @@ namespace System.Windows.Forms.Tests;
 
 public class ComboBoxChildTextUiaProviderTests
 {
-    public static IEnumerable<object[]> ComboBoxChildTextUiaProvider_FragmentNavigate__TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool>> ComboBoxChildTextUiaProvider_FragmentNavigate__TestData()
     {
         foreach (bool createControl in new[] { true, false })
         {
             foreach (bool droppedDown in new[] { true, false })
             {
-                yield return new object[] { createControl, droppedDown };
+                yield return new(createControl, droppedDown);
             }
         }
     }

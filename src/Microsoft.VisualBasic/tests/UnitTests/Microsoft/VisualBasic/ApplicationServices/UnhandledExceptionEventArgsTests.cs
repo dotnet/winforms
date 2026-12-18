@@ -5,10 +5,10 @@ namespace Microsoft.VisualBasic.ApplicationServices.Tests;
 
 public class UnhandledExceptionEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Bool_Exception_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Exception>> Ctor_Bool_Exception_TestData()
     {
-        yield return new object[] { true, null };
-        yield return new object[] { false, new InvalidOperationException() };
+        yield return new(true, null);
+        yield return new(false, new InvalidOperationException());
     }
 
     [Theory]

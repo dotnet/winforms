@@ -626,14 +626,14 @@ public class ControlControlCollectionTests
         Assert.Equal(1, bindingContextChangedCallCount);
     }
 
-    public static IEnumerable<object[]> Add_OverriddenProperties_TestData()
+    public static IEnumerable<TheoryDataRow<BindingContext, BindingContext, BindingContext>> Add_OverriddenProperties_TestData()
     {
         BindingContext parentContext = [];
         BindingContext childContext = [];
-        yield return new object[] { parentContext, childContext, childContext };
-        yield return new object[] { parentContext, null, parentContext };
-        yield return new object[] { null, childContext, childContext };
-        yield return new object[] { null, null, null };
+        yield return new(parentContext, childContext, childContext);
+        yield return new(parentContext, null, parentContext);
+        yield return new(null, childContext, childContext);
+        yield return new(null, null, null);
     }
 
     [WinFormsTheory]
@@ -776,14 +776,14 @@ public class ControlControlCollectionTests
         }
     }
 
-    public static IEnumerable<object[]> Add_OverriddenPropertiesWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<BindingContext, BindingContext, BindingContext, int>> Add_OverriddenPropertiesWithHandle_TestData()
     {
         BindingContext parentContext = [];
         BindingContext childContext = [];
-        yield return new object[] { parentContext, childContext, childContext, 0 };
-        yield return new object[] { parentContext, null, parentContext, 1 };
-        yield return new object[] { null, childContext, childContext, 0 };
-        yield return new object[] { null, null, null, 1 };
+        yield return new(parentContext, childContext, childContext, 0);
+        yield return new(parentContext, null, parentContext, 1);
+        yield return new(null, childContext, childContext, 0);
+        yield return new(null, null, null, 1);
     }
 
     [WinFormsTheory]
@@ -1563,10 +1563,10 @@ public class ControlControlCollectionTests
         Assert.Equal(-1, collection.GetChildIndex(null, throwException: false));
     }
 
-    public static IEnumerable<object[]> GetChildIndex_NoSuchControl_TestData()
+    public static IEnumerable<TheoryDataRow<Control>> GetChildIndex_NoSuchControl_TestData()
     {
-        yield return new object[] { new Control() };
-        yield return new object[] { null };
+        yield return new(new Control());
+        yield return new(null);
     }
 
     [WinFormsTheory]
@@ -2326,14 +2326,14 @@ public class ControlControlCollectionTests
         Assert.Equal(1, bindingContextChangedCallCount);
     }
 
-    public static IEnumerable<object[]> Remove_OverriddenProperties_TestData()
+    public static IEnumerable<TheoryDataRow<BindingContext, BindingContext, BindingContext>> Remove_OverriddenProperties_TestData()
     {
         BindingContext parentContext = [];
         BindingContext childContext = [];
-        yield return new object[] { parentContext, childContext, childContext };
-        yield return new object[] { parentContext, null, parentContext };
-        yield return new object[] { null, childContext, childContext };
-        yield return new object[] { null, null, null };
+        yield return new(parentContext, childContext, childContext);
+        yield return new(parentContext, null, parentContext);
+        yield return new(null, childContext, childContext);
+        yield return new(null, null, null);
     }
 
     [WinFormsTheory]
@@ -2470,14 +2470,14 @@ public class ControlControlCollectionTests
         Assert.Equal(0, bindingContextChangedCallCount);
     }
 
-    public static IEnumerable<object[]> Remove_OverriddenPropertiesWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<BindingContext, BindingContext, BindingContext, int>> Remove_OverriddenPropertiesWithHandle_TestData()
     {
         BindingContext parentContext = [];
         BindingContext childContext = [];
-        yield return new object[] { parentContext, childContext, childContext, 0 };
-        yield return new object[] { parentContext, null, parentContext, 1 };
-        yield return new object[] { null, childContext, childContext, 0 };
-        yield return new object[] { null, null, null, 1 };
+        yield return new(parentContext, childContext, childContext, 0);
+        yield return new(parentContext, null, parentContext, 1);
+        yield return new(null, childContext, childContext, 0);
+        yield return new(null, null, null, 1);
     }
 
     [WinFormsTheory]

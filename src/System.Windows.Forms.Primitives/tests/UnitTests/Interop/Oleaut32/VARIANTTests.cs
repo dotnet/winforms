@@ -165,158 +165,160 @@ public unsafe class VARIANTTests
         Assert.True(variant.Anonymous.Anonymous.Anonymous.pbstrVal is null);
     }
 
-    public static IEnumerable<object[]> ToObject_TestData()
+    public static IEnumerable<TheoryDataRow<object, nint, object>> ToObject_TestData()
     {
         if (nint.Size == 8)
         {
-            yield return new object[] { VT_I1, unchecked((nint)long.MinValue), (sbyte)0 };
+            yield return new(VT_I1, unchecked((nint)long.MinValue), (sbyte)0);
         }
 
-        yield return new object[] { VT_I1, (nint)int.MinValue, (sbyte)0 };
-        yield return new object[] { VT_I1, (nint)short.MinValue, (sbyte)0 };
-        yield return new object[] { VT_I1, (nint)sbyte.MinValue, sbyte.MinValue };
-        yield return new object[] { VT_I1, (nint)(-10), (sbyte)(-10) };
-        yield return new object[] { VT_I1, (nint)0, (sbyte)0 };
-        yield return new object[] { VT_I1, (nint)10, (sbyte)10 };
-        yield return new object[] { VT_I1, (nint)sbyte.MaxValue, sbyte.MaxValue };
-        yield return new object[] { VT_I1, (nint)short.MaxValue, (sbyte)(-1) };
-        yield return new object[] { VT_I1, (nint)int.MaxValue, (sbyte)(-1) };
+        yield return new(VT_I1, (nint)int.MinValue, (sbyte)0);
+        yield return new(VT_I1, (nint)short.MinValue, (sbyte)0);
+        yield return new(VT_I1, (nint)sbyte.MinValue, sbyte.MinValue);
+        yield return new(VT_I1, (nint)(-10), (sbyte)(-10));
+        yield return new(VT_I1, (nint)0, (sbyte)0);
+        yield return new(VT_I1, (nint)10, (sbyte)10);
+        yield return new(VT_I1, (nint)sbyte.MaxValue, sbyte.MaxValue);
+        yield return new(VT_I1, (nint)short.MaxValue, (sbyte)(-1));
+        yield return new(VT_I1, (nint)int.MaxValue, (sbyte)(-1));
         if (nint.Size == 8)
         {
-            yield return new object[] { VT_I1, unchecked((nint)long.MaxValue), (sbyte)(-1) };
+            yield return new(VT_I1, unchecked((nint)long.MaxValue), (sbyte)(-1));
         }
 
-        yield return new object[] { VT_UI1, (nint)(-10), (byte)246 };
-        yield return new object[] { VT_UI1, (nint)0, (byte)0 };
-        yield return new object[] { VT_UI1, (nint)10, (byte)10 };
-        yield return new object[] { VT_UI1, (nint)byte.MaxValue, byte.MaxValue };
-        yield return new object[] { VT_UI1, (nint)ushort.MaxValue, byte.MaxValue };
+        yield return new(VT_UI1, (nint)(-10), (byte)246);
+        yield return new(VT_UI1, (nint)0, (byte)0);
+        yield return new(VT_UI1, (nint)10, (byte)10);
+        yield return new(VT_UI1, (nint)byte.MaxValue, byte.MaxValue);
+        yield return new(VT_UI1, (nint)ushort.MaxValue, byte.MaxValue);
         if (nint.Size == 8)
         {
-            yield return new object[] { VT_UI1, unchecked((nint)uint.MaxValue), byte.MaxValue };
+            yield return new(VT_UI1, unchecked((nint)uint.MaxValue), byte.MaxValue);
         }
 
-        yield return new object[] { VT_UI1, (nint)(-1), byte.MaxValue };
-
-        if (nint.Size == 8)
-        {
-            yield return new object[] { VT_I2, unchecked((nint)long.MinValue), (short)0 };
-        }
-
-        yield return new object[] { VT_I2, (nint)int.MinValue, (short)0 };
-        yield return new object[] { VT_I2, (nint)short.MinValue, short.MinValue };
-        yield return new object[] { VT_I2, (nint)sbyte.MinValue, (short)sbyte.MinValue };
-        yield return new object[] { VT_I2, (nint)(-10), (short)(-10) };
-        yield return new object[] { VT_I2, (nint)0, (short)0 };
-        yield return new object[] { VT_I2, (nint)10, (short)10 };
-        yield return new object[] { VT_I2, (nint)sbyte.MaxValue, (short)sbyte.MaxValue };
-        yield return new object[] { VT_I2, (nint)short.MaxValue, short.MaxValue };
-        if (nint.Size == 8)
-        {
-            yield return new object[] { VT_I2, unchecked((nint)long.MaxValue), (short)(-1) };
-        }
-
-        yield return new object[] { VT_UI2, (nint)(-10), (ushort)65526 };
-        yield return new object[] { VT_UI2, (nint)0, (ushort)0 };
-        yield return new object[] { VT_UI2, (nint)10, (ushort)10 };
-        yield return new object[] { VT_UI2, (nint)byte.MaxValue, (ushort)byte.MaxValue };
-        yield return new object[] { VT_UI2, (nint)ushort.MaxValue, ushort.MaxValue };
-        if (nint.Size == 8)
-        {
-            yield return new object[] { VT_UI2, unchecked((nint)uint.MaxValue), ushort.MaxValue };
-        }
-
-        yield return new object[] { VT_UI2, (nint)(-1), ushort.MaxValue };
+        yield return new(VT_UI1, (nint)(-1), byte.MaxValue);
 
         if (nint.Size == 8)
         {
-            yield return new object[] { VT_I4, unchecked((nint)long.MinValue), 0 };
+            yield return new(VT_I2, unchecked((nint)long.MinValue), (short)0);
         }
 
-        yield return new object[] { VT_I4, (nint)int.MinValue, int.MinValue };
-        yield return new object[] { VT_I4, (nint)short.MinValue, (int)short.MinValue };
-        yield return new object[] { VT_I4, (nint)sbyte.MinValue, (int)sbyte.MinValue };
-        yield return new object[] { VT_I4, (nint)(-10), -10 };
-        yield return new object[] { VT_I4, (nint)0, 0 };
-        yield return new object[] { VT_I4, (nint)10, 10 };
-        yield return new object[] { VT_I4, (nint)sbyte.MaxValue, (int)sbyte.MaxValue };
-        yield return new object[] { VT_I4, (nint)short.MaxValue, (int)short.MaxValue };
-        yield return new object[] { VT_I4, (nint)int.MaxValue, int.MaxValue };
+        yield return new(VT_I2, (nint)int.MinValue, (short)0);
+        yield return new(VT_I2, (nint)short.MinValue, short.MinValue);
+        yield return new(VT_I2, (nint)sbyte.MinValue, (short)sbyte.MinValue);
+        yield return new(VT_I2, (nint)(-10), (short)(-10));
+        yield return new(VT_I2, (nint)0, (short)0);
+        yield return new(VT_I2, (nint)10, (short)10);
+        yield return new(VT_I2, (nint)sbyte.MaxValue, (short)sbyte.MaxValue);
+        yield return new(VT_I2, (nint)short.MaxValue, short.MaxValue);
         if (nint.Size == 8)
         {
-            yield return new object[] { VT_I4, unchecked((nint)long.MaxValue), -1 };
+            yield return new(VT_I2, unchecked((nint)long.MaxValue), (short)(-1));
         }
 
-        yield return new object[] { VT_UI4, (nint)(-10), 4294967286 };
-        yield return new object[] { VT_UI4, (nint)0, (uint)0 };
-        yield return new object[] { VT_UI4, (nint)10, (uint)10 };
-        yield return new object[] { VT_UI4, (nint)byte.MaxValue, (uint)byte.MaxValue };
-        yield return new object[] { VT_UI4, (nint)ushort.MaxValue, (uint)ushort.MaxValue };
+        yield return new(VT_UI2, (nint)(-10), (ushort)65526);
+        yield return new(VT_UI2, (nint)0, (ushort)0);
+        yield return new(VT_UI2, (nint)10, (ushort)10);
+        yield return new(VT_UI2, (nint)byte.MaxValue, (ushort)byte.MaxValue);
+        yield return new(VT_UI2, (nint)ushort.MaxValue, ushort.MaxValue);
         if (nint.Size == 8)
         {
-            yield return new object[] { VT_UI4, unchecked((nint)uint.MaxValue), uint.MaxValue };
+            yield return new(VT_UI2, unchecked((nint)uint.MaxValue), ushort.MaxValue);
         }
 
-        yield return new object[] { VT_UI4, (nint)(-1), uint.MaxValue };
-
-        if (nint.Size == 8)
-        {
-            yield return new object[] { VT_INT, unchecked((nint)long.MinValue), 0 };
-        }
-
-        yield return new object[] { VT_INT, (nint)int.MinValue, int.MinValue };
-        yield return new object[] { VT_INT, (nint)short.MinValue, (int)short.MinValue };
-        yield return new object[] { VT_INT, (nint)sbyte.MinValue, (int)sbyte.MinValue };
-        yield return new object[] { VT_INT, (nint)(-10), -10 };
-        yield return new object[] { VT_INT, (nint)0, 0 };
-        yield return new object[] { VT_INT, (nint)10, 10 };
-        yield return new object[] { VT_INT, (nint)sbyte.MaxValue, (int)sbyte.MaxValue };
-        yield return new object[] { VT_INT, (nint)short.MaxValue, (int)short.MaxValue };
-        yield return new object[] { VT_INT, (nint)int.MaxValue, int.MaxValue };
-        if (nint.Size == 8)
-        {
-            yield return new object[] { VT_INT, unchecked((nint)long.MaxValue), -1 };
-        }
-
-        yield return new object[] { VT_UINT, (nint)(-10), 4294967286 };
-        yield return new object[] { VT_UINT, (nint)0, (uint)0 };
-        yield return new object[] { VT_UINT, (nint)10, (uint)10 };
-        yield return new object[] { VT_UINT, (nint)byte.MaxValue, (uint)byte.MaxValue };
-        yield return new object[] { VT_UINT, (nint)ushort.MaxValue, (uint)ushort.MaxValue };
-        if (nint.Size == 8)
-        {
-            yield return new object[] { VT_UINT, unchecked((nint)uint.MaxValue), uint.MaxValue };
-        }
-
-        yield return new object[] { VT_UINT, (nint)(-1), uint.MaxValue };
-
-        yield return new object[] { VT_BOOL, (nint)(-1), true };
-        yield return new object[] { VT_BOOL, (nint)0, false };
-        yield return new object[] { VT_BOOL, (nint)1, true };
+        yield return new(VT_UI2, (nint)(-1), ushort.MaxValue);
 
         if (nint.Size == 8)
         {
-            yield return new object[] { VT_ERROR, unchecked((nint)long.MinValue), 0 };
+            yield return new(VT_I4, unchecked((nint)long.MinValue), 0);
         }
 
-        yield return new object[] { VT_ERROR, (nint)int.MinValue, int.MinValue };
-        yield return new object[] { VT_ERROR, (nint)short.MinValue, (int)short.MinValue };
-        yield return new object[] { VT_ERROR, (nint)sbyte.MinValue, (int)sbyte.MinValue };
-        yield return new object[] { VT_ERROR, (nint)(-10), -10 };
-        yield return new object[] { VT_ERROR, (nint)0, 0 };
-        yield return new object[] { VT_ERROR, (nint)10, 10 };
-        yield return new object[] { VT_ERROR, (nint)sbyte.MaxValue, (int)sbyte.MaxValue };
-        yield return new object[] { VT_ERROR, (nint)short.MaxValue, (int)short.MaxValue };
-        yield return new object[] { VT_ERROR, (nint)int.MaxValue, int.MaxValue };
+        yield return new(VT_I4, (nint)int.MinValue, int.MinValue);
+        yield return new(VT_I4, (nint)short.MinValue, (int)short.MinValue);
+        yield return new(VT_I4, (nint)sbyte.MinValue, (int)sbyte.MinValue);
+        yield return new(VT_I4, (nint)(-10), -10);
+        yield return new(VT_I4, (nint)0, 0);
+        yield return new(VT_I4, (nint)10, 10);
+        yield return new(VT_I4, (nint)sbyte.MaxValue, (int)sbyte.MaxValue);
+        yield return new(VT_I4, (nint)short.MaxValue, (int)short.MaxValue);
+        yield return new(VT_I4, (nint)int.MaxValue, int.MaxValue);
         if (nint.Size == 8)
         {
-            yield return new object[] { VT_ERROR, unchecked((nint)long.MaxValue), -1 };
+            yield return new(VT_I4, unchecked((nint)long.MaxValue), -1);
+        }
+
+        yield return new(VT_UI4, (nint)(-10), 4294967286);
+        yield return new(VT_UI4, (nint)0, (uint)0);
+        yield return new(VT_UI4, (nint)10, (uint)10);
+        yield return new(VT_UI4, (nint)byte.MaxValue, (uint)byte.MaxValue);
+        yield return new(VT_UI4, (nint)ushort.MaxValue, (uint)ushort.MaxValue);
+        if (nint.Size == 8)
+        {
+            yield return new(VT_UI4, unchecked((nint)uint.MaxValue), uint.MaxValue);
+        }
+
+        yield return new(VT_UI4, (nint)(-1), uint.MaxValue);
+
+        if (nint.Size == 8)
+        {
+            yield return new(VT_INT, unchecked((nint)long.MinValue), 0);
+        }
+
+        yield return new(VT_INT, (nint)int.MinValue, int.MinValue);
+        yield return new(VT_INT, (nint)short.MinValue, (int)short.MinValue);
+        yield return new(VT_INT, (nint)sbyte.MinValue, (int)sbyte.MinValue);
+        yield return new(VT_INT, (nint)(-10), -10);
+        yield return new(VT_INT, (nint)0, 0);
+        yield return new(VT_INT, (nint)10, 10);
+        yield return new(VT_INT, (nint)sbyte.MaxValue, (int)sbyte.MaxValue);
+        yield return new(VT_INT, (nint)short.MaxValue, (int)short.MaxValue);
+        yield return new(VT_INT, (nint)int.MaxValue, int.MaxValue);
+        if (nint.Size == 8)
+        {
+            yield return new(VT_INT, unchecked((nint)long.MaxValue), -1);
+        }
+
+        yield return new(VT_UINT, (nint)(-10), 4294967286);
+        yield return new(VT_UINT, (nint)0, (uint)0);
+        yield return new(VT_UINT, (nint)10, (uint)10);
+        yield return new(VT_UINT, (nint)byte.MaxValue, (uint)byte.MaxValue);
+        yield return new(VT_UINT, (nint)ushort.MaxValue, (uint)ushort.MaxValue);
+        if (nint.Size == 8)
+        {
+            yield return new(VT_UINT, unchecked((nint)uint.MaxValue), uint.MaxValue);
+        }
+
+        yield return new(VT_UINT, (nint)(-1), uint.MaxValue);
+
+        yield return new(VT_BOOL, (nint)(-1), true);
+        yield return new(VT_BOOL, (nint)0, false);
+        yield return new(VT_BOOL, (nint)1, true);
+
+        if (nint.Size == 8)
+        {
+            yield return new(VT_ERROR, unchecked((nint)long.MinValue), 0);
+        }
+
+        yield return new(VT_ERROR, (nint)int.MinValue, int.MinValue);
+        yield return new(VT_ERROR, (nint)short.MinValue, (int)short.MinValue);
+        yield return new(VT_ERROR, (nint)sbyte.MinValue, (int)sbyte.MinValue);
+        yield return new(VT_ERROR, (nint)(-10), -10);
+        yield return new(VT_ERROR, (nint)0, 0);
+        yield return new(VT_ERROR, (nint)10, 10);
+        yield return new(VT_ERROR, (nint)sbyte.MaxValue, (int)sbyte.MaxValue);
+        yield return new(VT_ERROR, (nint)short.MaxValue, (int)short.MaxValue);
+        yield return new(VT_ERROR, (nint)int.MaxValue, int.MaxValue);
+        if (nint.Size == 8)
+        {
+            yield return new(VT_ERROR, unchecked((nint)long.MaxValue), -1);
         }
     }
 
     [StaTheory]
     [MemberData(nameof(ToObject_TestData))]
+#pragma warning disable xUnit1039 // The public data source cannot expose the internal VARENUM type.
     public void VARIANT_ToObject_Invoke_ReturnsExpected(ushort vt, nint data, object expected)
+#pragma warning restore xUnit1039
     {
         using VARIANT variant = Create((VARENUM)vt, (IUnknown*)data);
         AssertToObjectEqual(expected, variant);
@@ -324,86 +326,90 @@ public unsafe class VARIANTTests
 
     [StaTheory]
     [MemberData(nameof(ToObject_TestData))]
+#pragma warning disable xUnit1039 // The public data source cannot expose the internal VARENUM type.
     public void VARIANT_ToObject_InvokeBYREF_ReturnsExpected(ushort vt, nint data, object expected)
+#pragma warning restore xUnit1039
     {
         using VARIANT variant = Create((VARENUM)vt | VT_BYREF, (IUnknown*)&data);
         AssertToObjectEqual(expected, variant);
     }
 
-    public static IEnumerable<object[]> BYREFNoData_TestData()
+    public static IEnumerable<TheoryDataRow<object>> BYREFNoData_TestData()
     {
-        yield return new object[] { VT_I2 };
-        yield return new object[] { VT_I4 };
-        yield return new object[] { VT_R4 };
-        yield return new object[] { VT_R8 };
-        yield return new object[] { VT_CY };
-        yield return new object[] { VT_DATE };
-        yield return new object[] { VT_BSTR };
-        yield return new object[] { VT_DISPATCH };
-        yield return new object[] { VT_ERROR };
-        yield return new object[] { VT_BOOL };
-        yield return new object[] { VT_VARIANT };
-        yield return new object[] { VT_UNKNOWN };
-        yield return new object[] { VT_DECIMAL };
-        yield return new object[] { VT_I1 };
-        yield return new object[] { VT_UI1 };
-        yield return new object[] { VT_UI2 };
-        yield return new object[] { VT_UI4 };
-        yield return new object[] { VT_I8 };
-        yield return new object[] { VT_UI8 };
-        yield return new object[] { VT_INT };
-        yield return new object[] { VT_UINT };
-        yield return new object[] { VT_VOID };
-        yield return new object[] { VT_HRESULT };
-        yield return new object[] { VT_PTR };
-        yield return new object[] { VT_SAFEARRAY };
-        yield return new object[] { VT_CARRAY };
-        yield return new object[] { VT_USERDEFINED };
-        yield return new object[] { VT_LPSTR };
-        yield return new object[] { VT_LPWSTR };
-        yield return new object[] { VT_RECORD };
-        yield return new object[] { VT_INT_PTR };
-        yield return new object[] { VT_UINT_PTR };
-        yield return new object[] { VT_FILETIME };
-        yield return new object[] { VT_BLOB };
-        yield return new object[] { VT_STREAM };
-        yield return new object[] { VT_STORAGE };
-        yield return new object[] { VT_STREAMED_OBJECT };
-        yield return new object[] { VT_STORED_OBJECT };
-        yield return new object[] { VT_BLOB_OBJECT };
-        yield return new object[] { VT_CF };
-        yield return new object[] { VT_CLSID };
-        yield return new object[] { VT_VERSIONED_STREAM };
-        yield return new object[] { VT_BSTR_BLOB };
+        yield return new(VT_I2);
+        yield return new(VT_I4);
+        yield return new(VT_R4);
+        yield return new(VT_R8);
+        yield return new(VT_CY);
+        yield return new(VT_DATE);
+        yield return new(VT_BSTR);
+        yield return new(VT_DISPATCH);
+        yield return new(VT_ERROR);
+        yield return new(VT_BOOL);
+        yield return new(VT_VARIANT);
+        yield return new(VT_UNKNOWN);
+        yield return new(VT_DECIMAL);
+        yield return new(VT_I1);
+        yield return new(VT_UI1);
+        yield return new(VT_UI2);
+        yield return new(VT_UI4);
+        yield return new(VT_I8);
+        yield return new(VT_UI8);
+        yield return new(VT_INT);
+        yield return new(VT_UINT);
+        yield return new(VT_VOID);
+        yield return new(VT_HRESULT);
+        yield return new(VT_PTR);
+        yield return new(VT_SAFEARRAY);
+        yield return new(VT_CARRAY);
+        yield return new(VT_USERDEFINED);
+        yield return new(VT_LPSTR);
+        yield return new(VT_LPWSTR);
+        yield return new(VT_RECORD);
+        yield return new(VT_INT_PTR);
+        yield return new(VT_UINT_PTR);
+        yield return new(VT_FILETIME);
+        yield return new(VT_BLOB);
+        yield return new(VT_STREAM);
+        yield return new(VT_STORAGE);
+        yield return new(VT_STREAMED_OBJECT);
+        yield return new(VT_STORED_OBJECT);
+        yield return new(VT_BLOB_OBJECT);
+        yield return new(VT_CF);
+        yield return new(VT_CLSID);
+        yield return new(VT_VERSIONED_STREAM);
+        yield return new(VT_BSTR_BLOB);
     }
 
     [StaTheory]
     [MemberData(nameof(BYREFNoData_TestData))]
+#pragma warning disable xUnit1039 // The public data source cannot expose the internal VARENUM type.
     public void VARIANT_ToObject_BYREFNoData_Throws(ushort vt)
+#pragma warning restore xUnit1039
     {
         using VARIANT variant = Create((VARENUM)vt | VT_BYREF);
         AssertToObjectThrows<ArgumentException>(variant);
     }
 
-    public static IEnumerable<object[]> ToObject_I8_TestData()
+    public static IEnumerable<TheoryDataRow<nint, long>> ToObject_I8_TestData()
     {
         if (nint.Size == 8)
         {
-            yield return new object[] { unchecked((nint)long.MinValue), long.MinValue };
-            yield return new object[] { (nint)int.MinValue, (long)int.MinValue };
-            yield return new object[] { (nint)short.MinValue, (long)short.MinValue };
-            yield return new object[] { (nint)sbyte.MinValue, (long)sbyte.MinValue };
-            yield return new object[] { (nint)(-10), (long)(-10) };
+            yield return new(unchecked((nint)long.MinValue), long.MinValue);
+            yield return new((nint)int.MinValue, (long)int.MinValue);
+            yield return new((nint)short.MinValue, (long)short.MinValue);
+            yield return new((nint)sbyte.MinValue, (long)sbyte.MinValue);
+            yield return new((nint)(-10), (long)(-10));
         }
 
-        yield return new object[] { (nint)0, (long)0 };
-        yield return new object[] { (nint)10, (long)10 };
-        yield return new object[] { (nint)sbyte.MaxValue, (long)sbyte.MaxValue };
-        yield return new object[] { (nint)short.MaxValue, (long)short.MaxValue };
-        yield return new object[] { (nint)int.MaxValue, (long)int.MaxValue };
+        yield return new((nint)0, (long)0);
+        yield return new((nint)10, (long)10);
+        yield return new((nint)sbyte.MaxValue, (long)sbyte.MaxValue);
+        yield return new((nint)short.MaxValue, (long)short.MaxValue);
+        yield return new((nint)int.MaxValue, (long)int.MaxValue);
         if (nint.Size == 8)
         {
-            yield return new object[] { unchecked((nint)long.MaxValue), long.MaxValue };
+            yield return new(unchecked((nint)long.MaxValue), long.MaxValue);
         }
     }
 
@@ -415,44 +421,46 @@ public unsafe class VARIANTTests
         AssertToObjectEqual(expected, variant);
     }
 
-    public static IEnumerable<object[]> ToObject_I8BYREF_TestData()
+    public static IEnumerable<TheoryDataRow<object>> ToObject_I8BYREF_TestData()
     {
-        yield return new object[] { long.MinValue };
-        yield return new object[] { int.MinValue };
-        yield return new object[] { short.MinValue };
-        yield return new object[] { sbyte.MinValue };
-        yield return new object[] { -10, };
-        yield return new object[] { 0, };
-        yield return new object[] { 10, };
-        yield return new object[] { sbyte.MaxValue };
-        yield return new object[] { short.MaxValue };
-        yield return new object[] { int.MaxValue };
-        yield return new object[] { long.MaxValue };
+        yield return new(long.MinValue);
+        yield return new(int.MinValue);
+        yield return new(short.MinValue);
+        yield return new(sbyte.MinValue);
+        yield return new(-10);
+        yield return new(0);
+        yield return new(10);
+        yield return new(sbyte.MaxValue);
+        yield return new(short.MaxValue);
+        yield return new(int.MaxValue);
+        yield return new(long.MaxValue);
     }
 
     [Theory]
     [MemberData(nameof(ToObject_I8BYREF_TestData))]
+#pragma warning disable xUnit1039 // Preserve the original boxed numeric types for xUnit's runtime conversion.
     public void VARIANT_ToObject_I8BYREF_ReturnsExpected(long data)
+#pragma warning restore xUnit1039
     {
         using VARIANT variant = Create(VT_I8 | VT_BYREF, (IUnknown*)&data);
         AssertToObjectEqual(data, variant);
     }
 
-    public static IEnumerable<object[]> ToObject_UI8_TestData()
+    public static IEnumerable<TheoryDataRow<nint, ulong>> ToObject_UI8_TestData()
     {
         if (nint.Size == 8)
         {
-            yield return new object[] { (nint)(-10), 18446744073709551606 };
+            yield return new((nint)(-10), 18446744073709551606);
         }
 
-        yield return new object[] { (nint)0, (ulong)0 };
-        yield return new object[] { (nint)10, (ulong)10 };
-        yield return new object[] { (nint)byte.MaxValue, (ulong)byte.MaxValue };
-        yield return new object[] { (nint)ushort.MaxValue, (ulong)ushort.MaxValue };
+        yield return new((nint)0, (ulong)0);
+        yield return new((nint)10, (ulong)10);
+        yield return new((nint)byte.MaxValue, (ulong)byte.MaxValue);
+        yield return new((nint)ushort.MaxValue, (ulong)ushort.MaxValue);
         if (nint.Size == 8)
         {
-            yield return new object[] { unchecked((nint)uint.MaxValue), (ulong)uint.MaxValue };
-            yield return new object[] { (nint)(-1L), ulong.MaxValue };
+            yield return new(unchecked((nint)uint.MaxValue), (ulong)uint.MaxValue);
+            yield return new((nint)(-1L), ulong.MaxValue);
         }
     }
 
@@ -464,35 +472,37 @@ public unsafe class VARIANTTests
         AssertToObjectEqual(expected, variant);
     }
 
-    public static IEnumerable<object[]> ToObject_UI8BYREF_TestData()
+    public static IEnumerable<TheoryDataRow<object>> ToObject_UI8BYREF_TestData()
     {
-        yield return new object[] { 0 };
-        yield return new object[] { 10 };
-        yield return new object[] { byte.MaxValue };
-        yield return new object[] { ushort.MaxValue };
-        yield return new object[] { uint.MaxValue };
-        yield return new object[] { ulong.MaxValue };
+        yield return new(0);
+        yield return new(10);
+        yield return new(byte.MaxValue);
+        yield return new(ushort.MaxValue);
+        yield return new(uint.MaxValue);
+        yield return new(ulong.MaxValue);
     }
 
     [Theory]
     [MemberData(nameof(ToObject_UI8BYREF_TestData))]
+#pragma warning disable xUnit1039 // Preserve the original boxed numeric types for xUnit's runtime conversion.
     public void VARIANT_ToObject_UI8BYREF_ReturnsExpected(ulong data)
+#pragma warning restore xUnit1039
     {
         using VARIANT variant = Create(VT_UI8 | VT_BYREF, (IUnknown*)&data);
         AssertToObjectEqual(data, variant);
     }
 
-    public static IEnumerable<object[]> ToObject_CY_TestData()
+    public static IEnumerable<TheoryDataRow<nint, decimal>> ToObject_CY_TestData()
     {
-        yield return new object[] { (nint)0, 0.0m };
-        yield return new object[] { (nint)10, 0.001m };
-        yield return new object[] { (nint)10000, 1m };
-        yield return new object[] { (nint)123456, 12.3456m };
+        yield return new((nint)0, 0.0m);
+        yield return new((nint)10, 0.001m);
+        yield return new((nint)10000, 1m);
+        yield return new((nint)123456, 12.3456m);
         if (nint.Size == 8)
         {
-            yield return new object[] { (nint)(-10), -0.001m };
-            yield return new object[] { (nint)(-10000), -1m };
-            yield return new object[] { (nint)(-123456), -12.3456m };
+            yield return new((nint)(-10), -0.001m);
+            yield return new((nint)(-10000), -1m);
+            yield return new((nint)(-123456), -12.3456m);
         }
     }
 
@@ -504,33 +514,35 @@ public unsafe class VARIANTTests
         AssertToObjectEqual(expected, variant);
     }
 
-    public static IEnumerable<object[]> ToObject_CYBYREF_TestData()
+    public static IEnumerable<TheoryDataRow<int, decimal>> ToObject_CYBYREF_TestData()
     {
-        yield return new object[] { 0, 0.0m };
-        yield return new object[] { 10, 0.001m };
-        yield return new object[] { 10000, 1m };
-        yield return new object[] { 123456, 12.3456m };
-        yield return new object[] { -10, -0.001m };
-        yield return new object[] { -10000, -1m };
-        yield return new object[] { -123456, -12.3456m };
+        yield return new(0, 0.0m);
+        yield return new(10, 0.001m);
+        yield return new(10000, 1m);
+        yield return new(123456, 12.3456m);
+        yield return new(-10, -0.001m);
+        yield return new(-10000, -1m);
+        yield return new(-123456, -12.3456m);
     }
 
     [Theory]
     [MemberData(nameof(ToObject_CYBYREF_TestData))]
+#pragma warning disable xUnit1039 // Preserve the original boxed numeric type for xUnit's runtime conversion.
     public void VARIANT_ToObject_CYBYREF_ReturnsExpected(long data, decimal expected)
+#pragma warning restore xUnit1039
     {
         using VARIANT variant = Create(VT_CY | VT_BYREF, (IUnknown*)&data);
         AssertToObjectEqual(expected, variant);
     }
 
-    public static IEnumerable<object[]> ToObject_R4_TestData()
+    public static IEnumerable<TheoryDataRow<nint, float>> ToObject_R4_TestData()
     {
-        yield return new object[] { (nint)0, 0.0f };
-        yield return new object[] { (nint)1067030938, 1.2f };
+        yield return new((nint)0, 0.0f);
+        yield return new((nint)1067030938, 1.2f);
         if (nint.Size == 8)
         {
-            yield return new object[] { unchecked((nint)3214514586), -1.2f };
-            yield return new object[] { unchecked((nint)4290772992), float.NaN };
+            yield return new(unchecked((nint)3214514586), -1.2f);
+            yield return new(unchecked((nint)4290772992), float.NaN);
         }
     }
 
@@ -542,12 +554,12 @@ public unsafe class VARIANTTests
         AssertToObjectEqual(expected, variant);
     }
 
-    public static IEnumerable<object[]> ToObject_R4BYREF_TestData()
+    public static IEnumerable<TheoryDataRow<float>> ToObject_R4BYREF_TestData()
     {
-        yield return new object[] { 0.0f };
-        yield return new object[] { 1.2f };
-        yield return new object[] { -1.2f };
-        yield return new object[] { float.NaN };
+        yield return new(0.0f);
+        yield return new(1.2f);
+        yield return new(-1.2f);
+        yield return new(float.NaN);
     }
 
     [Theory]
@@ -566,14 +578,14 @@ public unsafe class VARIANTTests
         AssertToObjectEqual(data, variant);
     }
 
-    public static IEnumerable<object[]> ToObject_R8_TestData()
+    public static IEnumerable<TheoryDataRow<nint, double>> ToObject_R8_TestData()
     {
-        yield return new object[] { (nint)0, 0.0 };
+        yield return new((nint)0, 0.0);
         if (nint.Size == 8)
         {
-            yield return new object[] { unchecked((nint)4608083138725491507), 1.2 };
-            yield return new object[] { unchecked((nint)(-4615288898129284301)), -1.2 };
-            yield return new object[] { unchecked((nint)(-2251799813685248)), double.NaN };
+            yield return new(unchecked((nint)4608083138725491507), 1.2);
+            yield return new(unchecked((nint)(-4615288898129284301)), -1.2);
+            yield return new(unchecked((nint)(-2251799813685248)), double.NaN);
         }
     }
 
@@ -585,12 +597,12 @@ public unsafe class VARIANTTests
         AssertToObjectEqual(expected, variant);
     }
 
-    public static IEnumerable<object[]> ToObject_R8BYREF_TestData()
+    public static IEnumerable<TheoryDataRow<double>> ToObject_R8BYREF_TestData()
     {
-        yield return new object[] { 0.0 };
-        yield return new object[] { 1.2 };
-        yield return new object[] { -1.2 };
-        yield return new object[] { double.NaN };
+        yield return new(0.0);
+        yield return new(1.2);
+        yield return new(-1.2);
+        yield return new(double.NaN);
     }
 
     [Theory]
@@ -601,15 +613,17 @@ public unsafe class VARIANTTests
         AssertToObjectEqual(data, variant);
     }
 
-    public static IEnumerable<object[]> NULL_TestData()
+    public static IEnumerable<TheoryDataRow<object>> NULL_TestData()
     {
-        yield return new object[] { 0 };
-        yield return new object[] { (nint)1 };
+        yield return new(0);
+        yield return new((nint)1);
     }
 
     [StaTheory]
     [MemberData(nameof(NULL_TestData))]
+#pragma warning disable xUnit1039 // Preserve the original boxed numeric types for xUnit's runtime conversion.
     public void VARIANT_ToObject_NULL_Success(nint data)
+#pragma warning restore xUnit1039
     {
         using VARIANT variant = Create(VT_BYREF | VT_NULL, (IUnknown*)data);
         AssertToObjectEqual(Convert.DBNull, variant);
@@ -617,7 +631,9 @@ public unsafe class VARIANTTests
 
     [StaTheory]
     [MemberData(nameof(NULL_TestData))]
+#pragma warning disable xUnit1039 // Preserve the original boxed numeric types for xUnit's runtime conversion.
     public void VARIANT_ToObject_NULLBYREFData_Success(nint data)
+#pragma warning restore xUnit1039
     {
         using VARIANT variant = Create(VT_BYREF | VT_NULL, (IUnknown*)&data);
         AssertToObjectEqual(Convert.DBNull, variant);
@@ -630,15 +646,17 @@ public unsafe class VARIANTTests
         AssertToObjectEqual(Convert.DBNull, variant);
     }
 
-    public static IEnumerable<object[]> EMPTY_TestData()
+    public static IEnumerable<TheoryDataRow<object>> EMPTY_TestData()
     {
-        yield return new object[] { 0 };
-        yield return new object[] { (nint)1 };
+        yield return new(0);
+        yield return new((nint)1);
     }
 
     [StaTheory]
     [MemberData(nameof(EMPTY_TestData))]
+#pragma warning disable xUnit1039 // Preserve the original boxed numeric types for xUnit's runtime conversion.
     public void VARIANT_ToObject_EMPTY_Success(nint data)
+#pragma warning restore xUnit1039
     {
         using VARIANT variant = Create(VT_EMPTY, (IUnknown*)data);
         AssertToObjectEqual(null, variant);
@@ -646,7 +664,9 @@ public unsafe class VARIANTTests
 
     [StaTheory]
     [MemberData(nameof(EMPTY_TestData))]
+#pragma warning disable xUnit1039 // Preserve the original boxed numeric types for xUnit's runtime conversion.
     public void VARIANT_ToObject_EMPTYBYREFData_Success(nint data)
+#pragma warning restore xUnit1039
     {
         using VARIANT variant = Create(VT_BYREF | VT_EMPTY, (IUnknown*)&data);
         AssertToObject(variant, value =>
@@ -679,21 +699,21 @@ public unsafe class VARIANTTests
         });
     }
 
-    public static IEnumerable<object[]> HRESULT_TestData()
+    public static IEnumerable<TheoryDataRow<nint, int>> HRESULT_TestData()
     {
-        yield return new object[] { (nint)int.MinValue, int.MinValue };
-        yield return new object[] { (nint)short.MinValue, (int)short.MinValue };
-        yield return new object[] { (nint)sbyte.MinValue, (int)sbyte.MinValue };
-        yield return new object[] { (nint)(-10), -10 };
-        yield return new object[] { (nint)0, 0 };
-        yield return new object[] { (nint)10, 10 };
-        yield return new object[] { (nint)sbyte.MaxValue, (int)sbyte.MaxValue };
-        yield return new object[] { (nint)short.MaxValue, (int)short.MaxValue };
-        yield return new object[] { (nint)int.MaxValue, int.MaxValue };
+        yield return new((nint)int.MinValue, int.MinValue);
+        yield return new((nint)short.MinValue, (int)short.MinValue);
+        yield return new((nint)sbyte.MinValue, (int)sbyte.MinValue);
+        yield return new((nint)(-10), -10);
+        yield return new((nint)0, 0);
+        yield return new((nint)10, 10);
+        yield return new((nint)sbyte.MaxValue, (int)sbyte.MaxValue);
+        yield return new((nint)short.MaxValue, (int)short.MaxValue);
+        yield return new((nint)int.MaxValue, int.MaxValue);
         if (nint.Size == 8)
         {
-            yield return new object[] { unchecked((nint)long.MinValue), 0 };
-            yield return new object[] { unchecked((nint)long.MaxValue), -1 };
+            yield return new(unchecked((nint)long.MinValue), 0);
+            yield return new(unchecked((nint)long.MaxValue), -1);
         }
     }
 
@@ -1047,31 +1067,33 @@ public unsafe class VARIANTTests
         AssertToObjectThrows<ArgumentException>(variant);
     }
 
-    public static IEnumerable<object[]> Decimal_I8_TestData()
+    public static IEnumerable<TheoryDataRow<object, decimal>> Decimal_I8_TestData()
     {
-        yield return new object[] { long.MinValue, (decimal)long.MinValue };
-        yield return new object[] { -123, -123m };
-        yield return new object[] { 0, 0m };
-        yield return new object[] { 123, 123m };
-        yield return new object[] { long.MaxValue, (decimal)long.MaxValue };
+        yield return new(long.MinValue, (decimal)long.MinValue);
+        yield return new(-123, -123m);
+        yield return new(0, 0m);
+        yield return new(123, 123m);
+        yield return new(long.MaxValue, (decimal)long.MaxValue);
     }
 
     [StaTheory]
     [MemberData(nameof(Decimal_I8_TestData))]
+#pragma warning disable xUnit1039 // Preserve the original boxed numeric types for xUnit's runtime conversion.
     public void VARIANT_ToObject_DecimalI8_ReturnsExpected(long i8, decimal expected)
+#pragma warning restore xUnit1039
     {
         VarDecFromI8(i8, out DECIMAL d);
         VARIANT_ToObject_Decimal_ReturnsExpected(d, expected);
         VARIANT_ToObject_DecimalBYREF_ReturnsExpected(d, expected);
     }
 
-    public static IEnumerable<object[]> Decimal_R8_TestData()
+    public static IEnumerable<TheoryDataRow<double, decimal>> Decimal_R8_TestData()
     {
-        yield return new object[] { -10e12, -10e12m };
-        yield return new object[] { -123.456, -123.456m };
-        yield return new object[] { 0.0, 0m };
-        yield return new object[] { 123.456, 123.456m };
-        yield return new object[] { 10e12, 10e12m };
+        yield return new(-10e12, -10e12m);
+        yield return new(-123.456, -123.456m);
+        yield return new(0.0, 0m);
+        yield return new(123.456, 123.456m);
+        yield return new(10e12, 10e12m);
     }
 
     [StaTheory]
@@ -1083,9 +1105,9 @@ public unsafe class VARIANTTests
         VARIANT_ToObject_DecimalBYREF_ReturnsExpected(d, expected);
     }
 
-    public static IEnumerable<object[]> Decimal_TestData()
+    public static IEnumerable<TheoryDataRow<object, decimal>> Decimal_TestData()
     {
-        yield return new object[] { default(DECIMAL), 0.0m };
+        yield return new(default(DECIMAL), 0.0m);
     }
 
     [StaTheory]
@@ -1119,15 +1141,17 @@ public unsafe class VARIANTTests
         AssertToObjectEqualExtension<ArgumentException>(guid, variant);
     }
 
-    public static IEnumerable<object[]> VOID_TestData()
+    public static IEnumerable<TheoryDataRow<object>> VOID_TestData()
     {
-        yield return new object[] { 0 };
-        yield return new object[] { (nint)1 };
+        yield return new(0);
+        yield return new((nint)1);
     }
 
     [StaTheory]
     [MemberData(nameof(VOID_TestData))]
+#pragma warning disable xUnit1039 // Preserve the original boxed numeric types for xUnit's runtime conversion.
     public void VARIANT_ToObject_VOID_ReturnsExpected(nint data)
+#pragma warning restore xUnit1039
     {
         using VARIANT variant = Create(VT_VOID, (void*)data);
         nint pv = (nint)(&variant);
@@ -1194,10 +1218,10 @@ public unsafe class VARIANTTests
         AssertToObjectThrows<InvalidOleVariantTypeException>(variant);
     }
 
-    public static IEnumerable<object[]> VectorI1_TestData()
+    public static IEnumerable<TheoryDataRow<sbyte[]>> VectorI1_TestData()
     {
-        yield return new object[] { Array.Empty<sbyte>() };
-        yield return new object[] { new sbyte[] { 1, 2, 3 } };
+        yield return new(Array.Empty<sbyte>());
+        yield return new(new sbyte[] { 1, 2, 3 });
     }
 
     [StaTheory]
@@ -1231,10 +1255,10 @@ public unsafe class VARIANTTests
         AssertToObjectEqualExtension<InvalidOleVariantTypeException>(Array.Empty<sbyte>(), variant);
     }
 
-    public static IEnumerable<object[]> VectorUI1_TestData()
+    public static IEnumerable<TheoryDataRow<byte[]>> VectorUI1_TestData()
     {
-        yield return new object[] { Array.Empty<byte>() };
-        yield return new object[] { new byte[] { 1, 2, 3 } };
+        yield return new(Array.Empty<byte>());
+        yield return new(new byte[] { 1, 2, 3 });
     }
 
     [StaTheory]
@@ -1259,10 +1283,10 @@ public unsafe class VARIANTTests
         AssertToObjectEqualExtension<InvalidOleVariantTypeException>(Array.Empty<byte>(), variant);
     }
 
-    public static IEnumerable<object[]> VectorI2_TestData()
+    public static IEnumerable<TheoryDataRow<short[]>> VectorI2_TestData()
     {
-        yield return new object[] { Array.Empty<short>() };
-        yield return new object[] { new short[] { 1, 2, 3 } };
+        yield return new(Array.Empty<short>());
+        yield return new(new short[] { 1, 2, 3 });
     }
 
     [StaTheory]
@@ -1287,10 +1311,10 @@ public unsafe class VARIANTTests
         AssertToObjectEqualExtension<InvalidOleVariantTypeException>(Array.Empty<short>(), variant);
     }
 
-    public static IEnumerable<object[]> VectorUI2_TestData()
+    public static IEnumerable<TheoryDataRow<ushort[]>> VectorUI2_TestData()
     {
-        yield return new object[] { Array.Empty<ushort>() };
-        yield return new object[] { new ushort[] { 1, 2, 3 } };
+        yield return new(Array.Empty<ushort>());
+        yield return new(new ushort[] { 1, 2, 3 });
     }
 
     [StaTheory]
@@ -1315,10 +1339,10 @@ public unsafe class VARIANTTests
         AssertToObjectEqualExtension<InvalidOleVariantTypeException>(Array.Empty<ushort>(), variant);
     }
 
-    public static IEnumerable<object[]> VectorBOOL_TestData()
+    public static IEnumerable<TheoryDataRow<object, bool[]>> VectorBOOL_TestData()
     {
-        yield return new object[] { Array.Empty<BOOL>(), Array.Empty<bool>() };
-        yield return new object[] { new BOOL[] { BOOL.TRUE, BOOL.FALSE, BOOL.TRUE }, new bool[] { true, false, true } };
+        yield return new(Array.Empty<BOOL>(), Array.Empty<bool>());
+        yield return new(new BOOL[] { BOOL.TRUE, BOOL.FALSE, BOOL.TRUE }, new bool[] { true, false, true });
     }
 
     [StaTheory]
@@ -1344,10 +1368,10 @@ public unsafe class VARIANTTests
         AssertToObjectEqualExtension<InvalidOleVariantTypeException>(Array.Empty<bool>(), variant);
     }
 
-    public static IEnumerable<object[]> VectorI4_TestData()
+    public static IEnumerable<TheoryDataRow<int[]>> VectorI4_TestData()
     {
-        yield return new object[] { Array.Empty<int>() };
-        yield return new object[] { new int[] { 1, 2, 3 } };
+        yield return new(Array.Empty<int>());
+        yield return new(new int[] { 1, 2, 3 });
     }
 
     [StaTheory]
@@ -1372,10 +1396,10 @@ public unsafe class VARIANTTests
         AssertToObjectEqualExtension<InvalidOleVariantTypeException>(Array.Empty<int>(), variant);
     }
 
-    public static IEnumerable<object[]> VectorUI4_TestData()
+    public static IEnumerable<TheoryDataRow<uint[]>> VectorUI4_TestData()
     {
-        yield return new object[] { Array.Empty<uint>() };
-        yield return new object[] { new uint[] { 1, 2, 3 } };
+        yield return new(Array.Empty<uint>());
+        yield return new(new uint[] { 1, 2, 3 });
     }
 
     [StaTheory]
@@ -1400,10 +1424,10 @@ public unsafe class VARIANTTests
         AssertToObjectEqualExtension<InvalidOleVariantTypeException>(Array.Empty<uint>(), variant);
     }
 
-    public static IEnumerable<object[]> VectorINT_TestData()
+    public static IEnumerable<TheoryDataRow<int[]>> VectorINT_TestData()
     {
-        yield return new object[] { Array.Empty<int>() };
-        yield return new object[] { new int[] { 1, 2, 3 } };
+        yield return new(Array.Empty<int>());
+        yield return new(new int[] { 1, 2, 3 });
     }
 
     [StaTheory]
@@ -1437,10 +1461,10 @@ public unsafe class VARIANTTests
         AssertToObjectEqualExtension<InvalidOleVariantTypeException>(Array.Empty<int>(), variant);
     }
 
-    public static IEnumerable<object[]> VectorUINT_TestData()
+    public static IEnumerable<TheoryDataRow<uint[]>> VectorUINT_TestData()
     {
-        yield return new object[] { Array.Empty<uint>() };
-        yield return new object[] { new uint[] { 1, 2, 3 } };
+        yield return new(Array.Empty<uint>());
+        yield return new(new uint[] { 1, 2, 3 });
     }
 
     [StaTheory]
@@ -1474,10 +1498,10 @@ public unsafe class VARIANTTests
         AssertToObjectEqualExtension<InvalidOleVariantTypeException>(Array.Empty<uint>(), variant);
     }
 
-    public static IEnumerable<object[]> VectorI8_TestData()
+    public static IEnumerable<TheoryDataRow<long[]>> VectorI8_TestData()
     {
-        yield return new object[] { Array.Empty<long>() };
-        yield return new object[] { new long[] { 1, 2, 3 } };
+        yield return new(Array.Empty<long>());
+        yield return new(new long[] { 1, 2, 3 });
     }
 
     [StaTheory]
@@ -1502,10 +1526,10 @@ public unsafe class VARIANTTests
         AssertToObjectEqualExtension<InvalidOleVariantTypeException>(Array.Empty<long>(), variant);
     }
 
-    public static IEnumerable<object[]> VectorUI8_TestData()
+    public static IEnumerable<TheoryDataRow<ulong[]>> VectorUI8_TestData()
     {
-        yield return new object[] { Array.Empty<ulong>() };
-        yield return new object[] { new ulong[] { 1, 2, 3 } };
+        yield return new(Array.Empty<ulong>());
+        yield return new(new ulong[] { 1, 2, 3 });
     }
 
     [StaTheory]
@@ -1530,10 +1554,10 @@ public unsafe class VARIANTTests
         AssertToObjectEqualExtension<InvalidOleVariantTypeException>(Array.Empty<ulong>(), variant);
     }
 
-    public static IEnumerable<object[]> VectorR4_TestData()
+    public static IEnumerable<TheoryDataRow<float[]>> VectorR4_TestData()
     {
-        yield return new object[] { Array.Empty<float>() };
-        yield return new object[] { new float[] { 1.1f, 2.2f, 3.3f } };
+        yield return new(Array.Empty<float>());
+        yield return new(new float[] { 1.1f, 2.2f, 3.3f });
     }
 
     [StaTheory]
@@ -1567,10 +1591,10 @@ public unsafe class VARIANTTests
         AssertToObjectEqualExtension<InvalidOleVariantTypeException>(Array.Empty<int>(), variant);
     }
 
-    public static IEnumerable<object[]> VectorR8_TestData()
+    public static IEnumerable<TheoryDataRow<double[]>> VectorR8_TestData()
     {
-        yield return new object[] { Array.Empty<double>() };
-        yield return new object[] { new double[] { 1.1, 2.2, 3.3 } };
+        yield return new(Array.Empty<double>());
+        yield return new(new double[] { 1.1, 2.2, 3.3 });
     }
 
     [StaTheory]
@@ -1595,10 +1619,10 @@ public unsafe class VARIANTTests
         AssertToObjectEqualExtension<InvalidOleVariantTypeException>(Array.Empty<double>(), variant);
     }
 
-    public static IEnumerable<object[]> VectorERROR_TestData()
+    public static IEnumerable<TheoryDataRow<uint[]>> VectorERROR_TestData()
     {
-        yield return new object[] { Array.Empty<uint>() };
-        yield return new object[] { new uint[] { 1, 2, 3 } };
+        yield return new(Array.Empty<uint>());
+        yield return new(new uint[] { 1, 2, 3 });
     }
 
     [StaTheory]
@@ -1632,10 +1656,10 @@ public unsafe class VARIANTTests
         AssertToObjectEqualExtension<InvalidOleVariantTypeException>(Array.Empty<int>(), variant);
     }
 
-    public static IEnumerable<object[]> VectorCY_TestData()
+    public static IEnumerable<TheoryDataRow<long[], decimal[]>> VectorCY_TestData()
     {
-        yield return new object[] { Array.Empty<long>(), Array.Empty<decimal>() };
-        yield return new object[] { new long[] { 11000, 22000, 30000 }, new decimal[] { 1.1m, 2.2m, 3 } };
+        yield return new(Array.Empty<long>(), Array.Empty<decimal>());
+        yield return new(new long[] { 11000, 22000, 30000 }, new decimal[] { 1.1m, 2.2m, 3 });
     }
 
     [StaTheory]
@@ -1669,14 +1693,14 @@ public unsafe class VARIANTTests
         AssertToObjectEqualExtension<InvalidOleVariantTypeException>(Array.Empty<decimal>(), variant);
     }
 
-    public static IEnumerable<object[]> VectorDATE_TestData()
+    public static IEnumerable<TheoryDataRow<double[], DateTime[]>> VectorDATE_TestData()
     {
-        yield return new object[] { Array.Empty<double>(), Array.Empty<DateTime>() };
+        yield return new(Array.Empty<double>(), Array.Empty<DateTime>());
 
         DateTime d1 = new(2020, 05, 13, 13, 3, 12);
         DateTime d2 = new(2020, 05, 13, 13, 3, 11);
         DateTime d3 = new(2020, 3, 13, 13, 3, 12);
-        yield return new object[] { new double[] { d1.ToOADate(), d2.ToOADate(), d3.ToOADate() }, new DateTime[] { d1, d2, d3 } };
+        yield return new(new double[] { d1.ToOADate(), d2.ToOADate(), d3.ToOADate() }, new DateTime[] { d1, d2, d3 });
     }
 
     [StaTheory]
@@ -1710,14 +1734,14 @@ public unsafe class VARIANTTests
         AssertToObjectEqualExtension<InvalidOleVariantTypeException>(Array.Empty<DateTime>(), variant);
     }
 
-    public static IEnumerable<object[]> VectorFILETIME_TestData()
+    public static IEnumerable<TheoryDataRow<object, DateTime[]>> VectorFILETIME_TestData()
     {
-        yield return new object[] { Array.Empty<FILETIME>(), Array.Empty<DateTime>() };
+        yield return new(Array.Empty<FILETIME>(), Array.Empty<DateTime>());
 
         DateTime d1 = new(2020, 05, 13, 13, 3, 12);
         DateTime d2 = new(2020, 05, 13, 13, 3, 11);
         DateTime d3 = new(2020, 3, 13, 13, 3, 12);
-        yield return new object[] { new FILETIME[] { new(d1), new(d2), new(d3) }, new DateTime[] { d1, d2, d3 } };
+        yield return new(new FILETIME[] { new(d1), new(d2), new(d3) }, new DateTime[] { d1, d2, d3 });
     }
 
     [StaTheory]
@@ -1743,10 +1767,10 @@ public unsafe class VARIANTTests
         AssertToObjectEqualExtension<InvalidOleVariantTypeException>(Array.Empty<DateTime>(), variant);
     }
 
-    public static IEnumerable<object[]> VectorCLSID_TestData()
+    public static IEnumerable<TheoryDataRow<Guid[]>> VectorCLSID_TestData()
     {
-        yield return new object[] { Array.Empty<Guid>() };
-        yield return new object[] { new Guid[] { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() } };
+        yield return new(Array.Empty<Guid>());
+        yield return new(new Guid[] { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() });
     }
 
     [StaTheory]
@@ -2030,17 +2054,15 @@ public unsafe class VARIANTTests
         });
     }
 
-    public static IEnumerable<object[]> MultiDimensionUI1_TestData()
+    public static IEnumerable<TheoryDataRow<byte[,]>> MultiDimensionUI1_TestData()
     {
-        yield return new object[] { new byte[0, 0] };
-        yield return new object[]
-        {
+        yield return new(new byte[0, 0]);
+        yield return new(
             new byte[2, 3]
             {
                 { 1, 2, 3 },
                 { 4, 5, 6 }
-            }
-        };
+            });
     }
 
     [StaTheory]
@@ -2117,17 +2139,15 @@ public unsafe class VARIANTTests
         });
     }
 
-    public static IEnumerable<object[]> MultiDimensionI1_TestData()
+    public static IEnumerable<TheoryDataRow<sbyte[,]>> MultiDimensionI1_TestData()
     {
-        yield return new object[] { new sbyte[0, 0] };
-        yield return new object[]
-        {
+        yield return new(new sbyte[0, 0]);
+        yield return new(
             new sbyte[2, 3]
             {
                 { 1, 2, 3 },
                 { 4, 5, 6 }
-            }
-        };
+            });
     }
 
     [StaTheory]
@@ -2232,17 +2252,15 @@ public unsafe class VARIANTTests
         });
     }
 
-    public static IEnumerable<object[]> MultiDimensionI2_TestData()
+    public static IEnumerable<TheoryDataRow<short[,]>> MultiDimensionI2_TestData()
     {
-        yield return new object[] { new short[0, 0] };
-        yield return new object[]
-        {
+        yield return new(new short[0, 0]);
+        yield return new(
             new short[2, 3]
             {
                 { 1, 2, 3 },
                 { 4, 5, 6 }
-            }
-        };
+            });
     }
 
     [StaTheory]
@@ -2347,17 +2365,15 @@ public unsafe class VARIANTTests
         });
     }
 
-    public static IEnumerable<object[]> MultiDimensionUI2_TestData()
+    public static IEnumerable<TheoryDataRow<ushort[,]>> MultiDimensionUI2_TestData()
     {
-        yield return new object[] { new ushort[0, 0] };
-        yield return new object[]
-        {
+        yield return new(new ushort[0, 0]);
+        yield return new(
             new ushort[2, 3]
             {
                 { 1, 2, 3 },
                 { 4, 5, 6 }
-            }
-        };
+            });
     }
 
     [StaTheory]
@@ -2462,17 +2478,15 @@ public unsafe class VARIANTTests
         });
     }
 
-    public static IEnumerable<object[]> MultiDimensionI4_TestData()
+    public static IEnumerable<TheoryDataRow<int[,]>> MultiDimensionI4_TestData()
     {
-        yield return new object[] { new int[0, 0] };
-        yield return new object[]
-        {
+        yield return new(new int[0, 0]);
+        yield return new(
             new int[2, 3]
             {
                 { 1, 2, 3 },
                 { 4, 5, 6 }
-            }
-        };
+            });
     }
 
     [StaTheory]
@@ -2679,17 +2693,15 @@ public unsafe class VARIANTTests
         });
     }
 
-    public static IEnumerable<object[]> MultiDimensionUI4_TestData()
+    public static IEnumerable<TheoryDataRow<uint[,]>> MultiDimensionUI4_TestData()
     {
-        yield return new object[] { new uint[0, 0] };
-        yield return new object[]
-        {
+        yield return new(new uint[0, 0]);
+        yield return new(
             new uint[2, 3]
             {
                 { 1, 2, 3 },
                 { 4, 5, 6 }
-            }
-        };
+            });
     }
 
     [StaTheory]
@@ -2896,17 +2908,15 @@ public unsafe class VARIANTTests
         });
     }
 
-    public static IEnumerable<object[]> MultiDimensionINT_TestData()
+    public static IEnumerable<TheoryDataRow<int[,]>> MultiDimensionINT_TestData()
     {
-        yield return new object[] { new int[0, 0] };
-        yield return new object[]
-        {
+        yield return new(new int[0, 0]);
+        yield return new(
             new int[2, 3]
             {
                 { 1, 2, 3 },
                 { 4, 5, 6 }
-            }
-        };
+            });
     }
 
     [StaTheory]
@@ -3113,17 +3123,15 @@ public unsafe class VARIANTTests
         });
     }
 
-    public static IEnumerable<object[]> MultiDimensionUINT_TestData()
+    public static IEnumerable<TheoryDataRow<uint[,]>> MultiDimensionUINT_TestData()
     {
-        yield return new object[] { new uint[0, 0] };
-        yield return new object[]
-        {
+        yield return new(new uint[0, 0]);
+        yield return new(
             new uint[2, 3]
             {
                 { 1, 2, 3 },
                 { 4, 5, 6 }
-            }
-        };
+            });
     }
 
     [StaTheory]
@@ -3330,17 +3338,15 @@ public unsafe class VARIANTTests
         });
     }
 
-    public static IEnumerable<object[]> MultiDimensionI8_TestData()
+    public static IEnumerable<TheoryDataRow<long[,]>> MultiDimensionI8_TestData()
     {
-        yield return new object[] { new long[0, 0] };
-        yield return new object[]
-        {
+        yield return new(new long[0, 0]);
+        yield return new(
             new long[2, 3]
             {
                 { 1, 2, 3 },
                 { 4, 5, 6 }
-            }
-        };
+            });
     }
 
     [StaTheory]
@@ -3444,17 +3450,15 @@ public unsafe class VARIANTTests
         });
     }
 
-    public static IEnumerable<object[]> MultiDimensionUI8_TestData()
+    public static IEnumerable<TheoryDataRow<ulong[,]>> MultiDimensionUI8_TestData()
     {
-        yield return new object[] { new ulong[0, 0] };
-        yield return new object[]
-        {
+        yield return new(new ulong[0, 0]);
+        yield return new(
             new ulong[2, 3]
             {
                 { 1, 2, 3 },
                 { 4, 5, 6 }
-            }
-        };
+            });
     }
 
     [StaTheory]
@@ -3559,17 +3563,15 @@ public unsafe class VARIANTTests
         });
     }
 
-    public static IEnumerable<object[]> MultiDimensionR4_TestData()
+    public static IEnumerable<TheoryDataRow<float[,]>> MultiDimensionR4_TestData()
     {
-        yield return new object[] { new float[0, 0] };
-        yield return new object[]
-        {
+        yield return new(new float[0, 0]);
+        yield return new(
             new float[2, 3]
             {
                 { 1, 2, 3 },
                 { 4, 5, 6 }
-            }
-        };
+            });
     }
 
     [StaTheory]
@@ -3674,17 +3676,15 @@ public unsafe class VARIANTTests
         });
     }
 
-    public static IEnumerable<object[]> MultiDimensionR8_TestData()
+    public static IEnumerable<TheoryDataRow<double[,]>> MultiDimensionR8_TestData()
     {
-        yield return new object[] { new double[0, 0] };
-        yield return new object[]
-        {
+        yield return new(new double[0, 0]);
+        yield return new(
             new double[2, 3]
             {
                 { 1, 2, 3 },
                 { 4, 5, 6 }
-            }
-        };
+            });
     }
 
     [StaTheory]
@@ -3789,17 +3789,15 @@ public unsafe class VARIANTTests
         });
     }
 
-    public static IEnumerable<object[]> MultiDimensionERROR_TestData()
+    public static IEnumerable<TheoryDataRow<uint[,]>> MultiDimensionERROR_TestData()
     {
-        yield return new object[] { new uint[0, 0] };
-        yield return new object[]
-        {
+        yield return new(new uint[0, 0]);
+        yield return new(
             new uint[2, 3]
             {
                 { 1, 2, 3 },
                 { 4, 5, 6 }
-            }
-        };
+            });
     }
 
     [StaTheory]
@@ -3831,7 +3829,9 @@ public unsafe class VARIANTTests
 
     [StaTheory]
     [MemberData(nameof(MultiDimensionERROR_TestData))]
+#pragma warning disable xUnit1039 // Preserve the original uint array rows and runtime conversion.
     public void VARIANT_ToObject_ARRAYERRORMultiDimensionNonZeroLowerBound_ReturnsExpected(int[,] result)
+#pragma warning restore xUnit1039
     {
         SAFEARRAY* psa = CreateSafeArray(VT_ERROR, result, 1, 2);
         using VARIANT variant = new()
@@ -3855,10 +3855,10 @@ public unsafe class VARIANTTests
         });
     }
 
-    public static IEnumerable<object[]> ArrayBOOL_TestData()
+    public static IEnumerable<TheoryDataRow<object, bool[]>> ArrayBOOL_TestData()
     {
-        yield return new object[] { Array.Empty<VARIANT_BOOL>(), Array.Empty<bool>() };
-        yield return new object[] { new VARIANT_BOOL[] { VARIANT_BOOL.VARIANT_TRUE, VARIANT_BOOL.VARIANT_FALSE, VARIANT_BOOL.VARIANT_TRUE }, new bool[] { true, false, true } };
+        yield return new(Array.Empty<VARIANT_BOOL>(), Array.Empty<bool>());
+        yield return new(new VARIANT_BOOL[] { VARIANT_BOOL.VARIANT_TRUE, VARIANT_BOOL.VARIANT_FALSE, VARIANT_BOOL.VARIANT_TRUE }, new bool[] { true, false, true });
     }
 
     [StaTheory]
@@ -3912,11 +3912,10 @@ public unsafe class VARIANTTests
         });
     }
 
-    public static IEnumerable<object[]> MultiDimensionBOOL_TestData()
+    public static IEnumerable<TheoryDataRow<object, bool[,]>> MultiDimensionBOOL_TestData()
     {
-        yield return new object[] { new VARIANT_BOOL[0, 0], new bool[0, 0] };
-        yield return new object[]
-        {
+        yield return new(new VARIANT_BOOL[0, 0], new bool[0, 0]);
+        yield return new(
             new VARIANT_BOOL[2, 3]
             {
                 { VARIANT_BOOL.VARIANT_TRUE, VARIANT_BOOL.VARIANT_FALSE, VARIANT_BOOL.VARIANT_TRUE },
@@ -3926,8 +3925,7 @@ public unsafe class VARIANTTests
             {
                 { true, false, true },
                 { false, true, false }
-            }
-        };
+            });
     }
 
     [StaTheory]
@@ -3984,14 +3982,14 @@ public unsafe class VARIANTTests
         });
     }
 
-    public static IEnumerable<object[]> ArrayDECIMAL_TestData()
+    public static IEnumerable<TheoryDataRow<object, decimal[]>> ArrayDECIMAL_TestData()
     {
-        yield return new object[] { Array.Empty<DECIMAL>(), Array.Empty<decimal>() };
+        yield return new(Array.Empty<DECIMAL>(), Array.Empty<decimal>());
 
         VarDecFromR8(1.1, out DECIMAL d1);
         VarDecFromR8(2.2, out DECIMAL d2);
         VarDecFromR8(3.3, out DECIMAL d3);
-        yield return new object[] { new DECIMAL[] { d1, d2, d3 }, new decimal[] { 1.1m, 2.2m, 3.3m } };
+        yield return new(new DECIMAL[] { d1, d2, d3 }, new decimal[] { 1.1m, 2.2m, 3.3m });
     }
 
     [StaTheory]
@@ -4045,17 +4043,16 @@ public unsafe class VARIANTTests
         });
     }
 
-    public static IEnumerable<object[]> MultiDimensionDECIMAL_TestData()
+    public static IEnumerable<TheoryDataRow<object, decimal[,]>> MultiDimensionDECIMAL_TestData()
     {
-        yield return new object[] { new DECIMAL[0, 0], new decimal[0, 0] };
+        yield return new(new DECIMAL[0, 0], new decimal[0, 0]);
         VarDecFromR8(1.1, out DECIMAL d1);
         VarDecFromR8(2.2, out DECIMAL d2);
         VarDecFromR8(3.3, out DECIMAL d3);
         VarDecFromR8(3.1, out DECIMAL d4);
         VarDecFromR8(2.2, out DECIMAL d5);
         VarDecFromR8(1.3, out DECIMAL d6);
-        yield return new object[]
-        {
+        yield return new(
             new DECIMAL[2, 3]
             {
                 { d1, d2, d3 },
@@ -4065,8 +4062,7 @@ public unsafe class VARIANTTests
             {
                 { 1.1m, 2.2m, 3.3m },
                 { 3.1m, 2.2m, 1.3m }
-            }
-        };
+            });
     }
 
     [StaTheory]
@@ -4173,11 +4169,10 @@ public unsafe class VARIANTTests
         });
     }
 
-    public static IEnumerable<object[]> MultiDimensionCY_TestData()
+    public static IEnumerable<TheoryDataRow<long[,], decimal[,]>> MultiDimensionCY_TestData()
     {
-        yield return new object[] { new long[0, 0], new decimal[0, 0] };
-        yield return new object[]
-        {
+        yield return new(new long[0, 0], new decimal[0, 0]);
+        yield return new(
             new long[2, 3]
             {
                 { 11000, 22000, 33000 },
@@ -4187,8 +4182,7 @@ public unsafe class VARIANTTests
             {
                 { 1.1m, 2.2m, 3.3m },
                 { 3.1m, 2.2m, 1.3m }
-            }
-        };
+            });
     }
 
     [StaTheory]
@@ -4293,9 +4287,9 @@ public unsafe class VARIANTTests
         });
     }
 
-    public static IEnumerable<object[]> MultiDimensionDATE_TestData()
+    public static IEnumerable<TheoryDataRow<double[,], DateTime[,]>> MultiDimensionDATE_TestData()
     {
-        yield return new object[] { new double[0, 0], new DateTime[0, 0] };
+        yield return new(new double[0, 0], new DateTime[0, 0]);
 
         DateTime d1 = new(2020, 05, 13, 13, 3, 12);
         DateTime d2 = new(2020, 05, 13, 13, 3, 11);
@@ -4303,8 +4297,7 @@ public unsafe class VARIANTTests
         DateTime d4 = new(1892, 1, 2, 3, 4, 5, 6);
         DateTime d5 = new(2010, 2, 3, 4, 5, 6);
         DateTime d6 = new(8000, 10, 11, 12, 13, 14);
-        yield return new object[]
-        {
+        yield return new(
             new double[2, 3]
             {
                 { d1.ToOADate(), d2.ToOADate(), d3.ToOADate() },
@@ -4314,8 +4307,7 @@ public unsafe class VARIANTTests
             {
                 { d1, d2, d3 },
                 { d4, d5, d6 }
-            }
-        };
+            });
     }
 
     [StaTheory]
@@ -5564,10 +5556,10 @@ public unsafe class VARIANTTests
         AssertToObjectEqual(null, variant);
     }
 
-    public static IEnumerable<object[]> RECORD_TestData()
+    public static IEnumerable<TheoryDataRow<Guid>> RECORD_TestData()
     {
-        yield return new object[] { Guid.Empty };
-        yield return new object[] { new Guid("8856f961-340a-11d0-a96b-00c04fd705a2") };
+        yield return new(Guid.Empty);
+        yield return new(new Guid("8856f961-340a-11d0-a96b-00c04fd705a2"));
     }
 
     [StaTheory]
@@ -5663,10 +5655,10 @@ public unsafe class VARIANTTests
         Assert.Throws<ArgumentException>(variant.ToObject);
     }
 
-    public static IEnumerable<object[]> RECORDARRAY_InvalidGuid_TestData()
+    public static IEnumerable<TheoryDataRow<Guid>> RECORDARRAY_InvalidGuid_TestData()
     {
-        yield return new object[] { Guid.Empty };
-        yield return new object[] { new Guid("8856f961-340a-11d0-a96b-00c04fd705a2") };
+        yield return new(Guid.Empty);
+        yield return new(new Guid("8856f961-340a-11d0-a96b-00c04fd705a2"));
     }
 
     [StaTheory]

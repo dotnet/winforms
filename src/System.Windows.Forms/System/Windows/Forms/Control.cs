@@ -5059,6 +5059,9 @@ public unsafe partial class Control :
                     ChildControls = null;
                 }
 
+                DisposeFontHandle();
+                _scaledFontWrapper?.Dispose();
+                _scaledFontWrapper = null;
                 ClearDpiFonts();
                 base.Dispose(disposing);
             }
@@ -9483,6 +9486,12 @@ public unsafe partial class Control :
         => PreProcessControlMessageInternal(target: null, ref msg);
 
     internal static PreProcessControlState PreProcessControlMessageInternal(Control? target, ref Message message)
+        => PreProcessControlMessageInternal(target, ref message, previewModifiers: null);
+
+    internal static PreProcessControlState PreProcessControlMessageInternal(
+        Control? target,
+        ref Message message,
+        Keys? previewModifiers)
     {
         target ??= FromChildHandle(message.HWnd);
 
@@ -9498,7 +9507,7 @@ public unsafe partial class Control :
 
         try
         {
-            Keys keyData = (Keys)(nint)message.WParamInternal | ModifierKeys;
+            Keys keyData = (Keys)(nint)message.WParamInternal | (previewModifiers ?? ModifierKeys);
 
             // Allow control to preview key down message.
             if (message.Msg is ((int)PInvokeCore.WM_KEYDOWN) or ((int)PInvokeCore.WM_SYSKEYDOWN))
@@ -10492,11 +10501,14 @@ public unsafe partial class Control :
         for (int i = 0; i < children.Count; i++)
         {
             Control child = children[i];
+            bool receivesFontChanged = !child.IsFontSet()
+                || child is ContainerControl { IsDpiChangeScalingRequired: true };
 
-            // ContainerControls get their own OnFontChanged Events and scale.
-            // If this scaling is caused by ResumeLayout instead of OnFontChanged,
-            // We would be scaling all container controls.
-            if (child is ContainerControl && causedByFontChanged)
+            // Skip containers that will scale through OnParentFontChanged. Containers with an explicit
+            // font do not receive that notification unless DPI scaling requires it.
+            if (causedByFontChanged
+                && child is ContainerControl
+                && receivesFontChanged)
             {
                 continue;
             }
@@ -10510,7 +10522,10 @@ public unsafe partial class Control :
                 }
             }
 
-            child.Scale(includedFactor, excludedFactor, requestingControl, causedByFontChanged);
+            // An explicit font also stops notifications at non-container controls (for example, Panel).
+            // Scale their descendants recursively instead of waiting for a font change that will not arrive.
+            bool scaleDescendantsThroughFontChanged = causedByFontChanged && receivesFontChanged;
+            child.Scale(includedFactor, excludedFactor, requestingControl, scaleDescendantsThroughFontChanged);
         }
     }
 
@@ -11871,9 +11886,14 @@ public unsafe partial class Control :
         WINDOW_STYLE currentStyle = WindowStyle;
         WINDOW_EX_STYLE currentExtendedStyle = ExtendedWindowStyle;
 
-        // Resolve the Form's lazy visibility.
-        if ((_state & States.Visible) != 0)
+        if (this is Form { TopLevel: true, ProcessingShowWindow: true })
         {
+            // Let ShowWindow complete the native visibility transition so the shell is notified.
+            cp.Style = (cp.Style & ~(int)WINDOW_STYLE.WS_VISIBLE) | ((int)currentStyle & (int)WINDOW_STYLE.WS_VISIBLE);
+        }
+        else if ((_state & States.Visible) != 0)
+        {
+            // Resolve the Form's lazy visibility.
             cp.Style |= (int)WINDOW_STYLE.WS_VISIBLE;
         }
 

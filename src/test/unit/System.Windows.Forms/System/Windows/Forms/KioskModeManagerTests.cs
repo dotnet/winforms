@@ -33,11 +33,14 @@ public class KioskModeManagerTests
     [WinFormsFact]
     public void KioskModeManager_Ctor_IContainer()
     {
+        // A plain runtime container sites the component without a designer host,
+        // so no container control can be inferred from the site.
         using Container container = new();
         using KioskModeManager manager = new(container);
 
         Assert.Same(container, manager.Container);
         Assert.NotNull(manager.Site);
+        Assert.Null(manager.ContainerControl);
     }
 
     [WinFormsFact]
@@ -679,20 +682,28 @@ public class KioskModeManagerTests
         Assert.Equal(1, callCount);
     }
 
-    [WinFormsFact]
-    public void KioskModeManager_Site_Set_AssignsRootComponentAsContainerControl()
+    [WinFormsTheory]
+    [InlineData(typeof(Form))]
+    [InlineData(typeof(UserControl))]
+    [InlineData(typeof(ContainerControl))]
+    public void KioskModeManager_Site_Set_AssignsRootComponentAsContainerControl(Type rootType)
     {
-        using Form form = new();
+        // Any designer root that is a ContainerControl, including composite controls that
+        // are not forms, is inferred as the container control and reported once.
+        using ContainerControl root = (ContainerControl)Activator.CreateInstance(rootType);
         Mock<IDesignerHost> host = new();
-        host.Setup(h => h.RootComponent).Returns(form);
+        host.Setup(h => h.RootComponent).Returns(root);
 
         Mock<ISite> site = new();
         site.Setup(s => s.GetService(typeof(IDesignerHost))).Returns(host.Object);
 
         using KioskModeManager manager = new();
+        int callCount = 0;
+        manager.ContainerControlChanged += (sender, e) => callCount++;
         manager.Site = site.Object;
 
-        Assert.Same(form, manager.ContainerControl);
+        Assert.Same(root, manager.ContainerControl);
+        Assert.Equal(1, callCount);
     }
 
     [WinFormsFact]
@@ -739,6 +750,8 @@ public class KioskModeManagerTests
     [WinFormsFact]
     public void KioskModeManager_Site_SetWithoutExplicitContainerControl_UpdatesResolvedRootComponent()
     {
+        // Re-siting an inferred manager follows the new designer root and reports each
+        // change through ContainerControlChanged.
         using Form firstForm = new();
         using Form secondForm = new();
 
@@ -753,16 +766,372 @@ public class KioskModeManagerTests
         secondSite.Setup(s => s.GetService(typeof(IDesignerHost))).Returns(secondHost.Object);
 
         using KioskModeManager manager = new();
+        int callCount = 0;
+        manager.ContainerControlChanged += (sender, e) => callCount++;
         manager.Site = firstSite.Object;
         Assert.Same(firstForm, manager.ContainerControl);
+        Assert.Equal(1, callCount);
 
         manager.Site = secondSite.Object;
         Assert.Same(secondForm, manager.ContainerControl);
+        Assert.Equal(2, callCount);
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void KioskModeManager_Site_SetInDesignModeWithUserControlRoot_DefersUntilRuntimeInitialization(bool parentBeforeEndInit)
+    {
+        // A manager dropped on a user control at design time infers the user control and
+        // keeps a fullscreen request without touching the hosting form; once the designer
+        // site is gone, the request is applied to the hosting form, either at runtime
+        // EndInit or when the user control is parented after EndInit.
+        using Form form = new()
+        {
+            FormBorderStyle = FormBorderStyle.FixedDialog
+        };
+        using UserControl userControl = new();
+        using KioskModeManager manager = new();
+        ISupportInitialize supportInitialize = manager;
+        int callCount = 0;
+        manager.FullScreenChanged += (sender, e) => callCount++;
+
+        manager.Site = CreateDesignerSite(userControl, designMode: true);
+
+        Assert.Same(userControl, manager.ContainerControl);
+
+        manager.FullScreen = true;
+        if (parentBeforeEndInit)
+        {
+            form.Controls.Add(userControl);
+        }
+
+        Assert.True(manager.FullScreen);
+        Assert.Equal(0, callCount);
+        Assert.Equal(FormBorderStyle.FixedDialog, form.FormBorderStyle);
+
+        manager.Site = null;
+
+        Assert.True(manager.FullScreen);
+        Assert.Equal(0, callCount);
+        Assert.Equal(FormBorderStyle.FixedDialog, form.FormBorderStyle);
+
+        supportInitialize.BeginInit();
+
+        Assert.Equal(0, callCount);
+        Assert.Equal(FormBorderStyle.FixedDialog, form.FormBorderStyle);
+
+        supportInitialize.EndInit();
+
+        if (!parentBeforeEndInit)
+        {
+            Assert.True(manager.FullScreen);
+            Assert.Equal(0, callCount);
+            Assert.Equal(FormBorderStyle.FixedDialog, form.FormBorderStyle);
+
+            form.Controls.Add(userControl);
+        }
+
+        Assert.True(manager.FullScreen);
+        Assert.Equal(1, callCount);
+        Assert.Same(userControl, manager.ContainerControl);
+        Assert.Equal(FormBorderStyle.None, form.FormBorderStyle);
+    }
+
+    [WinFormsTheory]
+    [InlineData(null)]
+    [InlineData(typeof(Component))]
+    [InlineData(typeof(Control))]
+    [InlineData(typeof(Panel))]
+    public void KioskModeManager_Site_SetWithNonContainerControlRoot_DoesNotInferContainerControl(Type rootType)
+    {
+        // Only a designer root that is a ContainerControl can be inferred; other roots
+        // leave the property unset, do not replace a previously inferred value, and raise
+        // no change notification.
+        using IComponent root = rootType is null ? null : (IComponent)Activator.CreateInstance(rootType);
+        using Form inferredForm = new();
+        using KioskModeManager manager = new();
+        int callCount = 0;
+        manager.ContainerControlChanged += (sender, e) => callCount++;
+
+        manager.Site = CreateDesignerSite(root);
+
+        Assert.Null(manager.ContainerControl);
+        Assert.Equal(0, callCount);
+
+        manager.Site = CreateDesignerSite(inferredForm);
+
+        Assert.Same(inferredForm, manager.ContainerControl);
+        Assert.Equal(1, callCount);
+
+        manager.Site = CreateDesignerSite(root);
+
+        Assert.Same(inferredForm, manager.ContainerControl);
+        Assert.Equal(1, callCount);
     }
 
     [WinFormsFact]
-    public void KioskModeManager_BeginInit_FullScreenSet_DoesNotEnterUntilEndInit()
+    public void KioskModeManager_Site_SetInferred_RaisesChangedAndAllowsExplicitOverride()
     {
+        // An inferred container raises ContainerControlChanged but does not count as an
+        // explicit choice, so a later explicit assignment wins and survives re-siting.
+        using Form rootForm = new();
+        using Form explicitForm = new();
+        using Form otherRootForm = new();
+        using KioskModeManager manager = new();
+        int callCount = 0;
+        manager.ContainerControlChanged += (sender, e) =>
+        {
+            Assert.Same(manager, sender);
+            callCount++;
+        };
+
+        manager.Site = CreateDesignerSite(rootForm);
+
+        Assert.Same(rootForm, manager.ContainerControl);
+        Assert.Equal(1, callCount);
+
+        manager.ContainerControl = explicitForm;
+
+        Assert.Same(explicitForm, manager.ContainerControl);
+        Assert.Equal(2, callCount);
+
+        manager.Site = CreateDesignerSite(otherRootForm);
+
+        Assert.Same(explicitForm, manager.ContainerControl);
+        Assert.Equal(2, callCount);
+    }
+
+    [WinFormsFact]
+    public void KioskModeManager_ContainerControl_SetExplicitlyToInferredValue_StopsLaterInference()
+    {
+        // Explicitly assigning the value that was already inferred raises no change
+        // notification but still marks it explicit, so a new designer root is ignored.
+        using Form rootForm = new();
+        using Form otherRootForm = new();
+        using KioskModeManager manager = new();
+        manager.Site = CreateDesignerSite(rootForm);
+        int callCount = 0;
+        manager.ContainerControlChanged += (sender, e) => callCount++;
+
+        manager.ContainerControl = rootForm;
+
+        Assert.Equal(0, callCount);
+
+        manager.Site = CreateDesignerSite(otherRootForm);
+
+        Assert.Same(rootForm, manager.ContainerControl);
+        Assert.Equal(0, callCount);
+    }
+
+    [WinFormsFact]
+    public void KioskModeManager_ContainerControl_SetNullAfterInference_StopsLaterInference()
+    {
+        // Explicitly clearing an inferred container control is an explicit choice, so a
+        // later designer root is not inferred again.
+        using Form rootForm = new();
+        using Form otherRootForm = new();
+        using KioskModeManager manager = new();
+        manager.Site = CreateDesignerSite(rootForm, designMode: true);
+        int callCount = 0;
+        manager.ContainerControlChanged += (sender, e) => callCount++;
+
+        manager.ContainerControl = null;
+
+        Assert.Null(manager.ContainerControl);
+        Assert.Equal(1, callCount);
+
+        manager.Site = CreateDesignerSite(otherRootForm, designMode: true);
+
+        Assert.Null(manager.ContainerControl);
+        Assert.Equal(1, callCount);
+    }
+
+    [WinFormsFact]
+    public void KioskModeManager_Site_SetNull_KeepsInferredContainerControl()
+    {
+        // Removing the site does not clear a container control inferred from it.
+        using Form rootForm = new();
+        using KioskModeManager manager = new();
+        manager.Site = CreateDesignerSite(rootForm);
+        int callCount = 0;
+        manager.ContainerControlChanged += (sender, e) => callCount++;
+
+        manager.Site = null;
+
+        Assert.Null(manager.Site);
+        Assert.Same(rootForm, manager.ContainerControl);
+        Assert.Equal(0, callCount);
+    }
+
+    [WinFormsFact]
+    public void KioskModeManager_FullScreen_SetInDesignMode_DefersWithoutChangingForm()
+    {
+        // In the designer the request is remembered, including across BeginInit/EndInit,
+        // but the design surface form is never modified and no transition is reported.
+        using Form form = new()
+        {
+            Bounds = new Rectangle(10, 20, 300, 200),
+            FormBorderStyle = FormBorderStyle.FixedDialog
+        };
+        using SubKioskModeManager manager = new();
+        manager.Site = CreateDesignerSite(form, designMode: true);
+        ISupportInitialize supportInitialize = manager;
+        int callCount = 0;
+        manager.FullScreenChanged += (sender, e) => callCount++;
+
+        Assert.True(manager.DesignMode);
+        Assert.Same(form, manager.ContainerControl);
+
+        manager.FullScreen = true;
+
+        Assert.True(manager.FullScreen);
+        Assert.Equal(FormBorderStyle.FixedDialog, form.FormBorderStyle);
+        Assert.Equal(new Rectangle(10, 20, 300, 200), form.Bounds);
+
+        supportInitialize.BeginInit();
+        supportInitialize.EndInit();
+
+        Assert.True(manager.FullScreen);
+        Assert.Equal(FormBorderStyle.FixedDialog, form.FormBorderStyle);
+        Assert.Equal(new Rectangle(10, 20, 300, 200), form.Bounds);
+        Assert.Null((object)manager.TestAccessor.Dynamic._messageFilter);
+        Assert.Equal(0, callCount);
+
+        manager.ToggleFullScreen();
+
+        Assert.False(manager.FullScreen);
+        Assert.Equal(FormBorderStyle.FixedDialog, form.FormBorderStyle);
+        Assert.Equal(0, callCount);
+    }
+
+    [WinFormsFact]
+    public void KioskModeManager_ContainerControl_SetAfterFullScreenRequested_EntersFullScreen()
+    {
+        // A fullscreen request made before any target exists is kept, and assigning a
+        // form afterwards applies it to that form.
+        using Form form = new()
+        {
+            Bounds = new Rectangle(10, 20, 300, 200),
+            FormBorderStyle = FormBorderStyle.FixedDialog
+        };
+        Rectangle screenBounds = Screen.FromRectangle(form.Bounds).Bounds;
+        using KioskModeManager manager = new()
+        {
+            FullScreen = true
+        };
+
+        Assert.True(manager.FullScreen);
+
+        manager.ContainerControl = form;
+
+        Assert.True(manager.FullScreen);
+        Assert.Equal(FormBorderStyle.None, form.FormBorderStyle);
+        Assert.Equal(screenBounds, form.Bounds);
+    }
+
+    [WinFormsFact]
+    public void KioskModeManager_ContainerControl_ReplaceUnresolvedUserControlWhilePending_EntersAssignedForm()
+    {
+        // Replacing a user control that has no form yet keeps the pending request and
+        // applies it to the newly assigned form exactly once.
+        using Form form = new()
+        {
+            FormBorderStyle = FormBorderStyle.FixedDialog
+        };
+        using UserControl userControl = new();
+        using KioskModeManager manager = new()
+        {
+            ContainerControl = userControl,
+            FullScreen = true
+        };
+        int callCount = 0;
+        manager.FullScreenChanged += (sender, e) => callCount++;
+
+        Assert.True(manager.FullScreen);
+
+        manager.ContainerControl = form;
+
+        Assert.True(manager.FullScreen);
+        Assert.Equal(1, callCount);
+        Assert.Same(form, manager.ContainerControl);
+        Assert.Equal(FormBorderStyle.None, form.FormBorderStyle);
+    }
+
+    [WinFormsFact]
+    public void KioskModeManager_ContainerControl_SetNullWhileFullScreenPending_CancelsRequest()
+    {
+        // Clearing the container control cancels a request that is still waiting for a
+        // form, so parenting the former user control later does not go fullscreen.
+        using Form form = new()
+        {
+            FormBorderStyle = FormBorderStyle.FixedDialog
+        };
+        using UserControl userControl = new();
+        using KioskModeManager manager = new()
+        {
+            ContainerControl = userControl,
+            FullScreen = true
+        };
+
+        Assert.True(manager.FullScreen);
+
+        manager.ContainerControl = null;
+
+        Assert.False(manager.FullScreen);
+
+        form.Controls.Add(userControl);
+
+        Assert.False(manager.FullScreen);
+        Assert.Equal(FormBorderStyle.FixedDialog, form.FormBorderStyle);
+    }
+
+    [WinFormsFact]
+    public void KioskModeManager_FullScreen_UserControlRemovedFromForm_RestoresFormAndKeepsRequest()
+    {
+        // When the user control leaves its form, that form is restored while the request
+        // stays pending and is applied to the next form that hosts the user control.
+        using Form firstForm = new()
+        {
+            Bounds = new Rectangle(10, 20, 300, 200),
+            FormBorderStyle = FormBorderStyle.FixedDialog
+        };
+        using Form secondForm = new()
+        {
+            FormBorderStyle = FormBorderStyle.Sizable
+        };
+        using UserControl userControl = new();
+        firstForm.Controls.Add(userControl);
+        using KioskModeManager manager = new()
+        {
+            ContainerControl = userControl,
+            FullScreen = true
+        };
+        Assert.Equal(FormBorderStyle.None, firstForm.FormBorderStyle);
+        int callCount = 0;
+        manager.FullScreenChanged += (sender, e) => callCount++;
+
+        firstForm.Controls.Remove(userControl);
+
+        Assert.True(manager.FullScreen);
+        Assert.Equal(1, callCount);
+        Assert.Equal(FormBorderStyle.FixedDialog, firstForm.FormBorderStyle);
+        Assert.Equal(new Rectangle(10, 20, 300, 200), firstForm.Bounds);
+
+        secondForm.Controls.Add(userControl);
+
+        Assert.True(manager.FullScreen);
+        Assert.Equal(2, callCount);
+        Assert.Equal(FormBorderStyle.FixedDialog, firstForm.FormBorderStyle);
+        Assert.Equal(FormBorderStyle.None, secondForm.FormBorderStyle);
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void KioskModeManager_BeginInit_FullScreenSet_DoesNotEnterUntilEndInit(bool requestBeforeContainerControl)
+    {
+        // During initialization the request is reported as pending without touching the
+        // form or raising FullScreenChanged, whether it is made before or after the
+        // container control is assigned; EndInit commits it once.
         using Form form = new()
         {
             Bounds = new Rectangle(10, 20, 300, 200),
@@ -773,20 +1142,142 @@ public class KioskModeManagerTests
         using KioskModeManager manager = new();
         ISupportInitialize supportInitialize = manager;
         Rectangle screenBounds = Screen.FromRectangle(form.Bounds).Bounds;
+        int callCount = 0;
+        manager.FullScreenChanged += (sender, e) => callCount++;
 
         supportInitialize.BeginInit();
-        manager.ContainerControl = form;
-        manager.FullScreen = true;
+        if (requestBeforeContainerControl)
+        {
+            manager.FullScreen = true;
+            manager.ContainerControl = form;
+        }
+        else
+        {
+            manager.ContainerControl = form;
+            manager.FullScreen = true;
+        }
 
+        Assert.True(manager.FullScreen);
+        Assert.Equal(0, callCount);
         Assert.Equal(FormBorderStyle.FixedDialog, form.FormBorderStyle);
         Assert.Equal(FormWindowState.Normal, form.WindowState);
+        Assert.Equal(new Rectangle(10, 20, 300, 200), form.Bounds);
 
         supportInitialize.EndInit();
 
         Assert.True(manager.FullScreen);
+        Assert.Equal(1, callCount);
         Assert.Equal(FormBorderStyle.None, form.FormBorderStyle);
         Assert.Equal(FormWindowState.Normal, form.WindowState);
         Assert.Equal(screenBounds, form.Bounds);
+    }
+
+    [WinFormsFact]
+    public void KioskModeManager_EndInit_WithoutFullScreenRequest_AttachesWithoutEnteringFullScreen()
+    {
+        // Assigning the container during initialization defers input monitoring until
+        // EndInit, and EndInit alone never makes the form fullscreen.
+        using Form form = new()
+        {
+            FormBorderStyle = FormBorderStyle.FixedDialog
+        };
+        using KioskModeManager manager = new();
+        ISupportInitialize supportInitialize = manager;
+        Message keyDownMessage = Message.Create(form.Handle, (int)PInvokeCore.WM_KEYDOWN, (nint)Keys.F11, 0);
+
+        supportInitialize.BeginInit();
+        manager.ContainerControl = form;
+        WithModifierKeysReleased(() => Application.FilterMessage(ref keyDownMessage));
+
+        Assert.Same(form, manager.ContainerControl);
+        Assert.False(manager.FullScreen);
+
+        supportInitialize.EndInit();
+
+        Assert.False(manager.FullScreen);
+        Assert.Equal(FormBorderStyle.FixedDialog, form.FormBorderStyle);
+
+        WithModifierKeysReleased(() => Application.FilterMessage(ref keyDownMessage));
+
+        Assert.True(manager.FullScreen);
+        Assert.Equal(FormBorderStyle.None, form.FormBorderStyle);
+    }
+
+    [WinFormsFact]
+    public void KioskModeManager_FullScreen_SetFalseDuringInit_CancelsRequest()
+    {
+        // A request withdrawn before EndInit is discarded rather than applied, and
+        // initialization never forces the form to create its native window.
+        using Form form = new()
+        {
+            FormBorderStyle = FormBorderStyle.FixedDialog
+        };
+        using KioskModeManager manager = new();
+        ISupportInitialize supportInitialize = manager;
+        int callCount = 0;
+        manager.FullScreenChanged += (sender, e) => callCount++;
+
+        supportInitialize.BeginInit();
+        manager.ContainerControl = form;
+        manager.FullScreen = true;
+        manager.FullScreen = false;
+
+        Assert.False(manager.FullScreen);
+        Assert.False(form.IsHandleCreated);
+
+        supportInitialize.EndInit();
+
+        Assert.False(manager.FullScreen);
+        Assert.Equal(0, callCount);
+        Assert.Equal(FormBorderStyle.FixedDialog, form.FormBorderStyle);
+        Assert.False(form.IsHandleCreated);
+    }
+
+    [WinFormsTheory]
+    [InlineData(typeof(UserControl), false)]
+    [InlineData(typeof(UserControl), true)]
+    [InlineData(typeof(ContainerControl), false)]
+    [InlineData(typeof(ContainerControl), true)]
+    public void KioskModeManager_EndInit_FullScreenRequestedWithoutForm_EntersWhenContainerIsParented(
+        Type containerType,
+        bool requestBeforeContainerControl)
+    {
+        // If EndInit runs before a composite container has a form, the request stays
+        // pending, whether it was made before or after the container was assigned, and
+        // is committed once the container is added to a form.
+        using Form form = new()
+        {
+            FormBorderStyle = FormBorderStyle.FixedDialog
+        };
+        using ContainerControl container = (ContainerControl)Activator.CreateInstance(containerType);
+        using KioskModeManager manager = new();
+        ISupportInitialize supportInitialize = manager;
+        int callCount = 0;
+        manager.FullScreenChanged += (sender, e) => callCount++;
+
+        supportInitialize.BeginInit();
+        if (requestBeforeContainerControl)
+        {
+            manager.FullScreen = true;
+            manager.ContainerControl = container;
+        }
+        else
+        {
+            manager.ContainerControl = container;
+            manager.FullScreen = true;
+        }
+
+        supportInitialize.EndInit();
+
+        Assert.True(manager.FullScreen);
+        Assert.Equal(0, callCount);
+        Assert.Equal(FormBorderStyle.FixedDialog, form.FormBorderStyle);
+
+        form.Controls.Add(container);
+
+        Assert.True(manager.FullScreen);
+        Assert.Equal(1, callCount);
+        Assert.Equal(FormBorderStyle.None, form.FormBorderStyle);
     }
 
     [WinFormsFact]
@@ -876,6 +1367,46 @@ public class KioskModeManagerTests
         Assert.False(manager.TestAccessor.Dynamic._isCursorHidden);
         Assert.True(timer.Enabled);
         Assert.Equal(1, timer.Interval);
+    }
+
+    private static unsafe void WithModifierKeysReleased(Action callback)
+    {
+        // Synthetic key messages are combined with the thread's live modifier state, so
+        // clear Shift, Ctrl and Alt for this thread while the message is processed.
+        byte[] original = new byte[256];
+        byte[] released = new byte[256];
+        fixed (byte* originalState = original)
+        fixed (byte* releasedState = released)
+        {
+            Assert.True(PInvoke.GetKeyboardState(originalState));
+            original.CopyTo(released, 0);
+            foreach (Keys key in (ReadOnlySpan<Keys>)[Keys.ShiftKey, Keys.LShiftKey, Keys.RShiftKey, Keys.ControlKey, Keys.LControlKey, Keys.RControlKey, Keys.Menu, Keys.LMenu, Keys.RMenu])
+            {
+                released[(int)key] = 0;
+            }
+
+            Assert.True(PInvoke.SetKeyboardState(releasedState));
+            try
+            {
+                Assert.Equal(Keys.None, Control.ModifierKeys);
+                callback();
+            }
+            finally
+            {
+                PInvoke.SetKeyboardState(originalState);
+            }
+        }
+    }
+
+    private static ISite CreateDesignerSite(IComponent rootComponent, bool designMode = false)
+    {
+        Mock<IDesignerHost> host = new();
+        host.Setup(h => h.RootComponent).Returns(rootComponent);
+
+        Mock<ISite> site = new();
+        site.Setup(s => s.GetService(typeof(IDesignerHost))).Returns(host.Object);
+        site.Setup(s => s.DesignMode).Returns(designMode);
+        return site.Object;
     }
 
     private class SubKioskModeManager : KioskModeManager
