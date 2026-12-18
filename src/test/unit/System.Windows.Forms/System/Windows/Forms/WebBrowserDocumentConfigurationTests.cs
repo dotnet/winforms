@@ -123,7 +123,8 @@ public class WebBrowserDocumentConfigurationTests
         Assert.Equal("from page", Assert.Single(host.Received));
     }
 
-    // Scenario: without an ObjectForScripting, page script has no host object to call through window.external.
+    // Scenario: without an ObjectForScripting, the document host gives the native engine no host object, so page
+    // script cannot call one through window.external.
     [WinFormsFact]
     public async Task WebBrowser_ObjectForScripting_Null_PageScriptCannotCallHost()
     {
@@ -131,6 +132,8 @@ public class WebBrowserDocumentConfigurationTests
         using WebBrowser control = new() { Parent = parent, ScriptErrorsSuppressed = true };
         HtmlDocument document = await LoadFileAsync(control, HostScriptHtml);
 
+        Assert.Equal(HRESULT.S_OK, ((IDocHostUIHandler)control.ActiveXSite).GetExternal(out object? external));
+        Assert.Null(external);
         Assert.Equal("no host", document.InvokeScript("callHost", ["from page"]));
     }
 
@@ -209,8 +212,8 @@ public class WebBrowserDocumentConfigurationTests
     }
 
     // Scenario: turning off AllowWebBrowserDrop reparses the current in-memory document with its content intact, and
-    // the native drop registration stays off when a new document is loaded. The live text is changed first, so the
-    // wait ends only on a fresh parse of the restored markup, not on the earlier, modified document.
+    // the native drop registration stays off when a new document is loaded. The wait ends only when the element is a
+    // new native element, so it cannot complete on the earlier document.
     [WinFormsFact]
     public async Task WebBrowser_AllowWebBrowserDrop_Disabled_PersistsAcrossDocumentLoads()
     {
@@ -218,12 +221,13 @@ public class WebBrowserDocumentConfigurationTests
         using WebBrowser control = new() { Parent = parent };
         await LoadAsync(control, () => control.DocumentText = "<html><head><title>First</title></head><body><p id=\"first\">First</p></body></html>");
         Assert.True(GetNativeRegisterAsDropTarget(control));
-        control.Document!.GetElementById("first")!.InnerText = "Modified";
+        HtmlElement original = control.Document!.GetElementById("first")!;
 
         await LoadAsync(
             control,
             () => control.AllowWebBrowserDrop = false,
-            () => control.Document?.GetElementById("first")?.InnerText == "First");
+            () => control.Document?.GetElementById("first") is { } reparsed && reparsed != original);
+        Assert.Equal("First", control.Document!.GetElementById("first")!.InnerText);
         Assert.False(control.AllowWebBrowserDrop);
         Assert.False(GetNativeRegisterAsDropTarget(control));
         Assert.Equal("First", control.DocumentTitle);
