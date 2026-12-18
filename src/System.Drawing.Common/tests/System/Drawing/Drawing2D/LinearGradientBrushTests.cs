@@ -341,7 +341,7 @@ public partial class LinearGradientBrushTests
 
         Assert.NotSame(clone, brush);
         Assert.Equal(brush.Blend.Factors, clone.Blend.Factors);
-        Assert.Equal(brush.Blend.Positions.Length, clone.Blend.Positions.Length);
+        Assert.Equal(brush.Blend.Positions, clone.Blend.Positions);
         Assert.Equal(brush.LinearColors, clone.LinearColors);
         Assert.Equal(brush.Rectangle, clone.Rectangle);
         Assert.Equal(brush.Transform, clone.Transform);
@@ -398,8 +398,13 @@ public partial class LinearGradientBrushTests
     [InlineData(new float[] { 1, 2 }, new float[] { 1, 1 })]
     [InlineData(new float[] { 1, 2 }, new float[] { 1, 0 })]
     [InlineData(new float[] { 0, 0, 0 }, new float[] { 0, 0, 0 })]
+    [InlineData(new float[] { 0, 1 }, new float[] { 0.1f, 1 })]
+    [InlineData(new float[] { 0, 1 }, new float[] { -0.1f, 1 })]
+    [InlineData(new float[] { 0, 1 }, new float[] { 0, 0.9f })]
+    [InlineData(new float[] { 0, 1 }, new float[] { 0, 1.1f })]
     public void Blend_InvalidBlend_ThrowsArgumentException(float[] factors, float[] positions)
     {
+        // A multi-stop blend must start at position 0 and end at position 1.
         using LinearGradientBrush brush = new(new Rectangle(1, 2, 3, 4), Color.Plum, Color.Red, 45, true);
         Blend blend = new()
         {
@@ -558,8 +563,13 @@ public partial class LinearGradientBrushTests
     [Theory]
     [InlineData(new float[] { 1, 0, 1 })]
     [InlineData(new float[] { 0, 0, 0 })]
+    [InlineData(new float[] { 0.1f, 1 })]
+    [InlineData(new float[] { -0.1f, 1 })]
+    [InlineData(new float[] { 0, 0.9f })]
+    [InlineData(new float[] { 0, 1.1f })]
     public void InterpolationColors_InvalidPositions_ThrowsArgumentException(float[] positions)
     {
+        // Interpolation colors must start at position 0 and end at position 1.
         LinearGradientBrush brush = new(new Rectangle(1, 2, 3, 4), Color.Plum, Color.Red, 45, true);
         AssertExtensions.Throws<ArgumentException>(null, () => brush.InterpolationColors = new ColorBlend
         {
@@ -603,6 +613,9 @@ public partial class LinearGradientBrushTests
 
         Assert.NotNull(brush.InterpolationColors);
         brush.SetBlendTriangularShape(0.5f);
+        // The triangular shape replaces the interpolation colors and becomes the brush's blend.
+        Assert.Equal([0, 1, 0], brush.Blend.Factors);
+        Assert.Equal([0, 0.5f, 1], brush.Blend.Positions);
         brush.InterpolationColors.Colors.Should().HaveCount(1);
         brush.InterpolationColors.Positions.Should().HaveCount(1);
         brush.InterpolationColors.Colors[0].IsEmpty.Should().BeTrue();
@@ -627,6 +640,9 @@ public partial class LinearGradientBrushTests
             Positions = new float[1]
         };
 
+        // Setting a blend replaces the interpolation colors, so Blend reports the new value.
+        Assert.Equal([0], brush.Blend.Factors);
+        Assert.Equal([0], brush.Blend.Positions);
         brush.InterpolationColors.Colors.Should().HaveCount(1);
         brush.InterpolationColors.Positions.Should().HaveCount(1);
         brush.InterpolationColors.Colors[0].IsEmpty.Should().BeTrue();
@@ -986,14 +1002,18 @@ public partial class LinearGradientBrushTests
     }
 
     [Theory]
-    [InlineData(0)]
-    [InlineData(0.5)]
-    [InlineData(1)]
-    [InlineData(float.NaN)]
-    public void SetSigmalBellShape(float focus)
+    [InlineData(0, 0)]
+    [InlineData(0.25, 0.25)]
+    [InlineData(0.5, 0.5)]
+    [InlineData(1, 1)]
+    [InlineData(float.NaN, 0)]
+    public void SetSigmalBellShape(float focus, float expectedPeakPosition)
     {
+        // The bell spans the whole gradient and peaks at the focus; a NaN focus behaves like 0.
         using LinearGradientBrush brush = new(new Rectangle(1, 2, 3, 4), Color.Plum, Color.Red, 45, true);
         brush.SetSigmaBellShape(focus);
+
+        AssertSigmaBell(brush.Blend, expectedPeakPosition, expectedPeakFactor: 1);
     }
 
     [Theory]
