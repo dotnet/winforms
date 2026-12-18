@@ -5146,6 +5146,64 @@ public class ToolStripDropDownTests
     }
 
     [WinFormsTheory]
+    [InlineData(false, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, true, true)]
+    public void ToolStripDropDown_Show_ControlAfterDpiChange_PreservesPosition(bool useCoordinates, bool rightToLeft, bool moveInOpened)
+    {
+        using RemoteInvokeHandle handle = RemoteExecutor.Invoke((coordinatesValue, rightToLeftValue, moveValue) =>
+        {
+            Assert.True(Application.SetHighDpiMode(HighDpiMode.PerMonitorV2));
+            Rectangle workingArea = Screen.PrimaryScreen.WorkingArea;
+            Point anchor = new(workingArea.Left + workingArea.Width / 2, workingArea.Top + workingArea.Height / 2);
+            using Control control = new() { RightToLeft = bool.Parse(rightToLeftValue) ? RightToLeft.Yes : RightToLeft.No };
+            Point relativeAnchor = control.PointToClient(anchor);
+            using Font font = new(Control.DefaultFont.FontFamily, 16);
+            using ToolStripDropDown dropDown = new() { Font = font };
+            dropDown.Items.Add(new ToolStripMenuItem("A longer menu item with additional options"));
+            dropDown.Show(anchor);
+            int dpi = (int)PInvoke.GetDpiForWindow(dropDown);
+            Size originalSize = dropDown.Size;
+            dropDown.Close();
+            dropDown.DeviceDpiInternal = dpi * 2;
+            int createdCount = 0;
+            dropDown.HandleCreated += (_, _) => createdCount++;
+            Point customLocation = new(workingArea.Left + 100, workingArea.Top + 100);
+            if (bool.Parse(moveValue))
+            {
+                dropDown.Opened += (_, _) => dropDown.Location = customLocation;
+            }
+
+            if (bool.Parse(coordinatesValue))
+            {
+                dropDown.Show(control, relativeAnchor.X, relativeAnchor.Y);
+            }
+            else
+            {
+                dropDown.Show(control, relativeAnchor);
+            }
+
+            Assert.Equal(1, createdCount);
+            Assert.Equal(dpi, dropDown.DeviceDpi);
+            Assert.NotEqual(originalSize.Width, dropDown.Width);
+            if (bool.Parse(moveValue))
+            {
+                Assert.Equal(customLocation, dropDown.Location);
+            }
+            else
+            {
+                Assert.Equal(anchor.X, bool.Parse(rightToLeftValue) ? dropDown.Right : dropDown.Left);
+                Assert.Equal(anchor.Y, dropDown.Top);
+            }
+        }, useCoordinates.ToString(), rightToLeft.ToString(), moveInOpened.ToString());
+
+        Assert.Equal(RemoteExecutor.SuccessExitCode, handle.ExitCode);
+    }
+
+    [WinFormsTheory]
     [InlineData(10, 20, ToolStripDropDownDirection.AboveLeft)]
     public void ToolStripDropDown_Show_ControlPointDirection(int x, int y, ToolStripDropDownDirection direction)
     {

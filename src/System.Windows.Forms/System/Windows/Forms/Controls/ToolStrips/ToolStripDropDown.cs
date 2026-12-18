@@ -1838,17 +1838,23 @@ public partial class ToolStripDropDown : ToolStrip
     public void Show(Control control, Point position)
     {
         SourceControlInternal = control.OrThrowIfNull();
+        (Point Anchor, ToolStripDropDownDirection Direction)? directionalShow = null;
         // When we have no owner item and we're set to RTL.Inherit, translate the coordinates
         // so that the menu looks like it's swooping from the other side
         if (OwnerItem is null && control.RightToLeft == RightToLeft.Yes)
         {
             AdjustSize();
+            if (!control.IsMirrored)
+            {
+                directionalShow = (control.PointToScreen(position), ToolStripDropDownDirection.BelowLeft);
+            }
+
             position.Offset(control.IsMirrored ? Width : -Width, 0);
         }
 
         _displayLocation = control.PointToScreen(position);
         Location = _displayLocation;
-        ShowCore();
+        ShowCore(directionalShow);
     }
 
     public void Show(Control control, Point position, ToolStripDropDownDirection direction)
