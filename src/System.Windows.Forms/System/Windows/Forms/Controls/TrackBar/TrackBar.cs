@@ -779,11 +779,17 @@ public partial class TrackBar : Control, ISupportInitialize
             return;
         }
 
-        long drawnTickFrequency = _tickFrequency;
         // Divide by 2 because otherwise the ticks appear as a solid line.
         int maxTickCount = (Orientation == Orientation.Horizontal ? Size.Width : Size.Height) / 2;
+        PInvokeCore.SendMessage(this, PInvoke.TBM_CLEARTICS, (WPARAM)1, (LPARAM)0);
+        if (maxTickCount == 0)
+        {
+            return;
+        }
+
+        long drawnTickFrequency = Math.Max(1, _tickFrequency);
         long range = (long)_maximum - _minimum;
-        if (range > maxTickCount && maxTickCount != 0)
+        if (range > maxTickCount)
         {
             long calculatedTickFrequency = range / maxTickCount;
             if (calculatedTickFrequency > drawnTickFrequency)
@@ -792,7 +798,6 @@ public partial class TrackBar : Control, ISupportInitialize
             }
         }
 
-        PInvokeCore.SendMessage(this, PInvoke.TBM_CLEARTICS, (WPARAM)1, (LPARAM)0);
         for (long i = (long)_minimum + drawnTickFrequency; i < _maximum; i += drawnTickFrequency)
         {
             LRESULT lresult = PInvokeCore.SendMessage(this, PInvoke.TBM_SETTIC, lParam: (IntPtr)(int)i);

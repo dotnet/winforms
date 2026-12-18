@@ -3155,6 +3155,44 @@ public class TrackBarTests
     }
 
     [WinFormsTheory]
+    [InlineData(Orientation.Horizontal, -1)]
+    [InlineData(Orientation.Horizontal, 0)]
+    [InlineData(Orientation.Horizontal, 1)]
+    [InlineData(Orientation.Vertical, -1)]
+    [InlineData(Orientation.Vertical, 0)]
+    [InlineData(Orientation.Vertical, 1)]
+    public void TrackBar_ManualTicks_TinySize_PropertyChangesClearTicksAndResizeRestoresThem(Orientation orientation, int tickFrequency)
+    {
+        using TrackBar control = new()
+        {
+            AutoSize = false,
+            Maximum = 100,
+            Orientation = orientation,
+            TickFrequency = 3,
+            TickStyle = TickStyle.Both
+        };
+        control.Size = GetTrackBarSize(orientation, 20);
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        Assert.NotEmpty(GetNativeTickPositions(control));
+
+        control.Size = GetTrackBarSize(orientation, 1);
+        control.TickFrequency = tickFrequency;
+
+        Assert.Equal(tickFrequency, control.TickFrequency);
+        Assert.Empty(GetNativeTickPositions(control));
+
+        control.SetRange(0, int.MaxValue);
+        Assert.Empty(GetNativeTickPositions(control));
+
+        control.SetRange(0, 1000);
+        Assert.Empty(GetNativeTickPositions(control));
+
+        control.Size = GetTrackBarSize(orientation, 20);
+
+        Assert.Equal([100, 200, 300, 400, 500, 600, 700, 800, 900], GetNativeTickPositions(control));
+    }
+
+    [WinFormsTheory]
     [InlineData(Orientation.Horizontal)]
     [InlineData(Orientation.Vertical)]
     public void TrackBar_SizeChanged_CrossesFromManualToAutoTicks_RecreatesHandle(Orientation orientation)
