@@ -258,14 +258,38 @@ public class VisualStyleRendererTests
 
     [Theory]
     [MemberData(nameof(DrawBackground_IDeviceContext_Rectangle_TestData))]
-    public void VisualStyleRenderer_DrawBackground_InvokeIDeviceContextRectangle_Success(Rectangle bounds)
+    public unsafe void VisualStyleRenderer_DrawBackground_InvokeIDeviceContextRectangle_Success(Rectangle bounds)
     {
-        // Don't verify anything, just make sure the interop call succeeds.
-        VisualStyleRenderer renderer = new(VisualStyleElement.Button.PushButton.Normal);
-        using Bitmap bitmap = new(10, 10);
-        using Graphics graphics = Graphics.FromImage(bitmap);
-        renderer.DrawBackground(graphics, bounds);
-        Assert.Equal(0, renderer.LastHResult);
+        // Scenario: a themed background drawn into an off-screen bitmap matches what the native theme API
+        // draws for the same theme handle, part and state. A negative size draws nothing and keeps the
+        // last native result.
+        VisualStyleElement element = VisualStyleElement.Button.PushButton.Normal;
+        VisualStyleRenderer renderer = new(element);
+        int seededHResult = SeedFailedHResult(renderer);
+        using Bitmap actual = RenderWithGraphics(graphics => renderer.DrawBackground(graphics, bounds));
+
+        if (bounds.Width < 0 || bounds.Height < 0)
+        {
+            Assert.Equal(seededHResult, renderer.LastHResult);
+            using Bitmap untouched = RenderNatively(hdc => { });
+            AssertSamePixels(untouched, actual);
+            return;
+        }
+
+        HRESULT result = default;
+        using Bitmap expected = RenderNatively(hdc =>
+            result = PInvoke.DrawThemeBackground((HTHEME)renderer.Handle, hdc, element.Part, element.State, bounds, null));
+
+        Assert.Equal((int)result, renderer.LastHResult);
+        Assert.True(result.Succeeded);
+        AssertSamePixels(expected, actual);
+
+        if (new Rectangle(0, 0, 10, 10).Contains(bounds) && bounds.Width >= 3 && bounds.Height >= 3)
+        {
+            // The background is really drawn, so the comparison above isn't between two empty bitmaps.
+            using Bitmap untouched = RenderNatively(hdc => { });
+            Assert.False(PixelsEqual(untouched, actual));
+        }
     }
 
     public static IEnumerable<TheoryDataRow<Rectangle, Rectangle>> DrawBackground_IDeviceContext_Rectangle_Rectangle_TestData()
@@ -292,14 +316,38 @@ public class VisualStyleRendererTests
 
     [Theory]
     [MemberData(nameof(DrawBackground_IDeviceContext_Rectangle_Rectangle_TestData))]
-    public void VisualStyleRenderer_DrawBackground_InvokeIDeviceContextRectangleRectangle_Success(Rectangle bounds, Rectangle clipBounds)
+    public unsafe void VisualStyleRenderer_DrawBackground_InvokeIDeviceContextRectangleRectangle_Success(Rectangle bounds, Rectangle clipBounds)
     {
-        // Don't verify anything, just make sure the interop call succeeds.
-        VisualStyleRenderer renderer = new(VisualStyleElement.Button.PushButton.Normal);
-        using Bitmap bitmap = new(10, 10);
-        using Graphics graphics = Graphics.FromImage(bitmap);
-        renderer.DrawBackground(graphics, bounds, clipBounds);
-        Assert.Equal(0, renderer.LastHResult);
+        // Scenario: a clipped themed background matches the native theme API's output for the same clip.
+        // A negative size for either the bounds or the clip draws nothing and keeps the last native result.
+        VisualStyleElement element = VisualStyleElement.Button.PushButton.Normal;
+        VisualStyleRenderer renderer = new(element);
+        int seededHResult = SeedFailedHResult(renderer);
+        using Bitmap actual = RenderWithGraphics(graphics => renderer.DrawBackground(graphics, bounds, clipBounds));
+
+        if (bounds.Width < 0 || bounds.Height < 0 || clipBounds.Width < 0 || clipBounds.Height < 0)
+        {
+            Assert.Equal(seededHResult, renderer.LastHResult);
+            using Bitmap untouched = RenderNatively(hdc => { });
+            AssertSamePixels(untouched, actual);
+            return;
+        }
+
+        HRESULT result = default;
+        using Bitmap expected = RenderNatively(hdc =>
+            result = PInvoke.DrawThemeBackground((HTHEME)renderer.Handle, hdc, element.Part, element.State, bounds, clipBounds));
+
+        Assert.Equal((int)result, renderer.LastHResult);
+        Assert.True(result.Succeeded);
+        AssertSamePixels(expected, actual);
+
+        if (bounds == clipBounds && new Rectangle(0, 0, 10, 10).Contains(bounds) && bounds.Width >= 3 && bounds.Height >= 3)
+        {
+            // When the clip doesn't cut the background, it is really drawn, so the comparison above isn't
+            // between two empty bitmaps.
+            using Bitmap untouched = RenderNatively(hdc => { });
+            Assert.False(PixelsEqual(untouched, actual));
+        }
     }
 
     [Fact]
@@ -329,12 +377,31 @@ public class VisualStyleRendererTests
     [MemberData(nameof(DrawEdge_TestData))]
     public void VisualStyleRenderer_DrawEdge_Invoke_Success(Rectangle bounds, Edges edges, EdgeStyle style, EdgeEffects effects)
     {
-        // Don't verify anything, just make sure the interop call succeeds.
-        VisualStyleRenderer renderer = new(VisualStyleElement.Button.PushButton.Normal);
-        using Bitmap bitmap = new(10, 10);
-        using Graphics graphics = Graphics.FromImage(bitmap);
-        Rectangle result = renderer.DrawEdge(graphics, bounds, edges, style, effects);
-        Assert.Equal(0, renderer.LastHResult);
+        // Scenario: a themed edge matches the native theme API's drawing, and the returned rectangle is the
+        // content area that the native call reports after adjusting for the edge.
+        VisualStyleElement element = VisualStyleElement.Button.PushButton.Normal;
+        VisualStyleRenderer renderer = new(element);
+        SeedFailedHResult(renderer);
+        Rectangle actualContent = default;
+        using Bitmap actual = RenderWithGraphics(graphics => actualContent = renderer.DrawEdge(graphics, bounds, edges, style, effects));
+
+        HRESULT result = default;
+        RECT expectedContent = default;
+        using Bitmap expected = RenderNatively(hdc =>
+            result = PInvoke.DrawThemeEdge(
+                (HTHEME)renderer.Handle,
+                hdc,
+                element.Part,
+                element.State,
+                bounds,
+                (DRAWEDGE_FLAGS)style,
+                (DRAW_EDGE_FLAGS)edges | (DRAW_EDGE_FLAGS)effects | DRAW_EDGE_FLAGS.BF_ADJUST,
+                out expectedContent));
+
+        Assert.Equal((int)result, renderer.LastHResult);
+        Assert.True(result.Succeeded);
+        Assert.Equal((Rectangle)expectedContent, actualContent);
+        AssertSamePixels(expected, actual);
     }
 
     [Fact]
@@ -391,13 +458,22 @@ public class VisualStyleRendererTests
     [MemberData(nameof(DrawBackground_IDeviceContext_Rectangle_TestData))]
     public void VisualStyleRenderer_DrawImage_InvokeIDeviceContextRectangleImage_Success(Rectangle bounds)
     {
-        // Don't verify anything, just make sure the interop call succeeds.
+        // Scenario: themed image drawing scales the image into the bounds just as Graphics.DrawImage does.
+        // A negative size draws nothing. No native theme call is made, so the last native result is unchanged.
         VisualStyleRenderer renderer = new(VisualStyleElement.Button.PushButton.Normal);
-        using Bitmap bitmap = new(10, 10);
-        using Graphics graphics = Graphics.FromImage(bitmap);
-        using Bitmap image = new(10, 10);
-        renderer.DrawImage(graphics, bounds, image);
-        Assert.Equal(0, renderer.LastHResult);
+        int seededHResult = SeedFailedHResult(renderer);
+        using Bitmap image = CreateSolidImage(Color.Red);
+        using Bitmap actual = RenderWithGraphics(graphics => renderer.DrawImage(graphics, bounds, image));
+        using Bitmap expected = RenderWithGraphics(graphics =>
+        {
+            if (bounds.Width >= 0 && bounds.Height >= 0)
+            {
+                graphics.DrawImage(image, bounds);
+            }
+        });
+
+        AssertSamePixels(expected, actual);
+        Assert.Equal(seededHResult, renderer.LastHResult);
     }
 
     [Theory]
@@ -413,6 +489,22 @@ public class VisualStyleRendererTests
         imageList.Images.Add(image);
         renderer.DrawImage(graphics, bounds, imageList, 0);
         Assert.Equal(0, renderer.LastHResult);
+    }
+
+    private static Bitmap CreateSolidImage(Color color)
+    {
+        Bitmap image = new(10, 10);
+        try
+        {
+            using Graphics graphics = Graphics.FromImage(image);
+            graphics.Clear(color);
+            return image;
+        }
+        catch
+        {
+            image.Dispose();
+            throw;
+        }
     }
 
     [Fact]
@@ -604,12 +696,65 @@ public class VisualStyleRendererTests
     [MemberData(nameof(DrawText_IDeviceContext_Rectangle_String_Bool_TextFormatFlags_TestData))]
     public void VisualStyleRenderer_DrawText_InvokeIDeviceContextRectangleStringBoolTextFormatFlags_Success(Rectangle bounds, string textToDraw, bool drawDisabled, TextFormatFlags flags)
     {
-        // Don't verify anything, just make sure the interop call succeeds.
-        VisualStyleRenderer renderer = new(VisualStyleElement.Button.PushButton.Normal);
-        using Bitmap bitmap = new(10, 10);
-        using Graphics graphics = Graphics.FromImage(bitmap);
-        renderer.DrawText(graphics, bounds, textToDraw, drawDisabled, flags);
-        Assert.Equal(0, renderer.LastHResult);
+        // Scenario: themed text matches the native theme API's drawing for the same element, flags and
+        // disabled state. Missing text or a negative size draws nothing and keeps the last native result.
+        VisualStyleElement element = VisualStyleElement.Button.PushButton.Normal;
+        VisualStyleRenderer renderer = new(element);
+        int seededHResult = SeedFailedHResult(renderer);
+        using Bitmap actual = RenderWithGraphics(graphics => renderer.DrawText(graphics, bounds, textToDraw, drawDisabled, flags));
+
+        if (string.IsNullOrEmpty(textToDraw) || bounds.Width < 0 || bounds.Height < 0)
+        {
+            Assert.Equal(seededHResult, renderer.LastHResult);
+            using Bitmap untouched = RenderNatively(hdc => { });
+            AssertSamePixels(untouched, actual);
+            return;
+        }
+
+        HRESULT result = default;
+        using Bitmap expected = RenderNatively(hdc =>
+            result = PInvoke.DrawThemeText(
+                (HTHEME)renderer.Handle,
+                hdc,
+                element.Part,
+                element.State,
+                textToDraw,
+                textToDraw.Length,
+                (DRAW_TEXT_FORMAT)flags,
+                drawDisabled ? 0x1u : 0u,
+                bounds));
+
+        Assert.Equal((int)result, renderer.LastHResult);
+        Assert.True(result.Succeeded);
+        AssertSamePixels(expected, actual);
+    }
+
+    [Fact]
+    public void VisualStyleRenderer_DrawText_FormatFlags_ArePassedToNativeDrawing()
+    {
+        // Scenario: text format flags move themed text exactly as the native theme API does, so text aligned
+        // to the bottom-right corner is drawn somewhere other than default top-left text. Every bitmap uses
+        // a background that contrasts with the theme's text color, so the text stays visible under any theme,
+        // including contrast themes with light text.
+        VisualStyleElement element = VisualStyleElement.Button.PushButton.Normal;
+        VisualStyleRenderer renderer = new(element);
+        Rectangle bounds = new(0, 0, 40, 40);
+        TextFormatFlags bottomRight = TextFormatFlags.SingleLine | TextFormatFlags.Bottom | TextFormatFlags.Right;
+        Color background = ContrastingBackground(renderer);
+
+        using Bitmap actualDefault = RenderWithGraphics(graphics => renderer.DrawText(graphics, bounds, "W", false, TextFormatFlags.Default), 40, background);
+        using Bitmap actualBottomRight = RenderWithGraphics(graphics => renderer.DrawText(graphics, bounds, "W", false, bottomRight), 40, background);
+        using Bitmap expectedDefault = RenderNatively(hdc =>
+            PInvoke.DrawThemeText((HTHEME)renderer.Handle, hdc, element.Part, element.State, "W", 1, (DRAW_TEXT_FORMAT)TextFormatFlags.Default, 0, bounds), 40, background);
+        using Bitmap expectedBottomRight = RenderNatively(hdc =>
+            PInvoke.DrawThemeText((HTHEME)renderer.Handle, hdc, element.Part, element.State, "W", 1, (DRAW_TEXT_FORMAT)bottomRight, 0, bounds), 40, background);
+        using Bitmap untouched = RenderNatively(hdc => { }, 40, background);
+
+        AssertSamePixels(expectedDefault, actualDefault);
+        AssertSamePixels(expectedBottomRight, actualBottomRight);
+        Assert.False(PixelsEqual(untouched, actualDefault));
+        Assert.False(PixelsEqual(untouched, actualBottomRight));
+        Assert.False(PixelsEqual(actualDefault, actualBottomRight));
     }
 
     [Fact]
@@ -623,6 +768,362 @@ public class VisualStyleRendererTests
         Assert.Throws<ArgumentNullException>("dc", () => renderer.DrawText(null, new Rectangle(1, 2, 3, 4), "text", true, TextFormatFlags.Default));
         Assert.Throws<ArgumentNullException>("dc", () => renderer.DrawText(null, new Rectangle(1, 2, 3, 4), "text", false, TextFormatFlags.Default));
     }
+
+    public static IEnumerable<TheoryDataRow<Rectangle>> BackgroundGeometry_TestData()
+    {
+        yield return new(new Rectangle(0, 0, 100, 40));
+        yield return new(new Rectangle(5, 6, 30, 20));
+        yield return new(new Rectangle(-10, -5, 100, 40));
+        yield return new(new Rectangle(1, 2, 3, 4));
+        yield return new(new Rectangle(0, 0, 0, 0));
+    }
+
+    // Rows at least 30 pixels wide leave room for the theme's margins around the content area.
+    private static bool HasRoomForMargins(Rectangle bounds) => bounds.Width >= 30 && bounds.Height >= 20;
+
+    [Theory]
+    [MemberData(nameof(BackgroundGeometry_TestData))]
+    public void VisualStyleRenderer_GetBackgroundContentRectangle_MatchesNativeQuery(Rectangle bounds)
+    {
+        // Scenario: the content area of a themed background comes from the native theme for the same handle,
+        // part and state on the caller's off-screen device context. With room for margins, the content area
+        // lies inside the background.
+        VisualStyleElement element = VisualStyleElement.Button.PushButton.Normal;
+        VisualStyleRenderer renderer = new(element);
+        SeedFailedHResult(renderer);
+        using Bitmap bitmap = new(10, 10);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        Rectangle actual = renderer.GetBackgroundContentRectangle(graphics, bounds);
+        int actualHResult = renderer.LastHResult;
+        using DeviceContextHdcScope hdc = new(graphics, applyGraphicsState: false);
+        HRESULT result = PInvoke.GetThemeBackgroundContentRect((HTHEME)renderer.Handle, hdc, element.Part, element.State, bounds, out RECT expected);
+
+        Assert.Equal((int)result, actualHResult);
+        if (result.Succeeded)
+        {
+            Assert.Equal((Rectangle)expected, actual);
+        }
+
+        if (HasRoomForMargins(bounds))
+        {
+            Assert.True(result.Succeeded);
+            Assert.True(bounds.Contains(actual));
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(BackgroundGeometry_TestData))]
+    public void VisualStyleRenderer_GetBackgroundExtent_MatchesNativeQuery(Rectangle contentBounds)
+    {
+        // Scenario: the background needed around a content area comes from the native theme for the same
+        // handle, part and state. With room for margins, the background encloses the content area.
+        VisualStyleElement element = VisualStyleElement.Button.PushButton.Normal;
+        VisualStyleRenderer renderer = new(element);
+        SeedFailedHResult(renderer);
+        using Bitmap bitmap = new(10, 10);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        Rectangle actual = renderer.GetBackgroundExtent(graphics, contentBounds);
+        int actualHResult = renderer.LastHResult;
+        using DeviceContextHdcScope hdc = new(graphics, applyGraphicsState: false);
+        HRESULT result = PInvoke.GetThemeBackgroundExtent((HTHEME)renderer.Handle, hdc, element.Part, element.State, contentBounds, out RECT expected);
+
+        Assert.Equal((int)result, actualHResult);
+        if (result.Succeeded)
+        {
+            Assert.Equal((Rectangle)expected, actual);
+        }
+
+        if (HasRoomForMargins(contentBounds))
+        {
+            Assert.True(result.Succeeded);
+            Assert.True(actual.Contains(contentBounds));
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(BackgroundGeometry_TestData))]
+    public void VisualStyleRenderer_GetBackgroundRegion_MatchesNativeQuery(Rectangle bounds)
+    {
+        // Scenario: the background region is the same area the native theme reports for the same handle,
+        // part and state. The renderer returns its own region object; the test deletes the native region
+        // it requested for comparison. With room for margins, the region stays inside the requested bounds;
+        // smaller bounds can produce a theme region that extends past them.
+        VisualStyleElement element = VisualStyleElement.Button.PushButton.Normal;
+        VisualStyleRenderer renderer = new(element);
+        SeedFailedHResult(renderer);
+        using Bitmap bitmap = new(10, 10);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using Region actual = renderer.GetBackgroundRegion(graphics, bounds);
+        int actualHResult = renderer.LastHResult;
+
+        HRESULT result;
+        HRGN hrgn = default;
+        using (DeviceContextHdcScope hdc = new(graphics, applyGraphicsState: false))
+        {
+            result = PInvoke.GetThemeBackgroundRegion((HTHEME)renderer.Handle, hdc, element.Part, element.State, bounds, out hrgn);
+        }
+
+        using RegionScope nativeRegion = new(result.Succeeded ? hrgn : HRGN.Null);
+
+        Assert.Equal((int)result, actualHResult);
+        if (HasRoomForMargins(bounds))
+        {
+            Assert.True(result.Succeeded);
+            Assert.False(nativeRegion.IsNull);
+        }
+
+        if (!result.Succeeded)
+        {
+            return;
+        }
+
+        if (nativeRegion.IsNull)
+        {
+            Assert.Null(actual);
+            return;
+        }
+
+        using Region expected = Region.FromHrgn((nint)nativeRegion.Region);
+        Assert.NotNull(actual);
+        Assert.True(expected.Equals(actual, graphics));
+        if (HasRoomForMargins(bounds))
+        {
+            Assert.True(((RectangleF)bounds).Contains(actual.GetBounds(graphics)));
+        }
+    }
+
+    public static IEnumerable<TheoryDataRow<Rectangle>> BackgroundGeometry_NegativeSize_TestData()
+    {
+        yield return new(new Rectangle(0, 0, -1, 4));
+        yield return new(new Rectangle(0, 0, 3, -1));
+        yield return new(new Rectangle(0, 0, -1, -1));
+        yield return new(new Rectangle(5, 6, -10, 20));
+    }
+
+    [Theory]
+    [MemberData(nameof(BackgroundGeometry_NegativeSize_TestData))]
+    public void VisualStyleRenderer_BackgroundGeometry_NegativeSize_ReturnsEmpty(Rectangle bounds)
+    {
+        // Scenario: a negative width or height has no themed background, so the content and extent
+        // rectangles are empty, there is no region, and the last native result is unchanged.
+        VisualStyleRenderer renderer = new(VisualStyleElement.Button.PushButton.Normal);
+        int seededHResult = SeedFailedHResult(renderer);
+        using Bitmap bitmap = new(10, 10);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+
+        Assert.Equal(Rectangle.Empty, renderer.GetBackgroundContentRectangle(graphics, bounds));
+        Assert.Equal(seededHResult, renderer.LastHResult);
+        Assert.Equal(Rectangle.Empty, renderer.GetBackgroundExtent(graphics, bounds));
+        Assert.Equal(seededHResult, renderer.LastHResult);
+        Assert.Null(renderer.GetBackgroundRegion(graphics, bounds));
+        Assert.Equal(seededHResult, renderer.LastHResult);
+    }
+
+    [Fact]
+    public void VisualStyleRenderer_BackgroundGeometryAndHitTest_NullDc_ThrowsArgumentNullException()
+    {
+        // Scenario: geometry and hit-test queries need a device context and fail before any native call
+        // without one, so the last native result is unchanged.
+        VisualStyleRenderer renderer = new(VisualStyleElement.Button.PushButton.Normal);
+        int seededHResult = SeedFailedHResult(renderer);
+        Rectangle bounds = new(0, 0, 10, 10);
+        Assert.Throws<ArgumentNullException>("dc", () => renderer.GetBackgroundContentRectangle(null, bounds));
+        Assert.Throws<ArgumentNullException>("dc", () => renderer.GetBackgroundExtent(null, bounds));
+        Assert.Throws<ArgumentNullException>("dc", () => renderer.GetBackgroundRegion(null, bounds));
+        Assert.Throws<ArgumentNullException>("dc", () => renderer.HitTestBackground(null, bounds, new Point(5, 5), HitTestOptions.BackgroundSegment));
+        Assert.Throws<ArgumentNullException>("dc", () => renderer.HitTestBackground(null, bounds, IntPtr.Zero, new Point(5, 5), HitTestOptions.BackgroundSegment));
+        Assert.Equal(seededHResult, renderer.LastHResult);
+    }
+
+    // Leaves a known failed native result on the renderer, so a test can tell whether a later call replaces it.
+    // Native theme calls in these tests don't return this value.
+    private static int SeedFailedHResult(VisualStyleRenderer renderer)
+    {
+        renderer.TestAccessor.Dynamic._lastHResult = HRESULT.E_UNEXPECTED;
+        Assert.Equal((int)HRESULT.E_UNEXPECTED, renderer.LastHResult);
+        return renderer.LastHResult;
+    }
+
+    private static readonly Rectangle s_hitTestBounds = new(10, 10, 60, 30);
+
+    public static IEnumerable<TheoryDataRow<Point, HitTestOptions, bool>> HitTestBackground_TestData()
+    {
+        foreach (HitTestOptions options in new[] { HitTestOptions.BackgroundSegment, HitTestOptions.FixedBorder })
+        {
+            yield return new(new Point(40, 25), options, false);
+            yield return new(new Point(10, 10), options, false);
+            yield return new(new Point(69, 39), options, false);
+            yield return new(new Point(0, 0), options, true);
+            yield return new(new Point(100, 100), options, true);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(HitTestBackground_TestData))]
+    public void VisualStyleRenderer_HitTestBackground_MatchesNativeQuery(Point pt, HitTestOptions options, bool outside)
+    {
+        // Scenario: hit-testing a themed background returns the native theme's answer for the same handle,
+        // part, state and options. A point outside the background hits nothing.
+        VisualStyleElement element = VisualStyleElement.Button.PushButton.Normal;
+        VisualStyleRenderer renderer = new(element);
+        SeedFailedHResult(renderer);
+        using Bitmap bitmap = new(10, 10);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        HitTestCode actual = renderer.HitTestBackground(graphics, s_hitTestBounds, pt, options);
+        int actualHResult = renderer.LastHResult;
+        using DeviceContextHdcScope hdc = new(graphics, applyGraphicsState: false);
+        HRESULT result = PInvoke.HitTestThemeBackground(
+            (HTHEME)renderer.Handle,
+            hdc,
+            element.Part,
+            element.State,
+            (HIT_TEST_BACKGROUND_OPTIONS)options,
+            s_hitTestBounds,
+            HRGN.Null,
+            pt,
+            out ushort expected);
+
+        Assert.Equal((int)result, actualHResult);
+        Assert.True(result.Succeeded);
+        Assert.Equal((HitTestCode)expected, actual);
+        if (outside)
+        {
+            Assert.Equal(HitTestCode.Nowhere, actual);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(HitTestBackground_TestData))]
+    public unsafe void VisualStyleRenderer_HitTestBackground_RegionHandle_MatchesNativeQuery(Point pt, HitTestOptions options, bool outside)
+    {
+        // Scenario: a caller-supplied region handle is passed to the native hit test unchanged, and the caller
+        // keeps ownership of it. A zero handle behaves like the overload without a region.
+        VisualStyleElement element = VisualStyleElement.Button.PushButton.Normal;
+        VisualStyleRenderer renderer = new(element);
+        SeedFailedHResult(renderer);
+        using Bitmap bitmap = new(10, 10);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using RegionScope leftHalf = new(10, 10, 40, 40);
+
+        HitTestCode withRegion = renderer.HitTestBackground(graphics, s_hitTestBounds, (nint)leftHalf.Region, pt, options);
+        int withRegionHResult = renderer.LastHResult;
+        SeedFailedHResult(renderer);
+        HitTestCode withoutRegion = renderer.HitTestBackground(graphics, s_hitTestBounds, IntPtr.Zero, pt, options);
+        int withoutRegionHResult = renderer.LastHResult;
+        Assert.Equal(renderer.HitTestBackground(graphics, s_hitTestBounds, pt, options), withoutRegion);
+
+        using DeviceContextHdcScope hdc = new(graphics, applyGraphicsState: false);
+        HRESULT result = PInvoke.HitTestThemeBackground(
+            (HTHEME)renderer.Handle,
+            hdc,
+            element.Part,
+            element.State,
+            (HIT_TEST_BACKGROUND_OPTIONS)options,
+            s_hitTestBounds,
+            leftHalf,
+            pt,
+            out ushort expected);
+        HRESULT resultWithoutRegion = PInvoke.HitTestThemeBackground(
+            (HTHEME)renderer.Handle,
+            hdc,
+            element.Part,
+            element.State,
+            (HIT_TEST_BACKGROUND_OPTIONS)options,
+            s_hitTestBounds,
+            HRGN.Null,
+            pt,
+            out ushort expectedWithoutRegion);
+
+        Assert.Equal((int)result, withRegionHResult);
+        Assert.True(result.Succeeded);
+        Assert.Equal((HitTestCode)expected, withRegion);
+        Assert.Equal((int)resultWithoutRegion, withoutRegionHResult);
+        Assert.True(resultWithoutRegion.Succeeded);
+        Assert.Equal((HitTestCode)expectedWithoutRegion, withoutRegion);
+        if (outside)
+        {
+            Assert.Equal(HitTestCode.Nowhere, withRegion);
+            Assert.Equal(HitTestCode.Nowhere, withoutRegion);
+        }
+
+        // The renderer didn't delete the caller's region.
+        RECT box = default;
+        Assert.Equal(GDI_REGION_TYPE.SIMPLEREGION, PInvoke.GetRgnBox(leftHalf, &box));
+        Assert.Equal(new Rectangle(10, 10, 30, 30), (Rectangle)box);
+    }
+
+    private static Color ContrastingBackground(VisualStyleRenderer renderer)
+    {
+        // Without a theme text color, themed text uses the device context's default black text color.
+        Color textColor = renderer.GetColor(ColorProperty.TextColor);
+        if (renderer.LastHResult < 0)
+        {
+            textColor = Color.Black;
+        }
+
+        int luminance = (textColor.R * 299 + textColor.G * 587 + textColor.B * 114) / 1000;
+        return luminance >= 128 ? Color.Black : Color.White;
+    }
+
+    private static Bitmap RenderWithGraphics(Action<Graphics> draw, int size = 10, Color? background = null)
+    {
+        Bitmap bitmap = new(size, size);
+        try
+        {
+            using (Graphics graphics = Graphics.FromImage(bitmap))
+            {
+                // An opaque background makes transparently drawn themed text visible.
+                graphics.Clear(background ?? Color.White);
+                draw(graphics);
+            }
+
+            return bitmap;
+        }
+        catch
+        {
+            bitmap.Dispose();
+            throw;
+        }
+    }
+
+    private static Bitmap RenderNatively(Action<HDC> draw, int size = 10, Color? background = null)
+    {
+        Bitmap bitmap = new(size, size);
+        try
+        {
+            using (Graphics graphics = Graphics.FromImage(bitmap))
+            {
+                graphics.Clear(background ?? Color.White);
+                using DeviceContextHdcScope hdc = new(graphics, applyGraphicsState: false);
+                draw(hdc);
+            }
+
+            return bitmap;
+        }
+        catch
+        {
+            bitmap.Dispose();
+            throw;
+        }
+    }
+
+    private static bool PixelsEqual(Bitmap expected, Bitmap actual)
+    {
+        for (int y = 0; y < expected.Height; y++)
+        {
+            for (int x = 0; x < expected.Width; x++)
+            {
+                if (expected.GetPixel(x, y).ToArgb() != actual.GetPixel(x, y).ToArgb())
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private static void AssertSamePixels(Bitmap expected, Bitmap actual) => Assert.True(PixelsEqual(expected, actual));
 
     [Fact]
     public void VisualStyleRenderer_GetMargins()
@@ -909,8 +1410,13 @@ public class VisualStyleRendererTests
     [MemberData(nameof(Ctor_InvalidElement_TestData))]
     public void VisualStyleRenderer_SetParameters_InvalidClassNamePartState_ThrowsArgumentException(VisualStyleElement element)
     {
+        // Scenario: rejecting an undefined class or part leaves the renderer on its previous element and
+        // theme handle, so it stays usable.
         VisualStyleRenderer renderer = new(VisualStyleElement.Button.PushButton.Hot);
+        IntPtr handle = renderer.Handle;
+        int seededHResult = SeedFailedHResult(renderer);
         Assert.Throws<ArgumentException>(() => renderer.SetParameters(element.ClassName, element.Part, element.State));
+        AssertKeepsPushButtonHot(renderer, handle, seededHResult);
     }
 
     [Theory]
@@ -937,8 +1443,53 @@ public class VisualStyleRendererTests
     [MemberData(nameof(Ctor_InvalidElement_TestData))]
     public void VisualStyleRenderer_SetParameters_InvalidElement_ThrowsArgumentException(VisualStyleElement element)
     {
+        // Scenario: rejecting an undefined element leaves the renderer on its previous element and theme
+        // handle, so it stays usable.
         VisualStyleRenderer renderer = new(VisualStyleElement.Button.PushButton.Hot);
+        IntPtr handle = renderer.Handle;
+        int seededHResult = SeedFailedHResult(renderer);
         Assert.Throws<ArgumentException>(() => renderer.SetParameters(element));
+        AssertKeepsPushButtonHot(renderer, handle, seededHResult);
+    }
+
+    private static void AssertKeepsPushButtonHot(VisualStyleRenderer renderer, IntPtr handle, int lastHResult)
+    {
+        Assert.Equal("BUTTON", renderer.Class);
+        Assert.Equal(NativePushButtonPart, renderer.Part);
+        Assert.Equal(NativePushButtonHotState, renderer.State);
+        Assert.Equal(handle, renderer.Handle);
+        Assert.Equal(lastHResult, renderer.LastHResult);
+    }
+
+    [Fact]
+    public void VisualStyleRenderer_Handle_PreservedAcrossQueriesAndParameterChanges()
+    {
+        // Scenario: drawing and querying reuse the renderer's cached theme handle. Switching to another theme
+        // class uses that class's handle, and switching back to the original class returns the same handle.
+        VisualStyleRenderer renderer = new(VisualStyleElement.Button.PushButton.Hot);
+        IntPtr buttonHandle = renderer.Handle;
+        Assert.NotEqual(IntPtr.Zero, buttonHandle);
+
+        using (Bitmap bitmap = new(10, 10))
+        using (Graphics graphics = Graphics.FromImage(bitmap))
+        {
+            renderer.DrawBackground(graphics, new Rectangle(0, 0, 10, 10));
+            renderer.GetBackgroundContentRectangle(graphics, new Rectangle(0, 0, 10, 10));
+            renderer.GetBackgroundExtent(graphics, new Rectangle(0, 0, 10, 10));
+            renderer.GetBackgroundRegion(graphics, new Rectangle(0, 0, 10, 10))?.Dispose();
+            renderer.HitTestBackground(graphics, new Rectangle(0, 0, 10, 10), new Point(5, 5), HitTestOptions.BackgroundSegment);
+        }
+
+        Assert.Equal(buttonHandle, renderer.Handle);
+        Assert.Equal(buttonHandle, new VisualStyleRenderer(VisualStyleElement.Button.RadioButton.CheckedNormal).Handle);
+
+        renderer.SetParameters(VisualStyleElement.ComboBox.DropDownButton.Normal);
+        IntPtr comboBoxHandle = renderer.Handle;
+        Assert.NotEqual(IntPtr.Zero, comboBoxHandle);
+        Assert.NotEqual(buttonHandle, comboBoxHandle);
+
+        renderer.SetParameters(VisualStyleElement.Button.RadioButton.CheckedNormal);
+        Assert.Equal(buttonHandle, renderer.Handle);
     }
 
     [Fact]
