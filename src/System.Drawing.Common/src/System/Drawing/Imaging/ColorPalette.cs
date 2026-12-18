@@ -9,7 +9,7 @@ namespace System.Drawing.Imaging;
 public sealed unsafe class ColorPalette
 {
     private readonly int _flags;
-    private readonly Color[] _entries;
+    private Color[] _entries;
 
     // XmlSerializer requires a public constructor with no parameters.
     private ColorPalette() => _entries = new Color[1];
@@ -68,6 +68,13 @@ public sealed unsafe class ColorPalette
     /// </summary>
     internal static ColorPalette ConvertFromBuffer(ReadOnlySpan<uint> buffer) =>
         new((int)buffer[0], ARGB.ToColorArray(buffer.Slice(2, (int)buffer[1])));
+
+    /// <summary>
+    ///  Replaces the entries with the colors from a native <see cref="GdiPlus.ColorPalette"/> buffer,
+    ///  keeping the current flags and entry count.
+    /// </summary>
+    internal void UpdateEntriesFromBuffer(ReadOnlySpan<uint> buffer) =>
+        _entries = ARGB.ToColorArray(buffer.Slice(2, _entries.Length));
 
     internal BufferScope<uint> ConvertToBuffer()
     {
