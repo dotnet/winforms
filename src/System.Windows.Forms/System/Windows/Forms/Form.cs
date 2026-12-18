@@ -4349,9 +4349,8 @@ public partial class Form : ContainerControl
         {
             HWND ownerHandle = (HWND)PInvokeCore.GetWindowLong(this, WINDOW_LONG_PTR_INDEX.GWL_HWNDPARENT);
             if (!ownerHandle.IsNull
-                && (FromHandle(ownerHandle) is Form { TopMost: true }
-                    || ((WINDOW_EX_STYLE)PInvokeCore.GetWindowLong(ownerHandle, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE))
-                        .HasFlag(WINDOW_EX_STYLE.WS_EX_TOPMOST)))
+                && ((WINDOW_EX_STYLE)PInvokeCore.GetWindowLong(ownerHandle, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE))
+                    .HasFlag(WINDOW_EX_STYLE.WS_EX_TOPMOST))
             {
                 // Promote the native window without changing the application's TopMost setting.
                 PInvoke.SetWindowPos(

@@ -1975,14 +1975,17 @@ public partial class FormTests
     [InlineData("Cached", false, true)]
     [InlineData("Cached", true, false)]
     [InlineData("Cached", true, true)]
-    public void Form_ShowDialog_TopMostOwner_PreservesManagedSetting(
+    public async Task Form_ShowDialog_TopMostOwner_PreservesManagedSetting(
         string ownerKind,
         bool ownerTopMost,
         bool dialogTopMost)
     {
         // Regression test for https://github.com/dotnet/winforms/issues/6190
         using Form owner = new() { TopMost = ownerTopMost };
+        TaskCompletionSource ownerShown = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        owner.Shown += (_, _) => ownerShown.SetResult();
         owner.Show();
+        await ownerShown.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         HWND ownerHandle = owner.HWND;
 
         Mock<IWin32Window> ownerWindow = new(MockBehavior.Strict);
@@ -1990,12 +1993,23 @@ public partial class FormTests
 
         using Form dialog = new() { TopMost = dialogTopMost };
         bool shown = false;
+        bool ownerNativeTopMost = false;
         bool nativeTopMost = false;
         bool managedTopMost = false;
+        bool visible = false;
+        bool aboveOwner = false;
         HWND nativeOwner = HWND.Null;
+        dialog.Load += (_, _) =>
+        {
+            // Native interop can change the effective style without changing Form.TopMost.
+            ownerNativeTopMost = ((WINDOW_EX_STYLE)PInvokeCore.GetWindowLong(
+                owner, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE)).HasFlag(WINDOW_EX_STYLE.WS_EX_TOPMOST);
+        };
         dialog.Shown += (sender, e) =>
         {
             shown = true;
+            visible = PInvoke.IsWindowVisible(dialog);
+            aboveOwner = IsWindowAbove(dialog.HWND, ownerHandle);
             nativeTopMost = ((WINDOW_EX_STYLE)PInvokeCore.GetWindowLong(
                 dialog, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE)).HasFlag(WINDOW_EX_STYLE.WS_EX_TOPMOST);
             managedTopMost = dialog.TopMost;
@@ -2019,10 +2033,133 @@ public partial class FormTests
 
             Assert.Equal(DialogResult.OK, result);
             Assert.True(shown);
+            Assert.True(visible);
+            Assert.True(aboveOwner);
             Assert.Equal(ownerHandle, nativeOwner);
-            Assert.Equal(ownerTopMost || dialogTopMost, nativeTopMost);
+            Assert.Equal(ownerNativeTopMost || dialogTopMost, nativeTopMost);
+            Assert.Equal(ownerTopMost, owner.TopMost);
             Assert.Equal(dialogTopMost, managedTopMost);
             Assert.Equal(dialogTopMost, dialog.TopMost);
+            Assert.False(dialog.IsHandleCreated);
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData("Explicit", false)]
+    [InlineData("Explicit", true)]
+    [InlineData("Implicit", false)]
+    [InlineData("Implicit", true)]
+    [InlineData("Cached", false)]
+    [InlineData("Cached", true)]
+    public async Task Form_ShowDialog_NativelyDemotedOwner_DoesNotPromoteDialog(string ownerKind, bool demoteInLoad)
+    {
+        using Form owner = new() { TopMost = true };
+        TaskCompletionSource ownerShown = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        owner.Shown += (_, _) => ownerShown.SetResult();
+        owner.Show();
+        await ownerShown.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        HWND ownerHandle = owner.HWND;
+
+        Mock<IWin32Window> ownerWindow = new(MockBehavior.Strict);
+        ownerWindow.SetupGet(window => window.Handle).Returns(owner.Handle);
+
+        bool demotionSucceeded = false;
+        void DemoteOwner()
+        {
+            demotionSucceeded = PInvoke.SetWindowPos(
+                owner,
+                HWND.HWND_NOTOPMOST,
+                0, 0, 0, 0,
+                SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE | SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE);
+        }
+
+        using Form dialog = new();
+        if (demoteInLoad)
+        {
+            dialog.Load += (_, _) => DemoteOwner();
+        }
+        else
+        {
+            DemoteOwner();
+        }
+
+        bool shown = false;
+        bool ownerNativeTopMost = true;
+        bool dialogNativeTopMost = true;
+        bool aboveOwner = false;
+        HWND nativeOwner = HWND.Null;
+        dialog.Shown += (_, _) =>
+        {
+            shown = PInvoke.IsWindowVisible(dialog);
+            ownerNativeTopMost = ((WINDOW_EX_STYLE)PInvokeCore.GetWindowLong(
+                owner, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE)).HasFlag(WINDOW_EX_STYLE.WS_EX_TOPMOST);
+            dialogNativeTopMost = ((WINDOW_EX_STYLE)PInvokeCore.GetWindowLong(
+                dialog, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE)).HasFlag(WINDOW_EX_STYLE.WS_EX_TOPMOST);
+            aboveOwner = IsWindowAbove(dialog.HWND, ownerHandle);
+            nativeOwner = (HWND)PInvokeCore.GetWindowLong(dialog, WINDOW_LONG_PTR_INDEX.GWL_HWNDPARENT);
+            dialog.DialogResult = DialogResult.OK;
+        };
+
+        PInvoke.SetActiveWindow(ownerHandle);
+        Assert.Equal(ownerHandle, PInvoke.GetActiveWindow());
+
+        DialogResult result = ownerKind switch
+        {
+            "Explicit" => dialog.ShowDialog(owner),
+            "Implicit" => dialog.ShowDialog(),
+            "Cached" => dialog.ShowDialog(ownerWindow.Object),
+            _ => throw new ArgumentOutOfRangeException(nameof(ownerKind))
+        };
+
+        Assert.Equal(DialogResult.OK, result);
+        Assert.True(demotionSucceeded);
+        Assert.True(shown);
+        Assert.Equal(ownerHandle, nativeOwner);
+        Assert.True(owner.TopMost);
+        Assert.False(ownerNativeTopMost);
+        Assert.False(dialogNativeTopMost);
+        Assert.True(aboveOwner);
+        Assert.False(dialog.TopMost);
+        Assert.False(dialog.IsHandleCreated);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Form_ShowDialog_CommonDialogTopMostOwner_IsAboveOwner(bool explicitOwner)
+    {
+        // Regression test for the CommonDialog reproduction in https://github.com/dotnet/winforms/issues/6190.
+        using Form owner = new() { TopMost = true };
+        TaskCompletionSource ownerShown = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        owner.Shown += (_, _) => ownerShown.SetResult();
+        owner.Show();
+        await ownerShown.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        HWND ownerHandle = owner.HWND;
+        using Form dialog = new();
+        using FormCommonDialog commonDialog = new(dialog);
+        bool visible = false;
+        bool aboveOwner = false;
+        HWND nativeOwner = HWND.Null;
+        dialog.Shown += (_, _) =>
+        {
+            visible = PInvoke.IsWindowVisible(dialog);
+            aboveOwner = IsWindowAbove(dialog.HWND, ownerHandle);
+            nativeOwner = (HWND)PInvokeCore.GetWindowLong(dialog, WINDOW_LONG_PTR_INDEX.GWL_HWNDPARENT);
+            dialog.DialogResult = DialogResult.OK;
+        };
+
+        for (int run = 0; run < 2; run++)
+        {
+            visible = false;
+            aboveOwner = false;
+            PInvoke.SetActiveWindow(ownerHandle);
+            Assert.Equal(ownerHandle, PInvoke.GetActiveWindow());
+
+            Assert.Equal(DialogResult.OK, explicitOwner ? commonDialog.ShowDialog(owner) : commonDialog.ShowDialog());
+            Assert.True(visible);
+            Assert.True(aboveOwner);
+            Assert.Equal(ownerHandle, nativeOwner);
+            Assert.False(dialog.TopMost);
             Assert.False(dialog.IsHandleCreated);
         }
     }
@@ -2053,9 +2190,13 @@ public partial class FormTests
 
             using Form dialog = new();
             bool nativeTopMost = false;
+            bool visible = false;
+            bool aboveOwner = false;
             HWND nativeOwner = HWND.Null;
             dialog.Shown += (sender, e) =>
             {
+                visible = PInvoke.IsWindowVisible(dialog);
+                aboveOwner = IsWindowAbove(dialog.HWND, ownerHandle);
                 nativeTopMost = ((WINDOW_EX_STYLE)PInvokeCore.GetWindowLong(
                     dialog, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE)).HasFlag(WINDOW_EX_STYLE.WS_EX_TOPMOST);
                 nativeOwner = (HWND)PInvokeCore.GetWindowLong(dialog, WINDOW_LONG_PTR_INDEX.GWL_HWNDPARENT);
@@ -2068,6 +2209,8 @@ public partial class FormTests
             Assert.Equal(DialogResult.OK, implicitOwner ? dialog.ShowDialog() : dialog.ShowDialog(ownerWindow.Object));
             Assert.Equal(ownerHandle, nativeOwner);
             Assert.True(nativeTopMost);
+            Assert.True(visible);
+            Assert.True(aboveOwner);
             Assert.False(dialog.TopMost);
             Assert.False(dialog.IsHandleCreated);
         }
@@ -3424,6 +3567,40 @@ public partial class FormTests
         form.Show();
         form.Close();
         smallIcon.Handle.Should().NotBe(0);
+    }
+
+    private static bool IsWindowAbove(HWND window, HWND otherWindow)
+    {
+        bool windowFound = false;
+        bool above = false;
+        bool enumerated = PInvokeCore.EnumWindows(handle =>
+        {
+            if (handle == window)
+            {
+                windowFound = true;
+            }
+            else if (handle == otherWindow)
+            {
+                above = windowFound;
+            }
+
+            return true;
+        });
+
+        return enumerated && above;
+    }
+
+    /// <summary>
+    ///  Shows a form through the native owner wrapper supplied to a common dialog.
+    /// </summary>
+    private class FormCommonDialog(Form dialog) : CommonDialog
+    {
+        public override void Reset()
+        {
+        }
+
+        protected override bool RunDialog(IntPtr hwndOwner)
+            => dialog.ShowDialog(NativeWindow.FromHandle(hwndOwner)) == DialogResult.OK;
     }
 
     /// <summary>
