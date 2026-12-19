@@ -44,6 +44,112 @@ public partial class TextBoxBaseTests
         Assert.NotEqual(Color.Red.ToArgb(), bitmap.GetPixel(bitmap.Width / 2, bitmap.Height / 2).ToArgb());
     }
 
+    [WinFormsTheory]
+    [InlineData(typeof(TextBox), 96)]
+    [InlineData(typeof(TextBox), 120)]
+    [InlineData(typeof(TextBox), 144)]
+    [InlineData(typeof(MaskedTextBox), 96)]
+    [InlineData(typeof(MaskedTextBox), 120)]
+    [InlineData(typeof(MaskedTextBox), 144)]
+    public void TextBoxBase_ModernVisualStyles_SingleLineReservesBottomEdge(Type controlType, int dpi)
+    {
+        using SystemVisualSettingsTestScope settingsScope = new(
+            clientAreaAnimationEnabled: false,
+            highContrastEnabled: false);
+        using TextBoxBase control = (TextBoxBase)Activator.CreateInstance(controlType);
+        control.VisualStylesMode = VisualStylesMode.Net11;
+        _ = control.Handle;
+        control.DeviceDpiInternal = dpi;
+        control.Height = control.PreferredHeight;
+        control.TestAccessor.Dynamic.RecalculateVisualStylesClientArea();
+
+        Rectangle client = control.TestAccessor.Dynamic.GetNativeClientRectangle();
+        int bottomPadding = control.Height - client.Bottom;
+
+        Assert.True(bottomPadding >= ScaleHelper.ScaleToDpi(ModernControlVisualStyles.Fixed3DBorderPadding, dpi));
+        Assert.True(client.Height >= control.Font.Height + ScaleHelper.ScaleToDpi(3, dpi));
+    }
+
+    [WinFormsTheory]
+    [InlineData(typeof(TextBox))]
+    [InlineData(typeof(MaskedTextBox))]
+    public void TextBoxBase_ModernVisualStyles_ConstrainedHeightPreservesSingleLineTextMetrics(Type controlType)
+    {
+        using SystemVisualSettingsTestScope settingsScope = new(
+            clientAreaAnimationEnabled: false,
+            highContrastEnabled: false);
+        using TextBoxBase control = (TextBoxBase)Activator.CreateInstance(controlType);
+        control.AutoSize = false;
+        control.BorderStyle = BorderStyle.Fixed3D;
+        control.VisualStylesMode = VisualStylesMode.Net11;
+        _ = control.Handle;
+        control.DeviceDpiInternal = 120;
+
+        int minimumClientHeight = control.Font.Height + ScaleHelper.ScaleToDpi(3, 120);
+        int minimumVisiblePadding = ScaleHelper.ScaleToDpi(ModernControlVisualStyles.BorderThickness, 120);
+        control.Height = minimumClientHeight + 2 * minimumVisiblePadding;
+        control.TestAccessor.Dynamic.RecalculateVisualStylesClientArea();
+
+        Rectangle client = control.TestAccessor.Dynamic.GetNativeClientRectangle();
+        int bottomPadding = control.Height - client.Bottom;
+
+        Assert.Equal(minimumClientHeight, client.Height);
+        Assert.Equal(minimumVisiblePadding, bottomPadding);
+        Assert.True(bottomPadding < ScaleHelper.ScaleToDpi(ModernControlVisualStyles.Fixed3DBorderPadding, 120));
+    }
+
+    [WinFormsTheory]
+    [InlineData(typeof(TextBox))]
+    [InlineData(typeof(MaskedTextBox))]
+    public void TextBoxBase_ModernVisualStyles_FocusedBottomEdgeSurvivesClientRepaint(Type controlType)
+    {
+        using SystemVisualSettingsTestScope settingsScope = new(
+            clientAreaAnimationEnabled: false,
+            highContrastEnabled: false);
+        using TextBoxBase control = (TextBoxBase)Activator.CreateInstance(controlType);
+        control.VisualStylesMode = VisualStylesMode.Net11;
+        Color focusColor = TextBoxBase.GetVisualStylesFocusColor(Application.SystemVisualSettings.HighContrastEnabled);
+        control.BackColor = focusColor.GetBrightness() < 0.5f ? Color.White : Color.Black;
+        _ = control.Handle;
+        control.DeviceDpiInternal = 120;
+        control.Height = control.PreferredHeight;
+        control.TestAccessor.Dynamic.RecalculateVisualStylesClientArea();
+        control.TestAccessor.Dynamic.FocusIndicatorRenderer.SetFocused(true, false);
+
+        Rectangle client = control.TestAccessor.Dynamic.GetNativeClientRectangle();
+        using Bitmap bitmap = new(control.Width, control.Height);
+        using Graphics target = Graphics.FromImage(bitmap);
+        target.Clear(control.BackColor);
+        HDC hdc = (HDC)target.GetHdc();
+        try
+        {
+            using Graphics graphics = Graphics.FromHdc(hdc);
+            control.TestAccessor.Dynamic.OnNcPaint(graphics, hdc);
+        }
+        finally
+        {
+            target.ReleaseHdc((IntPtr)hdc);
+        }
+
+        using SolidBrush clientBrush = new(control.BackColor);
+        target.FillRectangle(clientBrush, client);
+
+        int edgeY = bitmap.Height - 2;
+        int centerColor = bitmap.GetPixel(bitmap.Width / 2, edgeY).ToArgb();
+        Assert.NotEqual(control.BackColor.ToArgb(), centerColor);
+        Assert.Equal(centerColor, bitmap.GetPixel(12, edgeY).ToArgb());
+        Assert.Equal(centerColor, bitmap.GetPixel(bitmap.Width - 13, edgeY).ToArgb());
+
+        for (int x = 0; x < 12; x++)
+        {
+            Color left = bitmap.GetPixel(x, edgeY);
+            Color right = bitmap.GetPixel(bitmap.Width - 1 - x, edgeY);
+            Assert.InRange(Math.Abs(left.R - right.R), 0, 20);
+            Assert.InRange(Math.Abs(left.G - right.G), 0, 20);
+            Assert.InRange(Math.Abs(left.B - right.B), 0, 20);
+        }
+    }
+
     [WinFormsFact]
     public void TextBoxBase_VisualStylesModeChanged_PreservesHandleAndSelection()
     {
