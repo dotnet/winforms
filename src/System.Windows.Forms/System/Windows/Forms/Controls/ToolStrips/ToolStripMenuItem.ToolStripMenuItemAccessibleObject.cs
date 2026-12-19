@@ -121,6 +121,21 @@ public partial class ToolStripMenuItem
 
         private protected override bool IsInternal => true;
 
+        internal override void Invoke()
+        {
+            ToolStrip? owningToolStrip = _owningToolStripMenuItem.Owner;
+
+            if (owningToolStrip is { IsHandleCreated: true })
+            {
+                owningToolStrip.BeginInvoke(new MethodInvoker(DoDefaultAction));
+
+                return;
+            }
+
+            // Preserve the previous synchronous behavior when the owner is absent or has no handle.
+            DoDefaultAction();
+        }
+
         internal override bool IsPatternSupported(UIA_PATTERN_ID patternId) =>
             patternId switch
             {
