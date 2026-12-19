@@ -1660,3 +1660,269 @@ public class ButtonVisualStylesTests
         public new void WndProc(ref Message message) => base.WndProc(ref message);
     }
 }
+
+/// <summary>
+///  Tests the modern button's border in different color modes and focus states.
+/// </summary>
+[Collection(nameof(ModernButtonBorderTests))]
+[CollectionDefinition(nameof(ModernButtonBorderTests), DisableParallelization = true)]
+public class ModernButtonBorderTests
+{
+    [WinFormsTheory]
+    [InlineData(1, 16, false)]
+    [InlineData(2, 16, false)]
+    [InlineData(3, 16, false)]
+    [InlineData(16, 1, false)]
+    [InlineData(16, 2, false)]
+    [InlineData(16, 3, false)]
+    [InlineData(6, 16, true)]
+    [InlineData(7, 16, true)]
+    [InlineData(8, 16, true)]
+    [InlineData(9, 16, true)]
+    [InlineData(16, 6, true)]
+    [InlineData(16, 7, true)]
+    [InlineData(16, 8, true)]
+    [InlineData(16, 9, true)]
+    public void ModernButton_DarkMode_SmallBounds_RenderWithoutThrowing(int width, int height, bool focused)
+    {
+        if (SystemInformation.HighContrast)
+        {
+            return;
+        }
+
+        var applicationAccessor = typeof(Application).TestAccessor.Dynamic;
+        SystemColorMode? previousColorMode = applicationAccessor.s_colorMode;
+        try
+        {
+            applicationAccessor.s_colorMode = SystemColorMode.Dark;
+            using Button button = new() { Size = new Size(width, height) };
+            ModernButtonDarkModeRenderer renderer = new() { FlatAppearance = button.FlatAppearance };
+            using Bitmap bitmap = new(20, 20);
+            using Graphics graphics = Graphics.FromImage(bitmap);
+            Rectangle? contentBounds = null;
+
+            renderer.RenderButton(
+                graphics,
+                button,
+                button.ClientRectangle,
+                FlatStyle.Standard,
+                VisualStyles.PushButtonState.Normal,
+                isDefault: false,
+                focused,
+                showFocusCues: true,
+                parentBackgroundColor: Color.Black,
+                backColor: Color.White,
+                paintContent: bounds => contentBounds = bounds);
+
+            int bodyInset = focused ? 3 : 0;
+            Assert.Equal(
+                new Rectangle(bodyInset + 4, bodyInset + 4, width - (2 * bodyInset) - 8, height - (2 * bodyInset) - 8),
+                contentBounds);
+        }
+        finally
+        {
+            applicationAccessor.s_colorMode = previousColorMode;
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(96)]
+    [InlineData(144)]
+    [InlineData(192)]
+    public void ModernButton_DarkMode_UnfocusedNormalColorsMatchClassic(int deviceDpi)
+    {
+        if (SystemInformation.HighContrast)
+        {
+            return;
+        }
+
+        var applicationAccessor = typeof(Application).TestAccessor.Dynamic;
+        SystemColorMode? previousColorMode = applicationAccessor.s_colorMode;
+        try
+        {
+            applicationAccessor.s_colorMode = SystemColorMode.Dark;
+            using Button button = new() { Size = new Size(120, 40) };
+            ModernButtonDarkModeRenderer modern = new()
+            {
+                DeviceDpi = deviceDpi,
+                FlatAppearance = button.FlatAppearance
+            };
+            FlatButtonDarkModeRenderer classic = new() { DeviceDpi = deviceDpi };
+            VisualStyles.PushButtonState state = VisualStyles.PushButtonState.Normal;
+            Color modernBackColor = modern.GetBackgroundColor(state, isDefault: false, customBaseColor: Color.Empty);
+            Assert.Equal(Color.FromArgb(0x2D, 0x2D, 0x2D), modernBackColor);
+
+            using Bitmap actual = new(button.Width, button.Height);
+            using Bitmap expected = new(button.Width, button.Height);
+            using Graphics actualGraphics = Graphics.FromImage(actual);
+            using Graphics expectedGraphics = Graphics.FromImage(expected);
+            modern.DrawButtonBackground(actualGraphics, button.ClientRectangle, state, isDefault: false, focused: false, modernBackColor);
+            classic.DrawButtonBackground(expectedGraphics, button.ClientRectangle, state, isDefault: false, focused: false, modernBackColor);
+
+            Assert.Equal(
+                modernBackColor.ToArgb(),
+                actual.GetPixel(button.Width / 2, button.Height / 2).ToArgb());
+            Assert.Equal(
+                expected.GetPixel(button.Width / 2, 1).ToArgb(),
+                actual.GetPixel(button.Width / 2, 1).ToArgb());
+            Assert.Equal(
+                expected.GetPixel(1, button.Height / 2).ToArgb(),
+                actual.GetPixel(1, button.Height / 2).ToArgb());
+        }
+        finally
+        {
+            applicationAccessor.s_colorMode = previousColorMode;
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(VisualStyles.PushButtonState.Normal, false, true, 96)]
+    [InlineData(VisualStyles.PushButtonState.Hot, false, true, 96)]
+    [InlineData(VisualStyles.PushButtonState.Pressed, false, true, 96)]
+    [InlineData(VisualStyles.PushButtonState.Normal, true, true, 96)]
+    [InlineData(VisualStyles.PushButtonState.Normal, true, false, 96)]
+    [InlineData(VisualStyles.PushButtonState.Normal, false, true, 144)]
+    [InlineData(VisualStyles.PushButtonState.Normal, false, true, 192)]
+    public void ModernButton_DarkMode_DrawsBorderWithAndWithoutFocus(
+        VisualStyles.PushButtonState state,
+        bool focused,
+        bool showFocusCues,
+        int deviceDpi)
+    {
+        if (SystemInformation.HighContrast)
+        {
+            return;
+        }
+
+        var applicationAccessor = typeof(Application).TestAccessor.Dynamic;
+        SystemColorMode? previousColorMode = applicationAccessor.s_colorMode;
+        try
+        {
+            applicationAccessor.s_colorMode = SystemColorMode.Dark;
+            using Button button = new() { Size = new Size(120, 40) };
+            ModernButtonDarkModeRenderer renderer = new()
+            {
+                DeviceDpi = deviceDpi,
+                FlatAppearance = button.FlatAppearance
+            };
+            using Bitmap bitmap = new(button.Width, button.Height);
+            using Graphics graphics = Graphics.FromImage(bitmap);
+            Color parentColor = Color.FromArgb(32, 32, 32);
+            Color backColor = renderer.GetBackgroundColor(state, isDefault: false);
+
+            renderer.RenderButton(
+                graphics,
+                button,
+                button.ClientRectangle,
+                FlatStyle.Standard,
+                state,
+                isDefault: false,
+                focused,
+                showFocusCues,
+                parentBackgroundColor: parentColor,
+                backColor,
+                paintContent: _ => { });
+
+            int edgeY = focused && showFocusCues ? 0 : 1;
+            Color edge = bitmap.GetPixel(bitmap.Width / 2, edgeY);
+            Assert.True(edge.R > backColor.R, $"Edge: {edge}, background: {backColor}");
+            if (focused && showFocusCues)
+            {
+                Assert.True(edge.R > 130, $"Focus ring: {edge}");
+            }
+
+            if (!focused || !showFocusCues)
+            {
+                using Bitmap expected = new(button.Width, button.Height);
+                using Graphics expectedGraphics = Graphics.FromImage(expected);
+                button.FlatAppearance.BorderColor = DarkModeButtonColors.DefaultColors.SingleBorderColor;
+                renderer.RenderButton(
+                    expectedGraphics,
+                    button,
+                    button.ClientRectangle,
+                    FlatStyle.Standard,
+                    state,
+                    isDefault: false,
+                    focused,
+                    showFocusCues,
+                    parentBackgroundColor: parentColor,
+                    backColor,
+                    paintContent: _ => { });
+
+                Assert.Equal(expected.GetPixel(bitmap.Width / 2, edgeY).ToArgb(), edge.ToArgb());
+            }
+
+            Assert.Equal(backColor.ToArgb(), bitmap.GetPixel(bitmap.Width / 2, bitmap.Height / 2).ToArgb());
+        }
+        finally
+        {
+            applicationAccessor.s_colorMode = previousColorMode;
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(false, false, VisualStyles.PushButtonState.Normal, 1, false, true)]
+    [InlineData(true, false, VisualStyles.PushButtonState.Normal, 1, false, true)]
+    [InlineData(true, false, VisualStyles.PushButtonState.Normal, 1, true, true)]
+    [InlineData(true, false, VisualStyles.PushButtonState.Normal, 0, true, false)]
+    [InlineData(true, true, VisualStyles.PushButtonState.Normal, 1, true, false)]
+    [InlineData(true, false, VisualStyles.PushButtonState.Disabled, 1, true, false)]
+    public void ModernButton_Border_RespectsModeAndAppearance(
+        bool dark,
+        bool isDefault,
+        VisualStyles.PushButtonState state,
+        int borderSize,
+        bool customBorder,
+        bool hasBorder)
+    {
+        if (SystemInformation.HighContrast)
+        {
+            return;
+        }
+
+        var applicationAccessor = typeof(Application).TestAccessor.Dynamic;
+        SystemColorMode? previousColorMode = applicationAccessor.s_colorMode;
+        try
+        {
+            applicationAccessor.s_colorMode = dark ? SystemColorMode.Dark : SystemColorMode.Classic;
+            using Button button = new();
+            button.FlatAppearance.BorderSize = borderSize;
+            if (customBorder)
+            {
+                button.FlatAppearance.BorderColor = Color.Lime;
+            }
+
+            ModernButtonDarkModeRenderer renderer = new() { FlatAppearance = button.FlatAppearance };
+            using Bitmap bitmap = new(80, 30);
+            using Graphics graphics = Graphics.FromImage(bitmap);
+            graphics.Clear(Color.Black);
+            Color bodyColor = Color.FromArgb(45, 45, 45);
+
+            renderer.DrawButtonBackground(
+                graphics,
+                new Rectangle(4, 4, 72, 22),
+                state,
+                isDefault,
+                focused: false,
+                backColor: bodyColor);
+
+            Color edge = bitmap.GetPixel(bitmap.Width / 2, dark ? 5 : 4);
+            if (!hasBorder)
+            {
+                Assert.True(edge.G <= bodyColor.G);
+            }
+            else if (customBorder)
+            {
+                Assert.True(edge.G > 100 && edge.R < bodyColor.R, $"Edge: {edge}");
+            }
+            else
+            {
+                Assert.True(edge.R > bodyColor.R + 20, $"Edge: {edge}");
+            }
+        }
+        finally
+        {
+            applicationAccessor.s_colorMode = previousColorMode;
+        }
+    }
+}
