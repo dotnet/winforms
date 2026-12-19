@@ -785,12 +785,15 @@ public abstract class ToolStripDropDownItem : ToolStripItem
                     if (childItem is null)
                         continue;
 
-                    // Checking if font was inherited from parent.
-                    Font currentFont = childItem.Font;
-                    if (!currentFont.Equals(childItem.OwnerItem?.Font))
+                    // Hosted controls handle DPI font scaling themselves.
+                    if (childItem is not ToolStripControlHost)
                     {
-                        float factor = (float)newDpi / oldDpi;
-                        childItem.Font = currentFont.WithSize(currentFont.Size * factor);
+                        Font currentFont = childItem.Font;
+                        if (!currentFont.Equals(childItem.OwnerItem?.Font))
+                        {
+                            float factor = (float)newDpi / oldDpi;
+                            childItem.Font = currentFont.WithSize(currentFont.Size * factor);
+                        }
                     }
 
                     childItem.DeviceDpi = newDpi;
