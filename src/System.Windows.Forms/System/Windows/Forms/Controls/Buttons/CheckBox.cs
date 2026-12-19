@@ -418,8 +418,10 @@ public partial class CheckBox : ButtonBase
     {
         get
         {
-            if (IsToggleSwitchAppearance
+            if (!AutoCheck
+                || IsToggleSwitchAppearance
                 || Appearance == Appearance.Button
+                || FlatStyle == FlatStyle.Standard
                 || !OwnerDraw)
             {
                 return base.DownChangeRectangle;
