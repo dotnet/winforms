@@ -7,6 +7,7 @@ using System.ComponentModel;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms.TestUtilities;
+using Microsoft.DotNet.RemoteExecutor;
 using Moq;
 using Point = System.Drawing.Point;
 using Size = System.Drawing.Size;
@@ -691,6 +692,59 @@ public partial class TextBoxBaseTests
         Rectangle[] scrollBarBounds = control.TestAccessor.Dynamic.GetVisibleScrollBarRectangles(bounds);
 
         Assert.Equal(2, scrollBarBounds.Length);
+    }
+
+    [Theory]
+    [InlineData(false, RightToLeft.No)]
+    [InlineData(false, RightToLeft.Yes)]
+    [InlineData(true, RightToLeft.No)]
+    [InlineData(true, RightToLeft.Yes)]
+    public void TextBoxBase_ModernGeometry_ScrollBarBoundsFollowCurrentDpi(bool richTextBox, RightToLeft rightToLeft)
+    {
+        // Set process DPI awareness before creating windows, without changing the test host's mode.
+        using RemoteInvokeHandle handle = RemoteExecutor.Invoke((richTextBoxString, rightToLeftString) =>
+        {
+            Assert.True(Application.SetHighDpiMode(HighDpiMode.PerMonitorV2));
+            Assert.True(ScaleHelper.IsThreadPerMonitorV2Aware);
+
+            using TextBoxBase control = bool.Parse(richTextBoxString)
+                ? new RichTextBox { ScrollBars = RichTextBoxScrollBars.ForcedBoth }
+                : new TextBox { ScrollBars = ScrollBars.Both };
+            control.VisualStylesMode = VisualStylesMode.Net11;
+            control.Multiline = true;
+            control.WordWrap = false;
+            control.RightToLeft = Enum.Parse<RightToLeft>(rightToLeftString);
+            control.Padding = new Padding(2, 3, 4, 5);
+            control.Size = new Size(600, 400);
+            control.Text = string.Join("\r\n", Enumerable.Repeat(new string('W', 200), 30));
+            control.CreateControl();
+
+            // Change the managed DPI independently of the HWND's metrics to exercise stale native geometry.
+            int[] dpis = [control.DeviceDpi, 96, 192, 96];
+            foreach (int dpi in dpis)
+            {
+                control.DeviceDpiInternal = dpi;
+                control.TestAccessor.Dynamic.OnDpiChangedAfterParent(EventArgs.Empty);
+
+                Rectangle bounds = new(Point.Empty, control.Size);
+                Rectangle clientBounds = control.TestAccessor.Dynamic.GetNativeClientRectangle();
+                Rectangle[] scrollBarBounds = control.TestAccessor.Dynamic.GetVisibleScrollBarRectangles(bounds);
+                int verticalWidth = SystemInformation.GetVerticalScrollBarWidthForDpi(dpi);
+                int horizontalHeight = SystemInformation.GetHorizontalScrollBarHeightForDpi(dpi);
+                WINDOW_EX_STYLE exStyle = (WINDOW_EX_STYLE)PInvokeCore.GetWindowLong(control, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE);
+                bool leftScrollBar = (exStyle & WINDOW_EX_STYLE.WS_EX_LEFTSCROLLBAR) != 0;
+                Rectangle horizontal = new(clientBounds.Left, clientBounds.Bottom, clientBounds.Width, horizontalHeight);
+                Rectangle vertical = new(
+                    leftScrollBar ? clientBounds.Left - verticalWidth : clientBounds.Right,
+                    clientBounds.Top,
+                    verticalWidth,
+                    clientBounds.Height);
+
+                Assert.Equal(
+                    [Rectangle.Intersect(bounds, horizontal), Rectangle.Intersect(bounds, vertical)],
+                    scrollBarBounds);
+            }
+        }, richTextBox.ToString(), rightToLeft.ToString());
     }
 
     [Fact]
