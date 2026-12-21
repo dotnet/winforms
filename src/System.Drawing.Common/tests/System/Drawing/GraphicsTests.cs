@@ -1565,11 +1565,14 @@ public partial class GraphicsTests
     [MemberData(nameof(RenderingOrigin_TestData))]
     public void RenderingOrigin_SetToCustom_RendersExpected(Point renderingOrigin, Color[][] expectedRendering)
     {
+        // A new Graphics starts at the (0, 0) origin. Each origin round-trips and shifts where the hatch
+        // pattern of a brush lands in the rendered pixels.
         Color red = Color.FromArgb(Color.Red.ToArgb());
 
         using Bitmap image = new(3, 3);
         using Graphics graphics = Graphics.FromImage(image);
         using HatchBrush brush = new(HatchStyle.Cross, red);
+        Assert.Equal(Point.Empty, graphics.RenderingOrigin);
         graphics.RenderingOrigin = renderingOrigin;
         Assert.Equal(renderingOrigin, graphics.RenderingOrigin);
 

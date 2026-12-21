@@ -22,6 +22,7 @@ public partial class Binding
 #pragma warning restore IDE0075
 
     private BindingManagerBase? _bindingManagerBase;
+    private RadioButtonBindingContext? _radioButtonBindingContext;
 
     private readonly BindToObject _bindToObject;
 
@@ -249,6 +250,7 @@ public partial class Binding
                 }
 
                 _bindingManagerBase = value;
+                _radioButtonBindingContext = null;
 
                 if (value is CurrencyManager newCurrencyManager)
                 {
@@ -411,6 +413,10 @@ public partial class Binding
             if (_controlUpdateMode != value)
             {
                 _controlUpdateMode = value;
+                if (value == ControlUpdateMode.Never)
+                {
+                    _radioButtonBindingContext = null;
+                }
 
                 // Refresh the control from the data source, to reflect the new update mode
                 if (IsBinding)
@@ -979,6 +985,32 @@ public partial class Binding
 
         try
         {
+            if (ControlUpdateMode != ControlUpdateMode.Never
+                && IsBinding
+                && _bindingManagerBase is { } manager
+                && BindableComponent is RadioButton radioButton
+                && string.Equals(PropertyName, nameof(RadioButton.Checked), StringComparison.OrdinalIgnoreCase))
+            {
+                bool sameCurrent = _radioButtonBindingContext?.IsCurrent(manager) == true;
+                // Only protect an immediate write to the same record; navigation must refresh the control.
+                if (!force
+                    && DataSourceUpdateMode == DataSourceUpdateMode.OnPropertyChanged
+                    && radioButton.IsUpdatingChecked
+                    && sameCurrent)
+                {
+                    return false;
+                }
+
+                if (!sameCurrent)
+                {
+                    _radioButtonBindingContext = new RadioButtonBindingContext(manager);
+                }
+            }
+            else
+            {
+                _radioButtonBindingContext = null;
+            }
+
             if (IsBinding)
             {
                 dataSourceValue = _bindToObject.GetValue();
@@ -998,6 +1030,11 @@ public partial class Binding
         }
         finally
         {
+            if (ControlUpdateMode == ControlUpdateMode.Never)
+            {
+                _radioButtonBindingContext = null;
+            }
+
             _state.ChangeFlags(BindingStates.InPushOrPull, false);
         }
 
@@ -1138,6 +1175,7 @@ public partial class Binding
         bool newBound = IsBindable && ComponentCreated && _bindingManagerBase.IsBinding;
         if (IsBinding != newBound)
         {
+            _radioButtonBindingContext = null;
             IsBinding = newBound;
             BindTarget(newBound);
             if (IsBinding)
@@ -1152,5 +1190,27 @@ public partial class Binding
                 }
             }
         }
+    }
+
+    /// <summary>
+    ///  Identifies the currency last read into a bound radio button without using record value equality.
+    /// </summary>
+    private sealed class RadioButtonBindingContext(BindingManagerBase manager)
+    {
+        private readonly BindingManagerBase _manager = manager;
+        private readonly object? _list = (manager as CurrencyManager)?.List;
+        private readonly int _position = manager.Position;
+        private readonly object? _current = manager.Position >= 0 && manager.Position < manager.Count
+            ? manager.Current
+            : null;
+
+        internal bool IsCurrent(BindingManagerBase manager)
+            => ReferenceEquals(_manager, manager)
+                && ReferenceEquals(_list, (manager as CurrencyManager)?.List)
+                && _position == manager.Position
+                && _current is not null
+                && manager.Position >= 0
+                && manager.Position < manager.Count
+                && ReferenceEquals(_current, manager.Current);
     }
 }

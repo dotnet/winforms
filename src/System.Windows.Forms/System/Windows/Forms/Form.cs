@@ -1493,6 +1493,24 @@ public partial class Form : ContainerControl
                     // and create the handle here.
 
                     Dock = DockStyle.None;
+
+                    // Leave the current parent before recording the new MDI parent. Otherwise removing this form
+                    // from it while adding it to the new MdiClient runs AssignParent(null), which clears the recorded
+                    // MDI parent. Check for an ownership cycle first so a rejected move keeps the current parent.
+                    CheckParentingCycle(value.MdiClient, this);
+                    if (ParentInternal is not null && ParentInternal != value.MdiClient)
+                    {
+                        ParentInternal = null;
+                    }
+
+                    // Handlers raised by the Dock reset or while leaving the current parent may have turned off
+                    // MDI mode on the new parent or made it owned by this form.
+                    if (!value.IsMdiContainer)
+                    {
+                        throw new ArgumentException(SR.MDIParentNotContainer, nameof(value));
+                    }
+
+                    CheckParentingCycle(value.MdiClient, this);
                     Properties.AddOrRemoveValue(s_propFormMdiParent, value);
 
                     SetState(States.TopLevel, false);

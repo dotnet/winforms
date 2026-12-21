@@ -55,8 +55,26 @@ public class DesignerActionListCollection : CollectionBase
 
     public void CopyTo(DesignerActionList?[] array, int index) => List.CopyTo(array, index);
 
+    protected override void OnInsert(int index, object? value)
+    {
+        ValidateList(value);
+    }
+
+    protected override void OnSet(int index, object? oldValue, object? newValue)
+    {
+        ValidateList(newValue);
+    }
+
     protected override void OnValidate(object value)
     {
-        // Don't perform any validation.
+        // Null list entries are allowed.
+    }
+
+    private static void ValidateList(object? value)
+    {
+        if (value is not null and not DesignerActionList)
+        {
+            throw new ArgumentException(null, nameof(value));
+        }
     }
 }

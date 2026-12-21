@@ -20,6 +20,34 @@ public class NumericUpDownTests
         Assert.Equal("0", nud.Text);
     }
 
+    // Up-down notifications from the NumericUpDown button control increment or decrement Value
+    // by Increment, while undefined button values leave Value and text unchanged.
+    [WinFormsTheory]
+    [InlineData(1, 7)]
+    [InlineData(2, 3)]
+    [InlineData(0, 5)]
+    [InlineData(3, 5)]
+    [InlineData(-1, 5)]
+    public void NumericUpDown_UpDownButtonsOnUpDown_ChangesValueForSupportedButtons(int buttonId, int expectedValue)
+    {
+        using NumericUpDown upDown = new()
+        {
+            Increment = 2,
+            Value = 5
+        };
+        int valueChangedCount = 0;
+        upDown.ValueChanged += (sender, e) => valueChangedCount++;
+
+        upDown.UpDownButtonsInternal.TestAccessor.Dynamic.OnUpDown(new UpDownEventArgs(buttonId));
+
+        Assert.Equal(expectedValue, upDown.Value);
+        Assert.Equal(expectedValue.ToString(), upDown.Text);
+        Assert.Equal(expectedValue == 5 ? 0 : 1, valueChangedCount);
+        Assert.False(upDown.IsHandleCreated);
+        Assert.False(upDown.UpDownButtonsInternal.IsHandleCreated);
+        Assert.False(upDown.TextBox.IsHandleCreated);
+    }
+
     [WinFormsTheory]
     [InlineData(1, false)]
     [InlineData(1, true)]

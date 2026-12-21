@@ -25,6 +25,7 @@
 // OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 // WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+using System.ComponentModel;
 using System.Drawing.Imaging;
 using System.Globalization;
 
@@ -440,6 +441,124 @@ public class PrinterSettingsTests
     {
         PrinterSettings printerSettings = new();
         AssertExtensions.Throws<ArgumentException>(null, () => printerSettings.ToPage = toPage);
+    }
+
+    [Theory]
+    [InlineData(PrintRange.AllPages)]
+    [InlineData(PrintRange.Selection)]
+    [InlineData(PrintRange.SomePages)]
+    [InlineData(PrintRange.CurrentPage)]
+    public void PrintRange_SetValue_PreservesPageRangeValues(PrintRange printRange)
+    {
+        // Choosing a print range mode must not reset the page limits or the chosen
+        // pages, and editing those pages afterwards must not change the chosen mode.
+        // Each row starts from a different mode so the setter must actually change it.
+        PrinterSettings printerSettings = new()
+        {
+            PrintRange = printRange == PrintRange.SomePages ? PrintRange.Selection : PrintRange.SomePages,
+            MinimumPage = 2,
+            MaximumPage = 40,
+            FromPage = 5,
+            ToPage = 12
+        };
+
+        printerSettings.PrintRange = printRange;
+
+        Assert.Equal(printRange, printerSettings.PrintRange);
+        Assert.Equal(2, printerSettings.MinimumPage);
+        Assert.Equal(40, printerSettings.MaximumPage);
+        Assert.Equal(5, printerSettings.FromPage);
+        Assert.Equal(12, printerSettings.ToPage);
+
+        printerSettings.FromPage = 7;
+        printerSettings.ToPage = 7;
+        printerSettings.MinimumPage = 1;
+        printerSettings.MaximumPage = 9;
+
+        Assert.Equal(printRange, printerSettings.PrintRange);
+        Assert.Equal(7, printerSettings.FromPage);
+        Assert.Equal(7, printerSettings.ToPage);
+        Assert.Equal(1, printerSettings.MinimumPage);
+        Assert.Equal(9, printerSettings.MaximumPage);
+    }
+
+    [Theory]
+    [InlineData(10, 5, 1, 20)]
+    [InlineData(5, 30, 1, 20)]
+    [InlineData(1, 5, 3, 20)]
+    [InlineData(0, 0, 20, 10)]
+    [InlineData(0, 0, 0, 0)]
+    public void PageRange_SetInconsistentValues_StoresValuesUnchanged(int fromPage, int toPage, int minimumPage, int maximumPage)
+    {
+        // The setters only reject negative values. Ranges where the start page is after the
+        // end page, or the chosen pages fall outside the limits, are stored as given and left
+        // for the consuming print dialog or print code to handle.
+        PrinterSettings printerSettings = new()
+        {
+            PrintRange = PrintRange.SomePages,
+            FromPage = fromPage,
+            ToPage = toPage,
+            MinimumPage = minimumPage,
+            MaximumPage = maximumPage
+        };
+
+        Assert.Equal(PrintRange.SomePages, printerSettings.PrintRange);
+        Assert.Equal(fromPage, printerSettings.FromPage);
+        Assert.Equal(toPage, printerSettings.ToPage);
+        Assert.Equal(minimumPage, printerSettings.MinimumPage);
+        Assert.Equal(maximumPage, printerSettings.MaximumPage);
+    }
+
+    [Theory]
+    [InlineData((PrintRange)4)]
+    [InlineData((PrintRange)0x003F_FFFF)]
+    [InlineData((PrintRange)0x0040_0001)]
+    [InlineData((PrintRange)0x0040_0002)]
+    public void PrintRange_SetInvalidValue_PreservesPreviousValue(PrintRange printRange)
+    {
+        // Values between the defined modes, and combinations of the current page mode with
+        // another mode, are rejected without replacing the previously chosen mode.
+        PrinterSettings printerSettings = new()
+        {
+            PrintRange = PrintRange.CurrentPage
+        };
+
+        Assert.Throws<InvalidEnumArgumentException>("value", () => printerSettings.PrintRange = printRange);
+        Assert.Equal(PrintRange.CurrentPage, printerSettings.PrintRange);
+    }
+
+    [Theory]
+    [InlineData(nameof(PrinterSettings.FromPage))]
+    [InlineData(nameof(PrinterSettings.ToPage))]
+    [InlineData(nameof(PrinterSettings.MinimumPage))]
+    [InlineData(nameof(PrinterSettings.MaximumPage))]
+    public void PageRange_SetNegativeValue_PreservesPreviousValues(string propertyName)
+    {
+        // A rejected negative page number must leave every previously configured page value
+        // and the chosen print range mode intact.
+        PrinterSettings printerSettings = new()
+        {
+            PrintRange = PrintRange.SomePages,
+            FromPage = 3,
+            ToPage = 8,
+            MinimumPage = 1,
+            MaximumPage = 10
+        };
+
+        Action setNegativeValue = propertyName switch
+        {
+            nameof(PrinterSettings.FromPage) => () => printerSettings.FromPage = -1,
+            nameof(PrinterSettings.ToPage) => () => printerSettings.ToPage = -1,
+            nameof(PrinterSettings.MinimumPage) => () => printerSettings.MinimumPage = -1,
+            _ => () => printerSettings.MaximumPage = -1
+        };
+
+        AssertExtensions.Throws<ArgumentException>(null, setNegativeValue);
+        Assert.Equal(PrintRange.SomePages, printerSettings.PrintRange);
+        Assert.Equal(3, printerSettings.FromPage);
+        Assert.Equal(8, printerSettings.ToPage);
+        Assert.Equal(1, printerSettings.MinimumPage);
+        Assert.Equal(10, printerSettings.MaximumPage);
     }
 
     [Fact(Skip = "Condition not met", SkipType = typeof(Helpers), SkipUnless = nameof(Helpers.AnyInstalledPrinters))]

@@ -198,7 +198,17 @@ public partial class RadioButton : ButtonBase
 
                 Invalidate();
                 Update();
-                PerformAutoUpdates(tabbedInto: false);
+                bool wasUpdatingChecked = IsUpdatingChecked;
+                IsUpdatingChecked = true;
+                try
+                {
+                    PerformAutoUpdates(tabbedInto: false);
+                }
+                finally
+                {
+                    IsUpdatingChecked = wasUpdatingChecked;
+                }
+
                 OnCheckedChanged(EventArgs.Empty);
 
                 if (animateToggleSwitch)
@@ -208,6 +218,9 @@ public partial class RadioButton : ButtonBase
             }
         }
     }
+
+    // Sibling bindings must not overwrite this value before CheckedChanged can write it to the source.
+    internal bool IsUpdatingChecked { get; private set; }
 
     private protected override bool OwnerDraw =>
         // Order is key here - do NOT change!

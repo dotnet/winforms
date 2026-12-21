@@ -4,6 +4,7 @@
 #nullable disable
 
 using System.Drawing;
+using System.Reflection;
 using System.Windows.Forms.TestUtilities;
 using Point = System.Drawing.Point;
 using Size = System.Drawing.Size;
@@ -592,18 +593,102 @@ public class ByteViewerTests
     [WinFormsFact]
     public void ByteViewer_SaveToFile_InvokeWithBytes_Success()
     {
+        // Saving creates a new file under a test-owned temp path containing exactly the viewer's bytes.
         using ByteViewer control = new();
         control.SetBytes([1, 2, 3]);
-        string path = "ByteViewerContent";
-        try
+        using TempFile file = TempFile.Create();
+        Assert.False(File.Exists(file.Path));
+
+        control.SaveToFile(file.Path);
+        Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(file.Path));
+    }
+
+    [WinFormsFact]
+    public void ByteViewer_SaveToFile_ReleasesFileHandle()
+    {
+        // After saving, the viewer must not keep the file open, so it can be reopened for writing and deleted.
+        using ByteViewer control = new();
+        control.SetBytes([1, 2, 3]);
+        using TempFile file = TempFile.Create();
+
+        control.SaveToFile(file.Path);
+
+        AssertFileNotHeldOpen(file.Path, expectedLength: 3);
+        File.Delete(file.Path);
+        Assert.False(File.Exists(file.Path));
+    }
+
+    [WinFormsFact]
+    public void ByteViewer_SaveToFile_ExistingFileOfSameLength_OverwritesContents()
+    {
+        // Saving over an existing file of the same length replaces every byte.
+        using ByteViewer control = new();
+        control.SetBytes([1, 2, 3]);
+        using TempFile file = TempFile.Create([9, 9, 9]);
+
+        control.SaveToFile(file.Path);
+        Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(file.Path));
+    }
+
+    [WinFormsFact]
+    public void ByteViewer_SaveToFile_ExistingShorterFile_ExtendsContents()
+    {
+        // Saving over a shorter existing file writes the whole buffer and grows the file to match.
+        using ByteViewer control = new();
+        control.SetBytes([1, 2, 3, 4, 5]);
+        using TempFile file = TempFile.Create([9]);
+
+        control.SaveToFile(file.Path);
+        Assert.Equal(new byte[] { 1, 2, 3, 4, 5 }, File.ReadAllBytes(file.Path));
+    }
+
+    [WinFormsFact]
+    public void ByteViewer_SaveToFile_MissingDirectory_ThrowsDirectoryNotFoundException()
+    {
+        // Saving into a directory that does not exist reports an I/O error, creates nothing,
+        // and keeps the viewer's bytes.
+        using ByteViewer control = new();
+        control.SetBytes([1, 2, 3]);
+        string directory = Path.Join(Path.GetTempPath(), Path.GetRandomFileName());
+        string path = Path.Join(directory, "content.bin");
+
+        Assert.Throws<DirectoryNotFoundException>(() => control.SaveToFile(path));
+        Assert.False(Directory.Exists(directory));
+        Assert.Equal(new byte[] { 1, 2, 3 }, control.GetBytes());
+    }
+
+    [WinFormsFact]
+    public void ByteViewer_SaveToFile_FileOpenElsewhere_ThrowsIOExceptionAndLeavesFileUnchanged()
+    {
+        // The viewer saves with exclusive access, so saving to a file that another handle already has
+        // open fails with an I/O error, leaves the file and the viewer's bytes unchanged, and leaves
+        // nothing held open once that other handle closes.
+        using ByteViewer control = new();
+        control.SetBytes([1, 2, 3]);
+        using TempFile file = TempFile.Create([9, 9, 9, 9]);
+
+        using (new FileStream(file.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
         {
-            control.SaveToFile(path);
-            Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(path));
+            IOException ex = Assert.Throws<IOException>(() => control.SaveToFile(file.Path));
+            Assert.Equal(ErrorSharingViolationHResult, ex.HResult);
         }
-        finally
-        {
-            File.Delete(path);
-        }
+
+        Assert.Equal(new byte[] { 9, 9, 9, 9 }, File.ReadAllBytes(file.Path));
+        Assert.Equal(new byte[] { 1, 2, 3 }, control.GetBytes());
+        AssertFileNotHeldOpen(file.Path, expectedLength: 4);
+    }
+
+    // HRESULT_FROM_WIN32 values for ERROR_SHARING_VIOLATION and ERROR_LOCK_VIOLATION.
+    private const int ErrorSharingViolationHResult = unchecked((int)0x80070020);
+    private const int ErrorLockViolationHResult = unchecked((int)0x80070021);
+
+    // Opens the file for writing while allowing any sharing. This fails if a handle that denies write
+    // sharing (such as one the viewer leaked from loading or saving) is still open, but tolerates fully
+    // shared handles that other processes, such as anti-malware scanners, may briefly hold.
+    private static void AssertFileNotHeldOpen(string path, long expectedLength)
+    {
+        using FileStream stream = new(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete);
+        Assert.Equal(expectedLength, stream.Length);
     }
 
     [WinFormsFact]
@@ -847,6 +932,117 @@ public class ByteViewerTests
         Assert.False(control.IsHandleCreated);
     }
 
+    // Auto keeps the requested mode while classifying short buffers, signatures and threshold samples.
+    [WinFormsTheory]
+    [InlineData(new byte[0], DisplayMode.Hexdump)]
+    [InlineData(new byte[] { 97, 98, 99, 100, 101, 102, 103 }, DisplayMode.Hexdump)]
+    [InlineData(new byte[] { 0, 0, 0, 0, 0, 0, 0, 0 }, DisplayMode.Hexdump)]
+    [InlineData(new byte[] { 255, 254, 65, 0, 66, 0, 67, 0 }, DisplayMode.Unicode)]
+    [InlineData(new byte[] { 254, 255, 65, 66, 0, 66, 0, 67 }, DisplayMode.Hexdump)]
+    [InlineData(new byte[] { 60, 63, 120, 109, 108, 32, 32, 32 }, DisplayMode.Ansi)]
+    [InlineData(new byte[] { 97, 98, 99, 100, 101, 102, 103, 104 }, DisplayMode.Unicode)]
+    [InlineData(new byte[] { 97, 98, 97, 98, 97, 98, 97, 98, 97, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, DisplayMode.Ansi)]
+    [InlineData(new byte[] { 97, 32, 97, 32, 97, 32, 97, 32, 33, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, DisplayMode.Ansi)]
+    [InlineData(new byte[] { 97, 32, 97, 32, 97, 32, 33, 32, 33, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, DisplayMode.Hexdump)]
+    public void ByteViewer_SetDisplayMode_Auto_ClassifiesBytes(byte[] bytes, DisplayMode expected)
+    {
+        using ByteViewer control = new();
+        control.SetBytes(bytes);
+        control.SetDisplayMode(DisplayMode.Auto);
+
+        Assert.Same(bytes, control.GetBytes());
+        Assert.Equal(DisplayMode.Auto, control.GetDisplayMode());
+        Assert.Equal(expected, typeof(ByteViewer).GetField("_realDisplayMode", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(control));
+        Assert.False(control.IsHandleCreated);
+    }
+
+    // Replacing data in Auto mode reclassifies it without changing the selected mode.
+    [WinFormsFact]
+    public void ByteViewer_SetBytes_Auto_ReclassifiesReplacement()
+    {
+        using ByteViewer control = new();
+        control.SetBytes([60, 63, 120, 109, 108, 32, 32, 32]);
+        control.SetDisplayMode(DisplayMode.Auto);
+        TextBox textBox = control.Controls.OfType<TextBox>().Single();
+        Assert.Equal("<?xml   ", textBox.Text);
+        Assert.True(textBox.Visible);
+
+        byte[] replacement = [0, 0, 0, 0, 0, 0, 0, 0];
+        control.SetBytes(replacement);
+        Assert.Same(replacement, control.GetBytes());
+        Assert.Equal(DisplayMode.Auto, control.GetDisplayMode());
+        Assert.False(textBox.Visible);
+        Assert.Equal(DisplayMode.Hexdump, typeof(ByteViewer).GetField("_realDisplayMode", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(control));
+        Assert.False(control.IsHandleCreated);
+    }
+
+    // Auto samples only the first 512 bytes of a large buffer when choosing a mode.
+    [WinFormsFact]
+    public void ByteViewer_SetDisplayMode_Auto_LargeBufferSamplesPrefix()
+    {
+        byte[] bytes = new byte[2048];
+        for (int i = 0; i < 512; i += 2)
+        {
+            bytes[i] = (byte)'a';
+            bytes[i + 1] = (byte)' ';
+        }
+
+        using ByteViewer control = new();
+        control.SetBytes(bytes);
+        control.SetDisplayMode(DisplayMode.Auto);
+
+        Assert.Same(bytes, control.GetBytes());
+        Assert.Equal(DisplayMode.Auto, control.GetDisplayMode());
+        Assert.Equal(DisplayMode.Ansi, typeof(ByteViewer).GetField("_realDisplayMode", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(control));
+        Assert.False(control.IsHandleCreated);
+    }
+
+    // A trailing unpaired Unicode byte is not displayed, but the original bytes are retained.
+    [WinFormsTheory]
+    [InlineData(new byte[0], "")]
+    [InlineData(new byte[] { 65 }, "")]
+    [InlineData(new byte[] { 65, 0, 66 }, "A")]
+    [InlineData(new byte[] { 65, 0, 66, 0, 67 }, "AB")]
+    public void ByteViewer_SetDisplayMode_Unicode_OddBytes(byte[] bytes, string expected)
+    {
+        byte[] originalBytes = (byte[])bytes.Clone();
+        using ByteViewer control = new();
+        control.SetBytes([90, 0]);
+        control.SetDisplayMode(DisplayMode.Unicode);
+        control.SetBytes(bytes);
+
+        Assert.Same(bytes, control.GetBytes());
+        Assert.Equal(originalBytes, control.GetBytes());
+        Assert.Equal(DisplayMode.Unicode, control.GetDisplayMode());
+        Assert.Equal(expected, control.Controls.OfType<TextBox>().Single().Text);
+        Assert.False(control.IsHandleCreated);
+    }
+
+    // Valid line indexes are retained; negative and past-the-end indexes reset to the first line.
+    [WinFormsTheory]
+    [InlineData(0, 0, 0)]
+    [InlineData(1, 0, 0)]
+    [InlineData(16, 1, 0)]
+    [InlineData(17, 1, 1)]
+    [InlineData(17, 2, 0)]
+    [InlineData(32, 1, 1)]
+    [InlineData(32, 2, 0)]
+    [InlineData(33, 2, 2)]
+    [InlineData(33, 3, 0)]
+    [InlineData(33, -1, 0)]
+    [InlineData(33, int.MinValue, 0)]
+    [InlineData(33, int.MaxValue, 0)]
+    public void ByteViewer_SetStartLine_ClampsInvalidIndexes(int byteCount, int line, int expected)
+    {
+        using ByteViewer control = new();
+        control.SetBytes(new byte[byteCount]);
+        control.SetStartLine(1);
+        control.SetStartLine(line);
+
+        Assert.Equal(expected, typeof(ByteViewer).GetField("_startLine", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(control));
+        Assert.False(control.IsHandleCreated);
+    }
+
     [WinFormsTheory]
     [InvalidEnumData<DisplayMode>]
     public void ByteViewer_SetDisplayMode_InvokeInvalidMode_ThrowsInvalidEnumArgumentException(DisplayMode value)
@@ -891,6 +1087,155 @@ public class ByteViewerTests
         using ByteViewer control = new();
         control.SetBytes(Array.Empty<byte>());
         Assert.Throws<ArgumentException>("path", () => control.SetFile(path));
+    }
+
+    [WinFormsFact]
+    public void ByteViewer_SetFile_ReleasesFileHandle()
+    {
+        // After loading, the viewer must not keep the source file open, so it can be reopened for writing and deleted.
+        using ByteViewer control = new();
+        using TempFile file = TempFile.Create([1, 2, 3]);
+
+        control.SetFile(file.Path);
+
+        AssertFileNotHeldOpen(file.Path, expectedLength: 3);
+        File.Delete(file.Path);
+        Assert.False(File.Exists(file.Path));
+        Assert.Equal(new byte[] { 1, 2, 3 }, control.GetBytes());
+    }
+
+    [WinFormsFact]
+    public void ByteViewer_SetFile_MissingFile_ThrowsFileNotFoundExceptionAndKeepsBytes()
+    {
+        // Loading a file that does not exist reports an I/O error and keeps the previously shown bytes.
+        using ByteViewer control = new();
+        control.SetBytes([4, 5, 6]);
+        using TempFile file = TempFile.Create();
+        Assert.False(File.Exists(file.Path));
+
+        Assert.Throws<FileNotFoundException>(() => control.SetFile(file.Path));
+        Assert.Equal(new byte[] { 4, 5, 6 }, control.GetBytes());
+        Assert.False(File.Exists(file.Path));
+    }
+
+    [WinFormsFact]
+    public void ByteViewer_SetFile_MissingDirectory_ThrowsDirectoryNotFoundExceptionAndKeepsBytes()
+    {
+        // Loading from a directory that does not exist reports an I/O error and keeps the previously shown bytes.
+        using ByteViewer control = new();
+        control.SetBytes([4, 5, 6]);
+        string path = Path.Join(Path.GetTempPath(), Path.GetRandomFileName(), "content.bin");
+
+        Assert.Throws<DirectoryNotFoundException>(() => control.SetFile(path));
+        Assert.Equal(new byte[] { 4, 5, 6 }, control.GetBytes());
+    }
+
+    [WinFormsFact]
+    public void ByteViewer_SetFile_FileOpenWithoutReadSharing_ThrowsIOExceptionAndKeepsBytes()
+    {
+        // Loading a file that another handle has open without read sharing fails before it is read,
+        // with an I/O error, and keeps the previously shown bytes.
+        using ByteViewer control = new();
+        control.SetBytes([4, 5, 6]);
+        using TempFile file = TempFile.Create([1, 2, 3]);
+
+        using (new FileStream(file.Path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            IOException ex = Assert.Throws<IOException>(() => control.SetFile(file.Path));
+            Assert.Equal(ErrorSharingViolationHResult, ex.HResult);
+        }
+
+        Assert.Equal(new byte[] { 4, 5, 6 }, control.GetBytes());
+        AssertFileNotHeldOpen(file.Path, expectedLength: 3);
+    }
+
+    [WinFormsFact]
+    public void ByteViewer_SetFile_ReadFailsAfterOpen_ThrowsIOExceptionReleasesFileAndKeepsBytes()
+    {
+        // A byte-range lock lets the viewer open the file but makes reading it fail. Windows scopes the lock to
+        // the locking handle, so the viewer's own handle is denied even within this process. The load reports
+        // an I/O error, keeps the previously shown bytes, and closes the file it opened.
+        using ByteViewer control = new();
+        control.SetBytes([4, 5, 6]);
+        using TempFile file = TempFile.Create([1, 2, 3]);
+
+        using (FileStream locker = new(file.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        {
+            locker.Lock(0, 3);
+            try
+            {
+                IOException ex = Assert.Throws<IOException>(() => control.SetFile(file.Path));
+                Assert.Equal(ErrorLockViolationHResult, ex.HResult);
+            }
+            finally
+            {
+                locker.Unlock(0, 3);
+            }
+        }
+
+        Assert.Equal(new byte[] { 4, 5, 6 }, control.GetBytes());
+        AssertFileNotHeldOpen(file.Path, expectedLength: 3);
+    }
+
+    public static TheoryData<byte[]> SetFileSaveToFileRoundTrip_TestData() => new()
+    {
+        Array.Empty<byte>(),
+        new byte[] { 0x00, 0x7F, 0x80, 0xFF },
+        Enumerable.Range(0, 1000).Select(i => (byte)i).ToArray()
+    };
+
+    [WinFormsTheory]
+    [MemberData(nameof(SetFileSaveToFileRoundTrip_TestData))]
+    public void ByteViewer_SetFile_SaveToFile_RoundTripsBytes(byte[] bytes)
+    {
+        // Loading a file and saving it to a new path reproduces the original bytes exactly, replacing
+        // whatever was shown before, including empty content and content spanning many hex-dump lines.
+        using ByteViewer control = new();
+        control.SetBytes([0xAA, 0xBB, 0xCC, 0xDD, 0xEE]);
+        using TempFile source = TempFile.Create(bytes);
+        using TempFile destination = TempFile.Create();
+
+        control.SetFile(source.Path);
+        control.SaveToFile(destination.Path);
+
+        Assert.Equal(bytes, File.ReadAllBytes(destination.Path));
+        Assert.Equal(bytes, File.ReadAllBytes(source.Path));
+    }
+
+    [WinFormsFact]
+    public void ByteViewer_Dispose_DisposesChildControls()
+    {
+        // Disposing the viewer also disposes the scroll bar and text box it creates internally.
+        ByteViewer control = new();
+        control.SetBytes([1, 2, 3]);
+        Control[] children = [.. control.Controls.Cast<Control>()];
+        Assert.Equal(2, children.Length);
+        Assert.Contains(children, c => c is VScrollBar);
+        Assert.Contains(children, c => c is TextBox);
+        Assert.All(children, c => Assert.False(c.IsDisposed));
+
+        control.Dispose();
+
+        Assert.True(control.IsDisposed);
+        Assert.All(children, c => Assert.True(c.IsDisposed));
+    }
+
+    [WinFormsFact]
+    public void ByteViewer_OnPaint_Hexdump_DoesNotDisposeCallerGraphics()
+    {
+        // Painting the hex dump draws on the caller's Graphics without disposing it, so the caller can keep using it.
+        using SubByteViewer control = new();
+        control.SetBytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
+        control.SetDisplayMode(DisplayMode.Hexdump);
+        using Bitmap image = new(10, 10);
+        using Graphics graphics = Graphics.FromImage(image);
+        using PaintEventArgs eventArgs = new(graphics, new Rectangle(1, 2, 3, 4));
+
+        control.OnPaint(eventArgs);
+
+        graphics.Clear(Color.Red);
+        graphics.Flush();
+        Assert.Equal(Color.Red.ToArgb(), image.GetPixel(0, 0).ToArgb());
     }
 
     [WinFormsTheory]

@@ -31,6 +31,104 @@ namespace System.Drawing.Printing.Tests;
 
 public class PrinterUnitConvertTests
 {
+    // The same fractional length is preserved across every pair of printer units.
+    [Theory]
+    [InlineData(12.5, PrinterUnit.Display, PrinterUnit.Display, 12.5)]
+    [InlineData(12.5, PrinterUnit.Display, PrinterUnit.ThousandthsOfAnInch, 125.0)]
+    [InlineData(12.5, PrinterUnit.Display, PrinterUnit.HundredthsOfAMillimeter, 317.5)]
+    [InlineData(12.5, PrinterUnit.Display, PrinterUnit.TenthsOfAMillimeter, 31.75)]
+    [InlineData(125.0, PrinterUnit.ThousandthsOfAnInch, PrinterUnit.Display, 12.5)]
+    [InlineData(125.0, PrinterUnit.ThousandthsOfAnInch, PrinterUnit.ThousandthsOfAnInch, 125.0)]
+    [InlineData(125.0, PrinterUnit.ThousandthsOfAnInch, PrinterUnit.HundredthsOfAMillimeter, 317.5)]
+    [InlineData(125.0, PrinterUnit.ThousandthsOfAnInch, PrinterUnit.TenthsOfAMillimeter, 31.75)]
+    [InlineData(317.5, PrinterUnit.HundredthsOfAMillimeter, PrinterUnit.Display, 12.5)]
+    [InlineData(317.5, PrinterUnit.HundredthsOfAMillimeter, PrinterUnit.ThousandthsOfAnInch, 125.0)]
+    [InlineData(317.5, PrinterUnit.HundredthsOfAMillimeter, PrinterUnit.HundredthsOfAMillimeter, 317.5)]
+    [InlineData(317.5, PrinterUnit.HundredthsOfAMillimeter, PrinterUnit.TenthsOfAMillimeter, 31.75)]
+    [InlineData(31.75, PrinterUnit.TenthsOfAMillimeter, PrinterUnit.Display, 12.5)]
+    [InlineData(31.75, PrinterUnit.TenthsOfAMillimeter, PrinterUnit.ThousandthsOfAnInch, 125.0)]
+    [InlineData(31.75, PrinterUnit.TenthsOfAMillimeter, PrinterUnit.HundredthsOfAMillimeter, 317.5)]
+    [InlineData(31.75, PrinterUnit.TenthsOfAMillimeter, PrinterUnit.TenthsOfAMillimeter, 31.75)]
+    public void Convert_Double_FractionalLength_ReturnsExpected(
+        double value, PrinterUnit fromUnit, PrinterUnit toUnit, double expected)
+    {
+        Assert.Equal(expected, PrinterUnitConvert.Convert(value, fromUnit, toUnit), precision: 8);
+    }
+
+    // Zero and negative fractional lengths retain their sign and scale.
+    [Theory]
+    [InlineData(0.0, 0.0)]
+    [InlineData(-12.5, -31.75)]
+    [InlineData(12.5, 31.75)]
+    public void Convert_Double_SignedValues_ReturnsExpected(double value, double expected)
+    {
+        Assert.Equal(expected, PrinterUnitConvert.Convert(value, PrinterUnit.Display, PrinterUnit.TenthsOfAMillimeter), precision: 8);
+    }
+
+    // Integer conversions round midpoint values to the nearest even integer for both signs.
+    [Theory]
+    [InlineData(-26, -3)]
+    [InlineData(-25, -2)]
+    [InlineData(-15, -2)]
+    [InlineData(-5, 0)]
+    [InlineData(-4, 0)]
+    [InlineData(0, 0)]
+    [InlineData(4, 0)]
+    [InlineData(5, 0)]
+    [InlineData(15, 2)]
+    [InlineData(25, 2)]
+    [InlineData(26, 3)]
+    public void Convert_Int_Rounding_ReturnsExpected(int value, int expected)
+    {
+        Assert.Equal(expected, PrinterUnitConvert.Convert(value, PrinterUnit.ThousandthsOfAnInch, PrinterUnit.Display));
+    }
+
+    // Values at the integer limits and safely scaled near them remain representable.
+    [Theory]
+    [InlineData(int.MinValue, PrinterUnit.Display, PrinterUnit.Display, int.MinValue)]
+    [InlineData(int.MaxValue, PrinterUnit.Display, PrinterUnit.Display, int.MaxValue)]
+    [InlineData(-214748364, PrinterUnit.Display, PrinterUnit.ThousandthsOfAnInch, -2147483640)]
+    [InlineData(214748364, PrinterUnit.Display, PrinterUnit.ThousandthsOfAnInch, 2147483640)]
+    public void Convert_Int_RepresentableLimits_ReturnsExpected(
+        int value, PrinterUnit fromUnit, PrinterUnit toUnit, int expected)
+    {
+        Assert.Equal(expected, PrinterUnitConvert.Convert(value, fromUnit, toUnit));
+    }
+
+    // Each signed geometry component is rounded independently.
+    [Fact]
+    public void Convert_Geometry_SignedComponents_ReturnsExpected()
+    {
+        const PrinterUnit FromUnit = PrinterUnit.ThousandthsOfAnInch;
+        const PrinterUnit ToUnit = PrinterUnit.Display;
+
+        Assert.Equal(new Point(0, -2), PrinterUnitConvert.Convert(new Point(5, -15), FromUnit, ToUnit));
+        Assert.Equal(new Size(2, -4), PrinterUnitConvert.Convert(new Size(25, -35), FromUnit, ToUnit));
+        Assert.Equal(new Rectangle(0, -2, 2, -4), PrinterUnitConvert.Convert(new Rectangle(5, -15, 25, -35), FromUnit, ToUnit));
+    }
+
+    // Midpoint margins survive a conversion back after their public integer values are rounded.
+    [Fact]
+    public void Convert_Margins_FractionalRoundTrip_PreservesValues()
+    {
+        Margins original = new(5, 15, 25, 35);
+        Margins converted = PrinterUnitConvert.Convert(original, PrinterUnit.ThousandthsOfAnInch, PrinterUnit.Display);
+
+        Assert.Equal(new Margins(0, 2, 2, 4), converted);
+        Assert.Equal(original, PrinterUnitConvert.Convert(converted, PrinterUnit.Display, PrinterUnit.ThousandthsOfAnInch));
+    }
+
+    // Metric conversion retains fractional precision beyond one decimal place on a round trip.
+    [Fact]
+    public void Convert_Margins_MetricRoundTrip_PreservesValues()
+    {
+        Margins original = new(11, 22, 33, 44);
+        Margins converted = PrinterUnitConvert.Convert(original, PrinterUnit.HundredthsOfAMillimeter, PrinterUnit.Display);
+
+        Assert.Equal(new Margins(0, 1, 1, 2), converted);
+        Assert.Equal(original, PrinterUnitConvert.Convert(converted, PrinterUnit.Display, PrinterUnit.HundredthsOfAMillimeter));
+    }
+
     [Theory]
     [InlineData(PrinterUnit.Display, PrinterUnit.Display, 100)]
     [InlineData(PrinterUnit.Display, PrinterUnit.HundredthsOfAMillimeter, 2540)]

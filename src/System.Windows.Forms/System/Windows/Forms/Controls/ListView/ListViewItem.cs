@@ -908,11 +908,12 @@ public partial class ListViewItem : ICloneable, ISerializable
         else
         {
             newItem = (ListViewItem)Activator.CreateInstance(clonedType)!;
-        }
 
-        foreach (ListViewSubItem subItem in clonedSubItems)
-        {
-            newItem._subItems.Add(subItem);
+            // The constructor used for exact ListViewItem clones already stores the cloned subitems.
+            foreach (ListViewSubItem subItem in clonedSubItems)
+            {
+                newItem._subItems.Add(subItem);
+            }
         }
 
         newItem.ImageIndexer.Index = ImageIndexer.Index;
