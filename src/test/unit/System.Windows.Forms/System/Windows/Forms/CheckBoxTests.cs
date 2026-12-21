@@ -827,6 +827,9 @@ public class CheckBoxTests : AbstractButtonBaseTests
     public void CheckBox_InheritedNet11_OnPaint_GlyphBorderIsCrispSinglePixelLine(
         FlatStyle flatStyle)
     {
+        using IDisposable dpiScope = ScaleHelper.EnterDpiAwarenessScope(
+            DPI_AWARENESS_CONTEXT.DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+
         if (SystemInformation.HighContrast)
         {
             return;
@@ -851,6 +854,7 @@ public class CheckBoxTests : AbstractButtonBaseTests
         };
         form.Controls.Add(box);
         box.DeviceDpiInternal = 96;
+        Assert.Equal(96, box.DeviceDpi);
         box.FlatAppearance.BorderColor = Color.Lime;
 
         Assert.Equal(VisualStylesMode.Inherit, box.VisualStylesMode);
@@ -888,6 +892,94 @@ public class CheckBoxTests : AbstractButtonBaseTests
         Assert.Equal(
             PixelOffsetMode.Default,
             graphics.PixelOffsetMode);
+    }
+
+    [WinFormsTheory]
+    [InlineData(FlatStyle.Popup, 13, 3, 2)]
+    [InlineData(FlatStyle.Popup, 14, 4, 3)]
+    [InlineData(FlatStyle.Popup, 16, 4, 3)]
+    [InlineData(FlatStyle.Standard, 13, 2, 1)]
+    [InlineData(FlatStyle.Standard, 7, 1, 0)]
+    [InlineData(FlatStyle.Flat, 13, 0, 0)]
+    public void CheckBox_ModernGlyph_BorderCornersFollowOuterShape(
+        FlatStyle flatStyle,
+        int glyphSize,
+        int outerDiameter,
+        int borderDiameter)
+    {
+        using IDisposable dpiScope = ScaleHelper.EnterDpiAwarenessScope(
+            DPI_AWARENESS_CONTEXT.DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        using SystemVisualSettingsTestScope settingsScope = new(clientAreaAnimationEnabled: false);
+        using CheckBox box = new() { DeviceDpiInternal = 96 };
+        Assert.Equal(96, box.DeviceDpi);
+
+        Rectangle bounds = new(4, 4, glyphSize, glyphSize);
+        using Bitmap actual = new(glyphSize + 8, glyphSize + 8);
+        using Graphics graphics = Graphics.FromImage(actual);
+        graphics.Clear(Color.Magenta);
+
+        box.CheckGlyphRenderer.DrawGlyph(
+            graphics,
+            bounds,
+            flatStyle,
+            enabled: true,
+            hovered: false,
+            focused: false,
+            customOnColor: null,
+            customBorderColor: Color.Lime);
+
+        using Bitmap expected = new(actual.Width, actual.Height);
+        using Graphics expectedGraphics = Graphics.FromImage(expected);
+        expectedGraphics.Clear(Color.Magenta);
+        expectedGraphics.SmoothingMode = SmoothingMode.AntiAlias;
+        expectedGraphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+        using GraphicsPath outerPath = new();
+        using GraphicsPath borderPath = new();
+        RectangleF borderBounds = new(4.5f, 4.5f, glyphSize - 1, glyphSize - 1);
+        if (outerDiameter == 0)
+        {
+            outerPath.AddRectangle(bounds);
+        }
+        else
+        {
+            outerPath.AddRoundedRectangle(bounds, new Size(outerDiameter, outerDiameter));
+        }
+
+        if (borderDiameter == 0)
+        {
+            borderPath.AddRectangle(borderBounds);
+        }
+        else
+        {
+            borderPath.AddRoundedRectangle(borderBounds, new SizeF(borderDiameter, borderDiameter));
+        }
+
+        Color fillColor = Application.IsDarkModeEnabled
+            ? Color.FromArgb(0x2D, 0x2D, 0x2D)
+            : Color.White;
+        using SolidBrush fillBrush = new(fillColor);
+        using Pen borderPen = new(Color.Lime, 1);
+        expectedGraphics.FillPath(fillBrush, outerPath);
+        expectedGraphics.DrawPath(borderPen, borderPath);
+
+        for (int y = 0; y < 3; y++)
+        {
+            for (int x = 0; x < 3; x++)
+            {
+                Assert.Equal(
+                    expected.GetPixel(bounds.Left + x, bounds.Top + y),
+                    actual.GetPixel(bounds.Left + x, bounds.Top + y));
+                Assert.Equal(
+                    expected.GetPixel(bounds.Right - 1 - x, bounds.Top + y),
+                    actual.GetPixel(bounds.Right - 1 - x, bounds.Top + y));
+                Assert.Equal(
+                    expected.GetPixel(bounds.Left + x, bounds.Bottom - 1 - y),
+                    actual.GetPixel(bounds.Left + x, bounds.Bottom - 1 - y));
+                Assert.Equal(
+                    expected.GetPixel(bounds.Right - 1 - x, bounds.Bottom - 1 - y),
+                    actual.GetPixel(bounds.Right - 1 - x, bounds.Bottom - 1 - y));
+            }
+        }
     }
 
     [Fact]

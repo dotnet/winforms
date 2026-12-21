@@ -146,12 +146,7 @@ internal sealed class AnimatedCheckGlyphRenderer : AnimatedControlRenderer
             // to FlatStyle.Standard and FlatStyle.Flat (see https://github.com/dotnet/winforms/issues/14757).
             int borderThickness = Math.Max(1, Control.LogicalToDeviceUnits(1));
             float borderInset = borderThickness / 2f;
-            RectangleF borderBounds = new(
-                bounds.X + borderInset,
-                bounds.Y + borderInset,
-                bounds.Width - borderThickness,
-                bounds.Height - borderThickness);
-            using GraphicsPath borderPath = CreateBoxPath(borderBounds, flatStyle);
+            using GraphicsPath borderPath = CreateBoxPath(bounds, flatStyle, borderInset);
 
             using (var pen = new Pen(borderColor, borderThickness))
             {
@@ -251,17 +246,21 @@ internal sealed class AnimatedCheckGlyphRenderer : AnimatedControlRenderer
     private static float EaseOut(float progress)
         => 1 - ((1 - progress) * (1 - progress));
 
-    private static GraphicsPath CreateBoxPath(RectangleF bounds, FlatStyle flatStyle)
+    private static GraphicsPath CreateBoxPath(RectangleF bounds, FlatStyle flatStyle, float inset = 0)
     {
+        double radiusFactor = flatStyle == FlatStyle.Popup ? 0.3 : 0.2;
+        float radius = Math.Max(1, (int)(Math.Min(bounds.Width, bounds.Height) * radiusFactor));
+        bounds.Inflate(-inset, -inset);
+        // AddRoundedRectangle uses the arc diameter, so both sides of the inset reduce it.
+        radius = Math.Max(0, radius - (2 * inset));
+
         GraphicsPath path = new();
-        if (flatStyle == FlatStyle.Flat)
+        if (flatStyle == FlatStyle.Flat || radius == 0)
         {
             path.AddRectangle(bounds);
             return path;
         }
 
-        double radiusFactor = flatStyle == FlatStyle.Popup ? 0.3 : 0.2;
-        int radius = Math.Max(1, (int)(Math.Min(bounds.Width, bounds.Height) * radiusFactor));
         path.AddRoundedRectangle(bounds, new SizeF(radius, radius));
         return path;
     }

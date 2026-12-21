@@ -772,6 +772,9 @@ public class ButtonVisualStylesTests
     [WinFormsFact]
     public void Button_Standard_InheritedNet11_OnPaint_BorderIsCrispSinglePixelLine()
     {
+        using IDisposable dpiScope = ScaleHelper.EnterDpiAwarenessScope(
+            DPI_AWARENESS_CONTEXT.DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+
         if (SystemInformation.HighContrast || Application.IsDarkModeEnabled)
         {
             return;
@@ -793,6 +796,7 @@ public class ButtonVisualStylesTests
         };
         form.Controls.Add(button);
         button.DeviceDpiInternal = 96;
+        Assert.Equal(96, button.DeviceDpi);
         button.NotifyDefault(false);
         button.FlatAppearance.BorderColor = Color.Lime;
         button.FlatAppearance.BorderSize = 1;
