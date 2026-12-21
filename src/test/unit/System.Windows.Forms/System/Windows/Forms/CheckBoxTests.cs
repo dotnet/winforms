@@ -954,11 +954,13 @@ public class CheckBoxTests : AbstractButtonBaseTests
             borderPath.AddRoundedRectangle(borderBounds, new SizeF(borderDiameter, borderDiameter));
         }
 
-        Color fillColor = Application.IsDarkModeEnabled
-            ? Color.FromArgb(0x2D, 0x2D, 0x2D)
-            : Color.White;
+        Color fillColor = SystemInformation.HighContrast
+            ? SystemColors.Window
+            : Application.IsDarkModeEnabled
+                ? Color.FromArgb(0x2D, 0x2D, 0x2D)
+                : Color.White;
         using SolidBrush fillBrush = new(fillColor);
-        using Pen borderPen = new(Color.Lime, 1);
+        using Pen borderPen = new(SystemInformation.HighContrast ? SystemColors.WindowText : Color.Lime, 1);
         expectedGraphics.FillPath(fillBrush, outerPath);
         expectedGraphics.DrawPath(borderPen, borderPath);
 
