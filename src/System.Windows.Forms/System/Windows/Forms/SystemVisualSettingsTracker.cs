@@ -43,7 +43,14 @@ internal static class SystemVisualSettingsTracker
 
             if (changed == SystemVisualSettingsCategories.None)
             {
-                return current;
+                // A delayed sample can match the snapshot read before sampling even though a newer
+                // snapshot was published meanwhile; resample instead of returning the stale one.
+                if (ReferenceEquals(CurrentSettings, current))
+                {
+                    return current;
+                }
+
+                continue;
             }
 
             if (ReferenceEquals(Interlocked.CompareExchange(ref s_currentSettings, next, current), current))

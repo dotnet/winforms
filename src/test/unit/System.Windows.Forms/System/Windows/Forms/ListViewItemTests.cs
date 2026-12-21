@@ -3,6 +3,7 @@
 
 #nullable disable
 
+using System.Collections;
 using System.Drawing;
 using System.Windows.Forms.TestUtilities;
 
@@ -1011,6 +1012,105 @@ public class ListViewItemTests
         // Set same.
         item.Font = value;
         Assert.Equal(value ?? SystemFonts.CaptionFont, item.Font);
+    }
+
+    [WinFormsFact]
+    public void ListViewItem_Clone_AttachedItem_CopiesDataWithoutNativeIdentity()
+    {
+        // A clone of a native-backed item retains its data and appearance, but starts detached and can be added separately.
+        using Font font = new(Control.DefaultFont, FontStyle.Bold);
+        using ListView listView = new() { Visible = false };
+        _ = listView.Handle;
+        object itemTag = new();
+        object detailTag = new();
+        ListViewItem original = new("Project")
+        {
+            BackColor = Color.Navy,
+            ForeColor = Color.White,
+            Font = font,
+            ImageKey = "project",
+            Tag = itemTag,
+            UseItemStyleForSubItems = false
+        };
+        ListViewItem.ListViewSubItem detail = original.SubItems.Add("Active", Color.Green, Color.Yellow, font);
+        detail.Tag = detailTag;
+        listView.Items.Add(original);
+        int originalId = original._id;
+        Assert.NotEqual(-1, originalId);
+
+        var clone = Assert.IsType<ListViewItem>(original.Clone());
+
+        Assert.NotSame(original, clone);
+        Assert.Null(clone.ListView);
+        Assert.Equal(-1, clone.Index);
+        Assert.Equal(-1, clone._id);
+        Assert.Equal("Project", clone.Text);
+        Assert.Equal(Color.Navy, clone.BackColor);
+        Assert.Equal(Color.White, clone.ForeColor);
+        Assert.Equal(font, clone.Font);
+        Assert.Equal("project", clone.ImageKey);
+        Assert.Same(itemTag, clone.Tag);
+        Assert.False(clone.UseItemStyleForSubItems);
+        Assert.Equal(2, clone.SubItems.Count);
+        Assert.NotSame(original.SubItems[0], clone.SubItems[0]);
+        ListViewItem.ListViewSubItem clonedDetail = clone.SubItems[1];
+        Assert.NotSame(detail, clonedDetail);
+        Assert.Same(clone, clonedDetail._owner);
+        Assert.Equal("Active", clonedDetail.Text);
+        Assert.Equal(Color.Green, clonedDetail.ForeColor);
+        Assert.Equal(Color.Yellow, clonedDetail.BackColor);
+        Assert.Equal(font, clonedDetail.Font);
+        Assert.Same(detailTag, clonedDetail.Tag);
+
+        listView.Items.Add(clone);
+        clonedDetail.Text = "Complete";
+
+        Assert.Same(listView, clone.ListView);
+        Assert.Equal(0, original.Index);
+        Assert.Equal(1, clone.Index);
+        Assert.Equal(originalId, original._id);
+        Assert.NotEqual(originalId, clone._id);
+        Assert.Same(original, listView.Items[0]);
+        Assert.Same(clone, listView.Items[1]);
+        Assert.Equal("Active", detail.Text);
+        Assert.Equal("Complete", clonedDetail.Text);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ListViewItem_Clone_SubItemCollectionContainsEachClonedSubItemOnce(bool derived)
+    {
+        // Enumeration, copying and later additions on a clone, including a clone of a derived item type,
+        // see exactly the cloned subitems, with no duplicated or missing entries.
+        ListViewItem original = derived ? new DerivedListViewItem() : new ListViewItem();
+        original.Text = "Name";
+        original.SubItems.Add("Size");
+        original.SubItems.Add("Type");
+
+        ListViewItem clone = (ListViewItem)original.Clone();
+        ListViewItem.ListViewSubItemCollection subItems = clone.SubItems;
+
+        Assert.IsType(original.GetType(), clone);
+        Assert.Equal(3, subItems.Count);
+        ListViewItem.ListViewSubItem[] enumerated = subItems.Cast<ListViewItem.ListViewSubItem>().ToArray();
+        Assert.Equal(new[] { "Name", "Size", "Type" }, enumerated.Select(s => s.Text));
+        Assert.Equal(3, enumerated.Distinct().Count());
+
+        ListViewItem.ListViewSubItem[] copied = new ListViewItem.ListViewSubItem[3];
+        ((ICollection)subItems).CopyTo(copied, 0);
+        Assert.Equal(enumerated, copied);
+
+        ListViewItem.ListViewSubItem added = subItems.Add("Modified");
+        Assert.Equal(4, subItems.Count);
+        Assert.Same(added, subItems[3]);
+        Assert.Equal(3, subItems.IndexOf(added));
+        Assert.Equal(new[] { "Name", "Size", "Type", "Modified" }, subItems.Cast<ListViewItem.ListViewSubItem>().Select(s => s.Text));
+        Assert.Equal(3, original.SubItems.Count);
+    }
+
+    private class DerivedListViewItem : ListViewItem
+    {
     }
 
     [WinFormsFact]

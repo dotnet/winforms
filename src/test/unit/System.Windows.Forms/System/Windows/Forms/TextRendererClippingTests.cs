@@ -18,14 +18,14 @@ public class TextRendererClippingTests
     private const uint RgbMask = 0x00FF_FFFF;
 
     // Text always obeys the native clip and only obeys the managed clip when requested.
-    // Inside the effective clip, the output must match an identical draw with neither clip.
+    // Inside the effective clip, the output must match a draw with neither clip nor the preserve flag.
     // Drawing must leave both clips and the caller's text color intact.
     [WinFormsTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void DrawText_GraphicsClip_AppliesOnlyWhenRequestedAndRestoresState(bool preserveGraphicsClipping)
     {
-        uint[] reference = DrawText(preserveGraphicsClipping, applyClips: false);
+        uint[] reference = DrawText(preserveGraphicsClipping: false, applyClips: false);
         uint[] actual = DrawText(preserveGraphicsClipping, applyClips: true);
 
         bool referencePaintedOutsideNativeClip = false;
@@ -107,7 +107,7 @@ public class TextRendererClippingTests
                 flags |= TextFormatFlags.PreserveGraphicsClipping;
             }
 #if DEBUG
-            else
+            else if (applyClips)
             {
                 flags |= TextRenderer.SkipAssertFlag;
             }

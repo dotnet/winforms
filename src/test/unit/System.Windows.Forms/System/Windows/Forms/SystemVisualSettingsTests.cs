@@ -1,6 +1,7 @@
 // Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.Collections.Concurrent;
 using System.Drawing;
 using System.Runtime.CompilerServices;
 using System.Windows.Forms.Rendering.Animation;
@@ -138,14 +139,80 @@ public class SystemVisualSettingsTests
     }
 
     [WinFormsFact]
-    public async Task SystemVisualSettingsTracker_ConcurrentRefresh_DoesNotPublishStaleSnapshot()
+    public void Application_SystemVisualSettingsChanged_RefreshWithUnchangedValuesKeepsSnapshotAndRaisesNothing()
     {
+        // Each sample is a fresh object with the same values as the published snapshot. Repeated
+        // refreshes must keep the published instance, leave the transition count alone, and not
+        // raise an application event, both before and after a real transition.
         SystemVisualSettings initial = CreateSettings();
-        SystemVisualSettings stale = CreateSettings(accentColor: Color.Orange);
+        bool sampleNext = false;
+        int providerCallCount = 0;
+        List<SystemVisualSettingsChangedEventArgs> events = [];
+        SystemVisualSettingsChangedEventHandler handler = (sender, e) => events.Add(e);
+
+        try
+        {
+            SystemVisualSettingsTracker.ResetForTesting(
+                initial,
+                () =>
+                {
+                    providerCallCount++;
+                    return sampleNext ? CreateSettings(keyboardCuesVisible: true) : CreateSettings();
+                });
+
+            Application.SystemVisualSettingsChanged += handler;
+
+            Assert.Same(initial, SystemVisualSettingsTracker.Refresh());
+            Assert.Same(initial, SystemVisualSettingsTracker.Refresh());
+            Assert.Equal(2, providerCallCount);
+            Assert.Same(initial, Application.SystemVisualSettings);
+            Assert.Equal(0, SystemVisualSettingsTracker.TransitionVersion);
+            Assert.Empty(events);
+
+            sampleNext = true;
+            SystemVisualSettings published = SystemVisualSettingsTracker.Refresh();
+            Assert.NotSame(initial, published);
+            Assert.True(published.KeyboardCuesVisible);
+
+            Assert.Same(published, SystemVisualSettingsTracker.Refresh());
+            Assert.Same(published, SystemVisualSettingsTracker.Refresh());
+            Assert.Equal(5, providerCallCount);
+            Assert.Same(published, Application.SystemVisualSettings);
+            Assert.Equal(1, SystemVisualSettingsTracker.TransitionVersion);
+
+            SystemVisualSettingsChangedEventArgs transition = Assert.Single(events);
+            Assert.Same(initial, transition.OldSettings);
+            Assert.Same(published, transition.NewSettings);
+            Assert.Equal(SystemVisualSettingsCategories.KeyboardCues, transition.Changed);
+        }
+        finally
+        {
+            Application.SystemVisualSettingsChanged -= handler;
+            SystemVisualSettingsTracker.ResetForTesting();
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(KnownColor.Orange)]
+    [InlineData(KnownColor.Purple)]
+    [InlineData(KnownColor.DodgerBlue)]
+    public async Task SystemVisualSettingsTracker_ConcurrentRefresh_DoesNotPublishStaleSnapshot(KnownColor delayedAccent)
+    {
+        // A refresh whose sample is delayed past a newer publication must neither overwrite nor
+        // return a stale snapshot. The delayed sample may hold different values (Orange), the
+        // newer published values (Purple) or the values current when sampling began (DodgerBlue).
+        // In every case the delayed refresh resamples, returns the newer snapshot, and no second
+        // transition or application event is produced.
+        SystemVisualSettings initial = CreateSettings(accentColor: Color.DodgerBlue);
         SystemVisualSettings current = CreateSettings(accentColor: Color.Purple);
+        TimeSpan timeout = TimeSpan.FromSeconds(10);
         using ManualResetEventSlim firstSampleStarted = new(initialState: false);
         using ManualResetEventSlim releaseFirstSample = new(initialState: false);
         int providerCallCount = 0;
+        ConcurrentQueue<SystemVisualSettingsChangedEventArgs> events = new();
+        SystemVisualSettingsChangedEventHandler handler = (sender, e) => events.Enqueue(e);
+        Task<SystemVisualSettings>? delayedRefresh = null;
+        Task<SystemVisualSettings>? currentRefresh = null;
 
         try
         {
@@ -157,29 +224,41 @@ public class SystemVisualSettingsTests
                     {
                         firstSampleStarted.Set();
                         releaseFirstSample.Wait(TestContext.Current.CancellationToken);
-                        return stale;
+                        return CreateSettings(accentColor: Color.FromKnownColor(delayedAccent));
                     }
 
                     return current;
                 });
 
-            Task<SystemVisualSettings> staleRefresh = Task.Run(
-                SystemVisualSettingsTracker.Refresh,
-                TestContext.Current.CancellationToken);
-            Assert.True(firstSampleStarted.Wait(TimeSpan.FromSeconds(10)));
+            Application.SystemVisualSettingsChanged += handler;
 
-            Task<SystemVisualSettings> currentRefresh = Task.Run(
-                SystemVisualSettingsTracker.Refresh,
-                TestContext.Current.CancellationToken);
-            Assert.Same(current, await currentRefresh);
+            delayedRefresh = Task.Run(SystemVisualSettingsTracker.Refresh, TestContext.Current.CancellationToken);
+            Assert.True(firstSampleStarted.Wait(timeout, TestContext.Current.CancellationToken));
+
+            currentRefresh = Task.Run(SystemVisualSettingsTracker.Refresh, TestContext.Current.CancellationToken);
+            Assert.Same(current, await currentRefresh.WaitAsync(timeout, TestContext.Current.CancellationToken));
+            Assert.Equal(1, SystemVisualSettingsTracker.TransitionVersion);
+
             releaseFirstSample.Set();
-            Assert.Same(current, await staleRefresh);
+            Assert.Same(current, await delayedRefresh.WaitAsync(timeout, TestContext.Current.CancellationToken));
 
             Assert.Same(current, SystemVisualSettingsTracker.CurrentSettings);
+            Assert.Same(current, Application.SystemVisualSettings);
+            Assert.Equal(1, SystemVisualSettingsTracker.TransitionVersion);
+            Assert.Equal(3, Volatile.Read(ref providerCallCount));
+
+            SystemVisualSettingsChangedEventArgs transition = Assert.Single(events);
+            Assert.Same(initial, transition.OldSettings);
+            Assert.Same(current, transition.NewSettings);
+            Assert.Equal(SystemVisualSettingsCategories.AccentColor, transition.Changed);
         }
         finally
         {
+            // Drain every worker before shared tracker state is restored, without masking a test failure.
             releaseFirstSample.Set();
+            await Task.WhenAll(delayedRefresh ?? Task.CompletedTask, currentRefresh ?? Task.CompletedTask)
+                .ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+            Application.SystemVisualSettingsChanged -= handler;
             SystemVisualSettingsTracker.ResetForTesting();
         }
     }
