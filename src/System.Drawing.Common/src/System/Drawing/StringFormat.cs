@@ -222,8 +222,8 @@ public sealed unsafe class StringFormat : MarshalByRefObject, ICloneable, IDispo
             throw new ArgumentException(SR.Format(SR.InvalidArgumentValue, nameof(firstTabOffset), firstTabOffset));
         }
 
-        // To clear the tab stops you need to pass a count of 0 with a valid pointer. Taking the address of an
-        // empty array gives a null pointer, so we need to pass a dummy value.
+        // GDI+ requires a valid pointer even for a count of zero, which leaves the existing tab stops unchanged.
+        // Taking the address of an empty array gives a null pointer, so we need to pass a dummy value.
         float stub;
         fixed (float* ts = tabStops)
         {

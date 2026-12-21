@@ -1,6 +1,7 @@
 ﻿' Licensed to the .NET Foundation under one or more agreements.
 ' The .NET Foundation licenses this file to you under the MIT license.
 
+Imports System.Runtime.CompilerServices
 Imports System.Runtime.InteropServices
 Imports System.Security
 Imports System.Text
@@ -234,13 +235,26 @@ Namespace Microsoft.VisualBasic
             End If
         End Function
 
+        ' Keep GetCallingAssembly in the reflection entry point, not in MsgBoxCore.
+        <MethodImpl(MethodImplOptions.NoInlining)>
         Public Function MsgBox(Prompt As Object, Buttons As MsgBoxStyle, Title As Object) As MsgBoxResult
+            Dim vbHost As IVbHost = HostServices.VBHost
+            Dim callingAssembly As Reflection.Assembly =
+                If(Title Is Nothing AndAlso vbHost Is Nothing, Reflection.Assembly.GetCallingAssembly(), Nothing)
+            Return MsgBoxCore(Prompt, Buttons, Title, vbHost, callingAssembly, AddressOf MessageBox.Show)
+        End Function
+
+        Friend Delegate Function ShowMessageBox(owner As IWin32Window, text As String, caption As String,
+                                                 buttons As MessageBoxButtons, icon As MessageBoxIcon,
+                                                 defaultButton As MessageBoxDefaultButton, options As MessageBoxOptions) As DialogResult
+
+        Friend Function MsgBoxCore(Prompt As Object, Buttons As MsgBoxStyle, Title As Object,
+                                   vbHost As IVbHost, callingAssembly As Reflection.Assembly,
+                                   show As ShowMessageBox) As MsgBoxResult
             Dim sPrompt As String = Nothing
             Dim sTitle As String
-            Dim vbHost As IVbHost
             Dim parentWindow As IWin32Window = Nothing
 
-            vbHost = HostServices.VBHost
             If vbHost IsNot Nothing Then
                 parentWindow = vbHost.GetParentWindow()
             End If
@@ -273,7 +287,7 @@ Namespace Microsoft.VisualBasic
             Try
                 If Title Is Nothing Then
                     If vbHost Is Nothing Then
-                        sTitle = GetTitleFromAssembly(Reflection.Assembly.GetCallingAssembly())
+                        sTitle = GetTitleFromAssembly(callingAssembly)
                     Else
                         sTitle = vbHost.GetWindowTitle()
                     End If
@@ -290,7 +304,7 @@ Namespace Microsoft.VisualBasic
                 Throw New ArgumentException(Utils.GetResourceString(SR.Argument_InvalidValueType2, "Title", "String"))
             End Try
 
-            Return CType(MessageBox.Show(parentWindow, sPrompt, sTitle,
+            Return CType(show(parentWindow, sPrompt, sTitle,
                  CType(Buttons And &HF, MessageBoxButtons),
                  CType(Buttons And &HF0, MessageBoxIcon),
                  CType(Buttons And &HF00, MessageBoxDefaultButton),

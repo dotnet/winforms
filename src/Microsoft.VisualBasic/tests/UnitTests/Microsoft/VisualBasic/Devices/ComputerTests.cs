@@ -30,6 +30,19 @@ public class ComputerTests
     }
 
     [Fact]
+    public void Properties_AcrossInstances_HaveExpectedIdentity()
+    {
+        // Audio belongs to each computer, while the device proxies are shared.
+        Computer first = new();
+        Computer second = new();
+
+        Assert.NotSame(first.Audio, second.Audio);
+        Assert.Same(first.Clipboard, second.Clipboard);
+        Assert.Same(first.Keyboard, second.Keyboard);
+        Assert.Same(first.Mouse, second.Mouse);
+    }
+
+    [Fact]
     public void Screen()
     {
         Computer computer = new();

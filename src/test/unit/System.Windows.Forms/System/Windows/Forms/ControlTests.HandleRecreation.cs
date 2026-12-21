@@ -237,33 +237,41 @@ public partial class ControlTests
         Assert.Equal([1, 3], listBox.SelectedIndices.Cast<int>());
     }
 
-    // Scenario: a handle-recreating ListView setter (Scrollable) recreates the window each time while
-    // preserving items, checked state and selection.
+    // Scenario: each Scrollable change rebuilds the handle while preserving item flags and both collection views.
     [WinFormsFact]
     public void ListView_Scrollable_Change_RecreatesHandlePreservingItems()
     {
-        using ListView listView = new() { View = View.List, CheckBoxes = true };
+        using ListView listView = new() { View = View.List, CheckBoxes = true, Visible = false };
         listView.Items.Add(new ListViewItem("one"));
-        listView.Items.Add(new ListViewItem("two"));
-        listView.Items.Add(new ListViewItem("three"));
+        ListViewItem selected = listView.Items.Add("two");
+        ListViewItem @checked = listView.Items.Add("three");
         _ = listView.Handle;
-        listView.Items[1].Selected = true;
-        listView.Items[2].Checked = true;
+        selected.Selected = true;
+        @checked.Checked = true;
         int destroyedCount = 0;
         listView.HandleDestroyed += (sender, e) => destroyedCount++;
 
         listView.Scrollable = false;
         Assert.Equal(1, destroyedCount);
-        Assert.True(listView.IsHandleCreated);
+        AssertItemStates();
 
         listView.Scrollable = true;
 
         Assert.Equal(2, destroyedCount);
-        Assert.True(listView.IsHandleCreated);
+        AssertItemStates();
         Assert.True(PInvoke.IsWindow((HWND)listView.Handle));
         Assert.Equal(["one", "two", "three"], listView.Items.Cast<ListViewItem>().Select(i => i.Text));
-        Assert.Equal([false, false, true], listView.Items.Cast<ListViewItem>().Select(i => i.Checked));
-        Assert.Equal(1, listView.SelectedIndices.Cast<int>().Single());
+
+        void AssertItemStates()
+        {
+            Assert.True(listView.IsHandleCreated);
+            Assert.Equal([false, true, false], listView.Items.Cast<ListViewItem>().Select(i => i.Selected));
+            Assert.Equal([1], listView.SelectedIndices.Cast<int>());
+            Assert.Same(selected, Assert.Single(listView.SelectedItems.Cast<ListViewItem>()));
+            Assert.Equal([false, false, true], listView.Items.Cast<ListViewItem>().Select(i => i.Checked));
+            Assert.Equal([2], listView.CheckedIndices.Cast<int>());
+            Assert.Same(@checked, Assert.Single(listView.CheckedItems.Cast<ListViewItem>()));
+        }
     }
 
     // Scenario: recreating the handle of a shown main form (ShowInTaskbar change) does not make the

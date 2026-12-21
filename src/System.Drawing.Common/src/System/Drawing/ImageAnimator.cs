@@ -307,7 +307,7 @@ public sealed partial class ImageAnimator
     }
 
     /// <summary>
-    ///  Removes an image from the image manager so it is no longer animated.
+    ///  Removes the animation registration for the specified image and frame-changed handler.
     /// </summary>
     public static void StopAnimate(Image image, EventHandler onFrameChangedHandler)
     {
@@ -348,14 +348,9 @@ public sealed partial class ImageAnimator
             {
                 ImageInfo imageInfo = s_imageInfoList[i];
 
-                if (image == imageInfo.Image)
+                if (image == imageInfo.Image && onFrameChangedHandler == imageInfo.FrameChangedHandler)
                 {
-                    if (onFrameChangedHandler == imageInfo.FrameChangedHandler
-                        || (onFrameChangedHandler is not null && onFrameChangedHandler.Equals(imageInfo.FrameChangedHandler)))
-                    {
-                        s_imageInfoList.Remove(imageInfo);
-                    }
-
+                    s_imageInfoList.RemoveAt(i);
                     break;
                 }
             }

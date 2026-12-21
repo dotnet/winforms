@@ -2907,8 +2907,9 @@ public partial class DataGridView
         {
             inheritedCellStyle.SortGlyphColor = columnHeadersStyle.SortGlyphColor;
         }
-        else if (!dataGridViewStyle.SortGlyphColor.IsEmpty)
+        else
         {
+            // Clear the previous header's color when the reused style has no override.
             inheritedCellStyle.SortGlyphColor = dataGridViewStyle.SortGlyphColor;
         }
 

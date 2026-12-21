@@ -88,6 +88,11 @@ public sealed unsafe class LinearGradientBrush : Brush
     {
         Debug.Assert(nativeBrush is not null, "Initializing native brush with null.");
         SetNativeBrushInternal((GpBrush*)nativeBrush);
+
+        // A wrapped native brush (from Clone or Pen.Brush) may already use interpolation colors.
+        int presetCount;
+        PInvokeGdiPlus.GdipGetLinePresetBlendCount(nativeBrush, &presetCount).ThrowIfFailed();
+        _interpolationColorsWasSet = presetCount > 0;
     }
 
     internal GpLineGradient* NativeLineGradient => (GpLineGradient*)NativeBrush;
@@ -190,6 +195,8 @@ public sealed unsafe class LinearGradientBrush : Brush
                 PInvokeGdiPlus.GdipSetLineBlend(NativeLineGradient, f, p, value.Factors.Length).ThrowIfFailed();
                 GC.KeepAlive(this);
             }
+
+            _interpolationColorsWasSet = false;
         }
     }
 
@@ -199,15 +206,16 @@ public sealed unsafe class LinearGradientBrush : Brush
     {
         PInvokeGdiPlus.GdipSetLineSigmaBlend(NativeLineGradient, focus, scale).ThrowIfFailed();
         GC.KeepAlive(this);
+        _interpolationColorsWasSet = false;
     }
 
     public void SetBlendTriangularShape(float focus) => SetBlendTriangularShape(focus, (float)1.0);
 
     public void SetBlendTriangularShape(float focus, float scale)
     {
-        _interpolationColorsWasSet = false;
         PInvokeGdiPlus.GdipSetLineLinearBlend(NativeLineGradient, focus, scale).ThrowIfFailed();
         GC.KeepAlive(this);
+        _interpolationColorsWasSet = false;
     }
 
     public ColorBlend InterpolationColors
@@ -241,7 +249,6 @@ public sealed unsafe class LinearGradientBrush : Brush
         }
         set
         {
-            _interpolationColorsWasSet = true;
             ArgumentNullException.ThrowIfNull(value);
             int count = value.Colors.Length;
 
@@ -260,6 +267,8 @@ public sealed unsafe class LinearGradientBrush : Brush
                 PInvokeGdiPlus.GdipSetLinePresetBlend(NativeLineGradient, a, p, count).ThrowIfFailed();
                 GC.KeepAlive(this);
             }
+
+            _interpolationColorsWasSet = true;
         }
     }
 

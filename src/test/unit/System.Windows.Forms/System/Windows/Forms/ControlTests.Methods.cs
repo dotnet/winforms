@@ -32,9 +32,14 @@ public partial class ControlTests
     [WinFormsFact]
     public void Control_SuspendPainting_ScopeDisposes_Success()
     {
+        // A painting scope is a reference-type disposable and does not create a handle.
         using SubControl control = new();
 
-        using IDisposable scope = control.SuspendPainting();
+        using (IDisposable scope = control.SuspendPainting())
+        {
+            Assert.False(scope.GetType().IsValueType);
+            Assert.False(control.IsHandleCreated);
+        }
 
         Assert.False(control.IsHandleCreated);
     }
@@ -42,24 +47,88 @@ public partial class ControlTests
     [WinFormsFact]
     public void Control_SuspendPainting_ScopeDispose_IsIdempotent()
     {
-        using SubControl control = new();
+        // Disposing one painting scope twice cannot release another outstanding scope.
+        using RedrawTrackingControl control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
 
-        IDisposable scope = control.SuspendPainting();
-        scope.Dispose();
-        scope.Dispose();
+        using IDisposable outerScope = control.SuspendPainting();
+        using IDisposable innerScope = control.SuspendPainting();
 
-        Assert.False(control.IsHandleCreated);
+        Assert.Equal([false], control.RedrawStates);
+
+        outerScope.Dispose();
+        outerScope.Dispose();
+
+        Assert.True(control.IsUpdating());
+        Assert.Equal([false], control.RedrawStates);
+
+        innerScope.Dispose();
+        innerScope.Dispose();
+
+        Assert.False(control.IsUpdating());
+        Assert.Equal([false, true], control.RedrawStates);
     }
 
-    [WinFormsFact]
-    public async Task Control_SuspendPainting_ScopeSpansAwait_Success()
+    [Fact]
+    public void ISupportSuspendPainting_SuspendPainting_ScopeDispose_CallsEndOnce()
     {
-        using SubControl control = new();
+        // A custom painting target is notified only once when its scope is disposed repeatedly.
+        SuspendPaintingTarget target = new();
+        using IDisposable scope = target.SuspendPainting();
 
-        using IDisposable scope = control.SuspendPainting();
-        await Task.Yield();
+        Assert.Equal(1, target.BeginCallCount);
+        Assert.Equal(0, target.EndCallCount);
 
-        Assert.False(control.IsHandleCreated);
+        scope.Dispose();
+        scope.Dispose();
+
+        Assert.Equal(1, target.EndCallCount);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Control_SuspendPainting_ScopeSpansAwait_Success(bool throwAfterAwait)
+    {
+        // Layout and painting stay suspended across a UI await and resume even if the caller throws.
+        using RedrawTrackingControl control = new();
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        int uiThreadId = Environment.CurrentManagedThreadId;
+        int layoutCallCount = 0;
+        control.Layout += (_, _) => layoutCallCount++;
+        InvalidOperationException bodyException = new();
+
+        if (throwAfterAwait)
+        {
+            Assert.Same(bodyException, await Assert.ThrowsAsync<InvalidOperationException>(UseScopeAsync));
+        }
+        else
+        {
+            await UseScopeAsync();
+        }
+
+        Assert.Equal(1, layoutCallCount);
+        Assert.False(control.IsUpdating());
+        Assert.Equal([false, true], control.RedrawStates);
+
+        async Task UseScopeAsync()
+        {
+            using IDisposable scope = control.SuspendPainting(LayoutSuspendTraversal.TargetOnly);
+            control.PerformLayout();
+
+            await Task.Yield();
+            TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
+
+            Assert.Equal(uiThreadId, Environment.CurrentManagedThreadId);
+            Assert.Equal(0, layoutCallCount);
+            Assert.True(control.IsUpdating());
+            Assert.Equal([false], control.RedrawStates);
+
+            if (throwAfterAwait)
+            {
+                throw bodyException;
+            }
+        }
     }
 
     [WinFormsFact]
@@ -3395,6 +3464,91 @@ public partial class ControlTests
         Assert.Throws<NullReferenceException>(control.InitLayout);
     }
 
+    [WinFormsFact]
+    public void Control_CustomLayoutEngine_InitializesChildOnAddAndBoundsChange()
+    {
+        // Adding a child initializes it, and changing only its X coordinate passes that flag to the owning engine.
+        using CustomLayoutEngineControl owner = new();
+        using CustomLayoutEngineControl child = new();
+        child.SetBounds(3, 4, 10, 20);
+
+        List<(object Child, BoundsSpecified Specified)> ownerInitializations = [];
+        List<(object Child, BoundsSpecified Specified)> childInitializations = [];
+        List<(object Container, LayoutEventArgs Args, int InitializationCount)> layouts = [];
+        owner.SetLayoutEngine(new CallbackLayoutEngine
+        {
+            Initialize = (initializedChild, specified) => ownerInitializations.Add((initializedChild, specified)),
+            Arrange = (container, args) =>
+            {
+                layouts.Add((container, args, ownerInitializations.Count));
+                return false;
+            }
+        });
+        child.SetLayoutEngine(new CallbackLayoutEngine
+        {
+            Initialize = (initializedChild, specified) => childInitializations.Add((initializedChild, specified))
+        });
+
+        owner.Controls.Add(child);
+
+        AssertInitialization(Assert.Single(childInitializations), BoundsSpecified.All);
+        Assert.NotEmpty(ownerInitializations);
+        Assert.All(ownerInitializations, initialization => AssertInitialization(initialization, BoundsSpecified.All));
+        AssertLayout(PropertyNames.Parent);
+
+        ownerInitializations.Clear();
+        childInitializations.Clear();
+        layouts.Clear();
+        child.SetBounds(30, 40, 15, 50, BoundsSpecified.X);
+
+        Assert.Equal(new Rectangle(30, 4, 10, 20), child.Bounds);
+        AssertInitialization(Assert.Single(ownerInitializations), BoundsSpecified.X);
+        Assert.Empty(childInitializations);
+        AssertLayout(PropertyNames.Bounds);
+
+        ownerInitializations.Clear();
+        layouts.Clear();
+        child.SetBounds(30, 40, 15, 50, BoundsSpecified.X);
+
+        Assert.Empty(ownerInitializations);
+        Assert.Empty(childInitializations);
+        Assert.Empty(layouts);
+        Assert.False(owner.IsHandleCreated);
+        Assert.False(child.IsHandleCreated);
+
+        void AssertInitialization((object Child, BoundsSpecified Specified) initialization, BoundsSpecified expected)
+        {
+            Assert.Same(child, initialization.Child);
+            Assert.Equal(expected, initialization.Specified);
+        }
+
+        void AssertLayout(string property)
+        {
+            (object container, LayoutEventArgs args, int initializationCount) = Assert.Single(layouts);
+            Assert.Same(owner, container);
+            Assert.Same(child, args.AffectedControl);
+            Assert.Equal(property, args.AffectedProperty);
+            Assert.Equal(ownerInitializations.Count, initializationCount);
+        }
+    }
+
+    /// <summary>
+    ///  Supplies test callbacks for a control's layout engine.
+    /// </summary>
+    private sealed class CallbackLayoutEngine : LayoutEngine
+    {
+        public Action<object, BoundsSpecified> Initialize { get; init; }
+
+        public Func<object, LayoutEventArgs, bool> Arrange { get; init; }
+
+        /// <inheritdoc/>
+        public override void InitLayout(object child, BoundsSpecified specified) => Initialize?.Invoke(child, specified);
+
+        /// <inheritdoc/>
+        public override bool Layout(object container, LayoutEventArgs layoutEventArgs)
+            => Arrange?.Invoke(container, layoutEventArgs) ?? false;
+    }
+
     private class CustomLayoutEngineControl : Control
     {
         private LayoutEngine _layoutEngine;
@@ -6100,23 +6254,32 @@ public partial class ControlTests
     [InlineData(false, 0)]
     public void Control_PerformLayout_InvokeWithParentCustomLayoutEngine_Success(bool parentNeedsLayout, int expectedParentLayoutCallCount)
     {
+        // A custom engine receives the owner's layout event and can request a layout of its parent.
         using Control parent = new();
         using CustomLayoutEngineControl control = new()
         {
             Parent = parent
         };
-        Mock<LayoutEngine> mockLayoutEngine = new(MockBehavior.Strict);
-        mockLayoutEngine
-            .Setup(e => e.Layout(control, It.IsAny<LayoutEventArgs>()))
-            .Returns(parentNeedsLayout)
-            .Verifiable();
-        control.SetLayoutEngine(mockLayoutEngine.Object);
+        LayoutEventArgs layoutEvent = null;
+        int engineCallCount = 0;
+        control.SetLayoutEngine(new CallbackLayoutEngine
+        {
+            Arrange = (container, args) =>
+            {
+                Assert.Same(control, container);
+                Assert.NotNull(layoutEvent);
+                Assert.Same(layoutEvent, args);
+                engineCallCount++;
+                return parentNeedsLayout;
+            }
+        });
         int layoutCallCount = 0;
         control.Layout += (sender, e) =>
         {
             Assert.Same(control, sender);
             Assert.Null(e.AffectedControl);
             Assert.Null(e.AffectedProperty);
+            layoutEvent = e;
             layoutCallCount++;
         };
         int parentLayoutCallCount = 0;
@@ -6133,7 +6296,7 @@ public partial class ControlTests
         control.PerformLayout();
         Assert.Equal(1, layoutCallCount);
         Assert.Equal(expectedParentLayoutCallCount, parentLayoutCallCount);
-        mockLayoutEngine.Verify(e => e.Layout(control, It.IsAny<LayoutEventArgs>()), Times.Once());
+        Assert.Equal(1, engineCallCount);
         Assert.False(control.IsHandleCreated);
         Assert.False(parent.IsHandleCreated);
 
@@ -6141,11 +6304,60 @@ public partial class ControlTests
         control.PerformLayout();
         Assert.Equal(2, layoutCallCount);
         Assert.Equal(expectedParentLayoutCallCount * 2, parentLayoutCallCount);
-        mockLayoutEngine.Verify(e => e.Layout(control, It.IsAny<LayoutEventArgs>()), Times.Exactly(2));
+        Assert.Equal(2, engineCallCount);
         Assert.False(control.IsHandleCreated);
         Assert.False(parent.IsHandleCreated);
 
         parent.Layout -= parentHandler;
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void Control_ResumeLayout_WithCustomLayoutEngine_ArrangesChildWhenLayoutRuns(bool performLayout)
+    {
+        // A deferred request keeps its child and property, but changes bounds only when the engine runs.
+        using CustomLayoutEngineControl owner = new();
+        using Control child = new() { Bounds = new Rectangle(1, 2, 10, 20) };
+        owner.Controls.Add(child);
+        Rectangle initialBounds = child.Bounds;
+        Point arrangedLocation = new(5, 6);
+        List<(object Container, LayoutEventArgs Args)> layouts = [];
+        owner.SetLayoutEngine(new CallbackLayoutEngine
+        {
+            Arrange = (container, args) =>
+            {
+                layouts.Add((container, args));
+                if (args.AffectedControl is { } affectedChild)
+                {
+                    affectedChild.Location = arrangedLocation;
+                }
+
+                return false;
+            }
+        });
+
+        owner.SuspendLayout();
+        owner.PerformLayout(child, nameof(Control.Margin));
+
+        Assert.Empty(layouts);
+        Assert.Equal(initialBounds, child.Bounds);
+
+        owner.ResumeLayout(performLayout);
+        if (!performLayout)
+        {
+            Assert.Empty(layouts);
+            Assert.Equal(initialBounds, child.Bounds);
+
+            owner.PerformLayout();
+        }
+
+        (object actualContainer, LayoutEventArgs actualArgs) = Assert.Single(layouts);
+        Assert.Same(owner, actualContainer);
+        Assert.Same(child, actualArgs.AffectedControl);
+        Assert.Equal(nameof(Control.Margin), actualArgs.AffectedProperty);
+        Assert.Equal(new Rectangle(arrangedLocation, initialBounds.Size), child.Bounds);
+        Assert.False(owner.IsHandleCreated);
+        Assert.False(child.IsHandleCreated);
     }
 
     [WinFormsTheory]
@@ -14303,6 +14515,98 @@ public partial class ControlTests
         Assert.Equal(0, createdCallCount);
     }
 
+    [WinFormsTheory]
+    [InlineData(0, 0)]
+    [InlineData(10, 20)]
+    [InlineData(-5, -6)]
+    public unsafe void Control_WndProc_InvokeHelpWithHandler_RaisesHelpRequested(int x, int y)
+    {
+        // When the user presses F1, Windows sends WM_HELP with the mouse position. The control raises
+        // HelpRequested with that position, and a handled request is not forwarded to the parent window.
+        using HelpMessageCountingControl parent = new();
+        Assert.NotEqual(IntPtr.Zero, parent.Handle);
+        using Control control = new()
+        {
+            Parent = parent
+        };
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        Assert.Equal(parent.HWND, PInvoke.GetParent(control));
+        int callCount = 0;
+        control.HelpRequested += (sender, e) =>
+        {
+            Assert.Same(control, sender);
+            Assert.Equal(new Point(x, y), e.MousePos);
+            Assert.False(e.Handled);
+            callCount++;
+        };
+
+        HELPINFO info = new()
+        {
+            cbSize = (uint)sizeof(HELPINFO),
+            MousePos = new Point(x, y)
+        };
+        PInvokeCore.SendMessage(control, PInvokeCore.WM_HELP, 0, ref info);
+
+        Assert.Equal(1, callCount);
+        Assert.Equal(0, parent.HelpMessageCount);
+    }
+
+    [WinFormsFact]
+    public unsafe void Control_WndProc_InvokeHelpWithParentHandler_RaisesParentHelpRequestedOnce()
+    {
+        // A WM_HELP message for a child without a handler bubbles to the parent's HelpRequested
+        // handler exactly once, with the original mouse position.
+        using HelpMessageCountingControl parent = new();
+        Assert.NotEqual(IntPtr.Zero, parent.Handle);
+        using Control control = new()
+        {
+            Parent = parent
+        };
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        Assert.Equal(parent.HWND, PInvoke.GetParent(control));
+        int parentCallCount = 0;
+        parent.HelpRequested += (sender, e) =>
+        {
+            Assert.Same(parent, sender);
+            Assert.Equal(new Point(3, 4), e.MousePos);
+            parentCallCount++;
+        };
+
+        HELPINFO info = new()
+        {
+            cbSize = (uint)sizeof(HELPINFO),
+            MousePos = new Point(3, 4)
+        };
+        PInvokeCore.SendMessage(control, PInvokeCore.WM_HELP, 0, ref info);
+
+        Assert.Equal(1, parentCallCount);
+        Assert.Equal(0, parent.HelpMessageCount);
+    }
+
+    [WinFormsFact]
+    public unsafe void Control_WndProc_InvokeHelpWithoutHandlers_ForwardsToParentWindow()
+    {
+        // When no control handles the help request, the child passes WM_HELP to default window
+        // processing, which forwards the message to the parent window.
+        using HelpMessageCountingControl parent = new();
+        Assert.NotEqual(IntPtr.Zero, parent.Handle);
+        using Control control = new()
+        {
+            Parent = parent
+        };
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        Assert.Equal(parent.HWND, PInvoke.GetParent(control));
+
+        HELPINFO info = new()
+        {
+            cbSize = (uint)sizeof(HELPINFO),
+            MousePos = new Point(5, 6)
+        };
+        PInvokeCore.SendMessage(control, PInvokeCore.WM_HELP, 0, ref info);
+
+        Assert.Equal(1, parent.HelpMessageCount);
+    }
+
     [WinFormsFact]
     public void Control_WndProc_InvokeImeNotifyCallCountWithoutHandle_Success()
     {
@@ -15674,5 +15978,22 @@ public partial class ControlTests
         }
 
         public new void CreateHandle() => base.CreateHandle();
+    }
+
+    private class HelpMessageCountingControl : Control
+    {
+        public int HelpMessageCount { get; private set; }
+
+        protected override void WndProc(ref Message m)
+        {
+            // Count and consume WM_HELP so it is not forwarded beyond the test's window hierarchy.
+            if (m.Msg == (int)PInvokeCore.WM_HELP)
+            {
+                HelpMessageCount++;
+                return;
+            }
+
+            base.WndProc(ref m);
+        }
     }
 }

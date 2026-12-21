@@ -41,6 +41,43 @@ public class ToolStripItemAccessibleObjectTests
         Assert.Throws<ArgumentNullException>("ownerItem", () => new ToolStripItem.ToolStripItemAccessibleObject(null));
     }
 
+    [WinFormsTheory]
+    [InlineData(null, null, null, 0)]
+    [InlineData("Help.chm", "Help text", "42", 42)]
+    [InlineData("Help.htm", "", "Keyword", 0)]
+    public void ToolStripItemAccessibleObject_QueryAccessibilityHelp_ReturnsItemHelp(string helpNamespace, string helpString, string helpKeyword, int expectedTopic)
+    {
+        // A tool strip item's accessibility help comes from its QueryAccessibilityHelp handlers: the
+        // help string, the help file, and a numeric keyword as the topic. Removing the handler
+        // restores the default help.
+        using ToolStripButton item = new();
+        AccessibleObject accessibleObject = item.AccessibilityObject;
+        string defaultHelp = accessibleObject.Help;
+        int defaultTopic = accessibleObject.GetHelpTopic(out string defaultFileName);
+
+        int callCount = 0;
+        QueryAccessibilityHelpEventHandler handler = (sender, e) =>
+        {
+            Assert.Same(item, sender);
+            e.HelpNamespace = helpNamespace;
+            e.HelpString = helpString;
+            e.HelpKeyword = helpKeyword;
+            callCount++;
+        };
+        item.QueryAccessibilityHelp += handler;
+
+        Assert.Equal(helpString, accessibleObject.Help);
+        Assert.Equal(expectedTopic, accessibleObject.GetHelpTopic(out string fileName));
+        Assert.Equal(helpNamespace, fileName);
+        Assert.Equal(2, callCount);
+
+        item.QueryAccessibilityHelp -= handler;
+        Assert.Equal(defaultHelp, accessibleObject.Help);
+        Assert.Equal(defaultTopic, accessibleObject.GetHelpTopic(out string restoredFileName));
+        Assert.Equal(defaultFileName, restoredFileName);
+        Assert.Equal(2, callCount);
+    }
+
     public static IEnumerable<TheoryDataRow<Type>> ToolStripItemAccessibleObject_TestData()
     {
         return ReflectionHelper.GetPublicNotAbstractClasses<ToolStripItem>().Select(type => new TheoryDataRow<Type>(type));

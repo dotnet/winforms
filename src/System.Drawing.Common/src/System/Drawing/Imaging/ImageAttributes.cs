@@ -463,5 +463,8 @@ public sealed unsafe class ImageAttributes : ICloneable, IDisposable
         }
 
         GC.KeepAlive(this);
+
+        // GDI+ adjusts the native copy in place; give the caller's palette the adjusted colors.
+        palette.UpdateEntriesFromBuffer(buffer);
     }
 }

@@ -53,6 +53,11 @@ public class HelpProviderTests
         provider.SetShowHelp(control, true);
         Assert.Equal(0, control.AccessibilityObject.GetHelpTopic(out string fileName));
         Assert.Equal(value, fileName);
+
+        // Changing the help file after binding is reflected in later accessibility queries.
+        provider.HelpNamespace = "Other.chm";
+        Assert.Equal(0, control.AccessibilityObject.GetHelpTopic(out fileName));
+        Assert.Equal("Other.chm", fileName);
     }
 
     [WinFormsTheory]
@@ -561,6 +566,142 @@ public class HelpProviderTests
         provider.SetShowHelp(control, true);
 
         control.OnHelpRequested(null);
+    }
+
+    [WinFormsFact]
+    public void HelpProvider_QueryAccessibilityHelp_MultipleControls_ReturnsControlSpecificMetadata()
+    {
+        // Controls sharing one provider each expose their own help string and topic to accessibility
+        // clients, share the provider's help file, and can be unbound independently.
+        using HelpProvider provider = new()
+        {
+            HelpNamespace = "Help.chm"
+        };
+        using Control first = new();
+        using Control second = new();
+        provider.SetHelpString(first, "First help");
+        provider.SetHelpKeyword(first, "10");
+        provider.SetHelpString(second, "Second help");
+        provider.SetHelpKeyword(second, "20");
+
+        Assert.Equal("First help", first.AccessibilityObject.Help);
+        Assert.Equal(10, first.AccessibilityObject.GetHelpTopic(out string fileName));
+        Assert.Equal("Help.chm", fileName);
+        Assert.Equal("Second help", second.AccessibilityObject.Help);
+        Assert.Equal(20, second.AccessibilityObject.GetHelpTopic(out fileName));
+        Assert.Equal("Help.chm", fileName);
+
+        provider.SetShowHelp(first, false);
+        Assert.Null(first.AccessibilityObject.Help);
+        Assert.Equal("Second help", second.AccessibilityObject.Help);
+        Assert.Equal(20, second.AccessibilityObject.GetHelpTopic(out fileName));
+        Assert.Equal("Help.chm", fileName);
+        Assert.False(first.IsHandleCreated);
+        Assert.False(second.IsHandleCreated);
+    }
+
+    [WinFormsTheory]
+    [InlineData(null, null, null)]
+    [InlineData("Help.chm", "Help text", "Keyword")]
+    [InlineData("Help.htm", "", "42")]
+    public void HelpProvider_QueryAccessibilityHelp_BoundControl_PopulatesEventArgs(string helpNamespace, string helpString, string keyword)
+    {
+        // A bound provider fills the accessibility help request with the control's help string and
+        // keyword and its own help file, so later subscribers on the control see those values.
+        using HelpProvider provider = new()
+        {
+            HelpNamespace = helpNamespace
+        };
+        using Control control = new();
+        provider.SetShowHelp(control, true);
+        provider.SetHelpString(control, helpString);
+        provider.SetHelpKeyword(control, keyword);
+
+        int callCount = 0;
+        control.QueryAccessibilityHelp += (sender, e) =>
+        {
+            Assert.Same(control, sender);
+            Assert.Equal(helpNamespace, e.HelpNamespace);
+            Assert.Equal(helpString, e.HelpString);
+            Assert.Equal(keyword, e.HelpKeyword);
+            callCount++;
+        };
+
+        Assert.Equal(helpString, control.AccessibilityObject.Help);
+        Assert.Equal(1, callCount);
+    }
+
+    [WinFormsFact]
+    public void HelpProvider_SetShowHelp_TogglesHelpRequestedRoutingToParent()
+    {
+        // While a provider handles help for a child, help requests stop at the child. Turning
+        // ShowHelp off unbinds the provider so requests bubble to the parent again, and turning it
+        // back on stops them at the child once more.
+        using Control parent = new();
+        using SubControl control = new()
+        {
+            Parent = parent
+        };
+        int parentCallCount = 0;
+        parent.HelpRequested += (sender, e) =>
+        {
+            Assert.Same(parent, sender);
+            parentCallCount++;
+        };
+        using HelpProvider provider = new();
+
+        provider.SetShowHelp(control, true);
+        HelpEventArgs args = new(new Point(1, 2));
+        control.OnHelpRequested(args);
+        Assert.True(args.Handled);
+        Assert.Equal(0, parentCallCount);
+
+        provider.SetShowHelp(control, false);
+        args = new(new Point(1, 2));
+        control.OnHelpRequested(args);
+        Assert.True(args.Handled);
+        Assert.Equal(1, parentCallCount);
+
+        provider.SetShowHelp(control, true);
+        args = new(new Point(1, 2));
+        control.OnHelpRequested(args);
+        Assert.True(args.Handled);
+        Assert.Equal(1, parentCallCount);
+    }
+
+    [WinFormsFact]
+    public void HelpProvider_BoundControl_ShowHelpFalse_DoesNotRequestHelp()
+    {
+        // With ShowHelp turned off after a keyword is set, the provider no longer handles help
+        // requests for the control, so the request is left unhandled.
+        using HelpProvider provider = new();
+        using SubControl control = new();
+        provider.SetHelpKeyword(control, "Topic");
+        provider.SetShowHelp(control, false);
+
+        HelpEventArgs e = new(new Point(1, 2));
+        control.OnHelpRequested(e);
+        Assert.False(e.Handled);
+        Assert.False(provider.GetShowHelp(control));
+    }
+
+    [WinFormsFact]
+    public void HelpProvider_BoundControl_KeywordWithMissingNamespace_ThrowsArgumentException()
+    {
+        // With a help file and keyword, the provider asks Help to open the keyword's topic. A missing
+        // HTML help file is rejected before any viewer is started, and the request stays unhandled.
+        Assert.False(File.Exists(Path.Combine(AppContext.BaseDirectory, "NoSuchHelpFile.htm")));
+        using HelpProvider provider = new()
+        {
+            HelpNamespace = "NoSuchHelpFile.htm"
+        };
+        using SubControl control = new();
+        provider.SetHelpNavigator(control, HelpNavigator.Topic);
+        provider.SetHelpKeyword(control, "Topic");
+
+        HelpEventArgs e = new(new Point(1, 2));
+        Assert.Throws<ArgumentException>("url", () => control.OnHelpRequested(e));
+        Assert.False(e.Handled);
     }
 
     private class SubHelpProvider : HelpProvider

@@ -183,19 +183,39 @@ public class TableLayoutStyleCollectionTests
         Assert.Throws<ArgumentException>("style", () => ((IList)collection)[0] = style);
     }
 
-    [WinFormsFact]
-    public void TableLayoutStyleCollection_Remove_Object_Success()
+    [WinFormsTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TableLayoutStyleCollection_Remove_Object_Success(bool isRow)
     {
+        // Only the owning collection can release a style for use by a different panel.
         using ToolStrip toolStrip = new() { LayoutStyle = ToolStripLayoutStyle.Table };
+        using TableLayoutPanel panel = new();
         TableLayoutSettings settings = Assert.IsType<TableLayoutSettings>(toolStrip.LayoutSettings);
-        IList collection = settings.RowStyles;
-        RowStyle style = new();
-        collection.Add(style);
-        collection.Remove(style);
-        Assert.Empty(collection);
+        IList source = isRow ? settings.RowStyles : settings.ColumnStyles;
+        IList target = isRow ? panel.RowStyles : panel.ColumnStyles;
+        TableLayoutStyle style = isRow ? new RowStyle() : new ColumnStyle();
+        TableLayoutStyle existingStyle = isRow ? new RowStyle() : new ColumnStyle();
+        source.Add(style);
+        target.Add(existingStyle);
 
-        collection.Add(style);
-        Assert.Equal(style, Assert.Single(collection));
+        target.Remove(style);
+        Assert.Throws<ArgumentException>("style", () => target.Add(style));
+        Assert.Throws<ArgumentException>("style", () => target.Insert(0, style));
+        Assert.Throws<ArgumentException>("style", () => target[0] = style);
+        Assert.Same(style, Assert.Single(source));
+        Assert.Same(existingStyle, Assert.Single(target));
+
+        source.Remove(style);
+        Assert.Empty(source);
+        target.Insert(0, style);
+        Assert.Collection(
+            target.Cast<TableLayoutStyle>(),
+            item => Assert.Same(style, item),
+            item => Assert.Same(existingStyle, item));
+        Assert.Throws<ArgumentException>("style", () => source.Add(style));
+        Assert.False(toolStrip.IsHandleCreated);
+        Assert.False(panel.IsHandleCreated);
     }
 
     [WinFormsFact]
