@@ -8,6 +8,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Reflection;
 using System.Windows.Forms.TestUtilities;
+using Microsoft.DotNet.RemoteExecutor;
 using Windows.Win32.System.Variant;
 using Windows.Win32.UI.Accessibility;
 using Point = System.Drawing.Point;
@@ -827,71 +828,74 @@ public class CheckBoxTests : AbstractButtonBaseTests
     public void CheckBox_InheritedNet11_OnPaint_GlyphBorderIsCrispSinglePixelLine(
         FlatStyle flatStyle)
     {
-        using IDisposable dpiScope = ScaleHelper.EnterDpiAwarenessScope(
-            DPI_AWARENESS_CONTEXT.DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-
-        if (SystemInformation.HighContrast)
+        RemoteExecutor.Invoke(static styleValue =>
         {
-            return;
-        }
+            Assert.True(Application.SetHighDpiMode(HighDpiMode.PerMonitorV2));
+            Assert.True(ScaleHelper.IsThreadPerMonitorV2Aware);
 
-        using Form form = new()
-        {
-            AutoScaleMode = AutoScaleMode.None,
-            VisualStylesMode = VisualStylesMode.Net11,
-            BackColor = Color.Magenta
-        };
-        using CheckBox box = new()
-        {
-            Appearance = Appearance.Normal,
-            FlatStyle = flatStyle,
-            VisualStylesMode = VisualStylesMode.Inherit,
-            CheckState = CheckState.Unchecked,
-            AutoSize = false,
-            Text = string.Empty,
-            Size = new Size(80, 40),
-            BackColor = Color.Magenta
-        };
-        form.Controls.Add(box);
-        box.DeviceDpiInternal = 96;
-        Assert.Equal(96, box.DeviceDpi);
-        box.FlatAppearance.BorderColor = Color.Lime;
+            if (SystemInformation.HighContrast)
+            {
+                return;
+            }
 
-        Assert.Equal(VisualStylesMode.Inherit, box.VisualStylesMode);
-        var adapter = Assert.IsType<ButtonInternal.CheckBoxModernAdapter>(box.Adapter);
-        Assert.False(box.Focused);
-        Assert.False(box.MouseIsOver);
+            using Form form = new()
+            {
+                AutoScaleMode = AutoScaleMode.None,
+                VisualStylesMode = VisualStylesMode.Net11,
+                BackColor = Color.Magenta
+            };
+            using CheckBox box = new()
+            {
+                Appearance = Appearance.Normal,
+                FlatStyle = Enum.Parse<FlatStyle>(styleValue),
+                VisualStylesMode = VisualStylesMode.Inherit,
+                CheckState = CheckState.Unchecked,
+                AutoSize = false,
+                Text = string.Empty,
+                Size = new Size(80, 40),
+                BackColor = Color.Magenta
+            };
+            form.Controls.Add(box);
+            box.DeviceDpiInternal = 96;
+            Assert.Equal(96, box.DeviceDpi);
+            box.FlatAppearance.BorderColor = Color.Lime;
 
-        using Bitmap bitmap = new(box.Width, box.Height);
-        using Graphics graphics = Graphics.FromImage(bitmap);
-        graphics.Clear(Color.Magenta);
-        graphics.PixelOffsetMode = PixelOffsetMode.Default;
-        using PaintEventArgs e = new(graphics, box.ClientRectangle);
+            Assert.Equal(VisualStylesMode.Inherit, box.VisualStylesMode);
+            var adapter = Assert.IsType<ButtonInternal.CheckBoxModernAdapter>(box.Adapter);
+            Assert.False(box.Focused);
+            Assert.False(box.MouseIsOver);
 
-        var layout = (ButtonInternal.ButtonBaseAdapter.LayoutOptions)
-            adapter.TestAccessor.Dynamic.Layout(e);
-        Rectangle bounds = layout.Layout().CheckBounds;
-        Assert.True(bounds.Width > 4 && bounds.Height > 4);
+            using Bitmap bitmap = new(box.Width, box.Height);
+            using Graphics graphics = Graphics.FromImage(bitmap);
+            graphics.Clear(Color.Magenta);
+            graphics.PixelOffsetMode = PixelOffsetMode.Default;
+            using PaintEventArgs e = new(graphics, box.ClientRectangle);
 
-        box.TestAccessor.Dynamic.OnPaint(e);
+            var layout = (ButtonInternal.ButtonBaseAdapter.LayoutOptions)
+                adapter.TestAccessor.Dynamic.Layout(e);
+            Rectangle bounds = layout.Layout().CheckBounds;
+            Assert.True(bounds.Width > 4 && bounds.Height > 4);
 
-        Color fillColor = Application.IsDarkModeEnabled
-            ? Color.FromArgb(0x2D, 0x2D, 0x2D)
-            : Color.White;
-        int centerX = bounds.Left + (bounds.Width / 2);
-        int centerY = bounds.Top + (bounds.Height / 2);
+            box.TestAccessor.Dynamic.OnPaint(e);
 
-        Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(centerX, bounds.Top).ToArgb());
-        Assert.Equal(fillColor.ToArgb(), bitmap.GetPixel(centerX, bounds.Top + 1).ToArgb());
-        Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(centerX, bounds.Bottom - 1).ToArgb());
-        Assert.Equal(fillColor.ToArgb(), bitmap.GetPixel(centerX, bounds.Bottom - 2).ToArgb());
-        Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(bounds.Left, centerY).ToArgb());
-        Assert.Equal(fillColor.ToArgb(), bitmap.GetPixel(bounds.Left + 1, centerY).ToArgb());
-        Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(bounds.Right - 1, centerY).ToArgb());
-        Assert.Equal(fillColor.ToArgb(), bitmap.GetPixel(bounds.Right - 2, centerY).ToArgb());
-        Assert.Equal(
-            PixelOffsetMode.Default,
-            graphics.PixelOffsetMode);
+            Color fillColor = Application.IsDarkModeEnabled
+                ? Color.FromArgb(0x2D, 0x2D, 0x2D)
+                : Color.White;
+            int centerX = bounds.Left + (bounds.Width / 2);
+            int centerY = bounds.Top + (bounds.Height / 2);
+
+            Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(centerX, bounds.Top).ToArgb());
+            Assert.Equal(fillColor.ToArgb(), bitmap.GetPixel(centerX, bounds.Top + 1).ToArgb());
+            Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(centerX, bounds.Bottom - 1).ToArgb());
+            Assert.Equal(fillColor.ToArgb(), bitmap.GetPixel(centerX, bounds.Bottom - 2).ToArgb());
+            Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(bounds.Left, centerY).ToArgb());
+            Assert.Equal(fillColor.ToArgb(), bitmap.GetPixel(bounds.Left + 1, centerY).ToArgb());
+            Assert.Equal(Color.Lime.ToArgb(), bitmap.GetPixel(bounds.Right - 1, centerY).ToArgb());
+            Assert.Equal(fillColor.ToArgb(), bitmap.GetPixel(bounds.Right - 2, centerY).ToArgb());
+            Assert.Equal(
+                PixelOffsetMode.Default,
+                graphics.PixelOffsetMode);
+        }, flatStyle.ToString()).Dispose();
     }
 
     [WinFormsTheory]
@@ -907,81 +911,88 @@ public class CheckBoxTests : AbstractButtonBaseTests
         int outerDiameter,
         int borderDiameter)
     {
-        using IDisposable dpiScope = ScaleHelper.EnterDpiAwarenessScope(
-            DPI_AWARENESS_CONTEXT.DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-        using SystemVisualSettingsTestScope settingsScope = new(clientAreaAnimationEnabled: false);
-        using CheckBox box = new() { DeviceDpiInternal = 96 };
-        Assert.Equal(96, box.DeviceDpi);
-
-        Rectangle bounds = new(4, 4, glyphSize, glyphSize);
-        using Bitmap actual = new(glyphSize + 8, glyphSize + 8);
-        using Graphics graphics = Graphics.FromImage(actual);
-        graphics.Clear(Color.Magenta);
-
-        box.CheckGlyphRenderer.DrawGlyph(
-            graphics,
-            bounds,
-            flatStyle,
-            enabled: true,
-            hovered: false,
-            focused: false,
-            customOnColor: null,
-            customBorderColor: Color.Lime);
-
-        using Bitmap expected = new(actual.Width, actual.Height);
-        using Graphics expectedGraphics = Graphics.FromImage(expected);
-        expectedGraphics.Clear(Color.Magenta);
-        expectedGraphics.SmoothingMode = SmoothingMode.AntiAlias;
-        expectedGraphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
-        using GraphicsPath outerPath = new();
-        using GraphicsPath borderPath = new();
-        RectangleF borderBounds = new(4.5f, 4.5f, glyphSize - 1, glyphSize - 1);
-        if (outerDiameter == 0)
+        RemoteExecutor.Invoke(static (styleValue, sizeValue, outerDiameterValue, borderDiameterValue) =>
         {
-            outerPath.AddRectangle(bounds);
-        }
-        else
-        {
-            outerPath.AddRoundedRectangle(bounds, new Size(outerDiameter, outerDiameter));
-        }
+            Assert.True(Application.SetHighDpiMode(HighDpiMode.PerMonitorV2));
+            Assert.True(ScaleHelper.IsThreadPerMonitorV2Aware);
+            FlatStyle style = Enum.Parse<FlatStyle>(styleValue);
+            int size = int.Parse(sizeValue);
+            int outer = int.Parse(outerDiameterValue);
+            int border = int.Parse(borderDiameterValue);
+            using SystemVisualSettingsTestScope settingsScope = new(clientAreaAnimationEnabled: false);
+            using CheckBox box = new() { DeviceDpiInternal = 96 };
+            Assert.Equal(96, box.DeviceDpi);
 
-        if (borderDiameter == 0)
-        {
-            borderPath.AddRectangle(borderBounds);
-        }
-        else
-        {
-            borderPath.AddRoundedRectangle(borderBounds, new SizeF(borderDiameter, borderDiameter));
-        }
+            Rectangle bounds = new(4, 4, size, size);
+            using Bitmap actual = new(size + 8, size + 8);
+            using Graphics graphics = Graphics.FromImage(actual);
+            graphics.Clear(Color.Magenta);
 
-        Color fillColor = SystemInformation.HighContrast
-            ? SystemColors.Window
-            : Application.IsDarkModeEnabled
-                ? Color.FromArgb(0x2D, 0x2D, 0x2D)
-                : Color.White;
-        using SolidBrush fillBrush = new(fillColor);
-        using Pen borderPen = new(SystemInformation.HighContrast ? SystemColors.WindowText : Color.Lime, 1);
-        expectedGraphics.FillPath(fillBrush, outerPath);
-        expectedGraphics.DrawPath(borderPen, borderPath);
+            box.CheckGlyphRenderer.DrawGlyph(
+                graphics,
+                bounds,
+                style,
+                enabled: true,
+                hovered: false,
+                focused: false,
+                customOnColor: null,
+                customBorderColor: Color.Lime);
 
-        for (int y = 0; y < 3; y++)
-        {
-            for (int x = 0; x < 3; x++)
+            using Bitmap expected = new(actual.Width, actual.Height);
+            using Graphics expectedGraphics = Graphics.FromImage(expected);
+            expectedGraphics.Clear(Color.Magenta);
+            expectedGraphics.SmoothingMode = SmoothingMode.AntiAlias;
+            expectedGraphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            using GraphicsPath outerPath = new();
+            using GraphicsPath borderPath = new();
+            RectangleF borderBounds = new(4.5f, 4.5f, size - 1, size - 1);
+            if (outer == 0)
             {
-                Assert.Equal(
-                    expected.GetPixel(bounds.Left + x, bounds.Top + y),
-                    actual.GetPixel(bounds.Left + x, bounds.Top + y));
-                Assert.Equal(
-                    expected.GetPixel(bounds.Right - 1 - x, bounds.Top + y),
-                    actual.GetPixel(bounds.Right - 1 - x, bounds.Top + y));
-                Assert.Equal(
-                    expected.GetPixel(bounds.Left + x, bounds.Bottom - 1 - y),
-                    actual.GetPixel(bounds.Left + x, bounds.Bottom - 1 - y));
-                Assert.Equal(
-                    expected.GetPixel(bounds.Right - 1 - x, bounds.Bottom - 1 - y),
-                    actual.GetPixel(bounds.Right - 1 - x, bounds.Bottom - 1 - y));
+                outerPath.AddRectangle(bounds);
             }
-        }
+            else
+            {
+                outerPath.AddRoundedRectangle(bounds, new Size(outer, outer));
+            }
+
+            if (border == 0)
+            {
+                borderPath.AddRectangle(borderBounds);
+            }
+            else
+            {
+                borderPath.AddRoundedRectangle(borderBounds, new SizeF(border, border));
+            }
+
+            Color fillColor = SystemInformation.HighContrast
+                ? SystemColors.Window
+                : Application.IsDarkModeEnabled
+                    ? Color.FromArgb(0x2D, 0x2D, 0x2D)
+                    : Color.White;
+            using SolidBrush fillBrush = new(fillColor);
+            using Pen borderPen = new(SystemInformation.HighContrast ? SystemColors.WindowText : Color.Lime, 1);
+            expectedGraphics.FillPath(fillBrush, outerPath);
+            expectedGraphics.DrawPath(borderPen, borderPath);
+
+            for (int y = 0; y < 3; y++)
+            {
+                for (int x = 0; x < 3; x++)
+                {
+                    Assert.Equal(
+                        expected.GetPixel(bounds.Left + x, bounds.Top + y),
+                        actual.GetPixel(bounds.Left + x, bounds.Top + y));
+                    Assert.Equal(
+                        expected.GetPixel(bounds.Right - 1 - x, bounds.Top + y),
+                        actual.GetPixel(bounds.Right - 1 - x, bounds.Top + y));
+                    Assert.Equal(
+                        expected.GetPixel(bounds.Left + x, bounds.Bottom - 1 - y),
+                        actual.GetPixel(bounds.Left + x, bounds.Bottom - 1 - y));
+                    Assert.Equal(
+                        expected.GetPixel(bounds.Right - 1 - x, bounds.Bottom - 1 - y),
+                        actual.GetPixel(bounds.Right - 1 - x, bounds.Bottom - 1 - y));
+                }
+            }
+        }, flatStyle.ToString(), glyphSize.ToString(), outerDiameter.ToString(), borderDiameter.ToString()).Dispose();
     }
 
     [Fact]
