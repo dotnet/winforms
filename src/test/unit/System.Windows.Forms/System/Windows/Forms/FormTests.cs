@@ -2059,6 +2059,49 @@ public partial class FormTests
         Assert.Equal(createHandle, form.IsHandleCreated);
     }
 
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void Form_Text_ChangeNonEmptyCaptionWithSizeConstraints_DoesNotRaiseClientSizeChanged(bool createHandle, bool constrainMaximumSize)
+    {
+        using Form form = new()
+        {
+            ControlBox = false,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            Text = "First"
+        };
+
+        if (constrainMaximumSize)
+        {
+            form.MaximumSize = new Size(300, 200);
+            form.ClientSize = new Size(500, 400);
+        }
+        else
+        {
+            form.MinimumSize = new Size(500, 400);
+            form.ClientSize = new Size(300, 200);
+        }
+
+        if (createHandle)
+        {
+            _ = form.Handle;
+        }
+
+        Size expectedSize = form.Size;
+        Size expectedClientSize = form.ClientSize;
+        int callCount = 0;
+        form.ClientSizeChanged += (_, _) => callCount++;
+
+        form.Text = "Second";
+
+        Assert.Equal(0, callCount);
+        Assert.Equal(expectedSize, form.Size);
+        Assert.Equal(expectedClientSize, form.ClientSize);
+        Assert.Equal(createHandle, form.IsHandleCreated);
+    }
+
     public static IEnumerable<object[]> Visible_Set_TestData()
     {
         foreach (DialogResult dialogResult in Enum.GetValues(typeof(DialogResult)))

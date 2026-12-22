@@ -4725,7 +4725,7 @@ public partial class Form : ContainerControl
         if (!ControlBox && _formState[s_formStateSetClientSize] == 1 && !IsHandleCreated)
         {
             Size clientSize = ClientSize;
-            if (Size != SizeFromClientSizeInternal(clientSize))
+            if (Size != ApplySizeConstraints(SizeFromClientSizeInternal(clientSize)))
             {
                 ClientSize = clientSize;
             }
