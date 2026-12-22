@@ -99,6 +99,10 @@ public class EnsureEditorsTests
     [InlineData(typeof(DomainUpDown), "Items", typeof(StringCollectionEditor))]
     // [InlineData(typeof(ErrorProvider), "DataMember", typeof(DataMemberListEditor))]
     [InlineData(typeof(FolderBrowserDialog), "SelectedPath", typeof(SelectedPathEditor))]
+    // Dialog starting folders use the folder editor labeled for an initial directory.
+    [InlineData(typeof(FolderBrowserDialog), "InitialDirectory", typeof(InitialDirectoryEditor))]
+    [InlineData(typeof(OpenFileDialog), "InitialDirectory", typeof(InitialDirectoryEditor))]
+    [InlineData(typeof(SaveFileDialog), "InitialDirectory", typeof(InitialDirectoryEditor))]
     [InlineData(typeof(HelpProvider), "HelpNamespace", typeof(HelpNamespaceEditor))]
     [InlineData(typeof(Label), "ImageIndex", typeof(ImageIndexEditor))]
     [InlineData(typeof(Label), "ImageKey", typeof(ImageIndexEditor))]

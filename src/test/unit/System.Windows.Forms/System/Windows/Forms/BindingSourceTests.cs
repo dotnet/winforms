@@ -57,16 +57,16 @@ public class BindingSourceTests
         Assert.Same(source.List.SyncRoot, source.SyncRoot);
     }
 
-    public static IEnumerable<object[]> Ctor_Object_String_Null_TestData()
+    public static IEnumerable<TheoryDataRow<object, string, Type>> Ctor_Object_String_Null_TestData()
     {
-        yield return new object[] { null, null, typeof(BindingList<object>) };
-        yield return new object[] { null, string.Empty, typeof(BindingList<object>) };
-        yield return new object[] { null, "dataMember", typeof(BindingList<object>) };
-        yield return new object[] { new DataClass { List = null }, nameof(DataClass.List), typeof(BindingList<int>) };
-        yield return new object[] { new DataClass { List = null }, nameof(DataClass.List), typeof(BindingList<int>) };
+        yield return new(null, null, typeof(BindingList<object>));
+        yield return new(null, string.Empty, typeof(BindingList<object>));
+        yield return new(null, "dataMember", typeof(BindingList<object>));
+        yield return new(new DataClass { List = null }, nameof(DataClass.List), typeof(BindingList<int>));
+        yield return new(new DataClass { List = null }, nameof(DataClass.List), typeof(BindingList<int>));
 
-        yield return new object[] { new ObjectDataClass { List = null }, nameof(ObjectDataClass.List), typeof(BindingList<object>) };
-        yield return new object[] { new ObjectDataClass { List = null }, nameof(ObjectDataClass.List).ToLowerInvariant(), typeof(BindingList<object>) };
+        yield return new(new ObjectDataClass { List = null }, nameof(ObjectDataClass.List), typeof(BindingList<object>));
+        yield return new(new ObjectDataClass { List = null }, nameof(ObjectDataClass.List).ToLowerInvariant(), typeof(BindingList<object>));
     }
 
     [WinFormsTheory]
@@ -116,21 +116,21 @@ public class BindingSourceTests
         Assert.Same(source.List.SyncRoot, source.SyncRoot);
     }
 
-    public static IEnumerable<object[]> Ctor_Object_String_Empty_TestData()
+    public static IEnumerable<TheoryDataRow<object, string, bool, bool, IList>> Ctor_Object_String_Empty_TestData()
     {
         foreach (string dataMember in new string[] { null, string.Empty })
         {
             List<int> emptyList = [];
-            yield return new object[] { emptyList, dataMember, true, false, emptyList };
+            yield return new(emptyList, dataMember, true, false, emptyList);
 
             int[] emptyArray = Array.Empty<int>();
-            yield return new object[] { emptyArray, dataMember, false, true, emptyArray };
+            yield return new(emptyArray, dataMember, false, true, emptyArray);
 
             Mock<IListSource> mockEmptyListSource = new(MockBehavior.Strict);
             mockEmptyListSource
                 .Setup(s => s.GetList())
                 .Returns(emptyList);
-            yield return new object[] { mockEmptyListSource.Object, dataMember, true, false, emptyList };
+            yield return new(mockEmptyListSource.Object, dataMember, true, false, emptyList);
         }
     }
 
@@ -180,44 +180,44 @@ public class BindingSourceTests
         Assert.Same(source.List.SyncRoot, source.SyncRoot);
     }
 
-    public static IEnumerable<object[]> Ctor_Object_String_TestData()
+    public static IEnumerable<TheoryDataRow<object, string, bool, bool, bool, bool, bool, bool, IList>> Ctor_Object_String_TestData()
     {
         foreach (string dataMember in new string[] { null, string.Empty })
         {
             List<int> nonEmptyList = [1, 2, 3];
-            yield return new object[] { nonEmptyList, dataMember, true, false, true, false, false, false, nonEmptyList };
+            yield return new(nonEmptyList, dataMember, true, false, true, false, false, false, nonEmptyList);
 
             FixedSizeList<int> fixedSizeList = new() { 1, 2, 3 };
-            yield return new object[] { fixedSizeList, dataMember, true, false, false, true, false, false, fixedSizeList };
+            yield return new(fixedSizeList, dataMember, true, false, false, true, false, false, fixedSizeList);
 
             ReadOnlyList<int> readOnlyList = new() { 1, 2, 3 };
-            yield return new object[] { readOnlyList, dataMember, false, false, false, false, true, false, readOnlyList };
+            yield return new(readOnlyList, dataMember, false, false, false, false, true, false, readOnlyList);
 
             SynchronizedList<int> synchronizedList = new() { 1, 2, 3 };
-            yield return new object[] { synchronizedList, dataMember, true, false, true, false, false, true, synchronizedList };
+            yield return new(synchronizedList, dataMember, true, false, true, false, false, true, synchronizedList);
 
             int[] nonEmptyArray = [1, 2, 3];
-            yield return new object[] { nonEmptyArray, dataMember, true, false, false, true, false, false, nonEmptyArray };
+            yield return new(nonEmptyArray, dataMember, true, false, false, true, false, false, nonEmptyArray);
 
             Mock<IListSource> mockNonEmptyListSource = new(MockBehavior.Strict);
             mockNonEmptyListSource
                 .Setup(s => s.GetList())
                 .Returns(nonEmptyList);
-            yield return new object[] { mockNonEmptyListSource.Object, dataMember, true, false, true, false, false, false, nonEmptyList };
+            yield return new(mockNonEmptyListSource.Object, dataMember, true, false, true, false, false, false, nonEmptyList);
         }
 
         List<int> list = [1, 2, 3];
         DataClass listDataClass = new() { List = list };
-        yield return new object[] { listDataClass, nameof(DataClass.List), true, false, true, false, false, false, list };
-        yield return new object[] { listDataClass, nameof(DataClass.List).ToLowerInvariant(), true, false, true, false, false, false, list };
+        yield return new(listDataClass, nameof(DataClass.List), true, false, true, false, false, false, list);
+        yield return new(listDataClass, nameof(DataClass.List).ToLowerInvariant(), true, false, true, false, false, false, list);
 
         Mock<IListSource> mockListSource = new(MockBehavior.Strict);
         mockListSource
             .Setup(s => s.GetList())
             .Returns(list);
         ListSourceDataClass listSourceDataClass = new() { ListSource = mockListSource.Object };
-        yield return new object[] { listSourceDataClass, nameof(ListSourceDataClass.ListSource), true, false, true, false, false, false, list };
-        yield return new object[] { listSourceDataClass, nameof(ListSourceDataClass.ListSource).ToLowerInvariant(), true, false, true, false, false, false, list };
+        yield return new(listSourceDataClass, nameof(ListSourceDataClass.ListSource), true, false, true, false, false, false, list);
+        yield return new(listSourceDataClass, nameof(ListSourceDataClass.ListSource).ToLowerInvariant(), true, false, true, false, false, false, list);
     }
 
     [WinFormsTheory]
@@ -266,7 +266,7 @@ public class BindingSourceTests
         Assert.Same(source.List.SyncRoot, source.SyncRoot);
     }
 
-    public static IEnumerable<object[]> Ctor_Object_String_BindingList_TestData()
+    public static IEnumerable<TheoryDataRow<object, string, bool, bool, bool, bool, bool, bool, IList, Type>> Ctor_Object_String_BindingList_TestData()
     {
         foreach (string dataMember in new string[] { null, string.Empty })
         {
@@ -274,20 +274,20 @@ public class BindingSourceTests
 
             List<int> nonEmptyList = [1, 2, 3];
             EnumerableWrapper<int> emptyEnumerable = new(emptyList);
-            yield return new object[] { emptyEnumerable, dataMember, true, false, true, false, false, false, new List<int>[] { emptyList }, typeof(BindingList<EnumerableWrapper<int>>) };
+            yield return new(emptyEnumerable, dataMember, true, false, true, false, false, false, new List<int>[] { emptyList }, typeof(BindingList<EnumerableWrapper<int>>));
 
             EnumerableWrapper<int> nonEmptyEnumerable = new(nonEmptyList);
-            yield return new object[] { nonEmptyEnumerable, dataMember, true, false, true, false, false, false, nonEmptyList, typeof(BindingList<int>) };
+            yield return new(nonEmptyEnumerable, dataMember, true, false, true, false, false, false, nonEmptyList, typeof(BindingList<int>));
         }
 
         object o1 = new();
-        yield return new object[] { new ObjectDataClass { List = o1 }, nameof(ObjectDataClass.List), true, true, true, false, false, false, new BindingList<object> { o1 }, typeof(BindingList<object>) };
+        yield return new(new ObjectDataClass { List = o1 }, nameof(ObjectDataClass.List), true, true, true, false, false, false, new BindingList<object> { o1 }, typeof(BindingList<object>));
 
         object o2 = new();
-        yield return new object[] { new ObjectDataClass { List = o2 }, nameof(ObjectDataClass.List).ToLowerInvariant(), true, true, true, false, false, false, new BindingList<object> { o2 }, typeof(BindingList<object>) };
+        yield return new(new ObjectDataClass { List = o2 }, nameof(ObjectDataClass.List).ToLowerInvariant(), true, true, true, false, false, false, new BindingList<object> { o2 }, typeof(BindingList<object>));
 
-        yield return new object[] { new ObjectDataClass { List = 1 }, nameof(ObjectDataClass.List), true, true, true, false, false, false, new BindingList<int> { 1 }, typeof(BindingList<int>) };
-        yield return new object[] { new ObjectDataClass { List = 1 }, nameof(ObjectDataClass.List).ToLowerInvariant(), true, true, true, false, false, false, new BindingList<int> { 1 }, typeof(BindingList<int>) };
+        yield return new(new ObjectDataClass { List = 1 }, nameof(ObjectDataClass.List), true, true, true, false, false, false, new BindingList<int> { 1 }, typeof(BindingList<int>));
+        yield return new(new ObjectDataClass { List = 1 }, nameof(ObjectDataClass.List).ToLowerInvariant(), true, true, true, false, false, false, new BindingList<int> { 1 }, typeof(BindingList<int>));
     }
 
     [WinFormsTheory]
@@ -663,10 +663,10 @@ public class BindingSourceTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> BeginInitEndInit_SetDataSourceInInit_TestData()
+    public static IEnumerable<TheoryDataRow<object>> BeginInitEndInit_SetDataSourceInInit_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new DataSource() };
+        yield return new(null);
+        yield return new(new DataSource());
     }
 
     [WinFormsTheory]

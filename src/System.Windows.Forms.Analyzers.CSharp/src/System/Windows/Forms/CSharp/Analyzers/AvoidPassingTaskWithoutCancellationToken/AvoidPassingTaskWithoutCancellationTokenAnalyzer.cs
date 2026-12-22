@@ -30,61 +30,44 @@ public class AvoidPassingTaskWithoutCancellationTokenAnalyzer : DiagnosticAnalyz
     private void AnalyzeInvocation(SyntaxNodeAnalysisContext context)
     {
         var invocationExpr = (InvocationExpressionSyntax)context.Node;
-        IMethodSymbol? methodSymbol = null;
-
-        // Handle both explicit member access (this.InvokeAsync) and implicit method calls (InvokeAsync)
-        if (invocationExpr.Expression is MemberAccessExpressionSyntax memberAccessExpr)
-        {
-            methodSymbol = context.SemanticModel.GetSymbolInfo(memberAccessExpr).Symbol as IMethodSymbol;
-        }
-        else if (invocationExpr.Expression is IdentifierNameSyntax identifierNameSyntax)
-        {
-            methodSymbol = context.SemanticModel.GetSymbolInfo(identifierNameSyntax).Symbol as IMethodSymbol;
-        }
-
-        if (methodSymbol is null || methodSymbol.Name != InvokeAsyncString || methodSymbol.Parameters.Length != 2)
+        if (context.SemanticModel.GetSymbolInfo(invocationExpr).Symbol is not IMethodSymbol methodSymbol
+            || methodSymbol.Name != InvokeAsyncString
+            || methodSymbol.Parameters.Length != 2)
         {
             return;
         }
 
         IParameterSymbol funcParameter = methodSymbol.Parameters[0];
-        INamedTypeSymbol? containingType = methodSymbol.ContainingType;
 
-        // If the function delegate has a parameter (which makes then 2 type arguments),
-        // we can safely assume it's a CancellationToken, otherwise the compiler would have
-        // complained before, because this is the only overload type we're accepting in a
-        // func as a passed parameter.
-        if (funcParameter.Type is not INamedTypeSymbol funcType
-            || funcType.TypeArguments.Length != 1
-            || !funcType.ContainingNamespace.ToString().Equals("System"))
+        // Inherited calls still bind to Control's declaration, not to the receiver's derived type.
+        if (!SymbolEqualityComparer.Default.Equals(
+                methodSymbol.ContainingType,
+                context.Compilation.GetTypeByMetadataName("System.Windows.Forms.Control"))
+            || funcParameter.Type is not INamedTypeSymbol funcType
+            || !SymbolEqualityComparer.Default.Equals(
+                funcType.OriginalDefinition,
+                context.Compilation.GetTypeByMetadataName("System.Func`1"))
+            || !SymbolEqualityComparer.Default.Equals(
+                methodSymbol.Parameters[1].Type,
+                context.Compilation.GetTypeByMetadataName("System.Threading.CancellationToken")))
         {
             return;
         }
 
-        // Let's make absolute clear, we're dealing with InvokeAsync of Control.
-        // For implicit calls, we check the containing type of the method itself.
-        if (containingType is null || !IsAncestorOrSelfOfType(containingType, "System.Windows.Forms.Control"))
-        {
-            // For explicit calls, we need to check the instance type (from before)
-            if (invocationExpr.Expression is MemberAccessExpressionSyntax memberAccess)
-            {
-                TypeInfo objectTypeInfo = context.SemanticModel.GetTypeInfo(memberAccess.Expression);
-                if (objectTypeInfo.Type is not INamedTypeSymbol objectType
-                    || !IsAncestorOrSelfOfType(objectType, "System.Windows.Forms.Control"))
-                {
-                    return;
-                }
-            }
-            else
-            {
-                return;
-            }
-        }
-
-        // And finally, let's check if the return type is Task or ValueTask, because those
-        // can become now fire-and-forgets.
         if (funcType.DelegateInvokeMethod?.ReturnType is INamedTypeSymbol returnType
-            && returnType.Name is TaskString or ValueTaskString)
+            && returnType.Name is TaskString or ValueTaskString
+            && (SymbolEqualityComparer.Default.Equals(
+                    returnType.OriginalDefinition,
+                    context.Compilation.GetTypeByMetadataName("System.Threading.Tasks.Task"))
+                || SymbolEqualityComparer.Default.Equals(
+                    returnType.OriginalDefinition,
+                    context.Compilation.GetTypeByMetadataName("System.Threading.Tasks.Task`1"))
+                || SymbolEqualityComparer.Default.Equals(
+                    returnType.OriginalDefinition,
+                    context.Compilation.GetTypeByMetadataName("System.Threading.Tasks.ValueTask"))
+                || SymbolEqualityComparer.Default.Equals(
+                    returnType.OriginalDefinition,
+                    context.Compilation.GetTypeByMetadataName("System.Threading.Tasks.ValueTask`1"))))
         {
             Diagnostic diagnostic = Diagnostic.Create(
                 CSharpDiagnosticDescriptors.s_avoidPassingFuncReturningTaskWithoutCancellationToken,
@@ -92,11 +75,5 @@ public class AvoidPassingTaskWithoutCancellationTokenAnalyzer : DiagnosticAnalyz
 
             context.ReportDiagnostic(diagnostic);
         }
-
-        // Helper method to check if a type is of a certain type or a derived type.
-        static bool IsAncestorOrSelfOfType(INamedTypeSymbol? type, string typeName) =>
-            type is not null
-            && (type.ToString().Equals(typeName)
-            || IsAncestorOrSelfOfType(type.BaseType, typeName));
     }
 }

@@ -1521,6 +1521,12 @@ public partial class TreeView : Control
             });
         }
 
+        if (!IsHandleCreated)
+        {
+            // Native item handles from the previous window are no longer valid.
+            _nodesByHandle.Clear();
+        }
+
         base.CreateHandle();
     }
 
@@ -2739,7 +2745,13 @@ public partial class TreeView : Control
                 if (_drawMode == TreeViewDrawMode.OwnerDrawText)
                 {
                     nmtvcd->clrText = nmtvcd->clrTextBk;
-                    m.ResultInternal = (LRESULT)(nint)(PInvoke.CDRF_NEWFONT | PInvoke.CDRF_NOTIFYPOSTPAINT);
+
+                    bool hasPaintArea = nmtvcd->nmcd.rc.right > nmtvcd->nmcd.rc.left &&
+                        nmtvcd->nmcd.rc.bottom > nmtvcd->nmcd.rc.top;
+
+                    m.ResultInternal = (LRESULT)(nint)(hasPaintArea
+                        ? PInvoke.CDRF_NEWFONT | PInvoke.CDRF_NOTIFYPOSTPAINT
+                        : PInvoke.CDRF_NEWFONT);
                     return;
                 }
                 else if (_drawMode == TreeViewDrawMode.OwnerDrawAll)

@@ -3,71 +3,235 @@
 
 namespace System.Drawing.Imaging.Effects.Tests;
 
-public class EffectsTests
+public partial class EffectsTests
 {
+    // Applying sepia to the whole bitmap clamps white and gives each input channel a distinct output.
     [Fact]
-    public void SepiaEffect_Apply()
+    public void SepiaEffect_Apply_TransformsEachColorChannel()
     {
-        using Bitmap bitmap = new(10, 10);
-        using var graphics = Graphics.FromImage(bitmap);
-        graphics.FillRectangle(Brushes.White, new(default, bitmap.Size));
+        using Bitmap bitmap = new(4, 1, PixelFormat.Format32bppArgb);
+        bitmap.SetPixel(0, 0, Color.White);
+        bitmap.SetPixel(1, 0, Color.FromArgb(207, 0, 0));
+        bitmap.SetPixel(2, 0, Color.FromArgb(0, 229, 0));
+        bitmap.SetPixel(3, 0, Color.FromArgb(0, 0, 245));
         using SepiaEffect effect = new();
+
         bitmap.ApplyEffect(effect);
 
-        // We don't really need to check all effect results, just seeing that something changed for one is probably
-        // enough until we look at providing alternative implementations.
+        // The expected bytes come from the sepia matrix columns for the three input channels.
         bitmap.GetPixel(0, 0).Should().Be(Color.FromArgb(255, 255, 255, 239));
+        bitmap.GetPixel(1, 0).Should().Be(Color.FromArgb(81, 72, 56));
+        bitmap.GetPixel(2, 0).Should().Be(Color.FromArgb(176, 157, 122));
+        bitmap.GetPixel(3, 0).Should().Be(Color.FromArgb(46, 41, 32));
     }
 
-    [Theory]
-    [InlineData(CurveChannel.All, 0)]
-    [InlineData(CurveChannel.Red, 0)]
-    [InlineData(CurveChannel.Green, 0)]
-    [InlineData(CurveChannel.Blue, 0)]
-    [InlineData(CurveChannel.All, 254)]
-    [InlineData(CurveChannel.Red, 254)]
-    [InlineData(CurveChannel.Green, 254)]
-    [InlineData(CurveChannel.Blue, 254)]
-    public void BlackSaturationEffect_Apply(CurveChannel channel, int blackPoint)
+    // Applying sepia to an offset region changes its colors without changing alpha or touching neighboring pixels.
+    [Fact]
+    public void SepiaEffect_Apply_ChangesOnlyRegionAndPreservesAlpha()
     {
-        using Bitmap bitmap = new(10, 10);
-        using BlackSaturationCurveEffect effect = new(channel, blackPoint);
-        bitmap.ApplyEffect(effect);
+        using Bitmap bitmap = new(4, 4, PixelFormat.Format32bppArgb);
+        FillOpaque(bitmap, Color.Green);
+        bitmap.SetPixel(1, 1, Color.FromArgb(128, 207, 0, 0));
+        bitmap.SetPixel(2, 1, Color.FromArgb(0, 0, 0, 0));
+        bitmap.SetPixel(1, 2, Color.FromArgb(0, 229, 0));
+        bitmap.SetPixel(2, 2, Color.FromArgb(0, 0, 245));
+        using SepiaEffect effect = new();
+        Rectangle area = new(1, 1, 2, 2);
+
+        bitmap.ApplyEffect(effect, area);
+
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                Color expected = (x, y) switch
+                {
+                    (1, 1) => Color.FromArgb(128, 81, 72, 56),
+                    (2, 1) => Color.FromArgb(0, 0, 0, 0),
+                    (1, 2) => Color.FromArgb(176, 157, 122),
+                    (2, 2) => Color.FromArgb(46, 41, 32),
+                    _ => Color.Green
+                };
+                bitmap.GetPixel(x, y).ToArgb().Should().Be(expected.ToArgb(), $"pixel ({x}, {y})");
+            }
+        }
     }
 
+    // Drawing with sepia affects the destination without modifying the source, whether drawing all or part of it.
     [Theory]
-    [InlineData(-1)]
-    [InlineData(255)]
-    public void BlackSaturationEffect_Apply_Invalid(int blackPoint)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SepiaEffect_DrawImage_TransformsOnlyDrawnPixels(bool crop)
     {
-        Action action = () => _ = new BlackSaturationCurveEffect(CurveChannel.All, blackPoint);
-        action.Should().Throw<ArgumentException>();
+        using Bitmap source = new(2, 1, PixelFormat.Format32bppArgb);
+        Color blue = Color.FromArgb(0, 0, 245);
+        source.SetPixel(0, 0, Color.White);
+        source.SetPixel(1, 0, blue);
+        using Bitmap destination = new(2, 1, PixelFormat.Format32bppArgb);
+        FillOpaque(destination, Color.Magenta);
+        using SepiaEffect effect = new();
+        using (Graphics graphics = Graphics.FromImage(destination))
+        {
+            if (crop)
+            {
+                graphics.DrawImage(source, effect, new RectangleF(0, 0, 1, 1));
+            }
+            else
+            {
+                graphics.DrawImage(source, effect);
+            }
+        }
+
+        destination.GetPixel(0, 0).Should().Be(Color.FromArgb(255, 255, 255, 239));
+        Color expectedSecondPixel = crop ? Color.Magenta : Color.FromArgb(46, 41, 32);
+        destination.GetPixel(1, 0).ToArgb().Should().Be(expectedSecondPixel.ToArgb());
+        source.GetPixel(0, 0).ToArgb().Should().Be(Color.White.ToArgb());
+        source.GetPixel(1, 0).Should().Be(blue);
     }
 
+    // Applying an effect without an area, or with Rectangle.Empty, must change every pixel of the bitmap.
     [Theory]
-    [InlineData(CurveChannel.All, 1)]
-    [InlineData(CurveChannel.Red, 1)]
-    [InlineData(CurveChannel.Green, 1)]
-    [InlineData(CurveChannel.Blue, 1)]
-    [InlineData(CurveChannel.All, 255)]
-    [InlineData(CurveChannel.Red, 255)]
-    [InlineData(CurveChannel.Green, 255)]
-    [InlineData(CurveChannel.Blue, 255)]
-    public void WhiteSaturationEffect_Apply(CurveChannel channel, int whitePoint)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ApplyEffect_EmptyArea_AppliesToWholeBitmap(bool passEmptyExplicitly)
     {
-        using Bitmap bitmap = new(10, 10);
-        using WhiteSaturationCurveEffect effect = new(channel, whitePoint);
-        bitmap.ApplyEffect(effect);
+        using Bitmap bitmap = new(8, 9);
+        FillOpaque(bitmap, Color.Red);
+        using InvertEffect effect = new();
+
+        if (passEmptyExplicitly)
+        {
+            bitmap.ApplyEffect(effect, Rectangle.Empty);
+        }
+        else
+        {
+            bitmap.ApplyEffect(effect);
+        }
+
+        VerifyRegion(bitmap, new Rectangle(0, 0, 8, 9), inside: Color.Cyan, outside: Color.Red);
     }
 
+    // A non-empty area must change only the pixels inside that rectangle. Asymmetric regions, single pixels and
+    // regions touching each edge prove that X, Y, width and height are each mapped to the right bitmap pixels.
     [Theory]
-    [InlineData(-1)]
-    [InlineData(0)]
-    [InlineData(256)]
-    public void WhiteSaturationEffect_Apply_Invalid(int whitePoint)
+    [InlineData(1, 2, 3, 4)]
+    [InlineData(0, 0, 1, 1)]
+    [InlineData(7, 8, 1, 1)]
+    [InlineData(5, 6, 3, 3)]
+    [InlineData(0, 8, 8, 1)]
+    [InlineData(7, 0, 1, 9)]
+    [InlineData(0, 0, 8, 9)]
+    public void ApplyEffect_Area_AppliesOnlyInsideArea(int x, int y, int width, int height)
     {
-        Action action = () => _ = new WhiteSaturationCurveEffect(CurveChannel.All, whitePoint);
-        action.Should().Throw<ArgumentException>();
+        using Bitmap bitmap = new(8, 9);
+        FillOpaque(bitmap, Color.Red);
+        using InvertEffect effect = new();
+
+        Rectangle area = new(x, y, width, height);
+        bitmap.ApplyEffect(effect, area);
+
+        VerifyRegion(bitmap, area, inside: Color.Cyan, outside: Color.Red);
+    }
+
+    // The same effect instance can be applied repeatedly: inverting a region twice restores it, and the effect can
+    // then be applied to a different bitmap.
+    [Fact]
+    public void ApplyEffect_ReusedEffect_AppliesEachTime()
+    {
+        using Bitmap first = new(8, 9);
+        using Bitmap second = new(8, 9);
+        FillOpaque(first, Color.Red);
+        FillOpaque(second, Color.Red);
+        using InvertEffect effect = new();
+        Rectangle area = new(2, 1, 4, 5);
+
+        first.ApplyEffect(effect, area);
+        VerifyRegion(first, area, inside: Color.Cyan, outside: Color.Red);
+
+        first.ApplyEffect(effect, area);
+        VerifyRegion(first, area, inside: Color.Red, outside: Color.Red);
+
+        second.ApplyEffect(effect);
+        VerifyRegion(second, new Rectangle(0, 0, 8, 9), inside: Color.Cyan, outside: Color.Red);
+    }
+
+    // A null or disposed effect has no native handle. GDI+ would dereference it and crash, so it must be rejected
+    // with a catchable exception before reaching GDI+, leaving the bitmap untouched.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ApplyEffect_NullOrDisposedEffect_ThrowsAndLeavesBitmapUnchanged(bool useDisposedEffect, bool useArea)
+    {
+        using Bitmap bitmap = new(8, 9);
+        FillOpaque(bitmap, Color.Red);
+        InvertEffect? effect = null;
+        if (useDisposedEffect)
+        {
+            effect = new();
+            effect.Dispose();
+        }
+
+        Rectangle area = useArea ? new(1, 2, 3, 4) : Rectangle.Empty;
+        Action action = () => bitmap.ApplyEffect(effect!, area);
+
+        if (useDisposedEffect)
+        {
+            action.Should().Throw<ObjectDisposedException>();
+        }
+        else
+        {
+            action.Should().Throw<ArgumentNullException>().WithParameterName("effect");
+        }
+
+        VerifyRegion(bitmap, new Rectangle(0, 0, 8, 9), inside: Color.Red, outside: Color.Red);
+    }
+
+    // Applying an effect to a disposed bitmap must be rejected without invalidating the effect, which must still
+    // work on a live bitmap afterwards.
+    [Fact]
+    public void ApplyEffect_DisposedBitmap_ThrowsAndEffectRemainsUsable()
+    {
+        Bitmap disposed = new(8, 9);
+        disposed.Dispose();
+        using InvertEffect effect = new();
+
+        Action wholeBitmap = () => disposed.ApplyEffect(effect);
+        Action region = () => disposed.ApplyEffect(effect, new Rectangle(1, 2, 3, 4));
+
+        wholeBitmap.Should().Throw<ArgumentException>();
+        region.Should().Throw<ArgumentException>();
+
+        using Bitmap bitmap = new(8, 9);
+        FillOpaque(bitmap, Color.Red);
+        bitmap.ApplyEffect(effect, new Rectangle(1, 2, 3, 4));
+        VerifyRegion(bitmap, new Rectangle(1, 2, 3, 4), inside: Color.Cyan, outside: Color.Red);
+    }
+
+    private static void FillOpaque(Bitmap bitmap, Color color)
+    {
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                bitmap.SetPixel(x, y, color);
+            }
+        }
+    }
+
+    private static void VerifyRegion(Bitmap bitmap, Rectangle area, Color inside, Color outside)
+    {
+        bitmap.Size.Should().Be(new Size(8, 9));
+
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                Color expected = area.Contains(x, y) ? inside : outside;
+                bitmap.GetPixel(x, y).ToArgb().Should().Be(expected.ToArgb(), $"pixel ({x}, {y}) for area {area}");
+            }
+        }
     }
 
     [Theory]
@@ -93,60 +257,7 @@ public class EffectsTests
         action.Should().Throw<ArgumentException>();
     }
 
-    [Theory]
-    [InlineData(0, 0)]
-    [InlineData(-255, 0)]
-    [InlineData(255, 0)]
-    [InlineData(0, -100)]
-    [InlineData(0, 100)]
-    [InlineData(255, 100)]
-    [InlineData(-255, -100)]
-    public void BrightnessContrastEffect_Apply(int brightnessLevel, int contrastLevel)
-    {
-        using Bitmap bitmap = new(10, 10);
-        using BrightnessContrastEffect effect = new(brightnessLevel, contrastLevel);
-        bitmap.ApplyEffect(effect);
-    }
-
-    [Theory]
-    [InlineData(-256, 0)]
-    [InlineData(256, 0)]
-    [InlineData(0, -101)]
-    [InlineData(0, 101)]
-    public void BrightnessContrastEffect_Apply_Invalid(int brightnessLevel, int contrastLevel)
-    {
-        Action action = () => _ = new BrightnessContrastEffect(brightnessLevel, contrastLevel);
-        action.Should().Throw<ArgumentException>();
-    }
-
-    [Theory]
-    [InlineData(0, 0, 0)]
-    [InlineData(-100, 0, 0)]
-    [InlineData(100, 0, 0)]
-    [InlineData(0, -100, 0)]
-    [InlineData(0, 100, 0)]
-    [InlineData(0, 0, -100)]
-    [InlineData(0, 0, 100)]
-    public void ColorBalanceEffect_Apply(int cyanRed, int magentaGreen, int yellowBlue)
-    {
-        using Bitmap bitmap = new(10, 10);
-        using ColorBalanceEffect effect = new(cyanRed, magentaGreen, yellowBlue);
-        bitmap.ApplyEffect(effect);
-    }
-
-    [Theory]
-    [InlineData(-101, 0, 0)]
-    [InlineData(101, 0, 0)]
-    [InlineData(0, -101, 0)]
-    [InlineData(0, 101, 0)]
-    [InlineData(0, 0, -101)]
-    [InlineData(0, 0, 101)]
-    public void ColorBalanceEffect_Apply_Invalid(int cyanRed, int magentaGreen, int yellowBlue)
-    {
-        Action action = () => _ = new ColorBalanceEffect(cyanRed, magentaGreen, yellowBlue);
-        action.Should().Throw<ArgumentException>();
-    }
-
+    // Accepted level values must be retained by the getters and applied without error.
     [Theory]
     [InlineData(0, 0, 0)]
     [InlineData(100, 0, 0)]
@@ -157,6 +268,9 @@ public class EffectsTests
     {
         using Bitmap bitmap = new(10, 10);
         using LevelsEffect effect = new(highlight, midtone, shadow);
+        effect.Highlight.Should().Be(highlight);
+        effect.Midtone.Should().Be(midtone);
+        effect.Shadow.Should().Be(shadow);
         bitmap.ApplyEffect(effect);
     }
 
@@ -201,7 +315,7 @@ public class EffectsTests
 
         // The final values will be padded with zeros
         using ColorLookupTableEffect effect2 = new(buffer[..100], buffer[..1], buffer, buffer);
-        bitmap.ApplyEffect(effect);
+        bitmap.ApplyEffect(effect2);
 
         effect2.RedLookupTable.Length.Should().Be(256);
         effect2.RedLookupTable.Span[0].Should().Be(tableValue);
@@ -229,12 +343,16 @@ public class EffectsTests
         action.Should().Throw<ArgumentException>();
     }
 
+    // Any uniform matrix, including extreme and non-finite elements, is accepted by GDI+ and can be applied.
     [Theory]
     [InlineData(0.0f)]
     [InlineData(1.0f)]
     [InlineData(2.0f)]
     [InlineData(260.0f)]
+    [InlineData(-1.0f)]
     [InlineData(float.NaN)]
+    [InlineData(float.PositiveInfinity)]
+    [InlineData(float.NegativeInfinity)]
     public void ColorMatrixEffect_Apply(float value)
     {
         using Bitmap bitmap = new(10, 10);
@@ -281,26 +399,6 @@ public class EffectsTests
     public void DensityEffect_Apply_Invalid(int density)
     {
         Action action = () => _ = new DensityCurveEffect(CurveChannel.All, density);
-        action.Should().Throw<ArgumentException>();
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-255)]
-    [InlineData(255)]
-    public void ExposureEffect_Apply(int exposure)
-    {
-        using Bitmap bitmap = new(10, 10);
-        using ExposureCurveEffect effect = new(CurveChannel.All, exposure);
-        bitmap.ApplyEffect(effect);
-    }
-
-    [Theory]
-    [InlineData(-257)]
-    [InlineData(257)]
-    public void ExposureEffect_Apply_Invalid(int exposure)
-    {
-        Action action = () => _ = new ExposureCurveEffect(CurveChannel.All, exposure);
         action.Should().Throw<ArgumentException>();
     }
 

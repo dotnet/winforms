@@ -9,14 +9,14 @@ namespace System.Windows.Forms.Tests;
 
 public class ToolStripItemImageRenderEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Null_Graphics_ToolStripItem_TestData()
+    public static IEnumerable<TheoryDataRow<Graphics, ToolStripItem>> Ctor_Null_Graphics_ToolStripItem_TestData()
     {
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
 
-        yield return new object[] { null, null };
-        yield return new object[] { null, new ToolStripButton() };
-        yield return new object[] { graphics, null };
+        yield return new(null, null);
+        yield return new(null, new ToolStripButton());
+        yield return new(graphics, null);
     }
 
     [WinFormsTheory]
@@ -26,37 +26,34 @@ public class ToolStripItemImageRenderEventArgsTests
         Assert.Throws<ArgumentNullException>(() => new ToolStripItemImageRenderEventArgs(g, toolStripItem, Rectangle.Empty));
     }
 
-    public static IEnumerable<object[]> Ctor_Graphics_ToolStripItem_Rectangle_TestData()
+    public static IEnumerable<TheoryDataRow<Graphics, ToolStripItem, Rectangle, Image>> Ctor_Graphics_ToolStripItem_Rectangle_TestData()
     {
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
 
-        yield return new object[] { graphics, new ToolStripButton(), new Rectangle(1, 2, 3, 4), null };
-        yield return new object[] { graphics, new ToolStripButton() { Image = image }, new Rectangle(1, 2, 3, 4), image };
-        yield return new object[]
-        {
+        yield return new(graphics, new ToolStripButton(), new Rectangle(1, 2, 3, 4), null);
+        yield return new(graphics, new ToolStripButton() { Image = image }, new Rectangle(1, 2, 3, 4), image);
+        yield return new(
             graphics, new ToolStripButton
             {
                 RightToLeft = RightToLeft.Yes,
                 Image = image
             }, new Rectangle(1, 2, 3, 4), image
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             graphics, new ToolStripButton
             {
                 RightToLeftAutoMirrorImage = true,
                 Image = image
             }, new Rectangle(1, 2, 3, 4), image
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             graphics, new ToolStripButton
             {
                 RightToLeftAutoMirrorImage = true,
                 RightToLeft = RightToLeft.Yes
             }, new Rectangle(1, 2, 3, 4), null
-        };
+        );
     }
 
     [WinFormsTheory]
@@ -89,10 +86,10 @@ public class ToolStripItemImageRenderEventArgsTests
         Assert.Equal(image.Size, e.Image.Size);
     }
 
-    public static IEnumerable<object[]> Ctor_ToolStripItem_Image_Rectangle_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripItem, Image, Rectangle>> Ctor_ToolStripItem_Image_Rectangle_TestData()
     {
-        yield return new object[] { new ToolStripButton(), new Bitmap(10, 10), new Rectangle(1, 2, 3, 4) };
-        yield return new object[] { new ToolStripButton() { Image = new Bitmap(10, 10) }, new Bitmap(10, 10), new Rectangle(1, 2, 3, 4) };
+        yield return new(new ToolStripButton(), new Bitmap(10, 10), new Rectangle(1, 2, 3, 4));
+        yield return new(new ToolStripButton() { Image = new Bitmap(10, 10) }, new Bitmap(10, 10), new Rectangle(1, 2, 3, 4));
     }
 
     [WinFormsTheory]

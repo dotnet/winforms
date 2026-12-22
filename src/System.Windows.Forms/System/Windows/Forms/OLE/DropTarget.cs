@@ -204,15 +204,23 @@ internal unsafe class DropTarget : OleIDropTarget.Interface, IManagedWrapper<Ole
         if (asyncDropTarget is not null || enableSyncOverAsync)
         {
             result = pDataObj->QueryInterface(out asyncCapability);
-            if (result.Succeeded
-                && asyncCapability is not null
-                && asyncCapability->GetAsyncMode(out BOOL isAsync).Succeeded
-                && isAsync)
+            if (result.Succeeded && asyncCapability is not null)
             {
-                result = asyncCapability->StartOperation();
-                if (result.Failed)
+                if (asyncCapability->GetAsyncMode(out BOOL isAsync).Succeeded && isAsync)
                 {
-                    return result;
+                    result = asyncCapability->StartOperation();
+                    if (result.Failed)
+                    {
+                        asyncCapability->Release();
+                        return result;
+                    }
+                }
+                else
+                {
+                    // The source did not opt into an asynchronous drop for this operation, so complete it
+                    // synchronously without EndOperation, which is only valid after a successful StartOperation.
+                    asyncCapability->Release();
+                    asyncCapability = null;
                 }
             }
         }
@@ -227,8 +235,11 @@ internal unsafe class DropTarget : OleIDropTarget.Interface, IManagedWrapper<Ole
                     DragDropHelper.Drop(dragEvent);
                 }
 
-                result = HandleOnDragDrop(dragEvent, asyncCapability, pdwEffect);
+                // HandleOnDragDrop owns ending the operation and releasing the capability, even if the
+                // drop handler throws.
+                IDataObjectAsyncCapability* operation = asyncCapability;
                 asyncCapability = null;
+                result = HandleOnDragDrop(dragEvent, operation, pdwEffect);
             }
             else
             {
@@ -263,15 +274,17 @@ internal unsafe class DropTarget : OleIDropTarget.Interface, IManagedWrapper<Ole
             Task.Run(() =>
             {
                 DROPEFFECT effect = DROPEFFECT.DROPEFFECT_NONE;
+                HRESULT operationResult = HRESULT.E_UNEXPECTED;
 
                 try
                 {
                     asyncDropTarget.OnAsyncDragDrop(e);
                     effect = (DROPEFFECT)e.Effect;
+                    operationResult = HRESULT.S_OK;
                 }
                 finally
                 {
-                    HRESULT result = asyncCapability->EndOperation(HRESULT.S_OK, null, (uint)effect);
+                    HRESULT result = asyncCapability->EndOperation(operationResult, null, (uint)effect);
                     asyncCapability->Release();
                 }
             });
@@ -286,17 +299,21 @@ internal unsafe class DropTarget : OleIDropTarget.Interface, IManagedWrapper<Ole
         // the normal OnDragDrop.
 
         DROPEFFECT effect = DROPEFFECT.DROPEFFECT_NONE;
+        HRESULT operationResult = HRESULT.E_UNEXPECTED;
 
         try
         {
             _owner.OnDragDrop(e);
             *pdwEffect = effect = (DROPEFFECT)e.Effect;
+            operationResult = HRESULT.S_OK;
         }
         finally
         {
             if (asyncCapability is not null)
             {
-                HRESULT result = asyncCapability->EndOperation(HRESULT.S_OK, null, (uint)effect);
+                // A handler failure is reported to the source with a failure result, matching Drop's own
+                // failure path.
+                HRESULT result = asyncCapability->EndOperation(operationResult, null, (uint)effect);
                 asyncCapability->Release();
             }
         }

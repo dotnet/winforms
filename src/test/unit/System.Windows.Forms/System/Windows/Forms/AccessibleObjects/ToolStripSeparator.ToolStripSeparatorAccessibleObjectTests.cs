@@ -41,7 +41,7 @@ public class ToolStripSeparator_ToolStripSeparatorAccessibleObjectTests
         Assert.Equal(AccessibleRole.Separator, actual);
     }
 
-    public static IEnumerable<object[]> ToolStripSeparatorAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> ToolStripSeparatorAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -52,7 +52,7 @@ public class ToolStripSeparator_ToolStripSeparatorAccessibleObjectTests
                 continue; // The test checks custom roles
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 

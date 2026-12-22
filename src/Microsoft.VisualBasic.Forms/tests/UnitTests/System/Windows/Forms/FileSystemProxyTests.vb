@@ -161,7 +161,22 @@ Namespace Microsoft.VisualBasic.Forms.Tests
 
         <WinFormsFact>
         Public Sub DriveProxyTest()
-            _fileSystem.Drives.Count.Should.Be(FileIO.FileSystem.Drives.Count)
+            ' Each read returns a read-only snapshot of logical drive names.
+            Dim before As New HashSet(Of String)(Directory.GetLogicalDrives(), StringComparer.OrdinalIgnoreCase)
+            Dim drives As ReadOnlyCollection(Of DriveInfo) = _fileSystem.Drives
+            Dim after As String() = Directory.GetLogicalDrives()
+            Dim systemDrive As String = Path.GetPathRoot(Environment.SystemDirectory)
+            Assert.Contains(
+                drives, Function(drive As DriveInfo) String.Equals(drive.Name, systemDrive, StringComparison.OrdinalIgnoreCase))
+            If before.SetEquals(after) Then
+                Assert.Equal(before.Count, drives.Count)
+                Assert.True(before.SetEquals(drives.Select(Function(drive As DriveInfo) drive.Name)))
+            End If
+
+            Dim list As IList(Of DriveInfo) = drives
+            Assert.True(list.IsReadOnly)
+            Assert.Throws(Of NotSupportedException)(Sub() list.Clear())
+            Assert.NotSame(drives, _fileSystem.Drives)
         End Sub
 
         <WinFormsFact>

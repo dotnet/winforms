@@ -47,22 +47,20 @@ public class ListViewSubItemConverterTests
         Assert.Equal(expected, converter.CanConvertTo(destinationType));
     }
 
-    public static IEnumerable<object[]> ConvertTo_InstanceDescriptor_TestData()
+    public static IEnumerable<TheoryDataRow<ListViewItem.ListViewSubItem, Type[], object[]>> ConvertTo_InstanceDescriptor_TestData()
     {
         ListViewItem item = new();
-        yield return new object[]
-        {
+        yield return new(
             new ListViewItem.ListViewSubItem(item, "text"),
             new Type[] { typeof(ListViewItem), typeof(string) },
             new object[] { null, "text" }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new ListViewItem.ListViewSubItem(null, "text", Color.Red, Color.Blue, SystemFonts.MenuFont),
             new Type[] { typeof(ListViewItem), typeof(string), typeof(Color), typeof(Color), typeof(Font) },
             new object[] { null, "text", Color.Red, Color.Blue, SystemFonts.MenuFont }
-        };
+        );
     }
 
     [Theory]
@@ -73,6 +71,31 @@ public class ListViewSubItemConverterTests
         InstanceDescriptor descriptor = Assert.IsType<InstanceDescriptor>(converter.ConvertTo(value, typeof(InstanceDescriptor)));
         Assert.Equal(typeof(ListViewItem.ListViewSubItem).GetConstructor(parameterTypes), descriptor.MemberInfo);
         Assert.Equal(arguments, descriptor.Arguments);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ListViewSubItemConverter_ConvertTo_Descriptor_ReconstructsTextAndStyle(bool styled)
+    {
+        // Both constructors return complete descriptors, including explicit subitem style when present.
+        using Font font = new(FontFamily.GenericSansSerif, 9);
+        var value = styled
+            ? new ListViewItem.ListViewSubItem(null, "text", Color.Red, Color.Blue, font)
+            : new ListViewItem.ListViewSubItem(null, "text");
+        TypeConverter converter = TypeDescriptor.GetConverter(typeof(ListViewItem.ListViewSubItem));
+        InstanceDescriptor descriptor = Assert.IsType<InstanceDescriptor>(converter.ConvertTo(value, typeof(InstanceDescriptor)));
+        Assert.True(descriptor.IsComplete);
+        var restored = Assert.IsType<ListViewItem.ListViewSubItem>(descriptor.Invoke());
+        Assert.Equal("text", restored.Text);
+        if (styled)
+        {
+            Assert.True(restored.CustomStyle);
+            Assert.True(restored.CustomFont);
+            Assert.Equal(Color.Red, restored.ForeColor);
+            Assert.Equal(Color.Blue, restored.BackColor);
+            Assert.Equal(font, restored.Font);
+        }
     }
 
     [Theory]

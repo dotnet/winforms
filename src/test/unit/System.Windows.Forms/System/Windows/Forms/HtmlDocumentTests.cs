@@ -29,21 +29,21 @@ public class HtmlDocumentTests
         Assert.Equal(Color.FromArgb(0xFF, 0x00, 0x00, 0xFF), document.ActiveLinkColor);
     }
 
-    public static IEnumerable<object[]> ActiveLinkColor_GetCustomValueOnBody_TestData()
+    public static IEnumerable<TheoryDataRow<object, Color>> ActiveLinkColor_GetCustomValueOnBody_TestData()
     {
-        yield return new object[] { null, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF) };
-        yield return new object[] { "", Color.FromArgb(0xFF, 0x00, 0x00, 0xFF) };
-        yield return new object[] { "NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E) };
-        yield return new object[] { "Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0) };
-        yield return new object[] { "Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00) };
-        yield return new object[] { 0x123456, Color.FromArgb(0xFF, 0x11, 0x30, 0x60) };
-        yield return new object[] { 0x12345678, Color.FromArgb(0xFF, 0x30, 0x41, 0x89) };
-        yield return new object[] { "#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00) };
-        yield return new object[] { "#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { "#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78) };
-        yield return new object[] { "abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56) };
-        yield return new object[] { "#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
+        yield return new(null, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF));
+        yield return new("", Color.FromArgb(0xFF, 0x00, 0x00, 0xFF));
+        yield return new("NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E));
+        yield return new("Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0));
+        yield return new("Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00));
+        yield return new(0x123456, Color.FromArgb(0xFF, 0x11, 0x30, 0x60));
+        yield return new(0x12345678, Color.FromArgb(0xFF, 0x30, 0x41, 0x89));
+        yield return new("#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00));
+        yield return new("#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new("#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78));
+        yield return new("abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56));
+        yield return new("#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
     }
 
     [WinFormsTheory]
@@ -61,21 +61,21 @@ public class HtmlDocumentTests
         Assert.Equal(expected, document.ActiveLinkColor);
     }
 
-    public static IEnumerable<object[]> ActiveLinkColor_GetCustomValueSet_TestData()
+    public static IEnumerable<TheoryDataRow<object, Color>> ActiveLinkColor_GetCustomValueSet_TestData()
     {
-        yield return new object[] { null, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF) };
-        yield return new object[] { "", Color.FromArgb(0xFF, 0x00, 0x00, 0xFF) };
-        yield return new object[] { "NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E) };
-        yield return new object[] { "Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0) };
-        yield return new object[] { "Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00) };
-        yield return new object[] { 0x123456, Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { 0x12345678, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF) };
-        yield return new object[] { "#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00) };
-        yield return new object[] { "#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { "#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78) };
-        yield return new object[] { "abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56) };
-        yield return new object[] { "#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
+        yield return new(null, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF));
+        yield return new("", Color.FromArgb(0xFF, 0x00, 0x00, 0xFF));
+        yield return new("NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E));
+        yield return new("Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0));
+        yield return new("Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00));
+        yield return new(0x123456, Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new(0x12345678, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF));
+        yield return new("#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00));
+        yield return new("#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new("#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78));
+        yield return new("abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56));
+        yield return new("#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
     }
 
     [WinFormsTheory]
@@ -246,21 +246,21 @@ public class HtmlDocumentTests
         Assert.Equal(Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF), document.BackColor);
     }
 
-    public static IEnumerable<object[]> BackColor_GetCustomValueOnBody_TestData()
+    public static IEnumerable<TheoryDataRow<object, Color>> BackColor_GetCustomValueOnBody_TestData()
     {
-        yield return new object[] { null, Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF) };
-        yield return new object[] { "", Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF) };
-        yield return new object[] { "NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E) };
-        yield return new object[] { "Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0) };
-        yield return new object[] { "Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00) };
-        yield return new object[] { 0x123456, Color.FromArgb(0xFF, 0x11, 0x30, 0x60) };
-        yield return new object[] { 0x12345678, Color.FromArgb(0xFF, 0x30, 0x41, 0x89) };
-        yield return new object[] { "#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00) };
-        yield return new object[] { "#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { "#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78) };
-        yield return new object[] { "abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56) };
-        yield return new object[] { "#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
+        yield return new(null, Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
+        yield return new("", Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
+        yield return new("NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E));
+        yield return new("Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0));
+        yield return new("Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00));
+        yield return new(0x123456, Color.FromArgb(0xFF, 0x11, 0x30, 0x60));
+        yield return new(0x12345678, Color.FromArgb(0xFF, 0x30, 0x41, 0x89));
+        yield return new("#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00));
+        yield return new("#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new("#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78));
+        yield return new("abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56));
+        yield return new("#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
     }
 
     [WinFormsTheory]
@@ -278,21 +278,21 @@ public class HtmlDocumentTests
         Assert.Equal(expected, document.BackColor);
     }
 
-    public static IEnumerable<object[]> BackColor_GetCustomValueSet_TestData()
+    public static IEnumerable<TheoryDataRow<object, Color>> BackColor_GetCustomValueSet_TestData()
     {
-        yield return new object[] { null, Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF) };
-        yield return new object[] { "", Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF) };
-        yield return new object[] { "NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E) };
-        yield return new object[] { "Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0) };
-        yield return new object[] { "Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00) };
-        yield return new object[] { 0x123456, Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { 0x12345678, Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF) };
-        yield return new object[] { "#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00) };
-        yield return new object[] { "#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { "#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78) };
-        yield return new object[] { "abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56) };
-        yield return new object[] { "#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
+        yield return new(null, Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
+        yield return new("", Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
+        yield return new("NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E));
+        yield return new("Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0));
+        yield return new("Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00));
+        yield return new(0x123456, Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new(0x12345678, Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
+        yield return new("#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00));
+        yield return new("#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new("#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78));
+        yield return new("abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56));
+        yield return new("#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
     }
 
     [WinFormsTheory]
@@ -317,12 +317,12 @@ public class HtmlDocumentTests
         }
     }
 
-    public static IEnumerable<object[]> Color_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, string>> Color_Set_TestData()
     {
-        yield return new object[] { Color.Empty, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), "#000000" };
-        yield return new object[] { Color.Red, Color.FromArgb(0xFF, 0xFF, 0x00, 0x00), "#ff0000" };
-        yield return new object[] { Color.White, Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF), "#ffffff" };
-        yield return new object[] { Color.FromArgb(0x12, 0x34, 0x56, 0x78), Color.FromArgb(0xFF, 0x34, 0x56, 0x78), "#345678" };
+        yield return new(Color.Empty, Color.FromArgb(0xFF, 0x00, 0x00, 0x00), "#000000");
+        yield return new(Color.Red, Color.FromArgb(0xFF, 0xFF, 0x00, 0x00), "#ff0000");
+        yield return new(Color.White, Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF), "#ffffff");
+        yield return new(Color.FromArgb(0x12, 0x34, 0x56, 0x78), Color.FromArgb(0xFF, 0x34, 0x56, 0x78), "#345678");
     }
 
     [WinFormsTheory]
@@ -801,21 +801,21 @@ public class HtmlDocumentTests
         Assert.Equal(Color.FromArgb(0xFF, 0x00, 0x00, 0x00), document.ForeColor);
     }
 
-    public static IEnumerable<object[]> ForeColor_GetCustomValueOnBody_TestData()
+    public static IEnumerable<TheoryDataRow<object, Color>> ForeColor_GetCustomValueOnBody_TestData()
     {
-        yield return new object[] { null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E) };
-        yield return new object[] { "Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0) };
-        yield return new object[] { "Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00) };
-        yield return new object[] { 0x123456, Color.FromArgb(0xFF, 0x11, 0x30, 0x60) };
-        yield return new object[] { 0x12345678, Color.FromArgb(0xFF, 0x30, 0x41, 0x89) };
-        yield return new object[] { "#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00) };
-        yield return new object[] { "#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { "#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78) };
-        yield return new object[] { "abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56) };
-        yield return new object[] { "#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
+        yield return new(null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E));
+        yield return new("Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0));
+        yield return new("Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00));
+        yield return new(0x123456, Color.FromArgb(0xFF, 0x11, 0x30, 0x60));
+        yield return new(0x12345678, Color.FromArgb(0xFF, 0x30, 0x41, 0x89));
+        yield return new("#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00));
+        yield return new("#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new("#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78));
+        yield return new("abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56));
+        yield return new("#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
     }
 
     [WinFormsTheory]
@@ -833,21 +833,21 @@ public class HtmlDocumentTests
         Assert.Equal(expected, document.ForeColor);
     }
 
-    public static IEnumerable<object[]> ForeColor_GetCustomValueSet_TestData()
+    public static IEnumerable<TheoryDataRow<object, Color>> ForeColor_GetCustomValueSet_TestData()
     {
-        yield return new object[] { null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E) };
-        yield return new object[] { "Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0) };
-        yield return new object[] { "Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00) };
-        yield return new object[] { 0x123456, Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { 0x12345678, Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00) };
-        yield return new object[] { "#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { "#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78) };
-        yield return new object[] { "abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56) };
-        yield return new object[] { "#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
+        yield return new(null, Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E));
+        yield return new("Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0));
+        yield return new("Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00));
+        yield return new(0x123456, Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new(0x12345678, Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00));
+        yield return new("#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new("#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78));
+        yield return new("abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56));
+        yield return new("#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
     }
 
     [WinFormsTheory]
@@ -990,21 +990,21 @@ public class HtmlDocumentTests
         Assert.Equal(Color.FromArgb(0xFF, 0x00, 0x00, 0xFF), document.LinkColor);
     }
 
-    public static IEnumerable<object[]> LinkColor_GetCustomValueOnBody_TestData()
+    public static IEnumerable<TheoryDataRow<object, Color>> LinkColor_GetCustomValueOnBody_TestData()
     {
-        yield return new object[] { null, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF) };
-        yield return new object[] { "", Color.FromArgb(0xFF, 0x00, 0x00, 0xFF) };
-        yield return new object[] { "NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E) };
-        yield return new object[] { "Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0) };
-        yield return new object[] { "Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00) };
-        yield return new object[] { 0x123456, Color.FromArgb(0xFF, 0x11, 0x30, 0x60) };
-        yield return new object[] { 0x12345678, Color.FromArgb(0xFF, 0x30, 0x41, 0x89) };
-        yield return new object[] { "#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00) };
-        yield return new object[] { "#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { "#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78) };
-        yield return new object[] { "abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56) };
-        yield return new object[] { "#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
+        yield return new(null, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF));
+        yield return new("", Color.FromArgb(0xFF, 0x00, 0x00, 0xFF));
+        yield return new("NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E));
+        yield return new("Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0));
+        yield return new("Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00));
+        yield return new(0x123456, Color.FromArgb(0xFF, 0x11, 0x30, 0x60));
+        yield return new(0x12345678, Color.FromArgb(0xFF, 0x30, 0x41, 0x89));
+        yield return new("#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00));
+        yield return new("#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new("#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78));
+        yield return new("abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56));
+        yield return new("#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
     }
 
     [WinFormsTheory]
@@ -1022,21 +1022,21 @@ public class HtmlDocumentTests
         Assert.Equal(expected, document.LinkColor);
     }
 
-    public static IEnumerable<object[]> LinkColor_GetCustomValueSet_TestData()
+    public static IEnumerable<TheoryDataRow<object, Color>> LinkColor_GetCustomValueSet_TestData()
     {
-        yield return new object[] { null, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF) };
-        yield return new object[] { "", Color.FromArgb(0xFF, 0x00, 0x00, 0xFF) };
-        yield return new object[] { "NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E) };
-        yield return new object[] { "Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0) };
-        yield return new object[] { "Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00) };
-        yield return new object[] { 0x123456, Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { 0x12345678, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF) };
-        yield return new object[] { "#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00) };
-        yield return new object[] { "#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { "#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78) };
-        yield return new object[] { "abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56) };
-        yield return new object[] { "#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
+        yield return new(null, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF));
+        yield return new("", Color.FromArgb(0xFF, 0x00, 0x00, 0xFF));
+        yield return new("NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E));
+        yield return new("Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0));
+        yield return new("Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00));
+        yield return new(0x123456, Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new(0x12345678, Color.FromArgb(0xFF, 0x00, 0x00, 0xFF));
+        yield return new("#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00));
+        yield return new("#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new("#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78));
+        yield return new("abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56));
+        yield return new("#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
     }
 
     [WinFormsTheory]
@@ -1142,14 +1142,14 @@ public class HtmlDocumentTests
         Assert.False(document.RightToLeft);
     }
 
-    public static IEnumerable<object[]> RightToLeft_CustomValueOnHtml_TestData()
+    public static IEnumerable<TheoryDataRow<string, bool>> RightToLeft_CustomValueOnHtml_TestData()
     {
-        yield return new object[] { "rtl", true };
-        yield return new object[] { "RTL", true };
-        yield return new object[] { "ltr", false };
-        yield return new object[] { "abc", false };
-        yield return new object[] { "", false };
-        yield return new object[] { "123", false };
+        yield return new("rtl", true);
+        yield return new("RTL", true);
+        yield return new("ltr", false);
+        yield return new("abc", false);
+        yield return new("", false);
+        yield return new("123", false);
     }
 
     [WinFormsTheory]
@@ -1167,12 +1167,12 @@ public class HtmlDocumentTests
         Assert.Equal(expected, document.RightToLeft);
     }
 
-    public static IEnumerable<object[]> RightToLeft_CustomValueSet_TestData()
+    public static IEnumerable<TheoryDataRow<string, bool>> RightToLeft_CustomValueSet_TestData()
     {
-        yield return new object[] { "rtl", true };
-        yield return new object[] { "RTL", true };
-        yield return new object[] { "ltr", false };
-        yield return new object[] { "", false };
+        yield return new("rtl", true);
+        yield return new("RTL", true);
+        yield return new("ltr", false);
+        yield return new("", false);
     }
 
     [WinFormsTheory]
@@ -1353,21 +1353,21 @@ public class HtmlDocumentTests
         Assert.Equal(Color.FromArgb(0xFF, 0x80, 0x00, 0x80), document.VisitedLinkColor);
     }
 
-    public static IEnumerable<object[]> VisitedLinkColor_GetCustomValueOnBody_TestData()
+    public static IEnumerable<TheoryDataRow<object, Color>> VisitedLinkColor_GetCustomValueOnBody_TestData()
     {
-        yield return new object[] { null, Color.FromArgb(0xFF, 0x80, 0x00, 0x80) };
-        yield return new object[] { "", Color.FromArgb(0xFF, 0x80, 0x00, 0x80) };
-        yield return new object[] { "NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E) };
-        yield return new object[] { "Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0) };
-        yield return new object[] { "Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00) };
-        yield return new object[] { 0x123456, Color.FromArgb(0xFF, 0x11, 0x30, 0x60) };
-        yield return new object[] { 0x12345678, Color.FromArgb(0xFF, 0x30, 0x41, 0x89) };
-        yield return new object[] { "#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00) };
-        yield return new object[] { "#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { "#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78) };
-        yield return new object[] { "abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56) };
-        yield return new object[] { "#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
+        yield return new(null, Color.FromArgb(0xFF, 0x80, 0x00, 0x80));
+        yield return new("", Color.FromArgb(0xFF, 0x80, 0x00, 0x80));
+        yield return new("NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E));
+        yield return new("Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0));
+        yield return new("Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00));
+        yield return new(0x123456, Color.FromArgb(0xFF, 0x11, 0x30, 0x60));
+        yield return new(0x12345678, Color.FromArgb(0xFF, 0x30, 0x41, 0x89));
+        yield return new("#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00));
+        yield return new("#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new("#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78));
+        yield return new("abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56));
+        yield return new("#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
     }
 
     [WinFormsTheory]
@@ -1385,21 +1385,21 @@ public class HtmlDocumentTests
         Assert.Equal(expected, document.VisitedLinkColor);
     }
 
-    public static IEnumerable<object[]> VisitedLinkColor_GetCustomValueSet_TestData()
+    public static IEnumerable<TheoryDataRow<object, Color>> VisitedLinkColor_GetCustomValueSet_TestData()
     {
-        yield return new object[] { null, Color.FromArgb(0xFF, 0x80, 0x00, 0x80) };
-        yield return new object[] { "", Color.FromArgb(0xFF, 0x80, 0x00, 0x80) };
-        yield return new object[] { "NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E) };
-        yield return new object[] { "Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0) };
-        yield return new object[] { "Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00) };
-        yield return new object[] { 0x123456, Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { 0x12345678, Color.FromArgb(0xFF, 0x80, 0x00, 0x80) };
-        yield return new object[] { "#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
-        yield return new object[] { "#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00) };
-        yield return new object[] { "#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56) };
-        yield return new object[] { "#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78) };
-        yield return new object[] { "abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56) };
-        yield return new object[] { "#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00) };
+        yield return new(null, Color.FromArgb(0xFF, 0x80, 0x00, 0x80));
+        yield return new("", Color.FromArgb(0xFF, 0x80, 0x00, 0x80));
+        yield return new("NoSuchName", Color.FromArgb(0xFF, 0x00, 0xC0, 0x0E));
+        yield return new("Invalid", Color.FromArgb(0xFF, 0x00, 0xA0, 0xD0));
+        yield return new("Red", Color.FromArgb(0xFF, 0xFF, 0x00, 0x00));
+        yield return new(0x123456, Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new(0x12345678, Color.FromArgb(0xFF, 0x80, 0x00, 0x80));
+        yield return new("#", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
+        yield return new("#1", Color.FromArgb(0xFF, 0x1, 0x00, 0x00));
+        yield return new("#123456", Color.FromArgb(0xFF, 0x12, 0x34, 0x56));
+        yield return new("#12345678", Color.FromArgb(0xFF, 0x12, 0x45, 0x78));
+        yield return new("abc#123456", Color.FromArgb(0xFF, 0xAB, 0x12, 0x56));
+        yield return new("#G", Color.FromArgb(0xFF, 0x00, 0x00, 0x00));
     }
 
     [WinFormsTheory]
@@ -2027,12 +2027,12 @@ public class HtmlDocumentTests
         Assert.Null(document.InvokeScript("NoSuchScript", [1]));
     }
 
-    public static IEnumerable<object[]> Write_TestData()
+    public static IEnumerable<TheoryDataRow<string, string>> Write_TestData()
     {
-        yield return new object[] { null, "undefined" };
-        yield return new object[] { "", null };
-        yield return new object[] { "InnerText", "InnerText" };
-        yield return new object[] { "<p>Hi</p>", "<P>Hi</P>" };
+        yield return new(null, "undefined");
+        yield return new("", null);
+        yield return new("InnerText", "InnerText");
+        yield return new("<p>Hi</p>", "<P>Hi</P>");
     }
 
     [WinFormsTheory]

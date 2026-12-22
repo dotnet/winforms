@@ -368,8 +368,14 @@ public sealed unsafe class Bitmap : Image, IPointer<GpBitmap>, IBitmap
     /// </summary>
     /// <param name="effect">The effect to apply.</param>
     /// <param name="area">The area to apply to, or <see cref="Rectangle.Empty"/> for the entire image.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="effect"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ObjectDisposedException"><paramref name="effect"/> has been disposed.</exception>
     public void ApplyEffect(Effect effect, Rectangle area = default)
     {
+        // GDI+ dereferences the effect without validating it, so a null native effect would crash the process.
+        ArgumentNullException.ThrowIfNull(effect);
+        ObjectDisposedException.ThrowIf(effect.NativeEffect is null, effect);
+
         RECT rect = area;
         PInvokeGdiPlus.GdipBitmapApplyEffect(
             this.Pointer(),

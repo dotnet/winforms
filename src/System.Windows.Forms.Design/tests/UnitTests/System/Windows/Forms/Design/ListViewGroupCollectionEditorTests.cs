@@ -25,21 +25,23 @@ public class ListViewGroupCollectionEditorTests
         actualType.Should().Be(expectedType);
     }
 
+    // Scenario: The real group editor exposes the current collection while requesting a service and clears it afterward.
     [WinFormsFact]
     public void EditValue_SetsAndResetsEditValue()
     {
+        using ListView listView = new();
         Mock<ITypeDescriptorContext> mockContext = new();
         Mock<IServiceProvider> mockProvider = new();
-        object inputValue = new();
-        object expectedResult = new();
+        ListViewGroupCollectionEditor editor = new(typeof(ListViewGroupCollection));
+        mockProvider
+            .Setup(provider => provider.GetService(typeof(IWindowsFormsEditorService)))
+            .Callback(() => Assert.Same(listView.Groups, (object?)editor.TestAccessor.Dynamic._editValue))
+            .Returns((object?)null);
 
-        _mockEditor
-            .Setup(e => e.EditValue(mockContext.Object, mockProvider.Object, inputValue))
-            .Returns(expectedResult);
+        object result = editor.EditValue(mockContext.Object, mockProvider.Object, listView.Groups);
 
-        object result = _mockEditor.Object.EditValue(mockContext.Object, mockProvider.Object, inputValue);
-
-        result.Should().Be(expectedResult);
+        Assert.Same(listView.Groups, result);
+        Assert.Null((object?)editor.TestAccessor.Dynamic._editValue);
     }
 
     [Fact]

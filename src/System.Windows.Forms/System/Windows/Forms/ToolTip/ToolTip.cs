@@ -58,6 +58,7 @@ public partial class ToolTip : Component, IExtenderProvider, IHandle<HWND>
     ///  Hence we guard against this by having this private flag.
     /// </summary>
     private bool _trackPosition;
+    private bool _updatingTrackingToolTip;
 
     private PopupEventHandler? _onPopup;
     private DrawToolTipEventHandler? _onDraw;
@@ -1337,6 +1338,7 @@ public partial class ToolTip : Component, IExtenderProvider, IHandle<HWND>
                 p.X = visibleRect.left + visibleRect.Width / 2;
                 p.Y = visibleRect.top + visibleRect.Height / 2;
                 associatedControl.PointToClient(p);
+                HideShownTrackingToolTip(window, text);
                 SetTrackPosition(p.X, p.Y);
                 SetTool(window, text, TipInfo.Type.SemiAbsolute, p);
 
@@ -1414,6 +1416,7 @@ public partial class ToolTip : Component, IExtenderProvider, IHandle<HWND>
             int pointX = r.left + point.X;
             int pointY = r.top + point.Y;
 
+            HideShownTrackingToolTip(window, text);
             SetTrackPosition(pointX, pointY);
             SetTool(window, text, TipInfo.Type.Absolute, new Point(pointX, pointY));
         }
@@ -1433,6 +1436,7 @@ public partial class ToolTip : Component, IExtenderProvider, IHandle<HWND>
             PInvokeCore.GetWindowRect(Control.GetSafeHandle(window), out var r);
             int pointX = r.left + point.X;
             int pointY = r.top + point.Y;
+            HideShownTrackingToolTip(window, text);
             SetTrackPosition(pointX, pointY);
             SetTool(window, text, TipInfo.Type.Absolute, new Point(pointX, pointY));
             StartTimer(window, duration);
@@ -1451,6 +1455,7 @@ public partial class ToolTip : Component, IExtenderProvider, IHandle<HWND>
             PInvokeCore.GetWindowRect(Control.GetSafeHandle(window), out var r);
             int pointX = r.left + x;
             int pointY = r.top + y;
+            HideShownTrackingToolTip(window, text);
             SetTrackPosition(pointX, pointY);
             SetTool(window, text, TipInfo.Type.Absolute, new Point(pointX, pointY));
         }
@@ -1469,6 +1474,7 @@ public partial class ToolTip : Component, IExtenderProvider, IHandle<HWND>
             PInvokeCore.GetWindowRect(Control.GetSafeHandle(window), out var r);
             int pointX = r.left + x;
             int pointY = r.top + y;
+            HideShownTrackingToolTip(window, text);
             SetTrackPosition(pointX, pointY);
             SetTool(window, text, TipInfo.Type.Absolute, new Point(pointX, pointY));
             StartTimer(window, duration);
@@ -1715,6 +1721,51 @@ public partial class ToolTip : Component, IExtenderProvider, IHandle<HWND>
         finally
         {
             _trackPosition = false;
+        }
+    }
+
+    /// <summary>
+    ///  Deactivates the currently shown tracking tooltip, if any.
+    /// </summary>
+    /// <remarks>
+    ///  <para>
+    ///   Sending <c>TTM_TRACKPOSITION</c> while a tracking tooltip is visible makes the native control reposition and
+    ///   repaint the previous tool's text and size before the new text is applied, which briefly flashes the
+    ///   previous tooltip. Deactivating it first lets the new tooltip show with its own content from the first frame.
+    ///  </para>
+    /// </remarks>
+    private void HideShownTrackingToolTip(IWin32Window window, string? text)
+    {
+        if (!GetHandleCreated() || !PInvoke.IsWindowVisible(this))
+        {
+            return;
+        }
+
+        ToolInfoWrapper<Control> toolInfo = default;
+        if (toolInfo.SendMessage(this, PInvoke.TTM_GETCURRENTTOOLW) == 0
+            || (toolInfo.Info.uFlags & TOOLTIP_FLAGS.TTF_TRACK) == 0)
+        {
+            return;
+        }
+
+        if (toolInfo.Info.uId == (nuint)window.Handle
+            && window is Control control
+            && _tools.TryGetValue(control, out TipInfo? tipInfo)
+            && tipInfo.Caption == text)
+        {
+            return;
+        }
+
+        // Preserve the registration and timer only when updating the same tool.
+        // Switching owners must still run WmPop's cleanup for the previous tool.
+        _updatingTrackingToolTip = toolInfo.Info.uId == (nuint)window.Handle;
+        try
+        {
+            toolInfo.SendMessage(this, PInvoke.TTM_TRACKACTIVATE);
+        }
+        finally
+        {
+            _updatingTrackingToolTip = false;
         }
     }
 
@@ -2221,6 +2272,11 @@ public partial class ToolTip : Component, IExtenderProvider, IHandle<HWND>
     /// </summary>
     private void WmPop()
     {
+        if (_updatingTrackingToolTip)
+        {
+            return;
+        }
+
         if (GetCurrentToolWindow() is not IWin32Window window)
         {
             return;
