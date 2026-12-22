@@ -4733,6 +4733,7 @@ public partial class Form : ContainerControl
         // Preserve an explicitly set client size when caption styles change the non-client area.
         if ((captionPresenceChanged || firstCaption)
             && !ControlBox
+            && FormBorderStyle != FormBorderStyle.None
             && _formState[s_formStateSetClientSize] == 1
             && !IsHandleCreated)
         {

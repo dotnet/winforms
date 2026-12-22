@@ -2090,6 +2090,37 @@ public partial class FormTests
     }
 
     [WinFormsTheory]
+    [InlineData("", "Dialog")]
+    [InlineData("Dialog", "")]
+    public void Form_Text_ChangeWithoutBorderAfterClearingMaximumSize_PreservesSize(string initialText, string text)
+    {
+        using Form form = new()
+        {
+            FormBorderStyle = FormBorderStyle.None,
+            ControlBox = false,
+            Text = initialText,
+            MaximumSize = new Size(300, 200),
+            ClientSize = new Size(500, 400)
+        };
+
+        Size cappedSize = form.Size;
+        form.MaximumSize = Size.Empty;
+        Assert.Equal(cappedSize, form.Size);
+
+        Size expectedClientSize = form.ClientSize;
+        Rectangle expectedRestoreBounds = form.RestoreBounds;
+        int clientSizeChangedCount = 0;
+        form.ClientSizeChanged += (_, _) => clientSizeChangedCount++;
+        form.Text = text;
+
+        Assert.Equal(cappedSize, form.Size);
+        Assert.Equal(expectedClientSize, form.ClientSize);
+        Assert.Equal(expectedRestoreBounds, form.RestoreBounds);
+        Assert.Equal(0, clientSizeChangedCount);
+        Assert.False(form.IsHandleCreated);
+    }
+
+    [WinFormsTheory]
     [BoolData]
     public void Form_Text_ChangeNonEmptyCaption_DoesNotRaiseClientSizeChanged(bool createHandle)
     {
