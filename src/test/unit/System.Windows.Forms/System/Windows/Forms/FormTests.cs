@@ -2029,6 +2029,66 @@ public partial class FormTests
         Assert.Equal(expectedClientSize, form.ClientSize);
     }
 
+    [WinFormsFact]
+    public void Form_Text_ClearCaptionAfterClientSizeChangedRestoresIt_RecreatesHandle()
+    {
+        using Form form = new()
+        {
+            ControlBox = false,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            Text = "First",
+            ClientSize = new Size(349, 202)
+        };
+
+        void RestoreCaption(object sender, EventArgs e)
+        {
+            form.ClientSizeChanged -= RestoreCaption;
+            form.Text = "Restored";
+        }
+
+        form.ClientSizeChanged += RestoreCaption;
+        form.Text = string.Empty;
+
+        Assert.Equal("Restored", form.Text);
+        Assert.False(form.IsHandleCreated);
+        _ = form.Handle;
+        Assert.True(form.WindowStyle.HasFlag(WINDOW_STYLE.WS_CAPTION));
+
+        int handleCreatedCount = 0;
+        form.HandleCreated += (_, _) => handleCreatedCount++;
+        form.Text = string.Empty;
+
+        Assert.Equal(1, handleCreatedCount);
+        Assert.False(form.WindowStyle.HasFlag(WINDOW_STYLE.WS_CAPTION));
+    }
+
+    [WinFormsFact]
+    public void Form_Text_ChangeNonEmptyCaptionAfterClearingMaximumSize_PreservesSize()
+    {
+        using Form form = new()
+        {
+            ControlBox = false,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            Text = "First",
+            MaximumSize = new Size(300, 200),
+            ClientSize = new Size(500, 400)
+        };
+
+        Size cappedSize = form.Size;
+        form.MaximumSize = Size.Empty;
+        Assert.Equal(cappedSize, form.Size);
+
+        Size expectedClientSize = form.ClientSize;
+        int clientSizeChangedCount = 0;
+        form.ClientSizeChanged += (_, _) => clientSizeChangedCount++;
+        form.Text = "Second";
+
+        Assert.Equal(cappedSize, form.Size);
+        Assert.Equal(expectedClientSize, form.ClientSize);
+        Assert.Equal(0, clientSizeChangedCount);
+        Assert.False(form.IsHandleCreated);
+    }
+
     [WinFormsTheory]
     [BoolData]
     public void Form_Text_ChangeNonEmptyCaption_DoesNotRaiseClientSizeChanged(bool createHandle)

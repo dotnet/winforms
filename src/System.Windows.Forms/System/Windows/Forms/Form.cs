@@ -97,6 +97,7 @@ public partial class Form : ContainerControl
     private static readonly BitVector32.Section s_formStateExWindowBoundsWidthIsClientSize = BitVector32.CreateSection(1, s_formStateExSettingAutoScale);
     private static readonly BitVector32.Section s_formStateExWindowBoundsHeightIsClientSize = BitVector32.CreateSection(1, s_formStateExWindowBoundsWidthIsClientSize);
     private static readonly BitVector32.Section s_formStateExWindowClosing = BitVector32.CreateSection(1, s_formStateExWindowBoundsHeightIsClientSize);
+    private static readonly BitVector32.Section s_formStateExTextChanged = BitVector32.CreateSection(1, s_formStateExWindowClosing);
 
     private const int SizeGripSize = 16;
 
@@ -4714,15 +4715,26 @@ public partial class Form : ContainerControl
     {
         base.OnTextChanged(e);
 
-        // If there is no control box, there should only be a title bar if text != "".
         int newTextEmpty = Text.Length == 0 ? 1 : 0;
-        if (!ControlBox && _formState[s_formStateIsTextEmpty] != newTextEmpty)
+        bool captionPresenceChanged = _formState[s_formStateIsTextEmpty] != newTextEmpty;
+        // The cached flag starts at zero to preserve the existing handle recreation behavior.
+        bool firstCaption = _formStateEx[s_formStateExTextChanged] == 0 && newTextEmpty == 0;
+
+        // Store the new state before recreating the handle or resizing can reenter this method.
+        _formState[s_formStateIsTextEmpty] = newTextEmpty;
+        _formStateEx[s_formStateExTextChanged] = 1;
+
+        // Without a control box, the title bar is needed only for nonempty text.
+        if (!ControlBox && captionPresenceChanged)
         {
             RecreateHandle();
         }
 
         // Preserve an explicitly set client size when caption styles change the non-client area.
-        if (!ControlBox && _formState[s_formStateSetClientSize] == 1 && !IsHandleCreated)
+        if ((captionPresenceChanged || firstCaption)
+            && !ControlBox
+            && _formState[s_formStateSetClientSize] == 1
+            && !IsHandleCreated)
         {
             Size clientSize = ClientSize;
             Size windowSize = ApplyWindowSizeConstraints(SizeFromClientSizeInternal(clientSize));
@@ -4731,8 +4743,6 @@ public partial class Form : ContainerControl
                 ClientSize = clientSize;
             }
         }
-
-        _formState[s_formStateIsTextEmpty] = newTextEmpty;
     }
 
     /// <summary>
