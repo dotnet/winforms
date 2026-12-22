@@ -4725,7 +4725,8 @@ public partial class Form : ContainerControl
         if (!ControlBox && _formState[s_formStateSetClientSize] == 1 && !IsHandleCreated)
         {
             Size clientSize = ClientSize;
-            if (Size != ApplySizeConstraints(SizeFromClientSizeInternal(clientSize)))
+            Size windowSize = ApplyWindowSizeConstraints(SizeFromClientSizeInternal(clientSize));
+            if (Size != ApplySizeConstraints(windowSize))
             {
                 ClientSize = clientSize;
             }
@@ -5367,6 +5368,15 @@ public partial class Form : ContainerControl
             _restoreBounds.Height = height;
         }
 
+        Size size = ApplyWindowSizeConstraints(new Size(width, height));
+        base.SetBoundsCore(x, y, size.Width, size.Height, specified);
+    }
+
+    private Size ApplyWindowSizeConstraints(Size size)
+    {
+        int width = size.Width;
+        int height = size.Height;
+
         // Enforce maximum size...
         if (WindowState == FormWindowState.Normal && (Height != height || Width != width))
         {
@@ -5402,7 +5412,7 @@ public partial class Form : ContainerControl
             }
         }
 
-        base.SetBoundsCore(x, y, width, height, specified);
+        return new Size(width, height);
     }
 
     /// <summary>
