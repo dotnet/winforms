@@ -5,6 +5,7 @@
 
 using System.ComponentModel;
 using System.Drawing;
+using Microsoft.DotNet.RemoteExecutor;
 using Windows.Win32.Graphics.GdiPlus;
 using Point = System.Drawing.Point;
 using Size = System.Drawing.Size;
@@ -1137,6 +1138,47 @@ public partial class ControlTests
         control.Region = region2;
 
         control.Region.Should().BeSameAs(region2);
+    }
+
+    [Fact]
+    public void Control_Region_RepeatedAssignments_DoNotLeakNativeMemory()
+    {
+        RemoteExecutor.Invoke(static () =>
+        {
+            const int Iterations = 100_000;
+            const long AllowedGrowthBytes = 32 * 1024 * 1024;
+
+            using Control control = new();
+            control.CreateControl();
+            Assert.True(control.IsHandleCreated);
+
+            using Process process = Process.GetCurrentProcess();
+            AssignRegions(5_000);
+            long before = GetPrivateMemory();
+
+            AssignRegions(Iterations);
+            long growth = GetPrivateMemory() - before;
+
+            Assert.True(growth < AllowedGrowthBytes,
+                $"Private memory grew by {growth:N0} bytes after {Iterations:N0} region assignments.");
+
+            void AssignRegions(int count)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    control.Region = new Region(new Rectangle(0, 0, 50, 30));
+                }
+            }
+
+            long GetPrivateMemory()
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+                process.Refresh();
+                return process.PrivateMemorySize64;
+            }
+        }).Dispose();
     }
 
     [WinFormsFact]

@@ -83,6 +83,36 @@ public class DataGridViewCellStyleScopesTests
         cellStyleScope.PropertyType.Should().Be<DataGridViewCellStyleScopes>();
     }
 
+    // Scenario: a header style starts with automatic glyph color and reports only actual
+    // color changes, including clearing an override, without affecting preferred size.
+    [WinFormsFact]
+    public void DataGridViewCellStyle_SortGlyphColor_NotifiesOnlyWhenColorChanges()
+    {
+        using DataGridView grid = new();
+        DataGridViewCellStyle style = grid.ColumnHeadersDefaultCellStyle;
+        List<Color> changes = [];
+        grid.CellStyleContentChanged += (sender, e) =>
+        {
+            Assert.Same(grid, sender);
+            Assert.Same(style, e.CellStyle);
+            Assert.Equal(DataGridViewCellStyleScopes.ColumnHeaders, e.CellStyleScope);
+            Assert.False(e.ChangeAffectsPreferredSize);
+            changes.Add(e.CellStyle.SortGlyphColor);
+        };
+
+        Assert.Equal(Color.Empty, style.SortGlyphColor);
+        style.SortGlyphColor = Color.Empty;
+        style.SortGlyphColor = Color.Coral;
+        style.SortGlyphColor = Color.Coral;
+        style.SortGlyphColor = Color.Purple;
+        style.SortGlyphColor = Color.Empty;
+        style.SortGlyphColor = Color.Empty;
+
+        Assert.Equal(new[] { Color.Coral, Color.Purple, Color.Empty }, changes);
+        Assert.Equal(Color.Empty, style.SortGlyphColor);
+        Assert.False(grid.IsHandleCreated);
+    }
+
     // Scenario: editing a grid-owned default style in place tags the notification with that
     // owner's scope, raises exactly that owner's changed event, and updates the effective
     // (inherited) style of the elements it governs.

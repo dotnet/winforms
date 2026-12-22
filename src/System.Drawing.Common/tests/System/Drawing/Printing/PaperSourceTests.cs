@@ -33,10 +33,12 @@ public class PaperSourceTests
     [Fact]
     public void Ctor_Default()
     {
+        // A new paper source is custom and has no name in its string representation.
         PaperSource source = new();
         Assert.Equal(PaperSourceKind.Custom, source.Kind);
         Assert.Equal((int)PaperSourceKind.Custom, source.RawKind);
         Assert.Empty(source.SourceName);
+        Assert.Equal("[PaperSource  Kind=Custom]", source.ToString());
     }
 
     [Theory]
@@ -57,20 +59,24 @@ public class PaperSourceTests
     [InlineData(int.MaxValue, PaperSourceKind.Custom)]
     [InlineData(int.MinValue, (PaperSourceKind)int.MinValue)]
     [InlineData(0, (PaperSourceKind)0)]
+    [InlineData(255, (PaperSourceKind)255)]
     [InlineData(256, PaperSourceKind.Custom)]
     public void RawKind_Set_GetReturnsExpected(int value, PaperSourceKind expectedKind)
     {
+        // Reading the mapped kind preserves the raw identifier on both sides of the custom threshold.
         PaperSource source = new()
         {
             RawKind = value
         };
         Assert.Equal(value, source.RawKind);
         Assert.Equal(expectedKind, source.Kind);
+        Assert.Equal(value, source.RawKind);
 
         // Set same.
         source.RawKind = value;
         Assert.Equal(value, source.RawKind);
         Assert.Equal(expectedKind, source.Kind);
+        Assert.Equal(value, source.RawKind);
     }
 
     [Theory]
@@ -88,5 +94,22 @@ public class PaperSourceTests
         // Set same.
         source.SourceName = value;
         Assert.Equal(value, source.SourceName);
+    }
+
+    [Theory]
+    [InlineData((int)PaperSourceKind.Upper, null, "[PaperSource  Kind=Upper]")]
+    [InlineData(255, "", "[PaperSource  Kind=255]")]
+    [InlineData(256, "Driver tray", "[PaperSource Driver tray Kind=Custom]")]
+    public void ToString_Invoke_ReturnsExpected(int rawKind, string? name, string expected)
+    {
+        // Formatting shows the mapped kind without changing the stored name or raw identifier.
+        PaperSource source = new()
+        {
+            RawKind = rawKind,
+            SourceName = name
+        };
+        Assert.Equal(expected, source.ToString());
+        Assert.Equal(name, source.SourceName);
+        Assert.Equal(rawKind, source.RawKind);
     }
 }

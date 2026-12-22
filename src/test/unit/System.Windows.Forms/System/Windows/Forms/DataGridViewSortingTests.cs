@@ -4,6 +4,9 @@
 using System.Collections;
 using System.ComponentModel;
 using System.Data;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Windows.Forms.Primitives;
 
 namespace System.Windows.Forms.Tests;
 
@@ -511,6 +514,121 @@ public class DataGridViewSortingTests
         Assert.Null(grid.SortedColumn);
         Assert.Equal(SortOrder.None, grid.SortOrder);
         Assert.Equal(new[] { "A", "B", "C" }, GetColumnValues(grid, 0));
+    }
+
+    // Scenario: the header painter receives the closest configured glyph color and falls
+    // back to automatic color when all its overrides are cleared, even after a colored header.
+    [WinFormsFact]
+    public void DataGridView_SortGlyphColor_PaintingUsesClosestConfiguredStyle()
+    {
+        using DataGridView grid = CreateSortGlyphGrid();
+        grid.Width = 360;
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Width = 150 });
+        using Bitmap bitmap = new(grid.Width, grid.Height);
+        DataGridViewColumnHeaderCell header = grid.Columns[1].HeaderCell;
+        grid.Columns[0].HeaderCell.Style.SortGlyphColor = Color.Green;
+        List<Color> paintedColors = [];
+        grid.CellPainting += (_, e) =>
+        {
+            if (e.RowIndex == -1 && e.ColumnIndex >= 0)
+            {
+                Assert.NotNull(e.CellStyle);
+                paintedColors.Add(e.CellStyle.SortGlyphColor);
+            }
+        };
+
+        AssertPaintedColor(Color.Empty);
+        grid.DefaultCellStyle.SortGlyphColor = Color.Orange;
+        grid.ColumnHeadersDefaultCellStyle.SortGlyphColor = Color.Purple;
+        header.Style.SortGlyphColor = Color.Fuchsia;
+        AssertPaintedColor(Color.Fuchsia);
+        header.Style.SortGlyphColor = Color.Empty;
+        AssertPaintedColor(Color.Purple);
+        grid.ColumnHeadersDefaultCellStyle.SortGlyphColor = Color.Empty;
+        AssertPaintedColor(Color.Orange);
+        grid.DefaultCellStyle.SortGlyphColor = Color.Empty;
+        AssertPaintedColor(Color.Empty);
+
+        void AssertPaintedColor(Color expected)
+        {
+            paintedColors.Clear();
+            grid.DrawToBitmap(bitmap, new Rectangle(Point.Empty, bitmap.Size));
+            Assert.Equal(new[] { Color.Green, expected }, paintedColors);
+        }
+    }
+
+    // Scenario: a sorted header paints the automatic glyph color by default and
+    // uses the configured color instead when dark grid theming is active.
+    [WinFormsFact]
+    public void DataGridView_SortGlyphColor_RenderingUsesColorForActiveMode()
+    {
+        using DataGridView grid = CreateSortGlyphGrid();
+        using Bitmap unsorted = new(grid.Width, grid.Height, PixelFormat.Format24bppRgb);
+        using Bitmap automatic = new(grid.Width, grid.Height, PixelFormat.Format24bppRgb);
+        using Bitmap configured = new(grid.Width, grid.Height, PixelFormat.Format24bppRgb);
+        Rectangle bounds = new(Point.Empty, grid.Size);
+        DataGridViewColumnHeaderCell header = grid.Columns[0].HeaderCell;
+        grid.DrawToBitmap(unsorted, bounds);
+        Rectangle headerBounds = grid.GetCellDisplayRectangle(columnIndex: 0, rowIndex: -1, cutOverflow: true);
+
+        header.SortGlyphDirection = SortOrder.Ascending;
+        grid.DrawToBitmap(automatic, bounds);
+        header.Style.SortGlyphColor = Color.Fuchsia;
+        grid.DrawToBitmap(configured, bounds);
+
+        bool useDarkGlyph = Application.IsDarkModeEnabled && LocalAppContextSwitches.DataGridViewDarkModeTheming;
+        (Color dark, Color light) = header.GetContrastedColors(grid.ColumnHeadersDefaultCellStyle.BackColor);
+        int glyphPixels = 0;
+        for (int y = headerBounds.Top; y < headerBounds.Bottom; y++)
+        {
+            for (int x = headerBounds.Left; x < headerBounds.Right; x++)
+            {
+                int baseline = unsorted.GetPixel(x, y).ToArgb();
+                int automaticPixel = automatic.GetPixel(x, y).ToArgb();
+                int configuredPixel = configured.GetPixel(x, y).ToArgb();
+                if (baseline == automaticPixel)
+                {
+                    Assert.Equal(baseline, configuredPixel);
+                    continue;
+                }
+
+                glyphPixels++;
+                if (useDarkGlyph)
+                {
+                    Assert.Equal(Color.White.ToArgb(), automaticPixel);
+                    Assert.Equal(Color.Fuchsia.ToArgb(), configuredPixel);
+                }
+                else
+                {
+                    Assert.True(automaticPixel == dark.ToArgb() || automaticPixel == light.ToArgb());
+                    Assert.Equal(automaticPixel, configuredPixel);
+                }
+            }
+        }
+
+        Assert.True(glyphPixels > 0, "The sorted header should paint a glyph.");
+    }
+
+    private static DataGridView CreateSortGlyphGrid()
+    {
+        DataGridView grid = new()
+        {
+            AllowUserToAddRows = false,
+            BorderStyle = BorderStyle.None,
+            ColumnHeadersHeight = 40,
+            EnableHeadersVisualStyles = false,
+            RowHeadersVisible = false,
+            Size = new Size(200, 80),
+        };
+        grid.ColumnHeadersDefaultCellStyle.BackColor = Color.Silver;
+        grid.Columns.Add(new DataGridViewTextBoxColumn
+        {
+            HeaderText = string.Empty,
+            SortMode = DataGridViewColumnSortMode.Programmatic,
+            Width = 150,
+        });
+
+        return grid;
     }
 
     private static DataGridView CreateGrid(DataGridViewColumnSortMode sortMode, params string[] values)

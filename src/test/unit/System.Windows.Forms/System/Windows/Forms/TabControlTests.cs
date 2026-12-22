@@ -2502,6 +2502,70 @@ public class TabControlTests
         Assert.Equal(0, selectedIndexChangedCallCount);
     }
 
+    [WinFormsTheory]
+    [InlineData(null)]
+    [InlineData(TabControlAction.Deselecting)]
+    [InlineData(TabControlAction.Selecting)]
+    public void TabControl_SelectedTab_SetWithPages_RespectsCancellation(TabControlAction? cancelAction)
+    {
+        // Select another page, checking where a veto stops notifications and which page remains selected.
+        using TabPage targetPage = new();
+        using TabPage originalPage = new();
+        using TabControl control = new() { Visible = false };
+        control.TabPages.AddRange([targetPage, originalPage]);
+        control.SelectedTab = originalPage;
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        Assert.Same(originalPage, control.SelectedTab);
+        Assert.Equal(1, control.SelectedIndex);
+
+        List<string> notifications = [];
+        control.Deselecting += (sender, e) =>
+        {
+            Record(nameof(control.Deselecting), sender, TabControlAction.Deselecting, e.Action, e.TabPage, e.TabPageIndex);
+            Assert.False(e.Cancel);
+            e.Cancel = cancelAction == TabControlAction.Deselecting;
+        };
+        control.Deselected += (sender, e) =>
+            Record(nameof(control.Deselected), sender, TabControlAction.Deselected, e.Action, e.TabPage, e.TabPageIndex);
+        control.Selecting += (sender, e) =>
+        {
+            Record(nameof(control.Selecting), sender, TabControlAction.Selecting, e.Action, e.TabPage, e.TabPageIndex);
+            Assert.False(e.Cancel);
+            e.Cancel = cancelAction == TabControlAction.Selecting;
+        };
+        control.Selected += (sender, e) =>
+            Record(nameof(control.Selected), sender, TabControlAction.Selected, e.Action, e.TabPage, e.TabPageIndex);
+        control.SelectedIndexChanged += (sender, e) =>
+        {
+            notifications.Add(nameof(control.SelectedIndexChanged));
+            Assert.Same(control, sender);
+            Assert.Same(targetPage, control.SelectedTab);
+            Assert.Equal(0, control.SelectedIndex);
+        };
+
+        control.SelectedTab = targetPage;
+
+        string[] expected = cancelAction switch
+        {
+            TabControlAction.Deselecting => [nameof(control.Deselecting)],
+            TabControlAction.Selecting => [nameof(control.Deselecting), nameof(control.Deselected), nameof(control.Selecting)],
+            _ => [nameof(control.Deselecting), nameof(control.Deselected), nameof(control.Selecting), nameof(control.Selected), nameof(control.SelectedIndexChanged)]
+        };
+        Assert.Equal(expected, notifications);
+        Assert.Same(cancelAction is null ? targetPage : originalPage, control.SelectedTab);
+        Assert.Equal(cancelAction is null ? 0 : 1, control.SelectedIndex);
+
+        void Record(string notification, object sender, TabControlAction expectedAction, TabControlAction action, TabPage page, int index)
+        {
+            notifications.Add(notification);
+            bool leaving = expectedAction is TabControlAction.Deselecting or TabControlAction.Deselected;
+            Assert.Same(control, sender);
+            Assert.Equal(expectedAction, action);
+            Assert.Same(leaving ? originalPage : targetPage, page);
+            Assert.Equal(leaving ? 1 : 0, index);
+        }
+    }
+
     [WinFormsFact]
     public void TabControl_SelectedIndex_SetInvalid_ThrowsArgumentOutOfRangeException()
     {

@@ -1110,19 +1110,46 @@ public class ListViewSubItemCollectionTests
     [WinFormsFact]
     public void ListViewSubItemCollection_RemoveByKey_RemoveOwner()
     {
+        // A keyed subitem remains addressable after an insertion shifts it, and removal detaches only that subitem.
         ListViewItem listViewItem = new("Test 1");
         ListViewItem.ListViewSubItem oldSubItem = listViewItem.SubItems[0];
         oldSubItem.Name = "Test 1";
         ListViewItem.ListViewSubItem subItem = new(listViewItem, "Test 2") { Name = "Test 2" };
         listViewItem.SubItems.Add(subItem);
 
+        Assert.Same(subItem, listViewItem.SubItems["TEST 2"]);
         Assert.Same(listViewItem, subItem._owner);
         Assert.Same(listViewItem, oldSubItem._owner);
 
-        listViewItem.SubItems.RemoveByKey("Test 2");
+        ListViewItem.ListViewSubItem inserted = new() { Name = "inserted", Text = "Inserted" };
+        listViewItem.SubItems.Insert(1, inserted);
+        Assert.Same(inserted, listViewItem.SubItems[1]);
+        Assert.Same(listViewItem, inserted._owner);
+        Assert.Equal(2, listViewItem.SubItems.IndexOfKey("TEST 2"));
+        Assert.Same(subItem, listViewItem.SubItems["TEST 2"]);
+
+        listViewItem.SubItems.RemoveByKey("INSERTED");
+
+        Assert.Equal(2, listViewItem.SubItems.Count);
+        Assert.Null(listViewItem.SubItems["inserted"]);
+        Assert.Null(inserted._owner);
+        Assert.Equal("inserted", inserted.Name);
+        Assert.Equal("Inserted", inserted.Text);
+        Assert.Same(subItem, listViewItem.SubItems["TEST 2"]);
+        Assert.Same(subItem, listViewItem.SubItems[1]);
+        Assert.Same(listViewItem, subItem._owner);
+
+        listViewItem.SubItems.RemoveByKey("TEST 2");
+
+        Assert.Single(listViewItem.SubItems);
+        Assert.Null(listViewItem.SubItems["Test 2"]);
+        Assert.Null(subItem._owner);
+        Assert.Equal("Test 2", subItem.Name);
+        Assert.Equal("Test 2", subItem.Text);
+        Assert.Same(oldSubItem, listViewItem.SubItems[0]);
+
         listViewItem.SubItems.RemoveByKey("Test 1");
 
-        Assert.Null(subItem._owner);
         Assert.Null(oldSubItem._owner);
         Assert.Same(listViewItem, listViewItem.SubItems[0]._owner);
     }

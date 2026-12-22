@@ -1832,6 +1832,13 @@ public partial class ListView : Control
 
             if (IsHandleCreated && Application.ComCtlSupportsVisualStyles)
             {
+                // Apply an explicit tile size before switching so the native control lays out the
+                // existing items with it instead of the default tile size.
+                if (_viewStyle == View.Tile && !_tileSize.IsEmpty)
+                {
+                    UpdateTileView();
+                }
+
                 PInvokeCore.SendMessage(this, PInvoke.LVM_SETVIEW, (WPARAM)(int)_viewStyle);
                 UpdateGroupView();
 

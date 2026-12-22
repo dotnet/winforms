@@ -3248,10 +3248,11 @@ public sealed unsafe partial class Graphics : MarshalByRefObject, IDisposable, I
             // Context only stores clips if they are not infinite. Intersecting a clip with an infinite clip is a no-op.
             if (calculateClip && context.Clip is not null)
             {
-                // Intersecting an infinite clip with another is just a copy of the second clip.
+                // Intersecting an infinite clip with another is just a copy of the second clip. The context keeps
+                // its clip, and the caller owns and may dispose the returned region.
                 if (cumulativeClip is null)
                 {
-                    cumulativeClip = context.Clip;
+                    cumulativeClip = context.Clip.Clone();
                 }
                 else
                 {
@@ -3412,9 +3413,14 @@ public sealed unsafe partial class Graphics : MarshalByRefObject, IDisposable, I
     /// <summary>
     ///  Pops all contexts from the specified one included. The specified context is becoming the current context.
     /// </summary>
+    /// <remarks>
+    ///  <para>
+    ///   States that are not on the stack (already restored or ended, or obtained from another
+    ///   <see cref="Graphics"/>) are ignored, matching GDI+, which succeeds without changing the state.
+    ///  </para>
+    /// </remarks>
     private void PopContext(int currentContextState)
     {
-        Debug.Assert(_previousContext is not null, "Trying to restore a context when the stack is empty");
         GraphicsContext? context = _previousContext;
 
         // Pop all contexts up the stack.
@@ -3431,8 +3437,6 @@ public sealed unsafe partial class Graphics : MarshalByRefObject, IDisposable, I
 
             context = context.Previous;
         }
-
-        Debug.Fail("Warning: context state not found!");
     }
 
     public GraphicsState Save()
