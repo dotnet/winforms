@@ -78,7 +78,7 @@ public class DataGridView_DataGridViewEditingPanelAccessibleObjectTests
         Assert.Equal(createControl, editingPanel.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> DataGridViewEditingPanelAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> DataGridViewEditingPanelAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -89,7 +89,7 @@ public class DataGridView_DataGridViewEditingPanelAccessibleObjectTests
                 continue; // The test checks custom roles
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 

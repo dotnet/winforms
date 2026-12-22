@@ -15,6 +15,92 @@ namespace System.Windows.Forms.Tests;
 
 public class UserControlTests
 {
+    // Scenario: a hosted user control tracks native focus without becoming a top-level window.
+    [WinFormsFact]
+    public void UserControl_HostedChild_TracksNativeFocus()
+    {
+        using Form host = new();
+        using SubUserControl control = new();
+        using Button child = new();
+        host.Controls.Add(control);
+        control.Controls.Add(child);
+        host.CreateControl(ignoreVisible: true);
+        Assert.True(child.IsHandleCreated);
+        Assert.False(control.GetTopLevel());
+        Assert.False(child.CanFocus);
+        Assert.False(child.Focus());
+        PInvoke.SetFocus(child);
+        Assert.True(child.Focused);
+        Assert.True(control.ContainsFocus);
+        Assert.Same(control, host.ActiveControl);
+        Assert.Same(child, control.ActiveControl);
+    }
+
+    // Scenario: validation cancellation controls whether native focus moves between hosted children.
+    [WinFormsTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void UserControl_ActiveControlChange_ValidatesPreviousChild(bool cancel)
+    {
+        using Control parent = new();
+        using UserControl control = new();
+        using Button first = new();
+        using Button second = new();
+        parent.Controls.Add(control);
+        control.Controls.Add(first);
+        control.Controls.Add(second);
+        parent.CreateControl();
+        Assert.False(PInvoke.IsWindowVisible(first));
+        int validatingCount = 0;
+        int validatedCount = 0;
+        first.Validating += (sender, e) =>
+        {
+            validatingCount++;
+            e.Cancel = cancel;
+        };
+        first.Validated += (sender, e) => validatedCount++;
+        control.ActiveControl = first;
+        PInvoke.SetFocus(first);
+        Assert.True(first.Focused);
+        control.ActiveControl = second;
+
+        Assert.Equal(1, validatingCount);
+        Assert.Equal(cancel ? 0 : 1, validatedCount);
+        Assert.Same(cancel ? first : second, control.ActiveControl);
+        Assert.True((cancel ? first : second).Focused);
+    }
+
+    // Scenario: recreation raises Load again only when a created hosted control is logically visible.
+    [WinFormsTheory]
+    [InlineData(false, 1)]
+    [InlineData(true, 2)]
+    public void UserControl_CreateAndRecreateHandle_LoadFollowsVisibility(bool visible, int expectedLoadCount)
+    {
+        using Control host = new() { Visible = visible };
+        using SubUserControl control = new();
+        host.Controls.Add(control);
+        int loadCount = 0;
+        int createdCount = 0;
+        int destroyedCount = 0;
+        control.Load += (sender, e) => loadCount++;
+        control.HandleCreated += (sender, e) => createdCount++;
+        control.HandleDestroyed += (sender, e) => destroyedCount++;
+
+        host.CreateControl(ignoreVisible: true);
+        Assert.Equal(1, loadCount);
+        Assert.Equal(1, createdCount);
+        Assert.Equal(0, destroyedCount);
+        Assert.Equal(visible, control.Visible);
+        Assert.False(PInvoke.IsWindowVisible(control));
+        control.RecreateHandle();
+        Assert.Equal(expectedLoadCount, loadCount);
+        Assert.Equal(2, createdCount);
+        Assert.Equal(1, destroyedCount);
+        Assert.True(control.IsHandleCreated);
+        Assert.False(control.GetTopLevel());
+        Assert.Equal(host.Handle, (IntPtr)PInvoke.GetParent(control));
+    }
+
     [WinFormsFact]
     public void UserControl_Ctor_Default()
     {
@@ -666,12 +752,12 @@ public class UserControlTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.AutoSizeMode = value);
     }
 
-    public static IEnumerable<object[]> AutoValidate_Set_TestData()
+    public static IEnumerable<TheoryDataRow<AutoValidate, AutoValidate>> AutoValidate_Set_TestData()
     {
-        yield return new object[] { AutoValidate.Disable, AutoValidate.Disable };
-        yield return new object[] { AutoValidate.EnablePreventFocusChange, AutoValidate.EnablePreventFocusChange };
-        yield return new object[] { AutoValidate.EnableAllowFocusChange, AutoValidate.EnableAllowFocusChange };
-        yield return new object[] { AutoValidate.Inherit, AutoValidate.EnablePreventFocusChange };
+        yield return new(AutoValidate.Disable, AutoValidate.Disable);
+        yield return new(AutoValidate.EnablePreventFocusChange, AutoValidate.EnablePreventFocusChange);
+        yield return new(AutoValidate.EnableAllowFocusChange, AutoValidate.EnableAllowFocusChange);
+        yield return new(AutoValidate.Inherit, AutoValidate.EnablePreventFocusChange);
     }
 
     [WinFormsTheory]
@@ -1129,12 +1215,12 @@ public class UserControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnResize_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, EventArgs, int>> OnResize_WithHandle_TestData()
     {
-        yield return new object[] { true, null, 1 };
-        yield return new object[] { true, new EventArgs(), 1 };
-        yield return new object[] { false, null, 0 };
-        yield return new object[] { false, new EventArgs(), 0 };
+        yield return new(true, null, 1);
+        yield return new(true, new EventArgs(), 1);
+        yield return new(false, null, 0);
+        yield return new(false, new EventArgs(), 0);
     }
 
     [WinFormsTheory]
@@ -1248,10 +1334,10 @@ public class UserControlTests
         Assert.True(control.ValidateChildren());
     }
 
-    public static IEnumerable<object[]> ValidateChildren_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int>> ValidateChildren_TestData()
     {
-        yield return new object[] { true, 0 };
-        yield return new object[] { false, 1 };
+        yield return new(true, 0);
+        yield return new(false, 1);
     }
 
     [WinFormsTheory]
@@ -1456,28 +1542,28 @@ public class UserControlTests
         Assert.True(control.ValidateChildren(validationConstraints));
     }
 
-    public static IEnumerable<object[]> ValidateChildren_ValidationConstraints_TestData()
+    public static IEnumerable<TheoryDataRow<ValidationConstraints, bool, int, int, int, int, int, int, int>> ValidateChildren_ValidationConstraints_TestData()
     {
-        yield return new object[] { ValidationConstraints.ImmediateChildren, true, 0, 0, 0, 1, 1, 1, 1 };
-        yield return new object[] { ValidationConstraints.ImmediateChildren, false, 1, 0, 0, 1, 1, 1, 1 };
+        yield return new(ValidationConstraints.ImmediateChildren, true, 0, 0, 0, 1, 1, 1, 1);
+        yield return new(ValidationConstraints.ImmediateChildren, false, 1, 0, 0, 1, 1, 1, 1);
 
-        yield return new object[] { ValidationConstraints.Selectable, true, 0, 1, 0, 0, 1, 1, 1 };
-        yield return new object[] { ValidationConstraints.Selectable, false, 1, 1, 0, 0, 1, 1, 1 };
+        yield return new(ValidationConstraints.Selectable, true, 0, 1, 0, 0, 1, 1, 1);
+        yield return new(ValidationConstraints.Selectable, false, 1, 1, 0, 0, 1, 1, 1);
 
-        yield return new object[] { ValidationConstraints.Enabled, true, 0, 1, 1, 1, 0, 1, 1 };
-        yield return new object[] { ValidationConstraints.Enabled, false, 1, 1, 1, 1, 0, 1, 1 };
+        yield return new(ValidationConstraints.Enabled, true, 0, 1, 1, 1, 0, 1, 1);
+        yield return new(ValidationConstraints.Enabled, false, 1, 1, 1, 1, 0, 1, 1);
 
-        yield return new object[] { ValidationConstraints.Visible, true, 0, 1, 0, 1, 1, 0, 1 };
-        yield return new object[] { ValidationConstraints.Visible, false, 1, 1, 0, 1, 1, 0, 1 };
+        yield return new(ValidationConstraints.Visible, true, 0, 1, 0, 1, 1, 0, 1);
+        yield return new(ValidationConstraints.Visible, false, 1, 1, 0, 1, 1, 0, 1);
 
-        yield return new object[] { ValidationConstraints.TabStop, true, 0, 1, 0, 1, 1, 1, 0 };
-        yield return new object[] { ValidationConstraints.TabStop, false, 1, 1, 0, 1, 1, 1, 0 };
+        yield return new(ValidationConstraints.TabStop, true, 0, 1, 0, 1, 1, 1, 0);
+        yield return new(ValidationConstraints.TabStop, false, 1, 1, 0, 1, 1, 1, 0);
 
-        yield return new object[] { ValidationConstraints.None, true, 0, 1, 1, 1, 1, 1, 1 };
-        yield return new object[] { ValidationConstraints.None, false, 1, 1, 1, 1, 1, 1, 1 };
+        yield return new(ValidationConstraints.None, true, 0, 1, 1, 1, 1, 1, 1);
+        yield return new(ValidationConstraints.None, false, 1, 1, 1, 1, 1, 1, 1);
 
-        yield return new object[] { ValidationConstraints.ImmediateChildren | ValidationConstraints.Selectable | ValidationConstraints.Enabled | ValidationConstraints.Visible | ValidationConstraints.TabStop, true, 0, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { ValidationConstraints.ImmediateChildren | ValidationConstraints.Selectable | ValidationConstraints.Enabled | ValidationConstraints.Visible | ValidationConstraints.TabStop, false, 1, 0, 0, 0, 0, 0, 0 };
+        yield return new(ValidationConstraints.ImmediateChildren | ValidationConstraints.Selectable | ValidationConstraints.Enabled | ValidationConstraints.Visible | ValidationConstraints.TabStop, true, 0, 0, 0, 0, 0, 0, 0);
+        yield return new(ValidationConstraints.ImmediateChildren | ValidationConstraints.Selectable | ValidationConstraints.Enabled | ValidationConstraints.Visible | ValidationConstraints.TabStop, false, 1, 0, 0, 0, 0, 0, 0);
     }
 
     [WinFormsTheory]
@@ -1875,6 +1961,8 @@ public class UserControlTests
         public new void OnMouseDown(MouseEventArgs e) => base.OnMouseDown(e);
 
         public new void OnResize(EventArgs e) => base.OnResize(e);
+
+        public new void RecreateHandle() => base.RecreateHandle();
 
         public new void SetStyle(ControlStyles flag, bool value) => base.SetStyle(flag, value);
 

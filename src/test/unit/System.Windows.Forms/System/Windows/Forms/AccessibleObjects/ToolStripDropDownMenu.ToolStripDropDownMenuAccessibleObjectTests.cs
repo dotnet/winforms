@@ -9,14 +9,14 @@ namespace System.Windows.Forms.Tests.AccessibleObjects;
 
 public class ToolStripDropDownMenu_ToolStripDropDownMenuAccessibleObjectTests
 {
-    public static IEnumerable<object[]> ToolStripDropDownMenuAccessible_FragmentNavigate_WithoutItem_TestData()
+    public static IEnumerable<TheoryDataRow<Type, bool>> ToolStripDropDownMenuAccessible_FragmentNavigate_WithoutItem_TestData()
     {
         IEnumerable<Type> types = ReflectionHelper.GetPublicNotAbstractClasses<ToolStripDropDownItem>().Select(type => type);
         foreach (Type itemType in types)
         {
             foreach (bool createControl in new[] { true, false })
             {
-                yield return new object[] { itemType, createControl };
+                yield return new(itemType, createControl);
             }
         }
     }
@@ -76,7 +76,7 @@ public class ToolStripDropDownMenu_ToolStripDropDownMenuAccessibleObjectTests
         Assert.Equal(createControl, toolStrip.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ToolStripDropDownMenuAccessible_FragmentNavigate_TestData()
+    public static IEnumerable<TheoryDataRow<Type, Type, Type, bool>> ToolStripDropDownMenuAccessible_FragmentNavigate_TestData()
     {
         IEnumerable<Type> types = ReflectionHelper.GetPublicNotAbstractClasses<ToolStripDropDownItem>().Select(type => type);
 #pragma warning disable CA1851 // Possible multiple enumerations of 'IEnumerable' collection
@@ -88,7 +88,7 @@ public class ToolStripDropDownMenu_ToolStripDropDownMenuAccessibleObjectTests
                 {
                     foreach (bool createControl in new[] { true, false })
                     {
-                        yield return new object[] { ownerType, parentType, childType, createControl };
+                        yield return new(ownerType, parentType, childType, createControl);
                     }
                 }
             }
@@ -168,7 +168,7 @@ public class ToolStripDropDownMenu_ToolStripDropDownMenuAccessibleObjectTests
         Assert.Equal(createControl, toolStrip.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ToolStripDropDownMenuAccessible_FragmentNavigate_ToolStripOverflowButton_TestData()
+    public static IEnumerable<TheoryDataRow<Type, Type>> ToolStripDropDownMenuAccessible_FragmentNavigate_ToolStripOverflowButton_TestData()
     {
         IEnumerable<Type> types = ReflectionHelper.GetPublicNotAbstractClasses<ToolStripDropDownItem>().Select(type => type);
 #pragma warning disable CA1851 // Possible multiple enumerations of 'IEnumerable' collection
@@ -178,7 +178,7 @@ public class ToolStripDropDownMenu_ToolStripDropDownMenuAccessibleObjectTests
             {
                 foreach (bool createControl in new[] { true, false })
                 {
-                    yield return new object[] { parentType, childType };
+                    yield return new(parentType, childType);
                 }
             }
         }

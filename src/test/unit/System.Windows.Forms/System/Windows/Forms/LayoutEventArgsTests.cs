@@ -10,11 +10,11 @@ namespace System.Windows.Forms.Tests;
 
 public class LayoutEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_IComponent_String_TestData()
+    public static IEnumerable<TheoryDataRow<IComponent, string>> Ctor_IComponent_String_TestData()
     {
-        yield return new object[] { null, null };
-        yield return new object[] { new Control(), "" };
-        yield return new object[] { new SubComponent(), "affectedProperty" };
+        yield return new(null, null);
+        yield return new(new Control(), "");
+        yield return new(new SubComponent(), "affectedProperty");
     }
 
     [WinFormsTheory]
@@ -27,11 +27,11 @@ public class LayoutEventArgsTests
         Assert.Equal(affectedProperty, e.AffectedProperty);
     }
 
-    public static IEnumerable<object[]> Ctor_Control_String_TestData()
+    public static IEnumerable<TheoryDataRow<Control, string>> Ctor_Control_String_TestData()
     {
-        yield return new object[] { null, null };
-        yield return new object[] { new Control(), "" };
-        yield return new object[] { new Control(), "affectedProperty" };
+        yield return new(null, null);
+        yield return new(new Control(), "");
+        yield return new(new Control(), "affectedProperty");
     }
 
     [WinFormsTheory]

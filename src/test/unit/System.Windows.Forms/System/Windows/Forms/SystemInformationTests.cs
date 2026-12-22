@@ -807,12 +807,12 @@ public class SystemInformationTests
         Assert.Equal(workingArea, SystemInformation.WorkingArea);
     }
 
-    public static IEnumerable<object[]> Dpi_TestData()
+    public static IEnumerable<TheoryDataRow<int>> Dpi_TestData()
     {
-        yield return new object[] { -10 };
-        yield return new object[] { 0 };
-        yield return new object[] { LogicalDpi };
-        yield return new object[] { 300 };
+        yield return new(-10);
+        yield return new(0);
+        yield return new(LogicalDpi);
+        yield return new(300);
     }
 
     [Theory]

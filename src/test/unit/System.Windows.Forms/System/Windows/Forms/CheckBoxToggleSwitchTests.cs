@@ -13,17 +13,17 @@ public class CheckBoxToggleSwitchTests
 {
     private const int LeftMouseButtonKeyState = 0x0001;
 
-    public static IEnumerable<object[]> RenderingMatrixData()
+    public static IEnumerable<TheoryDataRow<FlatStyle, Appearance, VisualStylesMode>> RenderingMatrixData()
     {
         foreach (FlatStyle flatStyle in Enum.GetValues<FlatStyle>())
         {
             foreach (Appearance appearance in Enum.GetValues<Appearance>())
             {
-                yield return [flatStyle, appearance, VisualStylesMode.Inherit];
-                yield return [flatStyle, appearance, VisualStylesMode.Classic];
-                yield return [flatStyle, appearance, VisualStylesMode.Disabled];
-                yield return [flatStyle, appearance, VisualStylesMode.Net11];
-                yield return [flatStyle, appearance, VisualStylesMode.Latest];
+                yield return new(flatStyle, appearance, VisualStylesMode.Inherit);
+                yield return new(flatStyle, appearance, VisualStylesMode.Classic);
+                yield return new(flatStyle, appearance, VisualStylesMode.Disabled);
+                yield return new(flatStyle, appearance, VisualStylesMode.Net11);
+                yield return new(flatStyle, appearance, VisualStylesMode.Latest);
             }
         }
     }
@@ -111,6 +111,31 @@ public class CheckBoxToggleSwitchTests
         float growth = metrics.HoverThumbDiameter / (float)metrics.ThumbDiameter;
 
         Assert.InRange(growth, 1.08f, 1.12f);
+    }
+
+    [WinFormsFact]
+    public void CheckBox_ToggleSwitch_PreferredSize_UseMnemonicFalse_MeasuresLiteralAmpersand()
+    {
+        using CheckBox literalAmpersand = new()
+        {
+            Appearance = Appearance.ToggleSwitch,
+            FlatStyle = FlatStyle.Standard,
+            Text = "A&B",
+            UseMnemonic = false,
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+        using CheckBox escapedMnemonic = new()
+        {
+            Appearance = Appearance.ToggleSwitch,
+            FlatStyle = FlatStyle.Standard,
+            Text = "A&&B",
+            UseMnemonic = true,
+            VisualStylesMode = VisualStylesMode.Net11
+        };
+
+        Assert.Equal(
+            escapedMnemonic.GetPreferredSize(Size.Empty),
+            literalAmpersand.GetPreferredSize(Size.Empty));
     }
 
     [WinFormsFact]

@@ -8,12 +8,12 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class DataGridViewCellParsingEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Int_Int_Object_Type_DataGridViewCellStyle_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, object, Type, DataGridViewCellStyle>> Ctor_Int_Int_Object_Type_DataGridViewCellStyle_TestData()
     {
-        yield return new object[] { -2, -2, null, null, null };
-        yield return new object[] { -1, -1, null, null, null };
-        yield return new object[] { 0, 0, "value", typeof(string), new DataGridViewCellStyle() };
-        yield return new object[] { 1, 2, "value", typeof(string), new DataGridViewCellStyle() };
+        yield return new(-2, -2, null, null, null);
+        yield return new(-1, -1, null, null, null);
+        yield return new(0, 0, "value", typeof(string), new DataGridViewCellStyle());
+        yield return new(1, 2, "value", typeof(string), new DataGridViewCellStyle());
     }
 
     [Theory]
@@ -29,10 +29,10 @@ public class DataGridViewCellParsingEventArgsTests
         Assert.False(e.ParsingApplied);
     }
 
-    public static IEnumerable<object[]> InheritedCellStyle_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewCellStyle>> InheritedCellStyle_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new DataGridViewCellStyle() };
+        yield return new((DataGridViewCellStyle)null);
+        yield return new(new DataGridViewCellStyle());
     }
 
     [Theory]

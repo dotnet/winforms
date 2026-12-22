@@ -26,11 +26,11 @@ public class FontNameEditorTests
         Assert.False(editor.IsDropDownResizable);
     }
 
-    public static IEnumerable<object[]> EditValue_TestData()
+    public static IEnumerable<TheoryDataRow<object>> EditValue_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { "value" };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new("value");
+        yield return new(new object());
     }
 
     [Theory]
@@ -94,5 +94,73 @@ public class FontNameEditorTests
         // we would received an AE attempting to call e.Graphics.FillRectangle()
         FontNameEditor editor = new();
         editor.PaintValue(e);
+    }
+
+    [Fact]
+    public void FontNameEditor_PaintValue_AvailableFamily_RendersPreview()
+    {
+        // An available family paints both the preview background and a sample of its text.
+        using FontFamily family = FontFamily.GenericSansSerif;
+        using Bitmap bitmap = new(160, 80);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using Bitmap expected = new(bitmap.Width, bitmap.Height);
+        using Graphics expectedGraphics = Graphics.FromImage(expected);
+        graphics.PageUnit = GraphicsUnit.Pixel;
+        expectedGraphics.PageUnit = GraphicsUnit.Pixel;
+        graphics.Clear(Color.Transparent);
+        expectedGraphics.Clear(Color.Transparent);
+        Rectangle bounds = new(8, 8, 144, 64);
+        PaintValueEventArgs e = new(_typeDescriptorContext, family.Name, graphics, bounds);
+
+        FontStyle[] styles = [FontStyle.Regular, FontStyle.Italic, FontStyle.Bold, FontStyle.Bold | FontStyle.Italic];
+        FontStyle style = styles.First(family.IsStyleAvailable);
+        using Font font = new(family, bounds.Height / 1.5f, style, GraphicsUnit.Pixel);
+        using StringFormat format = new(StringFormatFlags.NoWrap | StringFormatFlags.NoFontFallback)
+        {
+            LineAlignment = StringAlignment.Far
+        };
+        expectedGraphics.FillRectangle(SystemBrushes.ActiveCaption, bounds);
+        expectedGraphics.DrawString("abcd", font, SystemBrushes.ActiveCaptionText, bounds, format);
+
+        FontNameEditor editor = new();
+        editor.PaintValue(e);
+
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                Assert.Equal(expected.GetPixel(x, y).ToArgb(), bitmap.GetPixel(x, y).ToArgb());
+            }
+        }
+    }
+
+    [Fact]
+    public void FontNameEditor_PaintValue_UnavailableFamily_LeavesBitmapUnchanged()
+    {
+        // An unavailable family leaves the existing preview untouched instead of drawing a fallback.
+        using Bitmap bitmap = new(32, 24);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.PageUnit = GraphicsUnit.Pixel;
+        graphics.Clear(Color.Transparent);
+        Color originalPixel = bitmap.GetPixel(0, 0);
+        Assert.Equal(0, originalPixel.A);
+        string fontName = $"Missing{Guid.NewGuid():N}"[..24];
+        Assert.Throws<ArgumentException>(() =>
+        {
+            using FontFamily family = new(fontName);
+        });
+
+        PaintValueEventArgs e = new(_typeDescriptorContext, fontName, graphics, new Rectangle(4, 4, 24, 16));
+
+        FontNameEditor editor = new();
+        editor.PaintValue(e);
+
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                Assert.Equal(originalPixel.ToArgb(), bitmap.GetPixel(x, y).ToArgb());
+            }
+        }
     }
 }

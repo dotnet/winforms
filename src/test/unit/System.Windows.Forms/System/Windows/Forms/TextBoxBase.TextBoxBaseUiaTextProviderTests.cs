@@ -266,12 +266,12 @@ public unsafe class TextBoxBase_TextBoxBaseUiaTextProviderTests
         Assert.False(textBoxBase.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> TextBoxBase_GetLineFromCharIndex_TestData()
+    public static IEnumerable<TheoryDataRow<Size, bool, int, int>> TextBoxBase_GetLineFromCharIndex_TestData()
     {
-        yield return new object[] { new Size(50, 20), false, 0, 0 };
-        yield return new object[] { new Size(50, 20), false, 50, 0 };
-        yield return new object[] { new Size(100, 50), true, 50, 3 };
-        yield return new object[] { new Size(50, 50), true, 50, 8 };
+        yield return new(new Size(50, 20), false, 0, 0);
+        yield return new(new Size(50, 20), false, 50, 0);
+        yield return new(new Size(100, 50), true, 50, 3);
+        yield return new(new Size(50, 50), true, 50, 8);
     }
 
     [WinFormsTheory]
@@ -307,13 +307,13 @@ public unsafe class TextBoxBase_TextBoxBaseUiaTextProviderTests
     }
 #pragma warning restore xUnit1026
 
-    public static IEnumerable<object[]> TextBoxBaseUiaTextProvider_GetLineIndex_TestData()
+    public static IEnumerable<TheoryDataRow<Size, bool, int, int>> TextBoxBaseUiaTextProvider_GetLineIndex_TestData()
     {
-        yield return new object[] { new Size(50, 20), false, 0, 0 };
-        yield return new object[] { new Size(50, 20), false, 3, 0 };
-        yield return new object[] { new Size(50, 50), true, 3, 19 };
-        yield return new object[] { new Size(100, 50), true, 3, 40 };
-        yield return new object[] { new Size(50, 50), true, 100, -1 };
+        yield return new(new Size(50, 20), false, 0, 0);
+        yield return new(new Size(50, 20), false, 3, 0);
+        yield return new(new Size(50, 50), true, 3, 19);
+        yield return new(new Size(100, 50), true, 3, 40);
+        yield return new(new Size(50, 50), true, 100, -1);
     }
 
     [WinFormsTheory]
@@ -385,14 +385,14 @@ public unsafe class TextBoxBase_TextBoxBaseUiaTextProviderTests
         Assert.False(textBoxBase.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> TextBoxBaseUiaTextProvider_GetPositionFromChar_TestData()
+    public static IEnumerable<TheoryDataRow<Size, string, bool, int, Point>> TextBoxBaseUiaTextProvider_GetPositionFromChar_TestData()
     {
-        yield return new object[] { new Size(50, 20), "Some test text for testing", false, 0, new Point(1, 0) };
-        yield return new object[] { new Size(50, 20), "Some test text for testing", false, 15, new Point(79, 0) };
-        yield return new object[] { new Size(50, 20), "Some test text for testing", true, 15, new Point(27, 30) };
-        yield return new object[] { new Size(100, 60), "This is a\r\nlong long text\r\nfor testing\r\nGetPositionFromChar method", true, 0, new Point(4, 1) };
-        yield return new object[] { new Size(100, 60), "This is a\r\nlong long text\r\nfor testing\r\nGetPositionFromChar method", true, 6, new Point(31, 1) };
-        yield return new object[] { new Size(100, 60), "This is a\r\nlong long text\r\nfor testing\r\nGetPositionFromChar method", true, 26, new Point(78, 16) };
+        yield return new(new Size(50, 20), "Some test text for testing", false, 0, new Point(1, 0));
+        yield return new(new Size(50, 20), "Some test text for testing", false, 15, new Point(79, 0));
+        yield return new(new Size(50, 20), "Some test text for testing", true, 15, new Point(27, 30));
+        yield return new(new Size(100, 60), "This is a\r\nlong long text\r\nfor testing\r\nGetPositionFromChar method", true, 0, new Point(4, 1));
+        yield return new(new Size(100, 60), "This is a\r\nlong long text\r\nfor testing\r\nGetPositionFromChar method", true, 6, new Point(31, 1));
+        yield return new(new Size(100, 60), "This is a\r\nlong long text\r\nfor testing\r\nGetPositionFromChar method", true, 26, new Point(78, 16));
     }
 
     [WinFormsTheory]
@@ -423,22 +423,22 @@ public unsafe class TextBoxBase_TextBoxBaseUiaTextProviderTests
     }
 #pragma warning restore xUnit1026
 
-    public static IEnumerable<object[]> TextBoxBaseUiaTextProvider_GetPositionFromCharForUpperRightCorner_ReturnsCorrectValue_TestData()
+    public static IEnumerable<TheoryDataRow<Size, string, bool, int, Point>> TextBoxBaseUiaTextProvider_GetPositionFromCharForUpperRightCorner_ReturnsCorrectValue_TestData()
     {
-        yield return new object[] { new Size(50, 20), "", false, 0, new Point(0, 0) };
-        yield return new object[] { new Size(50, 20), "Some test text", false, 100, new Point(0, 0) };
-        yield return new object[] { new Size(50, 20), "Some test text", false, -1, new Point(0, 0) };
-        yield return new object[] { new Size(50, 20), "Some test text", false, 12, new Point(71, 0) };
-        yield return new object[] { new Size(50, 20), "Some test text", true, 12, new Point(19, 30) };
-        yield return new object[] { new Size(100, 60), "Some test \n text", false, 10, new Point(56, 0) };
-        yield return new object[] { new Size(100, 60), "Some test \n text", true, 10, new Point(59, 1) };
-        yield return new object[] { new Size(100, 60), "Some test \r\n text", false, 10, new Point(56, 0) };
-        yield return new object[] { new Size(100, 60), "Some test \r\n text", true, 10, new Point(59, 1) };
-        yield return new object[] { new Size(100, 60), "Some test \r\n text", false, 12, new Point(60, 0) };
-        yield return new object[] { new Size(100, 60), "Some test \r\n text", true, 12, new Point(7, 16) };
-        yield return new object[] { new Size(100, 60), "Some test \t text", false, 10, new Point(57, 0) };
-        yield return new object[] { new Size(100, 60), "Some test \t text", true, 10, new Point(60, 1) };
-        yield return new object[] { new Size(40, 60), "Some test \t text", true, 12, new Point(8, 46) };
+        yield return new(new Size(50, 20), "", false, 0, new Point(0, 0));
+        yield return new(new Size(50, 20), "Some test text", false, 100, new Point(0, 0));
+        yield return new(new Size(50, 20), "Some test text", false, -1, new Point(0, 0));
+        yield return new(new Size(50, 20), "Some test text", false, 12, new Point(71, 0));
+        yield return new(new Size(50, 20), "Some test text", true, 12, new Point(19, 30));
+        yield return new(new Size(100, 60), "Some test \n text", false, 10, new Point(56, 0));
+        yield return new(new Size(100, 60), "Some test \n text", true, 10, new Point(59, 1));
+        yield return new(new Size(100, 60), "Some test \r\n text", false, 10, new Point(56, 0));
+        yield return new(new Size(100, 60), "Some test \r\n text", true, 10, new Point(59, 1));
+        yield return new(new Size(100, 60), "Some test \r\n text", false, 12, new Point(60, 0));
+        yield return new(new Size(100, 60), "Some test \r\n text", true, 12, new Point(7, 16));
+        yield return new(new Size(100, 60), "Some test \t text", false, 10, new Point(57, 0));
+        yield return new(new Size(100, 60), "Some test \t text", true, 10, new Point(60, 1));
+        yield return new(new Size(40, 60), "Some test \t text", true, 12, new Point(8, 46));
     }
 
     [WinFormsTheory]
@@ -467,22 +467,22 @@ public unsafe class TextBoxBase_TextBoxBaseUiaTextProviderTests
     }
 #pragma warning restore xUnit1026
 
-    public static IEnumerable<object[]> TextBoxBaseUiaTextProvider_GetFormattingRectangle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Size, Rectangle>> TextBoxBaseUiaTextProvider_GetFormattingRectangle_TestData()
     {
-        yield return new object[] { false, new Size(0, 0), new Rectangle(1, 0, 78, 16) };
-        yield return new object[] { false, new Size(50, 50), new Rectangle(1, 1, 44, 15) };
-        yield return new object[] { false, new Size(250, 100), new Rectangle(1, 1, 244, 15) };
-        yield return new object[] { true, new Size(0, 0), new Rectangle(4, 0, 72, 16) };
+        yield return new(false, new Size(0, 0), new Rectangle(1, 0, 78, 16));
+        yield return new(false, new Size(50, 50), new Rectangle(1, 1, 44, 15));
+        yield return new(false, new Size(250, 100), new Rectangle(1, 1, 244, 15));
+        yield return new(true, new Size(0, 0), new Rectangle(4, 0, 72, 16));
 
         if (Application.UseVisualStyles)
         {
-            yield return new object[] { true, new Size(50, 50), new Rectangle(4, 1, 38, 44) };
-            yield return new object[] { true, new Size(250, 100), new Rectangle(4, 1, 238, 94) };
+            yield return new(true, new Size(50, 50), new Rectangle(4, 1, 38, 44));
+            yield return new(true, new Size(250, 100), new Rectangle(4, 1, 238, 94));
         }
         else
         {
-            yield return new object[] { true, new Size(50, 50), new Rectangle(4, 1, 38, 30) };
-            yield return new object[] { true, new Size(250, 100), new Rectangle(4, 1, 238, 90) };
+            yield return new(true, new Size(50, 50), new Rectangle(4, 1, 38, 30));
+            yield return new(true, new Size(250, 100), new Rectangle(4, 1, 238, 90));
         }
     }
 
@@ -608,13 +608,13 @@ public unsafe class TextBoxBase_TextBoxBaseUiaTextProviderTests
         Assert.False(textBoxBase.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> TextBoxBase_GetVisibleRangePoints_ForSinglelineTextBox_TestData()
+    public static IEnumerable<TheoryDataRow<Size, int, int>> TextBoxBase_GetVisibleRangePoints_ForSinglelineTextBox_TestData()
     {
-        yield return new object[] { new Size(0, 0), 0, 0 };
-        yield return new object[] { new Size(0, 20), 0, 0 };
-        yield return new object[] { new Size(30, 30), 0, 4 };
-        yield return new object[] { new Size(50, 20), 0, 8 };
-        yield return new object[] { new Size(150, 20), 0, 26 };
+        yield return new(new Size(0, 0), 0, 0);
+        yield return new(new Size(0, 20), 0, 0);
+        yield return new(new Size(30, 30), 0, 4);
+        yield return new(new Size(50, 20), 0, 8);
+        yield return new(new Size(150, 20), 0, 26);
     }
 
     [WinFormsTheory]
@@ -642,25 +642,25 @@ public unsafe class TextBoxBase_TextBoxBaseUiaTextProviderTests
         Assert.True(textBoxBase.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> TextBoxBaseUiaTextProvider_GetVisibleRangePoints_ForMultilineTextBox_TestData()
+    public static IEnumerable<TheoryDataRow<Size, int, int>> TextBoxBaseUiaTextProvider_GetVisibleRangePoints_ForMultilineTextBox_TestData()
     {
         if (Application.UseVisualStyles)
         {
-            yield return new object[] { new Size(0, 0), 0, 0 };
-            yield return new object[] { new Size(0, 20), 0, 0 };
-            yield return new object[] { new Size(30, 30), 0, 5 };
-            yield return new object[] { new Size(50, 20), 0, 5 };
-            yield return new object[] { new Size(120, 20), 0, 19 };
-            yield return new object[] { new Size(50, 80), 0, 26 };
+            yield return new(new Size(0, 0), 0, 0);
+            yield return new(new Size(0, 20), 0, 0);
+            yield return new(new Size(30, 30), 0, 5);
+            yield return new(new Size(50, 20), 0, 5);
+            yield return new(new Size(120, 20), 0, 19);
+            yield return new(new Size(50, 80), 0, 26);
         }
         else
         {
-            yield return new object[] { new Size(0, 0), 0, 0 };
-            yield return new object[] { new Size(0, 20), 0, 0 };
-            yield return new object[] { new Size(30, 30), 0, 3 };
-            yield return new object[] { new Size(50, 20), 0, 6 };
-            yield return new object[] { new Size(120, 20), 0, 20 };
-            yield return new object[] { new Size(50, 80), 0, 26 };
+            yield return new(new Size(0, 0), 0, 0);
+            yield return new(new Size(0, 20), 0, 0);
+            yield return new(new Size(30, 30), 0, 3);
+            yield return new(new Size(50, 20), 0, 6);
+            yield return new(new Size(120, 20), 0, 20);
+            yield return new(new Size(50, 80), 0, 26);
         }
     }
 
@@ -708,10 +708,10 @@ public unsafe class TextBoxBase_TextBoxBaseUiaTextProviderTests
     }
 #pragma warning restore xUnit1026
 
-    public static IEnumerable<object[]> TextBoxBaseUiaTextProvider_GetVisibleRanges_TestData()
+    public static IEnumerable<TheoryDataRow<Size>> TextBoxBaseUiaTextProvider_GetVisibleRanges_TestData()
     {
-        yield return new object[] { new Size(0, 0) };
-        yield return new object[] { new Size(100, 20) };
+        yield return new(new Size(0, 0));
+        yield return new(new Size(100, 20));
     }
 
     [WinFormsTheory]
@@ -778,10 +778,10 @@ public unsafe class TextBoxBase_TextBoxBaseUiaTextProviderTests
         }
     }
 
-    public static IEnumerable<object[]> TextBoxBaseUiaTextProvider_RangeFromPoint_TestData()
+    public static IEnumerable<TheoryDataRow<Point>> TextBoxBaseUiaTextProvider_RangeFromPoint_TestData()
     {
-        yield return new object[] { Point.Empty };
-        yield return new object[] { new Point(10, 10) };
+        yield return new(Point.Empty);
+        yield return new(new Point(10, 10));
     }
 
     [WinFormsTheory]

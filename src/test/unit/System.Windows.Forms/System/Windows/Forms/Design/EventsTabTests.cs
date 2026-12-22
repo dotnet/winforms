@@ -32,7 +32,7 @@ public class EventsTabTests
         Assert.True(tab.CanExtend(extendee));
     }
 
-    public static IEnumerable<object[]> GetDefaultProperty_TestData()
+    public static IEnumerable<TheoryDataRow<object, IServiceProvider, object>> GetDefaultProperty_TestData()
     {
         Mock<IServiceProvider> nullMockServiceProvider = new(MockBehavior.Strict);
         nullMockServiceProvider
@@ -46,21 +46,21 @@ public class EventsTabTests
 
         foreach (IServiceProvider provider in new object[] { null, nullMockServiceProvider.Object, invalidMockServiceProvider.Object })
         {
-            yield return new object[] { null, provider, null };
-            yield return new object[] { new(), provider, null };
-            yield return new object[] { new ClassWithDefaultEvent(), provider, null };
+            yield return new(null, provider, null);
+            yield return new(new object(), provider, null);
+            yield return new(new ClassWithDefaultEvent(), provider, null);
 
             Mock<ISite> nullMockSite = new();
             nullMockSite
                 .Setup(s => s.GetService(typeof(IEventBindingService)))
                 .Returns(null);
-            yield return new object[] { new ClassWithDefaultEvent { Site = nullMockSite.Object }, provider, null };
+            yield return new(new ClassWithDefaultEvent { Site = nullMockSite.Object }, provider, null);
 
             Mock<ISite> invalidMockSite = new();
             invalidMockSite
                 .Setup(s => s.GetService(typeof(IEventBindingService)))
                 .Returns(new object());
-            yield return new object[] { new ClassWithDefaultEvent { Site = invalidMockSite.Object }, provider, null };
+            yield return new(new ClassWithDefaultEvent { Site = invalidMockSite.Object }, provider, null);
 
             PropertyDescriptor descriptor = TypeDescriptor.GetProperties(typeof(ClassWithDefaultEvent))[0];
             Mock<IEventBindingService> mockEventBindingService = new();
@@ -71,8 +71,8 @@ public class EventsTabTests
             mockSite
                 .Setup(s => s.GetService(typeof(IEventBindingService)))
                 .Returns(mockEventBindingService.Object);
-            yield return new object[] { new Component { Site = mockSite.Object }, provider, null };
-            yield return new object[] { new ClassWithDefaultEvent { Site = mockSite.Object }, provider, descriptor };
+            yield return new(new Component { Site = mockSite.Object }, provider, null);
+            yield return new(new ClassWithDefaultEvent { Site = mockSite.Object }, provider, descriptor);
         }
     }
 
@@ -87,7 +87,7 @@ public class EventsTabTests
         Assert.Same(expected, tab.GetDefaultProperty(obj));
     }
 
-    public static IEnumerable<object[]> GetDefaultProperty_IDesignerEventService_TestData()
+    public static IEnumerable<TheoryDataRow<object, ActiveDesignerEventArgs, object>> GetDefaultProperty_IDesignerEventService_TestData()
     {
         Mock<IDesignerHost> nullMockDesignerHost = new(MockBehavior.Strict);
         nullMockDesignerHost
@@ -115,10 +115,10 @@ public class EventsTabTests
                 new ActiveDesignerEventArgs(null, mockDesignerHost.Object)
             })
         {
-            yield return new object[] { null, e, null };
-            yield return new object[] { new(), e, null };
-            yield return new object[] { new Component(), e, null };
-            yield return new object[] { new ClassWithDefaultEvent(), e, e?.NewDesigner == mockDesignerHost.Object ? descriptor : null };
+            yield return new(null, e, null);
+            yield return new(new object(), e, null);
+            yield return new(new Component(), e, null);
+            yield return new(new ClassWithDefaultEvent(), e, e?.NewDesigner == mockDesignerHost.Object ? descriptor : null);
         }
     }
 

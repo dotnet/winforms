@@ -536,6 +536,13 @@ public sealed unsafe class Metafile : Image, IPointer<GpMetafile>
         // The data must be DWORD aligned if it's an EMF or EMF+. It must be
         // WORD aligned if it's a WMF.
 
+        // GDI+ reads dataSize bytes from the buffer, so it must exist and be large enough.
+        if (dataSize > 0)
+        {
+            ArgumentNullException.ThrowIfNull(data);
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(dataSize, data.Length);
+        }
+
         fixed (byte* d = data)
         {
             PInvokeGdiPlus.GdipPlayMetafileRecord(

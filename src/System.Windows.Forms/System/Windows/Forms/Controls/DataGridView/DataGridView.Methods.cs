@@ -17,6 +17,51 @@ namespace System.Windows.Forms;
 
 public partial class DataGridView
 {
+    // A medium accent blue commonly used for selection highlights in dark UI.
+    private static readonly Color s_darkModeSelectionBackground = Color.FromArgb(0x33, 0x66, 0xCC);
+
+    /// <summary>
+    ///  Applies dark mode theming to the DataGridView when the application is running
+    ///  in dark mode. This is called automatically from <see cref="OnHandleCreated"/>
+    ///  when the <c>System.Windows.Forms.DataGridViewDarkModeTheming</c> AppContext switch
+    ///  is enabled (default for .NET 10+).
+    /// </summary>
+    private void ApplyDarkModeTheming()
+    {
+        Color surface = SystemColors.Window;
+        Color onSurface = SystemColors.WindowText;
+        Color headerBg = SystemColors.ControlDarkDark;
+        Color headerFg = SystemColors.ActiveCaptionText;
+        Color selectionBg = s_darkModeSelectionBackground;
+        Color selectionFg = Color.White;
+
+        // Disable the header's system theme so that our custom styles are not overridden by the system.
+        EnableHeadersVisualStyles = false;
+
+        // Table body
+        BackgroundColor = surface;
+        DefaultCellStyle.BackColor = surface;
+        DefaultCellStyle.ForeColor = onSurface;
+
+        // Column headers
+        ColumnHeadersDefaultCellStyle.BackColor = headerBg;
+        ColumnHeadersDefaultCellStyle.ForeColor = headerFg;
+
+        // Light-colored dividing line
+        GridColor = ControlPaint.Light(surface, 0.50f);
+
+        // Row headers
+        RowHeadersDefaultCellStyle.BackColor = headerBg;
+        RowHeadersDefaultCellStyle.ForeColor = headerFg;
+
+        // Selected state - use Color.Empty so header selection follows body selection
+        RowHeadersDefaultCellStyle.SelectionBackColor = Color.Empty;
+        ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.Empty;
+
+        DefaultCellStyle.SelectionBackColor = selectionBg;
+        DefaultCellStyle.SelectionForeColor = selectionFg;
+    }
+
     protected virtual void AccessibilityNotifyCurrentCellChanged(Point cellAddress)
     {
         if (cellAddress.X < 0 || cellAddress.X >= Columns.Count)
@@ -2851,6 +2896,21 @@ public partial class DataGridView
         else
         {
             inheritedCellStyle.SelectionForeColor = dataGridViewStyle.SelectionForeColor;
+        }
+
+        // Inherit SortGlyphColor for column header sort arrow
+        if (cellStyle is not null && !cellStyle.SortGlyphColor.IsEmpty)
+        {
+            inheritedCellStyle.SortGlyphColor = cellStyle.SortGlyphColor;
+        }
+        else if (!columnHeadersStyle.SortGlyphColor.IsEmpty)
+        {
+            inheritedCellStyle.SortGlyphColor = columnHeadersStyle.SortGlyphColor;
+        }
+        else
+        {
+            // Clear the previous header's color when the reused style has no override.
+            inheritedCellStyle.SortGlyphColor = dataGridViewStyle.SortGlyphColor;
         }
 
         inheritedCellStyle.Font = cellStyle?.Font ?? columnHeadersStyle.Font ?? dataGridViewStyle.Font;
@@ -8154,24 +8214,13 @@ public partial class DataGridView
 
         int bytecountEndOfFragment = 135 + destinationBytes.Length;
         int bytecountEndOfHtml = bytecountEndOfFragment + 36;
-        string prefix = $"""
-            Version:1.0
-            StartHTML:00000097
-            EndHTML:{bytecountEndOfHtml:00000000}
-            StartFragment:00000133
-            EndFragment:{bytecountEndOfFragment:00000000}
-            <HTML>
-            <BODY>
-            <!--StartFragment-->
-
-            """;
+        // CF_HTML offsets are byte counts, so the line breaks must be exactly "\r\n" regardless of how
+        // this source file is checked out.
+        string prefix = $"Version:1.0\r\nStartHTML:00000097\r\nEndHTML:{bytecountEndOfHtml:00000000}\r\n"
+            + $"StartFragment:00000133\r\nEndFragment:{bytecountEndOfFragment:00000000}\r\n"
+            + "<HTML>\r\n<BODY>\r\n<!--StartFragment-->";
         sbContent.Insert(0, prefix);
-        sbContent.Append("""
-
-                <!--EndFragment-->
-                </BODY>
-                </HTML>
-                """);
+        sbContent.Append("\r\n<!--EndFragment-->\r\n</BODY>\r\n</HTML>");
 
         sourceBytes = Encoding.Unicode.GetBytes(sbContent.ToString());
         destinationBytes = Encoding.Convert(Encoding.Unicode, Encoding.UTF8, sourceBytes);
@@ -15240,6 +15289,12 @@ public partial class DataGridView
         {
             _dataGridViewState2[State2_AutoSizedWithoutHandle] = false;
             OnGlobalAutoSize();
+        }
+
+        // Automatically apply dark mode theming when enabled via quirk switch.
+        if (Application.IsDarkModeEnabled && AppContextSwitches.DataGridViewDarkModeTheming)
+        {
+            ApplyDarkModeTheming();
         }
 
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;

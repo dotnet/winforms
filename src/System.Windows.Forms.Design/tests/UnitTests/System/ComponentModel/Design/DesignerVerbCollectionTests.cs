@@ -14,10 +14,10 @@ public class DesignerVerbCollectionTests
         Assert.Empty(collection);
     }
 
-    public static IEnumerable<object[]> Ctor_DesignerVerbArray_TestData()
+    public static IEnumerable<TheoryDataRow<DesignerVerb[]>> Ctor_DesignerVerbArray_TestData()
     {
-        yield return new object[] { Array.Empty<DesignerVerb>() };
-        yield return new object[] { new DesignerVerb[] { new(null, null), null } };
+        yield return new(Array.Empty<DesignerVerb>());
+        yield return new(new DesignerVerb[] { new(null, null), null });
     }
 
     [Theory]

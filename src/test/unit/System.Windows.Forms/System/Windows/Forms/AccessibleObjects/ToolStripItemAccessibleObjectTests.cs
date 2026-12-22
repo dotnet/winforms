@@ -41,9 +41,46 @@ public class ToolStripItemAccessibleObjectTests
         Assert.Throws<ArgumentNullException>("ownerItem", () => new ToolStripItem.ToolStripItemAccessibleObject(null));
     }
 
-    public static IEnumerable<object[]> ToolStripItemAccessibleObject_TestData()
+    [WinFormsTheory]
+    [InlineData(null, null, null, 0)]
+    [InlineData("Help.chm", "Help text", "42", 42)]
+    [InlineData("Help.htm", "", "Keyword", 0)]
+    public void ToolStripItemAccessibleObject_QueryAccessibilityHelp_ReturnsItemHelp(string helpNamespace, string helpString, string helpKeyword, int expectedTopic)
     {
-        return ReflectionHelper.GetPublicNotAbstractClasses<ToolStripItem>().Select(type => new object[] { type });
+        // A tool strip item's accessibility help comes from its QueryAccessibilityHelp handlers: the
+        // help string, the help file, and a numeric keyword as the topic. Removing the handler
+        // restores the default help.
+        using ToolStripButton item = new();
+        AccessibleObject accessibleObject = item.AccessibilityObject;
+        string defaultHelp = accessibleObject.Help;
+        int defaultTopic = accessibleObject.GetHelpTopic(out string defaultFileName);
+
+        int callCount = 0;
+        QueryAccessibilityHelpEventHandler handler = (sender, e) =>
+        {
+            Assert.Same(item, sender);
+            e.HelpNamespace = helpNamespace;
+            e.HelpString = helpString;
+            e.HelpKeyword = helpKeyword;
+            callCount++;
+        };
+        item.QueryAccessibilityHelp += handler;
+
+        Assert.Equal(helpString, accessibleObject.Help);
+        Assert.Equal(expectedTopic, accessibleObject.GetHelpTopic(out string fileName));
+        Assert.Equal(helpNamespace, fileName);
+        Assert.Equal(2, callCount);
+
+        item.QueryAccessibilityHelp -= handler;
+        Assert.Equal(defaultHelp, accessibleObject.Help);
+        Assert.Equal(defaultTopic, accessibleObject.GetHelpTopic(out string restoredFileName));
+        Assert.Equal(defaultFileName, restoredFileName);
+        Assert.Equal(2, callCount);
+    }
+
+    public static IEnumerable<TheoryDataRow<Type>> ToolStripItemAccessibleObject_TestData()
+    {
+        return ReflectionHelper.GetPublicNotAbstractClasses<ToolStripItem>().Select(type => new TheoryDataRow<Type>(type));
     }
 
     [WinFormsTheory]
@@ -140,7 +177,7 @@ public class ToolStripItemAccessibleObjectTests
     }
 
     [WinFormsFact]
-    public static IEnumerable<object[]> ToolStripItemAccessibleObject_GetPropertyValue_ControlTypeProperty_ReturnsCorrectValue_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> ToolStripItemAccessibleObject_GetPropertyValue_ControlTypeProperty_ReturnsCorrectValue_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -151,7 +188,7 @@ public class ToolStripItemAccessibleObjectTests
                 continue; // The test checks custom roles
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 

@@ -5,9 +5,11 @@
 
 using System.Drawing;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Accessibility;
 using Moq;
+using Windows.Win32.System.Com;
 using Windows.Win32.System.Variant;
 using UIA = Windows.Win32.UI.Accessibility;
 using UIA_PROPERTY_ID = Windows.Win32.UI.Accessibility.UIA_PROPERTY_ID;
@@ -16,6 +18,89 @@ namespace System.Windows.Forms.Tests.AccessibleObjects;
 
 public partial class AccessibleObjectTests
 {
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AccessibleObject_ToolbarNavigation_DisposedViewIsCollectible(bool useMsaaAdapter)
+    {
+        List<(WeakReference Form, WeakReference Toolbar, WeakReference Item, WeakReference AccessibleObject)> views = [];
+        for (int iteration = 0; iteration < 3; iteration++)
+        {
+            views.Add(OpenNavigateAndClose(useMsaaAdapter));
+        }
+
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true);
+
+        Assert.All(views, view =>
+        {
+            Assert.False(view.Form.IsAlive, "The closed form is still rooted.");
+            Assert.False(view.Toolbar.IsAlive, "The disposed toolbar is still rooted.");
+            Assert.False(view.Item.IsAlive, "Accessibility child navigation retained the disposed toolbar item.");
+            Assert.False(view.AccessibleObject.IsAlive, "Accessibility child navigation retained the item's accessible object.");
+        });
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static (WeakReference, WeakReference, WeakReference, WeakReference) OpenNavigateAndClose(bool useMsaaAdapter)
+        {
+            using Form form = new();
+            using ToolStrip toolbar = new() { GripStyle = ToolStripGripStyle.Hidden };
+            using ToolStripButton item = new("Open");
+            toolbar.Items.Add(item);
+            form.Controls.Add(toolbar);
+            form.Show();
+
+            AccessibleObject toolbarAccessibility = toolbar.AccessibilityObject;
+            AccessibleObject itemAccessibility = item.AccessibilityObject;
+            object navigatedChild = useMsaaAdapter
+                ? ((IAccessible)toolbarAccessibility).get_accChild(1)
+                : toolbarAccessibility.GetChild(0);
+            Assert.Same(itemAccessibility, navigatedChild);
+            Assert.Equal("Open", ((IAccessible)navigatedChild).get_accName(0));
+
+            form.Close();
+            return (new(form), new(toolbar), new(item), new(itemAccessibility));
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public unsafe void AccessibleObject_RelationshipConversion_ReleasesNativeReferences(bool useManagedAdapter, bool parent)
+    {
+        AccessibleObject related = new();
+        Mock<AccessibleObject> source = new(MockBehavior.Strict);
+        source.Setup(accessible => accessible.Parent).Returns(related);
+        source.Setup(accessible => accessible.GetChildCount()).Returns(1);
+        source.Setup(accessible => accessible.GetChild(0)).Returns(related);
+        using var observer = ComHelpers.GetComScope<IUnknown>(related);
+        observer.Value->AddRef();
+        uint before = observer.Value->Release();
+
+        object actual;
+        if (useManagedAdapter)
+        {
+            var accessible = (IAccessible)source.Object;
+            actual = parent ? accessible.accParent : accessible.get_accChild(1);
+        }
+        else
+        {
+            var accessible = (UIA.IAccessible.Interface)source.Object;
+            using ComScope<IDispatch> relationship = new(null);
+            HRESULT result = parent
+                ? accessible.get_accParent(relationship)
+                : accessible.get_accChild((VARIANT)1, relationship);
+            Assert.True(result.Succeeded);
+            actual = ComHelpers.GetObjectForIUnknown(relationship.AsUnknown);
+        }
+
+        Assert.Same(related, actual);
+        observer.Value->AddRef();
+        uint after = observer.Value->Release();
+        Assert.Equal(before, after);
+    }
+
     [WinFormsFact]
     public void AccessibleObject_Ctor_Default()
     {
@@ -296,6 +381,48 @@ public partial class AccessibleObjectTests
         }
     }
 
+    [WinFormsFact]
+    public void AccessibleObject_GetFocusedAndSelected_ReflectChildStateChanges()
+    {
+        // Managed child-state overrides take precedence over self and are queried again after each change.
+        AccessibleStates firstState = AccessibleStates.Focusable;
+        AccessibleStates secondState = AccessibleStates.Focused | AccessibleStates.Selected;
+        AccessibleStates parentState = AccessibleStates.Focused | AccessibleStates.Selected;
+        Mock<AccessibleObject> first = new(MockBehavior.Strict);
+        first.Setup(a => a.State).Returns(() => firstState);
+        Mock<AccessibleObject> second = new(MockBehavior.Strict);
+        second.Setup(a => a.State).Returns(() => secondState);
+        Mock<AccessibleObject> parent = new(MockBehavior.Strict);
+        parent.Setup(a => a.GetChildCount()).Returns(2);
+        parent.Setup(a => a.GetChild(0)).Returns(first.Object);
+        parent.Setup(a => a.GetChild(1)).Returns(second.Object);
+        parent.Setup(a => a.State).Returns(() => parentState);
+        parent.Setup(a => a.GetFocused()).CallBase();
+        parent.Setup(a => a.GetSelected()).CallBase();
+
+        Assert.Same(second.Object, parent.Object.GetFocused());
+        Assert.Same(second.Object, parent.Object.GetSelected());
+
+        firstState = AccessibleStates.Selected;
+        secondState = AccessibleStates.Focused;
+        Assert.Same(second.Object, parent.Object.GetFocused());
+        Assert.Same(first.Object, parent.Object.GetSelected());
+
+        firstState = AccessibleStates.Focused;
+        secondState = AccessibleStates.Selected;
+        Assert.Same(first.Object, parent.Object.GetFocused());
+        Assert.Same(second.Object, parent.Object.GetSelected());
+
+        firstState = AccessibleStates.None;
+        secondState = AccessibleStates.None;
+        Assert.Same(parent.Object, parent.Object.GetFocused());
+        Assert.Same(parent.Object, parent.Object.GetSelected());
+
+        parentState = AccessibleStates.None;
+        Assert.Null(parent.Object.GetFocused());
+        Assert.Null(parent.Object.GetSelected());
+    }
+
     [WinFormsTheory]
     [InlineData(-1, -2)]
     [InlineData(0, 0)]
@@ -417,14 +544,14 @@ public partial class AccessibleObjectTests
         Assert.Null(accessibleObject.Navigate(navdir));
     }
 
-    public static IEnumerable<object[]> Navigate_Child_TestData()
+    public static IEnumerable<TheoryDataRow<int, AccessibleObject>> Navigate_Child_TestData()
     {
-        yield return new object[] { 0, null };
-        yield return new object[] { 0, new AccessibleObject() };
-        yield return new object[] { 1, null };
-        yield return new object[] { 1, new AccessibleObject() };
-        yield return new object[] { 2, null };
-        yield return new object[] { 2, new AccessibleObject() };
+        yield return new(0, null);
+        yield return new(0, new AccessibleObject());
+        yield return new(1, null);
+        yield return new(1, new AccessibleObject());
+        yield return new(2, null);
+        yield return new(2, new AccessibleObject());
     }
 
     [WinFormsTheory]
@@ -465,18 +592,18 @@ public partial class AccessibleObjectTests
         mockAccessibleObject.Verify(a => a.GetChild(childCount - 1), Times.Once());
     }
 
-    public static IEnumerable<object[]> Navigate_WithParent_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, AccessibleNavigation>> Navigate_WithParent_TestData()
     {
         foreach (int childCount in new int[] { 0, 1, 2 })
         {
             foreach (int parentChildCount in new int[] { -1, 0, 1 })
             {
-                yield return new object[] { childCount, parentChildCount, AccessibleNavigation.Previous };
-                yield return new object[] { childCount, parentChildCount, AccessibleNavigation.Up };
-                yield return new object[] { childCount, parentChildCount, AccessibleNavigation.Left };
-                yield return new object[] { childCount, parentChildCount, AccessibleNavigation.Next };
-                yield return new object[] { childCount, parentChildCount, AccessibleNavigation.Down };
-                yield return new object[] { childCount, parentChildCount, AccessibleNavigation.Right };
+                yield return new(childCount, parentChildCount, AccessibleNavigation.Previous);
+                yield return new(childCount, parentChildCount, AccessibleNavigation.Up);
+                yield return new(childCount, parentChildCount, AccessibleNavigation.Left);
+                yield return new(childCount, parentChildCount, AccessibleNavigation.Next);
+                yield return new(childCount, parentChildCount, AccessibleNavigation.Down);
+                yield return new(childCount, parentChildCount, AccessibleNavigation.Right);
             }
         }
     }
@@ -603,10 +730,10 @@ public partial class AccessibleObjectTests
         }
     }
 
-    public static IEnumerable<object[]> UseStdAccessibleObjects_IntPtr_InvalidHandle_TestData()
+    public static IEnumerable<TheoryDataRow<IntPtr>> UseStdAccessibleObjects_IntPtr_InvalidHandle_TestData()
     {
-        yield return new object[] { IntPtr.Zero };
-        yield return new object[] { (IntPtr)1 };
+        yield return new(IntPtr.Zero);
+        yield return new((IntPtr)1);
     }
 
     [WinFormsTheory]
@@ -667,12 +794,12 @@ public partial class AccessibleObjectTests
         Assert.Null(accessibleObject.Value);
     }
 
-    public static IEnumerable<object[]> UseStdAccessibleObjects_IntPtr_Int_InvalidHandle_TestData()
+    public static IEnumerable<TheoryDataRow<IntPtr, int>> UseStdAccessibleObjects_IntPtr_Int_InvalidHandle_TestData()
     {
-        yield return new object[] { IntPtr.Zero, 0 };
-        yield return new object[] { (IntPtr)1, 0 };
-        yield return new object[] { IntPtr.Zero, unchecked((int)0xFFFFFFFC) };
-        yield return new object[] { (IntPtr)1, unchecked((int)0xFFFFFFFC) };
+        yield return new(IntPtr.Zero, 0);
+        yield return new((IntPtr)1, 0);
+        yield return new(IntPtr.Zero, unchecked((int)0xFFFFFFFC));
+        yield return new((IntPtr)1, unchecked((int)0xFFFFFFFC));
     }
 
     [WinFormsTheory]
@@ -830,12 +957,12 @@ public partial class AccessibleObjectTests
         mockAccessibleObject.Verify(a => a.GetChildCount(), Times.Once());
     }
 
-    public static IEnumerable<object[]> SelfVarChild_TestData()
+    public static IEnumerable<TheoryDataRow<object>> SelfVarChild_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { 0 };
-        yield return new object[] { unchecked((int)0x80020004) };
-        yield return new object[] { "abc" };
+        yield return new(null);
+        yield return new(0);
+        yield return new(unchecked((int)0x80020004));
+        yield return new("abc");
     }
 
     [WinFormsTheory]
@@ -911,10 +1038,10 @@ public partial class AccessibleObjectTests
         iAccessible.accDoDefaultAction(varChild);
     }
 
-    public static IEnumerable<object[]> accFocus_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleObject>> accFocus_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new AccessibleObject() };
+        yield return new(null);
+        yield return new(new AccessibleObject());
     }
 
     [WinFormsTheory]
@@ -1264,10 +1391,10 @@ public partial class AccessibleObjectTests
         Assert.Null(iAccessible.accNavigate(navDir, varChild));
     }
 
-    public static IEnumerable<object[]> accParent_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleObject>> accParent_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new AccessibleObject() };
+        yield return new(null);
+        yield return new(new AccessibleObject());
     }
 
     [WinFormsTheory]
@@ -1376,10 +1503,10 @@ public partial class AccessibleObjectTests
         iAccessible.accSelect(flagsSelect, varChild);
     }
 
-    public static IEnumerable<object[]> accSelection_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleObject>> accSelection_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new AccessibleObject() };
+        yield return new(null);
+        yield return new(new AccessibleObject());
     }
 
     [WinFormsTheory]
@@ -2690,7 +2817,7 @@ public partial class AccessibleObjectTests
         Assert.Equal(VARIANT.Empty, accessibleObject.GetPropertyValue((UIA_PROPERTY_ID)propertyId));
     }
 
-    public static IEnumerable<object[]> AccessibleObject_RuntimeId_IsOverridden_TestData()
+    public static IEnumerable<TheoryDataRow<Type>> AccessibleObject_RuntimeId_IsOverridden_TestData()
     {
 #pragma warning disable WFDEV006 // Type or member is obsolete
         var dataGridColumnHeaderAccessibleObjectType = typeof(DataGridColumnStyle).GetNestedType("DataGridColumnHeaderAccessibleObject", BindingFlags.NonPublic);
@@ -2718,7 +2845,7 @@ public partial class AccessibleObjectTests
                 continue;
             }
 
-            yield return new object[] { type };
+            yield return new(type);
         }
     }
 

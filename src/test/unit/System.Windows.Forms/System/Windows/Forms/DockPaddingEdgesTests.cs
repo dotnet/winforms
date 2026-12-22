@@ -245,7 +245,7 @@ public class DockPaddingEdgesTests
         Assert.Equal(value, padding.Bottom);
     }
 
-    public static IEnumerable<object[]> Equals_TestData()
+    public static IEnumerable<TheoryDataRow<ScrollableControl.DockPaddingEdges, object, bool>> Equals_TestData()
     {
         ScrollableControl.DockPaddingEdges CreatePadding(int left, int top, int right, int bottom)
         {
@@ -262,28 +262,28 @@ public class DockPaddingEdgesTests
             return Assert.IsType<ScrollableControl.DockPaddingEdges>(cloneable.Clone());
         }
 
-        yield return new object[] { CreatePadding(1, 2, 3, 4), CreatePadding(1, 2, 3, 4), true };
-        yield return new object[] { CreatePadding(1, 2, 3, 4), CreateClonedPadding(1, 2, 3, 4), true };
-        yield return new object[] { CreatePadding(1, 2, 3, 4), CreatePadding(1, 1, 3, 4), false };
-        yield return new object[] { CreatePadding(1, 2, 3, 4), CreateClonedPadding(1, 1, 3, 4), false };
-        yield return new object[] { CreatePadding(1, 2, 3, 4), CreatePadding(1, 2, 2, 4), false };
-        yield return new object[] { CreatePadding(1, 2, 3, 4), CreateClonedPadding(1, 2, 2, 4), false };
-        yield return new object[] { CreatePadding(1, 2, 3, 4), CreatePadding(1, 2, 3, 5), false };
-        yield return new object[] { CreatePadding(1, 2, 3, 4), CreateClonedPadding(1, 2, 3, 5), false };
+        yield return new(CreatePadding(1, 2, 3, 4), CreatePadding(1, 2, 3, 4), true);
+        yield return new(CreatePadding(1, 2, 3, 4), CreateClonedPadding(1, 2, 3, 4), true);
+        yield return new(CreatePadding(1, 2, 3, 4), CreatePadding(1, 1, 3, 4), false);
+        yield return new(CreatePadding(1, 2, 3, 4), CreateClonedPadding(1, 1, 3, 4), false);
+        yield return new(CreatePadding(1, 2, 3, 4), CreatePadding(1, 2, 2, 4), false);
+        yield return new(CreatePadding(1, 2, 3, 4), CreateClonedPadding(1, 2, 2, 4), false);
+        yield return new(CreatePadding(1, 2, 3, 4), CreatePadding(1, 2, 3, 5), false);
+        yield return new(CreatePadding(1, 2, 3, 4), CreateClonedPadding(1, 2, 3, 5), false);
 
-        yield return new object[] { CreateClonedPadding(1, 2, 3, 4), CreatePadding(1, 2, 3, 4), true };
-        yield return new object[] { CreateClonedPadding(1, 2, 3, 4), CreateClonedPadding(1, 2, 3, 4), true };
-        yield return new object[] { CreateClonedPadding(1, 2, 3, 4), CreatePadding(1, 1, 3, 4), false };
-        yield return new object[] { CreateClonedPadding(1, 2, 3, 4), CreateClonedPadding(1, 1, 3, 4), false };
-        yield return new object[] { CreateClonedPadding(1, 2, 3, 4), CreatePadding(1, 2, 2, 4), false };
-        yield return new object[] { CreateClonedPadding(1, 2, 3, 4), CreateClonedPadding(1, 2, 2, 4), false };
-        yield return new object[] { CreateClonedPadding(1, 2, 3, 4), CreatePadding(1, 2, 3, 5), false };
-        yield return new object[] { CreateClonedPadding(1, 2, 3, 4), CreateClonedPadding(1, 2, 3, 5), false };
+        yield return new(CreateClonedPadding(1, 2, 3, 4), CreatePadding(1, 2, 3, 4), true);
+        yield return new(CreateClonedPadding(1, 2, 3, 4), CreateClonedPadding(1, 2, 3, 4), true);
+        yield return new(CreateClonedPadding(1, 2, 3, 4), CreatePadding(1, 1, 3, 4), false);
+        yield return new(CreateClonedPadding(1, 2, 3, 4), CreateClonedPadding(1, 1, 3, 4), false);
+        yield return new(CreateClonedPadding(1, 2, 3, 4), CreatePadding(1, 2, 2, 4), false);
+        yield return new(CreateClonedPadding(1, 2, 3, 4), CreateClonedPadding(1, 2, 2, 4), false);
+        yield return new(CreateClonedPadding(1, 2, 3, 4), CreatePadding(1, 2, 3, 5), false);
+        yield return new(CreateClonedPadding(1, 2, 3, 4), CreateClonedPadding(1, 2, 3, 5), false);
 
-        yield return new object[] { CreatePadding(1, 2, 3, 4), new(), false };
-        yield return new object[] { CreateClonedPadding(1, 2, 3, 4), new(), false };
-        yield return new object[] { CreatePadding(1, 2, 3, 4), null, false };
-        yield return new object[] { CreateClonedPadding(1, 2, 3, 4), null, false };
+        yield return new(CreatePadding(1, 2, 3, 4), new(), false);
+        yield return new(CreateClonedPadding(1, 2, 3, 4), new(), false);
+        yield return new(CreatePadding(1, 2, 3, 4), null, false);
+        yield return new(CreateClonedPadding(1, 2, 3, 4), null, false);
     }
 
     [WinFormsTheory]

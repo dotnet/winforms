@@ -32,10 +32,10 @@ public class DataGridViewCellContextMenuStripNeededEventArgsTests
         Assert.Throws<ArgumentOutOfRangeException>("rowIndex", () => new DataGridViewCellContextMenuStripNeededEventArgs(0, -2));
     }
 
-    public static IEnumerable<object[]> ContextMenuStrip_TestData()
+    public static IEnumerable<TheoryDataRow<ContextMenuStrip>> ContextMenuStrip_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ContextMenuStrip() };
+        yield return new((ContextMenuStrip)null);
+        yield return new(new ContextMenuStrip());
     }
 
     [WinFormsTheory]

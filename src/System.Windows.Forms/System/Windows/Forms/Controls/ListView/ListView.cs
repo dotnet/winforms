@@ -1832,6 +1832,13 @@ public partial class ListView : Control
 
             if (IsHandleCreated && Application.ComCtlSupportsVisualStyles)
             {
+                // Apply an explicit tile size before switching so the native control lays out the
+                // existing items with it instead of the default tile size.
+                if (_viewStyle == View.Tile && !_tileSize.IsEmpty)
+                {
+                    UpdateTileView();
+                }
+
                 PInvokeCore.SendMessage(this, PInvoke.LVM_SETVIEW, (WPARAM)(int)_viewStyle);
                 UpdateGroupView();
 
@@ -6988,6 +6995,18 @@ public partial class ListView : Control
         {
             case MessageId.WM_REFLECT_NOTIFY:
                 WmReflectNotify(ref m);
+                break;
+
+            case PInvokeCore.WM_CTLCOLOREDIT:
+                if (_labelEdit is not null && (HWND)m.LParamInternal == _labelEdit.HWND)
+                {
+                    m.ResultInternal = (LRESULT)(nint)InitializeDCForWmCtlColor((HDC)(nint)m.WParamInternal, m.MsgInternal);
+                }
+                else
+                {
+                    base.WndProc(ref m);
+                }
+
                 break;
 
             case PInvokeCore.WM_KEYUP:
