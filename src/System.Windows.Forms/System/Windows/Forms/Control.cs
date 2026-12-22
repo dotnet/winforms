@@ -11018,8 +11018,13 @@ public unsafe partial class Control :
     protected virtual void SetClientSizeCore(int x, int y)
     {
         Size = SizeFromClientSizeInternal(new(x, y));
-        _clientWidth = x;
-        _clientHeight = y;
+        UpdateClientSize(new(x, y));
+    }
+
+    internal void UpdateClientSize(Size clientSize)
+    {
+        _clientWidth = clientSize.Width;
+        _clientHeight = clientSize.Height;
         OnClientSizeChanged(EventArgs.Empty);
     }
 

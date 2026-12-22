@@ -98,6 +98,7 @@ public partial class Form : ContainerControl
     private static readonly BitVector32.Section s_formStateExWindowBoundsHeightIsClientSize = BitVector32.CreateSection(1, s_formStateExWindowBoundsWidthIsClientSize);
     private static readonly BitVector32.Section s_formStateExWindowClosing = BitVector32.CreateSection(1, s_formStateExWindowBoundsHeightIsClientSize);
     private static readonly BitVector32.Section s_formStateExTextChanged = BitVector32.CreateSection(1, s_formStateExWindowClosing);
+    private static readonly BitVector32.Section s_formStateExCaptionResizePending = BitVector32.CreateSection(1, s_formStateExTextChanged);
 
     private const int SizeGripSize = 16;
 
@@ -4738,10 +4739,33 @@ public partial class Form : ContainerControl
             && !IsHandleCreated)
         {
             Size clientSize = ClientSize;
-            Size windowSize = ApplyWindowSizeConstraints(SizeFromClientSizeInternal(clientSize));
-            if (Size != ApplySizeConstraints(windowSize))
+            Size windowSize = SizeFromClientSizeInternal(clientSize);
+            if (Size != ApplySizeConstraints(ApplyWindowSizeConstraints(windowSize)))
             {
-                ClientSize = clientSize;
+                ResizeForCaption(windowSize, clientSize);
+            }
+        }
+    }
+
+    private void ResizeForCaption(Size windowSize, Size clientSize)
+    {
+        bool nested = _formStateEx[s_formStateExCaptionResizePending] != 0;
+        _formStateEx[s_formStateExCaptionResizePending] = 1;
+        try
+        {
+            Size = windowSize;
+
+            // A size callback can set ClientSize itself. Restore the original request only if it is still current.
+            if (_formStateEx[s_formStateExCaptionResizePending] != 0 && !IsHandleCreated && !IsDisposed)
+            {
+                UpdateClientSize(clientSize);
+            }
+        }
+        finally
+        {
+            if (!nested)
+            {
+                _formStateEx[s_formStateExCaptionResizePending] = 0;
             }
         }
     }
@@ -5450,6 +5474,7 @@ public partial class Form : ContainerControl
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     protected override void SetClientSizeCore(int x, int y)
     {
+        _formStateEx[s_formStateExCaptionResizePending] = 0;
         bool hadHScroll = HScroll, hadVScroll = VScroll;
         base.SetClientSizeCore(x, y);
 

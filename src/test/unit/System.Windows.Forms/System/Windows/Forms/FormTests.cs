@@ -2029,6 +2029,58 @@ public partial class FormTests
         Assert.Equal(expectedClientSize, form.ClientSize);
     }
 
+    [WinFormsTheory]
+    [InlineData("", "Dialog")]
+    [InlineData("Dialog", "")]
+    public void Form_Text_ClientSizeChangedHandlerSetsClientSize_PreservesHandlerSize(string initialText, string text)
+    {
+        using Form form = new()
+        {
+            ControlBox = false,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            Text = initialText,
+            ClientSize = new Size(349, 202)
+        };
+
+        Size handlerClientSize = new(400, 250);
+        void SetClientSize(object sender, EventArgs e)
+        {
+            form.ClientSizeChanged -= SetClientSize;
+            form.ClientSize = handlerClientSize;
+        }
+
+        form.ClientSizeChanged += SetClientSize;
+        form.Text = text;
+
+        Assert.False(form.IsHandleCreated);
+        Assert.Equal(handlerClientSize, form.ClientSize);
+        Assert.Equal(form.SizeFromClientSizeInternal(handlerClientSize), form.Size);
+
+        _ = form.Handle;
+
+        Assert.Equal(handlerClientSize, form.ClientSize);
+    }
+
+    [WinFormsFact]
+    public void Form_Text_AddCaptionAtMaximumSize_PreservesRequestedClientSize()
+    {
+        Size clientSize = new(349, 202);
+        using Form form = new()
+        {
+            ControlBox = false,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            ClientSize = clientSize
+        };
+
+        Size maximumSize = new(form.Width, form.Height + 1);
+        form.MaximumSize = maximumSize;
+        form.Text = "Dialog";
+
+        Assert.Equal(maximumSize, form.Size);
+        Assert.Equal(clientSize, form.ClientSize);
+        Assert.False(form.IsHandleCreated);
+    }
+
     [WinFormsFact]
     public void Form_Text_ClearCaptionAfterClientSizeChangedRestoresIt_RecreatesHandle()
     {
