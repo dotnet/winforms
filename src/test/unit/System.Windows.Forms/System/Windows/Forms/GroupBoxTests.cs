@@ -3656,6 +3656,51 @@ public class GroupBoxTests
         return count;
     }
 
+    [WinFormsTheory]
+    [BoolData]
+    public void GroupBox_FlatStyleSystem_DarkMode_TextIsLight(bool recreateHandle)
+    {
+        if (SystemInformation.HighContrast)
+        {
+            return;
+        }
+
+        // Avoid Application.SetColorMode, which can hang in NotifySystemEventsOfColorChange.
+        dynamic applicationAccessor = typeof(Application).TestAccessor.Dynamic;
+        SystemColorMode? previousColorMode = applicationAccessor.s_colorMode;
+
+        try
+        {
+            applicationAccessor.s_colorMode = SystemColorMode.Dark;
+
+            using GroupBox control = new() { FlatStyle = recreateHandle ? FlatStyle.Standard : FlatStyle.System };
+            Assert.NotEqual(IntPtr.Zero, control.Handle);
+            control.FlatStyle = FlatStyle.System;
+
+            // Older Windows versions don't have a dark theme with light text for this control.
+            string themeName = control.TestAccessor.Dynamic.DarkModeThemeName;
+            if (themeName != "DarkMode_DarkTheme")
+            {
+                Assert.Equal("DarkMode_Explorer", themeName);
+                return;
+            }
+
+            using PInvoke.OpenThemeDataScope theme = new(control.HWND, "Button");
+            VisualStyles.VisualStyleElement element = VisualStyles.VisualStyleElement.Button.GroupBox.Normal;
+            Assert.True(PInvoke.GetThemeColor(
+                theme,
+                element.Part,
+                element.State,
+                (THEME_PROPERTY_SYMBOL_ID)VisualStyles.ColorProperty.TextColor,
+                out COLORREF textColor).Succeeded);
+            Assert.True(((Color)textColor).GetBrightness() > 0.5f);
+        }
+        finally
+        {
+            applicationAccessor.s_colorMode = previousColorMode;
+        }
+    }
+
     public class SubGroupBox : GroupBox
     {
         public new bool CanEnableIme => base.CanEnableIme;

@@ -2719,5 +2719,62 @@ public class RadioButtonTests : AbstractButtonBaseTests
     [InlineData(Appearance.Normal, FlatStyle.System)]
     public void RadioButton_OverChangeRectangle_Get(Appearance appearance, FlatStyle flatStyle) => base.ButtonBase_OverChangeRectangle_Get(appearance, flatStyle);
 
+    [WinFormsTheory]
+    [InlineData(Appearance.Normal)]
+    [InlineData(Appearance.Button)]
+    public void RadioButton_FlatStyleSystem_DarkMode_TextIsLight(Appearance initialAppearance)
+    {
+        if (SystemInformation.HighContrast)
+        {
+            return;
+        }
+
+        // Avoid Application.SetColorMode, which can hang in NotifySystemEventsOfColorChange.
+        dynamic applicationAccessor = typeof(Application).TestAccessor.Dynamic;
+        SystemColorMode? previousColorMode = applicationAccessor.s_colorMode;
+
+        try
+        {
+            applicationAccessor.s_colorMode = SystemColorMode.Dark;
+
+            using RadioButton control = new() { FlatStyle = FlatStyle.System, Appearance = initialAppearance };
+            Assert.NotEqual(IntPtr.Zero, control.Handle);
+            control.Appearance = Appearance.Normal;
+
+            // Older Windows versions don't have a dark theme with light text for this control.
+            string themeName = control.TestAccessor.Dynamic.DarkModeThemeName;
+            if (themeName != "DarkMode_DarkTheme")
+            {
+                Assert.Equal("DarkMode_Explorer", themeName);
+                return;
+            }
+
+            using PInvoke.OpenThemeDataScope theme = new(control.HWND, "Button");
+            VisualStyles.VisualStyleElement element = VisualStyles.VisualStyleElement.Button.RadioButton.UncheckedNormal;
+            Assert.True(PInvoke.GetThemeColor(
+                theme,
+                element.Part,
+                element.State,
+                (THEME_PROPERTY_SYMBOL_ID)VisualStyles.ColorProperty.TextColor,
+                out COLORREF textColor).Succeeded);
+            Assert.True(((Color)textColor).GetBrightness() > 0.5f);
+        }
+        finally
+        {
+            applicationAccessor.s_colorMode = previousColorMode;
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(FlatStyle.System, Appearance.Button)]
+    [InlineData(FlatStyle.Standard, Appearance.Button)]
+    [InlineData(FlatStyle.Standard, Appearance.Normal)]
+    public void RadioButton_DarkModeThemeName_OtherStyles_ReturnsExplorer(FlatStyle flatStyle, Appearance appearance)
+    {
+        using RadioButton control = new() { FlatStyle = flatStyle, Appearance = appearance };
+        string themeName = control.TestAccessor.Dynamic.DarkModeThemeName;
+        Assert.Equal("DarkMode_Explorer", themeName);
+    }
+
     protected override ButtonBase CreateButton() => new SubRadioButton();
 }
