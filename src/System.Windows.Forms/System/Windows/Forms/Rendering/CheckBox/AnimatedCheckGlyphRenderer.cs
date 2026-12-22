@@ -141,9 +141,7 @@ internal sealed class AnimatedCheckGlyphRenderer : AnimatedControlRenderer
                 graphics.FillPath(brush, path);
             }
 
-            // Use the same border thickness for every flat style. Previously, FlatStyle.Popup drew a border
-            // twice as thick as the other styles, which made the glyph look overly bold and blurry compared
-            // to FlatStyle.Standard and FlatStyle.Flat (see https://github.com/dotnet/winforms/issues/14757).
+            // Keep the glyph border equally thick across flat styles.
             int borderThickness = Math.Max(1, Control.LogicalToDeviceUnits(1));
             float borderInset = borderThickness / 2f;
             using GraphicsPath borderPath = CreateBoxPath(bounds, flatStyle, borderInset);
