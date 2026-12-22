@@ -98,7 +98,6 @@ public partial class Form : ContainerControl
     private static readonly BitVector32.Section s_formStateExWindowBoundsHeightIsClientSize = BitVector32.CreateSection(1, s_formStateExWindowBoundsWidthIsClientSize);
     private static readonly BitVector32.Section s_formStateExWindowClosing = BitVector32.CreateSection(1, s_formStateExWindowBoundsHeightIsClientSize);
     private static readonly BitVector32.Section s_formStateExTextChanged = BitVector32.CreateSection(1, s_formStateExWindowClosing);
-    private static readonly BitVector32.Section s_formStateExCaptionResizePending = BitVector32.CreateSection(1, s_formStateExTextChanged);
 
     private const int SizeGripSize = 16;
 
@@ -117,6 +116,7 @@ public partial class Form : ContainerControl
     private static readonly int s_propOwner = PropertyStore.CreateKey();
     private static readonly int s_propOwnedForms = PropertyStore.CreateKey();
     private static readonly int s_propMaximizedBounds = PropertyStore.CreateKey();
+    private static readonly int s_propCaptionResize = PropertyStore.CreateKey();
 
     private static readonly int s_propMinTrackSize = PropertyStore.CreateKey();
     private static readonly int s_propMaxTrackSize = PropertyStore.CreateKey();
@@ -4743,35 +4743,21 @@ public partial class Form : ContainerControl
             Size constrainedWindowSize = ApplySizeConstraints(ApplyWindowSizeConstraints(windowSize));
             if (Size != constrainedWindowSize)
             {
-                ResizeForCaption(windowSize, constrainedWindowSize, clientSize);
+                ResizeForCaption(windowSize, constrainedWindowSize);
             }
         }
     }
 
-    private void ResizeForCaption(Size windowSize, Size constrainedWindowSize, Size clientSize)
+    private void ResizeForCaption(Size windowSize, Size constrainedWindowSize)
     {
-        bool nested = _formStateEx[s_formStateExCaptionResizePending] != 0;
-        _formStateEx[s_formStateExCaptionResizePending] = 1;
+        Properties.AddValue(s_propCaptionResize, (windowSize, constrainedWindowSize));
         try
         {
             Size = windowSize;
-
-            // Restore a clamped client-size request only if a callback did not change the size.
-            if (_formStateEx[s_formStateExCaptionResizePending] != 0
-                && !IsHandleCreated
-                && !IsDisposed
-                && Size == constrainedWindowSize
-                && ClientSize != clientSize)
-            {
-                UpdateClientSize(clientSize);
-            }
         }
         finally
         {
-            if (!nested)
-            {
-                _formStateEx[s_formStateExCaptionResizePending] = 0;
-            }
+            Properties.RemoveValue(s_propCaptionResize);
         }
     }
 
@@ -5353,6 +5339,17 @@ public partial class Form : ContainerControl
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     protected override void SetBoundsCore(int x, int y, int width, int height, BoundsSpecified specified)
     {
+        (Size BoundsSize, Size ClientSize)? clientSizeToPreserve = null;
+        if (Properties.TryGetValue(s_propCaptionResize, out (Size WindowSize, Size ConstrainedSize) captionResize))
+        {
+            // Consume this before notifying callbacks so their own resize uses the normal bounds path.
+            Properties.RemoveValue(s_propCaptionResize);
+            if (specified == BoundsSpecified.Size && captionResize.WindowSize == new Size(width, height))
+            {
+                clientSizeToPreserve = (captionResize.ConstrainedSize, ClientSize);
+            }
+        }
+
         if (WindowState != FormWindowState.Normal)
         {
             // See RestoreWindowBoundsIfNecessary for an explanation of this
@@ -5409,7 +5406,7 @@ public partial class Form : ContainerControl
         }
 
         Size size = ApplyWindowSizeConstraints(new Size(width, height));
-        base.SetBoundsCore(x, y, size.Width, size.Height, specified);
+        base.SetBoundsCore(x, y, size.Width, size.Height, specified, clientSizeToPreserve);
     }
 
     private Size ApplyWindowSizeConstraints(Size size)
@@ -5479,7 +5476,7 @@ public partial class Form : ContainerControl
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     protected override void SetClientSizeCore(int x, int y)
     {
-        _formStateEx[s_formStateExCaptionResizePending] = 0;
+        Properties.RemoveValue(s_propCaptionResize);
         bool hadHScroll = HScroll, hadVScroll = VScroll;
         base.SetClientSizeCore(x, y);
 

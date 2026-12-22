@@ -2033,11 +2033,14 @@ public partial class FormTests
     }
 
     [WinFormsTheory]
-    [InlineData("", "Dialog", true)]
-    [InlineData("Dialog", "", true)]
-    [InlineData("", "Dialog", false)]
-    [InlineData("Dialog", "", false)]
-    public void Form_Text_ClientSizeChangedHandlerResizesForm_PreservesHandlerSize(string initialText, string text, bool setClientSize)
+    [InlineData("", "Dialog", true, false)]
+    [InlineData("Dialog", "", true, false)]
+    [InlineData("", "Dialog", false, false)]
+    [InlineData("Dialog", "", false, false)]
+    [InlineData("", "Dialog", true, true)]
+    [InlineData("", "Dialog", false, true)]
+    public void Form_Text_ClientSizeChangedHandlerResizesForm_PreservesHandlerSize(
+        string initialText, string text, bool setClientSize, bool clampCaptionResize)
     {
         using Form form = new()
         {
@@ -2047,10 +2050,20 @@ public partial class FormTests
             ClientSize = new Size(349, 202)
         };
 
+        if (clampCaptionResize)
+        {
+            form.MaximumSize = new Size(form.Width, form.Height + 1);
+        }
+
         Size handlerClientSize = new(400, 250);
         void ResizeForm(object sender, EventArgs e)
         {
             form.ClientSizeChanged -= ResizeForm;
+            if (clampCaptionResize)
+            {
+                form.MaximumSize = Size.Empty;
+            }
+
             if (setClientSize)
             {
                 form.ClientSize = handlerClientSize;
@@ -2088,11 +2101,23 @@ public partial class FormTests
 
         Size maximumSize = new(form.Width, form.Height + 1);
         form.MaximumSize = maximumSize;
+
+        List<Size> layoutClientSizes = [];
+        List<Size> sizeChangedClientSizes = [];
+        List<Size> clientSizeChangedClientSizes = [];
+        form.Layout += (_, _) => layoutClientSizes.Add(form.ClientSize);
+        form.SizeChanged += (_, _) => sizeChangedClientSizes.Add(form.ClientSize);
+        form.ClientSizeChanged += (_, _) => clientSizeChangedClientSizes.Add(form.ClientSize);
+
         form.Text = "Dialog";
 
         Assert.Equal(maximumSize, form.Size);
         Assert.Equal(clientSize, form.ClientSize);
         Assert.False(form.IsHandleCreated);
+        Assert.NotEmpty(layoutClientSizes);
+        Assert.All(layoutClientSizes, observedSize => Assert.Equal(clientSize, observedSize));
+        Assert.Equal(clientSize, Assert.Single(sizeChangedClientSizes));
+        Assert.Equal(clientSize, Assert.Single(clientSizeChangedClientSizes));
     }
 
     [WinFormsFact]

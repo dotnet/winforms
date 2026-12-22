@@ -10931,6 +10931,15 @@ public unsafe partial class Control :
     /// <param name="specified">A bitwise combination of the <see cref="BoundsSpecified"/> values.</param>
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     protected virtual void SetBoundsCore(int x, int y, int width, int height, BoundsSpecified specified)
+        => SetBoundsCore(x, y, width, height, specified, clientSizeToPreserve: null);
+
+    internal void SetBoundsCore(
+        int x,
+        int y,
+        int width,
+        int height,
+        BoundsSpecified specified,
+        (Size BoundsSize, Size ClientSize)? clientSizeToPreserve)
     {
         // SetWindowPos below sends a WmWindowPositionChanged (not posts) so we immediately
         // end up in WmWindowPositionChanged which may cause the parent to layout. We need to
@@ -10957,8 +10966,17 @@ public unsafe partial class Control :
 
             if (!IsHandleCreated)
             {
-                // Handle is not created, just record our new position and we're done.
-                UpdateBounds(x, y, width, height);
+                if (clientSizeToPreserve is { } preserved
+                    && adjustedBounds.Size == preserved.BoundsSize
+                    && ClientSize == preserved.ClientSize
+                    && !IsDisposed)
+                {
+                    UpdateBounds(x, y, width, height, preserved.ClientSize.Width, preserved.ClientSize.Height);
+                }
+                else
+                {
+                    UpdateBounds(x, y, width, height);
+                }
             }
             else
             {
@@ -11018,13 +11036,8 @@ public unsafe partial class Control :
     protected virtual void SetClientSizeCore(int x, int y)
     {
         Size = SizeFromClientSizeInternal(new(x, y));
-        UpdateClientSize(new(x, y));
-    }
-
-    internal void UpdateClientSize(Size clientSize)
-    {
-        _clientWidth = clientSize.Width;
-        _clientHeight = clientSize.Height;
+        _clientWidth = x;
+        _clientHeight = y;
         OnClientSizeChanged(EventArgs.Empty);
     }
 
