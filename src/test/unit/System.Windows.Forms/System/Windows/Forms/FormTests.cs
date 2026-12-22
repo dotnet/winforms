@@ -2017,11 +2017,14 @@ public partial class FormTests
         form.Text = initialText;
 
         Size expectedClientSize = form.ClientSize;
+        int clientSizeChangedCount = 0;
+        form.ClientSizeChanged += (_, _) => clientSizeChangedCount++;
 
         form.Text = text;
 
         Assert.Equal(expectedClientSize, form.ClientSize);
         Assert.Equal(form.SizeFromClientSizeInternal(expectedClientSize), form.Size);
+        Assert.Equal(1, clientSizeChangedCount);
         Assert.False(form.IsHandleCreated);
 
         _ = form.Handle;
@@ -2030,9 +2033,11 @@ public partial class FormTests
     }
 
     [WinFormsTheory]
-    [InlineData("", "Dialog")]
-    [InlineData("Dialog", "")]
-    public void Form_Text_ClientSizeChangedHandlerSetsClientSize_PreservesHandlerSize(string initialText, string text)
+    [InlineData("", "Dialog", true)]
+    [InlineData("Dialog", "", true)]
+    [InlineData("", "Dialog", false)]
+    [InlineData("Dialog", "", false)]
+    public void Form_Text_ClientSizeChangedHandlerResizesForm_PreservesHandlerSize(string initialText, string text, bool setClientSize)
     {
         using Form form = new()
         {
@@ -2043,13 +2048,20 @@ public partial class FormTests
         };
 
         Size handlerClientSize = new(400, 250);
-        void SetClientSize(object sender, EventArgs e)
+        void ResizeForm(object sender, EventArgs e)
         {
-            form.ClientSizeChanged -= SetClientSize;
-            form.ClientSize = handlerClientSize;
+            form.ClientSizeChanged -= ResizeForm;
+            if (setClientSize)
+            {
+                form.ClientSize = handlerClientSize;
+            }
+            else
+            {
+                form.Size = form.SizeFromClientSizeInternal(handlerClientSize);
+            }
         }
 
-        form.ClientSizeChanged += SetClientSize;
+        form.ClientSizeChanged += ResizeForm;
         form.Text = text;
 
         Assert.False(form.IsHandleCreated);
@@ -2059,6 +2071,8 @@ public partial class FormTests
         _ = form.Handle;
 
         Assert.Equal(handlerClientSize, form.ClientSize);
+        Assert.True(PInvokeCore.GetClientRect(form, out var clientRect));
+        Assert.Equal(handlerClientSize, clientRect.Size);
     }
 
     [WinFormsFact]

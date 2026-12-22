@@ -4740,14 +4740,15 @@ public partial class Form : ContainerControl
         {
             Size clientSize = ClientSize;
             Size windowSize = SizeFromClientSizeInternal(clientSize);
-            if (Size != ApplySizeConstraints(ApplyWindowSizeConstraints(windowSize)))
+            Size constrainedWindowSize = ApplySizeConstraints(ApplyWindowSizeConstraints(windowSize));
+            if (Size != constrainedWindowSize)
             {
-                ResizeForCaption(windowSize, clientSize);
+                ResizeForCaption(windowSize, constrainedWindowSize, clientSize);
             }
         }
     }
 
-    private void ResizeForCaption(Size windowSize, Size clientSize)
+    private void ResizeForCaption(Size windowSize, Size constrainedWindowSize, Size clientSize)
     {
         bool nested = _formStateEx[s_formStateExCaptionResizePending] != 0;
         _formStateEx[s_formStateExCaptionResizePending] = 1;
@@ -4755,8 +4756,12 @@ public partial class Form : ContainerControl
         {
             Size = windowSize;
 
-            // A size callback can set ClientSize itself. Restore the original request only if it is still current.
-            if (_formStateEx[s_formStateExCaptionResizePending] != 0 && !IsHandleCreated && !IsDisposed)
+            // Restore a clamped client-size request only if a callback did not change the size.
+            if (_formStateEx[s_formStateExCaptionResizePending] != 0
+                && !IsHandleCreated
+                && !IsDisposed
+                && Size == constrainedWindowSize
+                && ClientSize != clientSize)
             {
                 UpdateClientSize(clientSize);
             }
