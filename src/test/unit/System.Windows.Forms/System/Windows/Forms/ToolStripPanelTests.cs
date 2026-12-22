@@ -734,7 +734,6 @@ public class ToolStripPanelTests
         Assert.Same(toolStrip, Assert.Single(Assert.Single(panel.Rows).Controls));
         Assert.False(panel.IsHandleCreated);
         Assert.False(toolStrip.IsHandleCreated);
-
     }
 
     private class SubToolStripPanel : ToolStripPanel
