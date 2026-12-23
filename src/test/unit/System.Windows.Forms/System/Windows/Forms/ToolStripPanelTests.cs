@@ -11,7 +11,7 @@ namespace System.Windows.Forms.Tests;
 
 public class ToolStripPanelTests
 {
-    public static IEnumerable<object[]> MinimizeRestore_TestData()
+    public static IEnumerable<TheoryDataRow<DockStyle, bool, RightToLeft, bool, FormWindowState>> MinimizeRestore_TestData()
     {
         foreach (DockStyle dock in new[] { DockStyle.Top, DockStyle.Bottom, DockStyle.Left, DockStyle.Right })
         {
@@ -23,7 +23,7 @@ public class ToolStripPanelTests
                     {
                         foreach (FormWindowState restoreState in new[] { FormWindowState.Normal, FormWindowState.Maximized })
                         {
-                            yield return [dock, mdiChild, rightToLeft, stretch, restoreState];
+                            yield return new(dock, mdiChild, rightToLeft, stretch, restoreState);
                         }
                     }
                 }
