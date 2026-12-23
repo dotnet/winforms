@@ -463,8 +463,8 @@ public class ButtonBaseTests : AbstractButtonBaseTests
     }
 
     [WinFormsTheory]
-    [InlineData("button1\r\nbtn\r\nbtn", 75, 46, false, false)]
-    [InlineData("button1\r\nbtn\r\nbtn", 75, 46, false, true)]
+    [InlineData("button1\r\nbtn\r\nbtn", 75, 43, false, false)]
+    [InlineData("button1\r\nbtn\r\nbtn", 75, 43, false, true)]
     [InlineData("button2", 75, 23, false, false)]
     [InlineData("button2", 75, 23, false, true)]
     [InlineData("this is button3", 75, 23, true, false)]
@@ -502,6 +502,40 @@ public class ButtonBaseTests : AbstractButtonBaseTests
 
         Assert.Equal(expectedToolTip, control.ShowToolTip);
         Assert.Equal(text, control.Text);
+    }
+
+    [WinFormsTheory]
+    [InlineData("OK")]
+    [InlineData("OK\r\nOK")]
+    public void ButtonBase_OnPaint_AutoEllipsis_PopupTextClippedVertically_ShowsToolTip(string text)
+    {
+        if (SystemInformation.HighContrast)
+        {
+            return;
+        }
+
+        using Font font = new("Segoe UI", 24, FontStyle.Regular, GraphicsUnit.Pixel);
+        using SubButton control = new()
+        {
+            AutoEllipsis = true,
+            FlatStyle = FlatStyle.Popup,
+            VisualStylesMode = VisualStylesMode.Net11,
+            UseCompatibleTextRendering = false,
+            Font = font,
+            Text = text,
+            Size = new Size(200, 96)
+        };
+        using Bitmap bitmap = new(control.Width, control.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using PaintEventArgs e = new(graphics, control.ClientRectangle);
+
+        control.OnPaint(e);
+        Assert.False(control.ShowToolTip);
+
+        control.Height = 20;
+        control.OnPaint(e);
+
+        Assert.True(control.ShowToolTip);
     }
 
     [WinFormsTheory]

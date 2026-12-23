@@ -15,6 +15,27 @@ namespace System.Windows.Forms.Tests;
 public class TextRendererTests
 {
     [WinFormsTheory]
+    [InlineData("OK", TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter, 1)]
+    [InlineData("OK\r\nOK", TextFormatFlags.Top, 2)]
+    public void TextRenderer_IsTextTruncated_HeightDoesNotFitCompleteLines(
+        string text,
+        TextFormatFlags flags,
+        int lines)
+    {
+        using Font font = new("Segoe UI", 12, FontStyle.Regular, GraphicsUnit.Pixel);
+        using Bitmap bitmap = new(100, 100);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        int lineHeight = TextRenderer.MeasureText("OK", font).Height;
+        Rectangle bounds = new(0, 0, bitmap.Width, lineHeight * lines);
+        flags |= TextFormatFlags.EndEllipsis;
+
+        Assert.False(TextRenderer.IsTextTruncated(graphics, text, font, bounds, flags));
+
+        bounds.Height--;
+        Assert.True(TextRenderer.IsTextTruncated(graphics, text, font, bounds, flags));
+    }
+
+    [WinFormsTheory]
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, false)]

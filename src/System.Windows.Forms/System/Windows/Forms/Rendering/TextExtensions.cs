@@ -105,6 +105,14 @@ internal static class TextExtensions
         TextFormatFlags flags)
     {
         (DRAW_TEXT_FORMAT dt, TextPaddingOptions padding) = SplitTextFormatFlags(flags);
+        bool singleLine = dt.HasFlag(DRAW_TEXT_FORMAT.DT_SINGLELINE);
+
+        // For vertically aligned single-line text, DrawTextEx returns an offset, not the line height.
+        if (singleLine && bounds.Height < font.Data.Height)
+        {
+            return true;
+        }
+
         using SetTextAlignmentScope alignment = new(hdc, default);
         using SelectObjectScope fontSelection = new(hdc, (HFONT)font);
         DRAWTEXTPARAMS dtparams = GetTextMargins(font, padding);
@@ -131,9 +139,12 @@ internal static class TextExtensions
 
             RECT rect = bounds;
             dtparams.uiLengthDrawn = 0;
-            PInvoke.DrawTextEx(hdc, buffer[..text.Length], &rect, dt | DRAW_TEXT_FORMAT.DT_MODIFYSTRING, &dtparams);
+            int drawnHeight = PInvoke.DrawTextEx(
+                hdc, buffer[..text.Length], &rect, dt | DRAW_TEXT_FORMAT.DT_MODIFYSTRING, &dtparams);
 
-            return dtparams.uiLengthDrawn < text.Length
+            // DrawTextEx can process a partially visible last line without shortening the string.
+            return (!singleLine && drawnHeight > bounds.Height)
+                || dtparams.uiLengthDrawn < text.Length
                 || buffer[text.Length] != '\0'
                 || !text.SequenceEqual(buffer[..text.Length]);
         }
