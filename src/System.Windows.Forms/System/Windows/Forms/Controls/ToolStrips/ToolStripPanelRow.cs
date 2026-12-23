@@ -291,6 +291,8 @@ public partial class ToolStripPanelRow : Component, IArrangedElement
 
     protected internal virtual void OnControlAdded(Control control, int index)
     {
+        ClearUnconstrainedMargins();
+
         // If previously added - remove.
 
         if (control is ISupportToolStripPanel controlToBeDragged)
@@ -303,6 +305,7 @@ public partial class ToolStripPanelRow : Component, IArrangedElement
 
     protected internal virtual void OnOrientationChanged()
     {
+        ClearUnconstrainedMargins();
         _rowManager = null;
     }
 
@@ -315,6 +318,9 @@ public partial class ToolStripPanelRow : Component, IArrangedElement
 
     protected internal virtual void OnControlRemoved(Control control, int index)
     {
+        // The removed cell is already gone; only the cells after it can shift.
+        ClearUnconstrainedMargins(Math.Max(0, index));
+
         if (!_state[s_stateDisposing])
         {
             SuspendLayout();
@@ -348,6 +354,15 @@ public partial class ToolStripPanelRow : Component, IArrangedElement
         }
     }
 
+    private void ClearUnconstrainedMargins(int startIndex = 0)
+    {
+        for (int i = startIndex; i < Cells.Count; i++)
+        {
+            ToolStripPanelCell cell = (ToolStripPanelCell)Cells[i];
+            cell.UnconstrainedMargin = null;
+        }
+    }
+
     private void ApplyCachedBounds()
     {
         for (int i = 0; i < Cells.Count; i++)
@@ -370,6 +385,14 @@ public partial class ToolStripPanelRow : Component, IArrangedElement
             _state[s_stateInLayout] = true;
             try
             {
+                foreach (ToolStripPanelCell currentCell in Cells)
+                {
+                    if (currentCell.UnconstrainedMargin is Padding margin)
+                    {
+                        currentCell.Margin = margin;
+                    }
+                }
+
                 Margin = DefaultMargin;
                 CachedBoundsMode = true;
                 try
@@ -430,17 +453,25 @@ public partial class ToolStripPanelRow : Component, IArrangedElement
         for (int i = 0; i < Cells.Count; i++)
         {
             ToolStripPanelCell c = (ToolStripPanelCell)Cells[i];
+            c.UnconstrainedMargin ??= c.Margin;
             margins[i] = c.Margin.Left;
         }
 
         spaceToFree -= RowManager.FreeSpaceFromRow(spaceToFree);
 
-        // now apply those changes to the cached bounds.
+        // Removing a gap also shifts every subsequent cell.
+        int offset = 0;
         for (int i = 0; i < Cells.Count; i++)
         {
             ToolStripPanelCell c = (ToolStripPanelCell)Cells[i];
+            if (!c.ParticipatesInLayout)
+            {
+                continue;
+            }
+
             Rectangle cachedBounds = c.CachedBounds;
-            cachedBounds.X -= Math.Max(0, margins[i] - c.Margin.Left);
+            offset += Math.Max(0, margins[i] - c.Margin.Left);
+            cachedBounds.X -= offset;
             c.CachedBounds = cachedBounds;
         }
 
@@ -527,17 +558,25 @@ public partial class ToolStripPanelRow : Component, IArrangedElement
         for (int i = 0; i < Cells.Count; i++)
         {
             ToolStripPanelCell c = (ToolStripPanelCell)Cells[i];
+            c.UnconstrainedMargin ??= c.Margin;
             margins[i] = c.Margin.Top;
         }
 
         spaceToFree -= RowManager.FreeSpaceFromRow(spaceToFree);
 
-        // now apply those changes to the cached bounds.
+        // Removing a gap also shifts every subsequent cell.
+        int offset = 0;
         for (int i = 0; i < Cells.Count; i++)
         {
             ToolStripPanelCell c = (ToolStripPanelCell)Cells[i];
+            if (!c.ParticipatesInLayout)
+            {
+                continue;
+            }
+
             Rectangle cachedBounds = c.CachedBounds;
-            cachedBounds.X = Math.Max(0, cachedBounds.X - margins[i] - c.Margin.Top);
+            offset += Math.Max(0, margins[i] - c.Margin.Top);
+            cachedBounds.Y -= offset;
             c.CachedBounds = cachedBounds;
         }
 
@@ -712,6 +751,12 @@ public partial class ToolStripPanelRow : Component, IArrangedElement
 
     internal void LeaveRow(ToolStrip toolStripToDrag)
     {
+        int index = ControlsInternal.IndexOf(toolStripToDrag);
+        if (index >= 0)
+        {
+            ClearUnconstrainedMargins(index + 1);
+        }
+
         RowManager.LeaveRow(toolStripToDrag);
         if (ControlsInternal.Count == 0)
         {

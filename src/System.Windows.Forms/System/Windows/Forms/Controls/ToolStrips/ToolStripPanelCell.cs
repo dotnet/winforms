@@ -69,6 +69,8 @@ internal sealed class ToolStripPanelCell : ArrangedElement
         }
     }
 
+    internal Padding? UnconstrainedMargin { get; set; }
+
     public Control Control
     {
         get { return _wrappedToolStrip; }
@@ -105,6 +107,7 @@ internal sealed class ToolStripPanelCell : ArrangedElement
                 }
 
                 _parent = value;
+                UnconstrainedMargin = null;
                 Margin = Padding.Empty;
             }
         }
@@ -284,7 +287,11 @@ internal sealed class ToolStripPanelCell : ArrangedElement
         }
         else
         {
-            preferredSize = (!_wrappedToolStrip.AutoSize) ? _wrappedToolStrip.Size : _wrappedToolStrip.GetPreferredSize(constrainingSize);
+            // Layout can compact the current bounds without changing the requested size.
+            // Apply the current constraints because they may have changed while the strip was compacted.
+            preferredSize = _wrappedToolStrip.AutoSize
+                ? _wrappedToolStrip.GetPreferredSize(constrainingSize)
+                : _wrappedToolStrip.ApplySizeConstraints(CommonProperties.GetSpecifiedBounds(_wrappedToolStrip).Size);
         }
 
         // return LayoutUtils.IntersectSizes(constrainingSize, preferredSize);
