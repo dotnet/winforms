@@ -8,10 +8,10 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class LinkLabelLinkClickedEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_LinkLabelLink_TestData()
+    public static IEnumerable<TheoryDataRow<LinkLabel.Link>> Ctor_LinkLabelLink_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new LinkLabel.Link() };
+        yield return new(null);
+        yield return new(new LinkLabel.Link());
     }
 
     [Theory]
@@ -23,11 +23,11 @@ public class LinkLabelLinkClickedEventArgsTests
         Assert.Equal(MouseButtons.Left, e.Button);
     }
 
-    public static IEnumerable<object[]> Ctor_LinkLabelLink_MouseButtons_TestData()
+    public static IEnumerable<TheoryDataRow<LinkLabel.Link, MouseButtons>> Ctor_LinkLabelLink_MouseButtons_TestData()
     {
-        yield return new object[] { null, (MouseButtons)1 };
-        yield return new object[] { new LinkLabel.Link(), MouseButtons.Left };
-        yield return new object[] { new LinkLabel.Link(), MouseButtons.None };
+        yield return new(null, (MouseButtons)1);
+        yield return new(new LinkLabel.Link(), MouseButtons.Left);
+        yield return new(new LinkLabel.Link(), MouseButtons.None);
     }
 
     [Theory]

@@ -121,7 +121,7 @@ public class ProgressBarAccessibleObject
         Assert.False(progressBar.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ProgressBarAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> ProgressBarAccessibleObject_GetPropertyValue_ControlType_IsExpected_ForCustomRole_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
@@ -132,7 +132,7 @@ public class ProgressBarAccessibleObject
                 continue; // The test checks custom roles
             }
 
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 

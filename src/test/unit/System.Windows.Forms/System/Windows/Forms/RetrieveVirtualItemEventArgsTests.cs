@@ -19,10 +19,10 @@ public class RetrieveVirtualItemEventArgsTests
         Assert.Null(e.Item);
     }
 
-    public static IEnumerable<object[]> Item_TestData()
+    public static IEnumerable<TheoryDataRow<ListViewItem>> Item_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ListViewItem() };
+        yield return new(null);
+        yield return new(new ListViewItem());
     }
 
     [Theory]

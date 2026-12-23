@@ -9,14 +9,14 @@ namespace System.Windows.Forms.Tests.AccessibleObjects;
 
 public class DataGridViewComboBoxCellAccessibleObjectTests
 {
-    public static IEnumerable<object[]> DataGridViewComboBoxCellAccessibleObject_SupportExpandCollapsePattern_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewComboBoxDisplayStyle, bool, bool>> DataGridViewComboBoxCellAccessibleObject_SupportExpandCollapsePattern_TestData()
     {
         foreach (DataGridViewComboBoxDisplayStyle displayStyle in Enum.GetValues(typeof(DataGridViewComboBoxDisplayStyle)))
         {
             foreach (bool cellIsEdited in new[] { true, false })
             {
                 bool expectedValue = displayStyle != DataGridViewComboBoxDisplayStyle.Nothing || cellIsEdited;
-                yield return new object[] { displayStyle, cellIsEdited, expectedValue };
+                yield return new(displayStyle, cellIsEdited, expectedValue);
             }
         }
     }
@@ -40,7 +40,7 @@ public class DataGridViewComboBoxCellAccessibleObjectTests
         Assert.Equal(expectedValue, actualPropertyValue);
     }
 
-    public static IEnumerable<object[]> DataGridViewComboBoxCellAccessibleObject_ControlType_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewComboBoxDisplayStyle, bool, int>> DataGridViewComboBoxCellAccessibleObject_ControlType_TestData()
     {
         foreach (DataGridViewComboBoxDisplayStyle displayStyle in Enum.GetValues(typeof(DataGridViewComboBoxDisplayStyle)))
         {
@@ -50,7 +50,7 @@ public class DataGridViewComboBoxCellAccessibleObjectTests
                                     ? (int)UIA_CONTROLTYPE_ID.UIA_ComboBoxControlTypeId
                                     : (int)UIA_CONTROLTYPE_ID.UIA_DataItemControlTypeId;
 
-                yield return new object[] { displayStyle, cellIsEdited, expectedControlType };
+                yield return new(displayStyle, cellIsEdited, expectedControlType);
             }
         }
     }

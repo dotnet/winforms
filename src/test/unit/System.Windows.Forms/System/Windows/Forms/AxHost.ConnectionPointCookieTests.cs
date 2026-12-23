@@ -9,7 +9,7 @@ using Windows.Win32.System.Ole;
 namespace System.Windows.Forms.Tests;
 
 [Collection("Sequential")] // workaround for WebBrowser control corrupting memory when run on multiple UI threads (instantiated via GUID)
-public class AxHostConnectionPointCookieTests
+public partial class AxHostConnectionPointCookieTests
 {
     private static Guid CLSID_WebBrowser { get; } = new("8856f961-340a-11d0-a96b-00c04fd705a2");
 
@@ -26,10 +26,10 @@ public class AxHostConnectionPointCookieTests
         cookie.Disconnect();
     }
 
-    public static IEnumerable<object[]> Ctor_InvalidSource_TestData()
+    public static IEnumerable<TheoryDataRow<object>> Ctor_InvalidSource_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new(new object());
     }
 
     [WinFormsTheory]
@@ -60,10 +60,10 @@ public class AxHostConnectionPointCookieTests
         Assert.Throws<InvalidCastException>(() => new AxHost.ConnectionPointCookie(source, null, eventInterface));
     }
 
-    public static IEnumerable<object[]> Ctor_InvalidSink_TestData()
+    public static IEnumerable<TheoryDataRow<object>> Ctor_InvalidSink_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new(new object());
     }
 
     [WinFormsTheory]

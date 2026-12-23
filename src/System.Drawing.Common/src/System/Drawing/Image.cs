@@ -267,6 +267,9 @@ public abstract unsafe class Image : MarshalByRefObject, IImage, IDisposable, IC
                 // Special case for animated gifs. We don't have an encoder for them, so we just write the raw data.
                 using var fs = File.OpenWrite(filename);
                 fs.Write(_animatedGifRawData, 0, _animatedGifRawData.Length);
+
+                // OpenWrite does not truncate, so drop any bytes left over from a larger existing file.
+                fs.SetLength(_animatedGifRawData.Length);
                 return;
             }
 
@@ -423,7 +426,7 @@ public abstract unsafe class Image : MarshalByRefObject, IImage, IDisposable, IC
     /// <summary>
     ///  Gets the width of this <see cref='Image'/>.
     /// </summary>
-    [DefaultValue(false)]
+    [DefaultValue(0)]
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int Width
@@ -440,7 +443,7 @@ public abstract unsafe class Image : MarshalByRefObject, IImage, IDisposable, IC
     /// <summary>
     ///  Gets the height of this <see cref='Image'/>.
     /// </summary>
-    [DefaultValue(false)]
+    [DefaultValue(0)]
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int Height

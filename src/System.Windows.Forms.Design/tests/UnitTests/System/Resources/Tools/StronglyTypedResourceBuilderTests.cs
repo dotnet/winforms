@@ -707,11 +707,11 @@ public partial class StronglyTypedResourceBuilderTests
         Assert.Equal("HELLO", Encoding.UTF8.GetString(contents));
     }
 
-    public static IEnumerable<object[]> ResourceName_TestData()
+    public static IEnumerable<TheoryDataRow<string, string>> ResourceName_TestData()
     {
-        yield return new object[] { "Image#Jpeg", "Image_Jpeg" };
-        yield return new object[] { "Generate &method", "Generate__method" };
-        yield return new object[] { "'%s' in this scope", "__s__in_this_scope" };
-        yield return new object[] { "{ ... }", "_______" };
+        yield return new("Image#Jpeg", "Image_Jpeg");
+        yield return new("Generate &method", "Generate__method");
+        yield return new("'%s' in this scope", "__s__in_this_scope");
+        yield return new("{ ... }", "_______");
     }
 }

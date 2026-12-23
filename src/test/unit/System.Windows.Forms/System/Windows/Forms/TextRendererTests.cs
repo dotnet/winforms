@@ -14,18 +14,18 @@ namespace System.Windows.Forms.Tests;
 
 public class TextRendererTests
 {
-    public static IEnumerable<object[]> DrawText_IDeviceContext_String_Font_Point_Color_TestData()
+    public static IEnumerable<TheoryDataRow<TextRenderingHint, string, Font, Point, Color>> DrawText_IDeviceContext_String_Font_Point_Color_TestData()
     {
         foreach (TextRenderingHint hint in Enum.GetValues(typeof(TextRenderingHint)))
         {
             foreach (string text in new string[] { null, string.Empty, "string" })
             {
-                yield return new object[] { hint, text, null, Point.Empty, Color.Red };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Red };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Black };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.White };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Transparent };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Empty };
+                yield return new(hint, text, null, Point.Empty, Color.Red);
+                yield return new(hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Red);
+                yield return new(hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Black);
+                yield return new(hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.White);
+                yield return new(hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Transparent);
+                yield return new(hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Empty);
             }
         }
     }
@@ -43,23 +43,23 @@ public class TextRendererTests
         TextRenderer.DrawText(graphics, text, font, pt, foreColor);
     }
 
-    public static IEnumerable<object[]> DrawText_IDeviceContext_String_Font_Point_Color_Color_TestData()
+    public static IEnumerable<TheoryDataRow<TextRenderingHint, string, Font, Point, Color, Color>> DrawText_IDeviceContext_String_Font_Point_Color_Color_TestData()
     {
         foreach (TextRenderingHint hint in Enum.GetValues(typeof(TextRenderingHint)))
         {
             foreach (string text in new string[] { null, string.Empty, "string" })
             {
-                yield return new object[] { hint, text, null, Point.Empty, Color.Red, Color.Blue };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Red, Color.Blue };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Black, Color.Blue };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.White, Color.Blue };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Transparent, Color.Blue };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Empty, Color.Blue };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Red };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Black };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.White };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Transparent };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Empty };
+                yield return new(hint, text, null, Point.Empty, Color.Red, Color.Blue);
+                yield return new(hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Red, Color.Blue);
+                yield return new(hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Black, Color.Blue);
+                yield return new(hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.White, Color.Blue);
+                yield return new(hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Transparent, Color.Blue);
+                yield return new(hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Empty, Color.Blue);
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Red);
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Black);
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.White);
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Transparent);
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Empty);
             }
         }
     }
@@ -77,26 +77,26 @@ public class TextRendererTests
         TextRenderer.DrawText(graphics, text, font, pt, foreColor, backColor);
     }
 
-    public static IEnumerable<object[]> DrawText_IDeviceContext_String_Font_Point_Color_TextFormatFlags_TestData()
+    public static IEnumerable<TheoryDataRow<TextRenderingHint, string, Font, Point, Color, TextFormatFlags>> DrawText_IDeviceContext_String_Font_Point_Color_TextFormatFlags_TestData()
     {
         foreach (TextRenderingHint hint in Enum.GetValues(typeof(TextRenderingHint)))
         {
             foreach (string text in new string[] { null, string.Empty, "string" })
             {
-                yield return new object[] { hint, text, null, Point.Empty, Color.Red, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Red, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Black, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.White, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Transparent, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Empty, TextFormatFlags.Default, };
+                yield return new(hint, text, null, Point.Empty, Color.Red, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Red, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Black, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.White, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Transparent, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Empty, TextFormatFlags.Default);
 
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, TextFormatFlags.HorizontalCenter };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, TextFormatFlags.Bottom | TextFormatFlags.Right };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, TextFormatFlags.SingleLine };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, (TextFormatFlags)1024 };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, TextFormatFlags.RightToLeft };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, (TextFormatFlags)int.MaxValue };
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, TextFormatFlags.HorizontalCenter);
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, TextFormatFlags.Bottom | TextFormatFlags.Right);
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, TextFormatFlags.SingleLine);
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, (TextFormatFlags)1024);
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, TextFormatFlags.RightToLeft);
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, (TextFormatFlags)int.MaxValue);
             }
         }
     }
@@ -114,30 +114,30 @@ public class TextRendererTests
         TextRenderer.DrawText(graphics, text, font, pt, foreColor, flags);
     }
 
-    public static IEnumerable<object[]> DrawText_IDeviceContext_String_Font_Point_Color_Color_TextFormatFlags_TestData()
+    public static IEnumerable<TheoryDataRow<TextRenderingHint, string, Font, Point, Color, Color, TextFormatFlags>> DrawText_IDeviceContext_String_Font_Point_Color_Color_TextFormatFlags_TestData()
     {
         foreach (TextRenderingHint hint in Enum.GetValues(typeof(TextRenderingHint)))
         {
             foreach (string text in new string[] { null, string.Empty, "string" })
             {
-                yield return new object[] { hint, text, null, Point.Empty, Color.Red, Color.Blue, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Red, Color.Blue, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Black, Color.Blue, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.White, Color.Blue, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Transparent, Color.Blue, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Empty, Color.Blue, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Red, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Black, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.White, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Transparent, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Empty, TextFormatFlags.Default, };
+                yield return new(hint, text, null, Point.Empty, Color.Red, Color.Blue, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Red, Color.Blue, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Black, Color.Blue, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.White, Color.Blue, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Transparent, Color.Blue, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Point(1, 2), Color.Empty, Color.Blue, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Red, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Black, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.White, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Transparent, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Empty, TextFormatFlags.Default);
 
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Blue, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Blue, TextFormatFlags.Bottom | TextFormatFlags.Right };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Blue, TextFormatFlags.SingleLine };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Blue, (TextFormatFlags)1024 };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Blue, TextFormatFlags.RightToLeft };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Blue, (TextFormatFlags)int.MaxValue };
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Blue, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Blue, TextFormatFlags.Bottom | TextFormatFlags.Right);
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Blue, TextFormatFlags.SingleLine);
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Blue, (TextFormatFlags)1024);
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Blue, TextFormatFlags.RightToLeft);
+                yield return new(hint, text, SystemFonts.MenuFont, Point.Empty, Color.Red, Color.Blue, (TextFormatFlags)int.MaxValue);
             }
         }
     }
@@ -155,21 +155,21 @@ public class TextRendererTests
         TextRenderer.DrawText(graphics, text, font, pt, foreColor, backColor, flags);
     }
 
-    public static IEnumerable<object[]> DrawText_IDeviceContext_String_Font_Rectangle_Color_TestData()
+    public static IEnumerable<TheoryDataRow<TextRenderingHint, string, Font, Rectangle, Color>> DrawText_IDeviceContext_String_Font_Rectangle_Color_TestData()
     {
         foreach (TextRenderingHint hint in Enum.GetValues(typeof(TextRenderingHint)))
         {
             foreach (string text in new string[] { null, string.Empty, "string" })
             {
-                yield return new object[] { hint, text, null, Rectangle.Empty, Color.Red };
-                yield return new object[] { hint, text, null, new Rectangle(1, 2, -3, -4), Color.Red };
-                yield return new object[] { hint, text, null, new Rectangle(1, 2, int.MaxValue, int.MaxValue), Color.Red };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 3, 4), Color.Red };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Black };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.White };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Transparent };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Empty };
+                yield return new(hint, text, null, Rectangle.Empty, Color.Red);
+                yield return new(hint, text, null, new Rectangle(1, 2, -3, -4), Color.Red);
+                yield return new(hint, text, null, new Rectangle(1, 2, int.MaxValue, int.MaxValue), Color.Red);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 3, 4), Color.Red);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Black);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.White);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Transparent);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Empty);
             }
         }
     }
@@ -187,25 +187,25 @@ public class TextRendererTests
         TextRenderer.DrawText(graphics, text, font, bounds, foreColor);
     }
 
-    public static IEnumerable<object[]> DrawText_IDeviceContext_String_Font_Rectangle_Color_Color_TestData()
+    public static IEnumerable<TheoryDataRow<TextRenderingHint, string, Font, Rectangle, Color, Color>> DrawText_IDeviceContext_String_Font_Rectangle_Color_Color_TestData()
     {
         foreach (TextRenderingHint hint in Enum.GetValues(typeof(TextRenderingHint)))
         {
             foreach (string text in new string[] { null, string.Empty, "string" })
             {
-                yield return new object[] { hint, text, null, Rectangle.Empty, Color.Red, Color.Blue };
-                yield return new object[] { hint, text, null, new Rectangle(1, 2, -3, -4), Color.Red, Color.Blue };
-                yield return new object[] { hint, text, null, new Rectangle(1, 2, int.MaxValue, int.MaxValue), Color.Red, Color.Blue };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Blue };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Black, Color.Blue };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.White, Color.Blue };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Transparent, Color.Blue };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Empty, Color.Blue };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Red };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Black };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.White };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Transparent };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Empty };
+                yield return new(hint, text, null, Rectangle.Empty, Color.Red, Color.Blue);
+                yield return new(hint, text, null, new Rectangle(1, 2, -3, -4), Color.Red, Color.Blue);
+                yield return new(hint, text, null, new Rectangle(1, 2, int.MaxValue, int.MaxValue), Color.Red, Color.Blue);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Blue);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Black, Color.Blue);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.White, Color.Blue);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Transparent, Color.Blue);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Empty, Color.Blue);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Red);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Black);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.White);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Transparent);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Empty);
             }
         }
     }
@@ -223,29 +223,29 @@ public class TextRendererTests
         TextRenderer.DrawText(graphics, text, font, rectangle, foreColor, backColor);
     }
 
-    public static IEnumerable<object[]> DrawText_IDeviceContext_String_Font_Rectangle_Color_TextFormatFlags_TestData()
+    public static IEnumerable<TheoryDataRow<TextRenderingHint, string, Font, Rectangle, Color, TextFormatFlags>> DrawText_IDeviceContext_String_Font_Rectangle_Color_TextFormatFlags_TestData()
     {
         foreach (TextRenderingHint hint in Enum.GetValues(typeof(TextRenderingHint)))
         {
             foreach (string text in new string[] { null, string.Empty, "string" })
             {
-                yield return new object[] { hint, text, null, Rectangle.Empty, Color.Red, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, null, new Rectangle(1, 2, -3, -4), Color.Red, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, null, new Rectangle(1, 2, int.MaxValue, int.MaxValue), Color.Red, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Black, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.White, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Transparent, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Empty, TextFormatFlags.Default, };
+                yield return new(hint, text, null, Rectangle.Empty, Color.Red, TextFormatFlags.Default);
+                yield return new(hint, text, null, new Rectangle(1, 2, -3, -4), Color.Red, TextFormatFlags.Default);
+                yield return new(hint, text, null, new Rectangle(1, 2, int.MaxValue, int.MaxValue), Color.Red, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Black, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.White, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Transparent, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Empty, TextFormatFlags.Default);
 
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, TextFormatFlags.HorizontalCenter };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, TextFormatFlags.Bottom | TextFormatFlags.Right };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, TextFormatFlags.SingleLine };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, int.MaxValue, int.MaxValue), Color.Red, TextFormatFlags.SingleLine };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, (TextFormatFlags)1024 };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, TextFormatFlags.RightToLeft };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, (TextFormatFlags)int.MaxValue };
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, TextFormatFlags.HorizontalCenter);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, TextFormatFlags.Bottom | TextFormatFlags.Right);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, TextFormatFlags.SingleLine);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, int.MaxValue, int.MaxValue), Color.Red, TextFormatFlags.SingleLine);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, (TextFormatFlags)1024);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, TextFormatFlags.RightToLeft);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, (TextFormatFlags)int.MaxValue);
             }
         }
     }
@@ -263,33 +263,33 @@ public class TextRendererTests
         TextRenderer.DrawText(graphics, text, font, rectangle, foreColor, flags);
     }
 
-    public static IEnumerable<object[]> DrawText_IDeviceContext_String_Font_Rectangle_Color_Color_TextFormatFlags_TestData()
+    public static IEnumerable<TheoryDataRow<TextRenderingHint, string, Font, Rectangle, Color, Color, TextFormatFlags>> DrawText_IDeviceContext_String_Font_Rectangle_Color_Color_TextFormatFlags_TestData()
     {
         foreach (TextRenderingHint hint in Enum.GetValues(typeof(TextRenderingHint)))
         {
             foreach (string text in new string[] { null, string.Empty, "string" })
             {
-                yield return new object[] { hint, text, null, Rectangle.Empty, Color.Red, Color.Blue, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, null, new Rectangle(1, 2, -3, -4), Color.Red, Color.Blue, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, null, new Rectangle(1, 2, int.MaxValue, int.MaxValue), Color.Blue, Color.Blue, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Blue, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Black, Color.Blue, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.White, Color.Blue, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Transparent, Color.Blue, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Empty, Color.Blue, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Red, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Black, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.White, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Transparent, TextFormatFlags.Default, };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Empty, TextFormatFlags.Default, };
+                yield return new(hint, text, null, Rectangle.Empty, Color.Red, Color.Blue, TextFormatFlags.Default);
+                yield return new(hint, text, null, new Rectangle(1, 2, -3, -4), Color.Red, Color.Blue, TextFormatFlags.Default);
+                yield return new(hint, text, null, new Rectangle(1, 2, int.MaxValue, int.MaxValue), Color.Blue, Color.Blue, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Blue, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Black, Color.Blue, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.White, Color.Blue, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Transparent, Color.Blue, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Empty, Color.Blue, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Red, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Black, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.White, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Transparent, TextFormatFlags.Default);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Empty, TextFormatFlags.Default);
 
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Blue, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Blue, TextFormatFlags.Bottom | TextFormatFlags.Right };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Blue, TextFormatFlags.SingleLine };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, int.MaxValue, int.MaxValue), Color.Red, Color.Blue, TextFormatFlags.SingleLine };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Blue, (TextFormatFlags)1024 };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Blue, TextFormatFlags.RightToLeft };
-                yield return new object[] { hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Blue, (TextFormatFlags)int.MaxValue };
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Blue, TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Blue, TextFormatFlags.Bottom | TextFormatFlags.Right);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Blue, TextFormatFlags.SingleLine);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, int.MaxValue, int.MaxValue), Color.Red, Color.Blue, TextFormatFlags.SingleLine);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Blue, (TextFormatFlags)1024);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Blue, TextFormatFlags.RightToLeft);
+                yield return new(hint, text, SystemFonts.MenuFont, new Rectangle(1, 2, 300, 400), Color.Red, Color.Blue, (TextFormatFlags)int.MaxValue);
             }
         }
     }
@@ -393,10 +393,10 @@ public class TextRendererTests
         Assert.Throws<ArgumentNullException>("dc", () => TextRenderer.DrawText(null, "text", SystemFonts.MenuFont, Point.Empty, Color.Red));
     }
 
-    public static IEnumerable<object[]> MeasureText_String_Font_TestData()
+    public static IEnumerable<TheoryDataRow<string, Font>> MeasureText_String_Font_TestData()
     {
-        yield return new object[] { "string", null };
-        yield return new object[] { "string", SystemFonts.MenuFont };
+        yield return new("string", null);
+        yield return new("string", SystemFonts.MenuFont);
     }
 
     [WinFormsTheory]
@@ -411,16 +411,16 @@ public class TextRendererTests
         Assert.Equal(result, TextRenderer.MeasureText(text, font));
     }
 
-    public static IEnumerable<object[]> MeasureText_String_Font_Size_TestData()
+    public static IEnumerable<TheoryDataRow<string, Font, Size>> MeasureText_String_Font_Size_TestData()
     {
-        yield return new object[] { "string", null, Size.Empty };
-        yield return new object[] { "string", null, new Size(1, 2) };
-        yield return new object[] { "string", null, new Size(100, 200) };
-        yield return new object[] { "string", null, new Size(int.MaxValue, int.MaxValue) };
-        yield return new object[] { "string", SystemFonts.MenuFont, Size.Empty };
-        yield return new object[] { "string", SystemFonts.MenuFont, new Size(1, 2) };
-        yield return new object[] { "string", SystemFonts.MenuFont, new Size(100, 200) };
-        yield return new object[] { "string", SystemFonts.MenuFont, new Size(int.MaxValue, int.MaxValue) };
+        yield return new("string", null, Size.Empty);
+        yield return new("string", null, new Size(1, 2));
+        yield return new("string", null, new Size(100, 200));
+        yield return new("string", null, new Size(int.MaxValue, int.MaxValue));
+        yield return new("string", SystemFonts.MenuFont, Size.Empty);
+        yield return new("string", SystemFonts.MenuFont, new Size(1, 2));
+        yield return new("string", SystemFonts.MenuFont, new Size(100, 200));
+        yield return new("string", SystemFonts.MenuFont, new Size(int.MaxValue, int.MaxValue));
     }
 
     [WinFormsTheory]
@@ -435,24 +435,24 @@ public class TextRendererTests
         Assert.Equal(result, TextRenderer.MeasureText(text, font, proposedSize));
     }
 
-    public static IEnumerable<object[]> MeasureText_String_Font_Size_TextFormatFlags_TestData()
+    public static IEnumerable<TheoryDataRow<string, Font, Size, TextFormatFlags>> MeasureText_String_Font_Size_TextFormatFlags_TestData()
     {
-        yield return new object[] { "string", null, Size.Empty, TextFormatFlags.Default };
-        yield return new object[] { "string", null, new Size(1, 2), TextFormatFlags.Default };
-        yield return new object[] { "string", null, new Size(100, 200), TextFormatFlags.Default };
-        yield return new object[] { "string", null, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.Default };
-        yield return new object[] { "string", SystemFonts.MenuFont, Size.Empty, TextFormatFlags.Default };
-        yield return new object[] { "string", SystemFonts.MenuFont, new Size(1, 2), TextFormatFlags.Default };
-        yield return new object[] { "string", SystemFonts.MenuFont, new Size(100, 200), TextFormatFlags.Default };
-        yield return new object[] { "string", SystemFonts.MenuFont, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.Default };
+        yield return new("string", null, Size.Empty, TextFormatFlags.Default);
+        yield return new("string", null, new Size(1, 2), TextFormatFlags.Default);
+        yield return new("string", null, new Size(100, 200), TextFormatFlags.Default);
+        yield return new("string", null, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.Default);
+        yield return new("string", SystemFonts.MenuFont, Size.Empty, TextFormatFlags.Default);
+        yield return new("string", SystemFonts.MenuFont, new Size(1, 2), TextFormatFlags.Default);
+        yield return new("string", SystemFonts.MenuFont, new Size(100, 200), TextFormatFlags.Default);
+        yield return new("string", SystemFonts.MenuFont, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.Default);
 
-        yield return new object[] { "string", SystemFonts.MenuFont, new Size(100, 200), TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter };
-        yield return new object[] { "string", SystemFonts.MenuFont, new Size(100, 200), TextFormatFlags.Bottom | TextFormatFlags.Right };
-        yield return new object[] { "string", SystemFonts.MenuFont, new Size(100, 200), TextFormatFlags.SingleLine };
-        yield return new object[] { "string", SystemFonts.MenuFont, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.SingleLine };
-        yield return new object[] { "string", SystemFonts.MenuFont, new Size(100, 200), (TextFormatFlags)1024 };
-        yield return new object[] { "string", SystemFonts.MenuFont, new Size(100, 200), TextFormatFlags.RightToLeft };
-        yield return new object[] { "string", SystemFonts.MenuFont, new Size(100, 200), (TextFormatFlags)int.MaxValue };
+        yield return new("string", SystemFonts.MenuFont, new Size(100, 200), TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter);
+        yield return new("string", SystemFonts.MenuFont, new Size(100, 200), TextFormatFlags.Bottom | TextFormatFlags.Right);
+        yield return new("string", SystemFonts.MenuFont, new Size(100, 200), TextFormatFlags.SingleLine);
+        yield return new("string", SystemFonts.MenuFont, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.SingleLine);
+        yield return new("string", SystemFonts.MenuFont, new Size(100, 200), (TextFormatFlags)1024);
+        yield return new("string", SystemFonts.MenuFont, new Size(100, 200), TextFormatFlags.RightToLeft);
+        yield return new("string", SystemFonts.MenuFont, new Size(100, 200), (TextFormatFlags)int.MaxValue);
     }
 
     [WinFormsTheory]
@@ -664,6 +664,134 @@ public class TextRendererTests
         public void Dispose() { }
         public IntPtr GetHdc() => IntPtr.Zero;
         public void ReleaseHdc() { }
+    }
+
+    // A caller-implemented IDeviceContext (not a Graphics) hands out an offscreen metafile HDC. TextRenderer must
+    // draw through that exact HDC (the metafile records the text), take measurement state from it, acquire it and
+    // then release it exactly once per call, never dispose the context itself, and leave disposal to the caller
+    // through the inherited IDisposable.
+    [WinFormsFact]
+    public void TextRenderer_CustomDeviceContext_DrawAndMeasure_UsesCallerHdcWithBalancedLifetime()
+    {
+        using EmfScope emf = new();
+        DeviceContextState state = new(emf);
+        string[] acquireThenRelease = [nameof(IDeviceContext.GetHdc), nameof(IDeviceContext.ReleaseHdc)];
+
+        RecordingDeviceContext recording = new(emf);
+        using (IDeviceContext context = recording)
+        {
+            TextRenderer.DrawText(context, "Acrylic", SystemFonts.DefaultFont, Point.Empty, Color.Blue);
+            Assert.Equal(acquireThenRelease, recording.TakeCalls());
+
+            // With no font supplied, measuring reads the font currently selected into the caller's HDC. A font four
+            // times larger than the default proves that font came from the HDC handed out by the custom context.
+            using Font largeFont = new(SystemFonts.DefaultFont.FontFamily, SystemFonts.DefaultFont.Size * 4);
+            using ObjectScope largeHfont = new((HGDIOBJ)largeFont.ToHfont());
+            using (SelectObjectScope selection = new(emf, largeHfont))
+            {
+                Size callerFontSize = TextRenderer.MeasureText(context, "Acrylic", (Font)null);
+                Assert.Equal(acquireThenRelease, recording.TakeCalls());
+
+                Size defaultFontSize = TextRenderer.MeasureText(context, "Acrylic", SystemFonts.DefaultFont);
+                Assert.Equal(acquireThenRelease, recording.TakeCalls());
+
+                Assert.True(defaultFontSize.Width > 0);
+                Assert.True(defaultFontSize.Height > 0);
+                Assert.True(callerFontSize.Width > defaultFontSize.Width * 2);
+                Assert.True(callerFontSize.Height > defaultFontSize.Height * 2);
+            }
+
+            TextRenderer.DrawText(context, "Cider", SystemFonts.DefaultFont, new Point(0, 20), Color.Red);
+            Assert.Equal(acquireThenRelease, recording.TakeCalls());
+
+            // Consumers borrow the context; only the caller disposes it.
+            Assert.Equal(0, recording.DisposeCount);
+        }
+
+        Assert.Equal(1, recording.DisposeCount);
+        Assert.Empty(recording.TakeCalls());
+
+        emf.Validate(
+            state,
+            Validate.TextOut(
+                "Acrylic",
+                bounds: null,
+                State.FontFace(SystemFonts.DefaultFont.Name),
+                State.TextColor(Color.Blue)),
+            Validate.TextOut(
+                "Cider",
+                bounds: null,
+                State.FontFace(SystemFonts.DefaultFont.Name),
+                State.TextColor(Color.Red)));
+    }
+
+    // Calls that have nothing to draw or measure return before touching the device context, so a custom
+    // implementation is never asked for (or left holding) an HDC and records nothing.
+    [WinFormsTheory]
+    [MemberData(nameof(TextRenderer_CustomDeviceContext_NoOp_DoesNotAcquireHdc_TestData))]
+    public void TextRenderer_CustomDeviceContext_NoOp_DoesNotAcquireHdc(Action<IDeviceContext> action)
+    {
+        using EmfScope emf = new();
+        RecordingDeviceContext recording = new(emf);
+
+        action(recording);
+
+        Assert.Empty(recording.TakeCalls());
+        Assert.Equal(0, recording.DisposeCount);
+    }
+
+    public static TheoryData<Action<IDeviceContext>> TextRenderer_CustomDeviceContext_NoOp_DoesNotAcquireHdc_TestData
+        =>
+        [
+            new((IDeviceContext context) =>
+                TextRenderer.DrawText(context, (string)null, SystemFonts.DefaultFont, Point.Empty, Color.Red)),
+            new((IDeviceContext context) =>
+                TextRenderer.DrawText(context, string.Empty, SystemFonts.DefaultFont, new Rectangle(0, 0, 100, 20), Color.Red)),
+            new((IDeviceContext context) =>
+                TextRenderer.DrawText(context, string.Empty.AsSpan(), SystemFonts.DefaultFont, Point.Empty, Color.Red)),
+            new((IDeviceContext context) =>
+                TextRenderer.DrawText(context, "text", SystemFonts.DefaultFont, Point.Empty, Color.Transparent)),
+            new((IDeviceContext context) =>
+                TextRenderer.DrawText(context, "text", SystemFonts.DefaultFont, new Rectangle(0, 0, 100, 20), Color.Transparent, Color.Blue)),
+            new((IDeviceContext context) =>
+                Assert.Equal(Size.Empty, TextRenderer.MeasureText(context, (string)null, SystemFonts.DefaultFont))),
+            new((IDeviceContext context) =>
+                Assert.Equal(Size.Empty, TextRenderer.MeasureText(context, string.Empty.AsSpan(), SystemFonts.DefaultFont, new Size(100, 20)))),
+        ];
+
+    /// <summary>
+    ///  Caller-owned <see cref="IDeviceContext"/> over an existing <see cref="HDC"/> that records, in order, how
+    ///  consumers acquire and release it, and how often it is disposed. Disposing does not free the
+    ///  <see cref="HDC"/>, which the caller owns.
+    /// </summary>
+    private sealed class RecordingDeviceContext : IDeviceContext
+    {
+        private readonly HDC _hdc;
+        private readonly List<string> _calls = [];
+
+        public RecordingDeviceContext(HDC hdc) => _hdc = hdc;
+
+        public int DisposeCount { get; private set; }
+
+        /// <summary>
+        ///  Returns the acquire/release calls recorded since the last call and clears the record.
+        /// </summary>
+        public string[] TakeCalls()
+        {
+            string[] calls = [.. _calls];
+            _calls.Clear();
+            return calls;
+        }
+
+        public IntPtr GetHdc()
+        {
+            _calls.Add(nameof(GetHdc));
+            return (IntPtr)_hdc;
+        }
+
+        public void ReleaseHdc() => _calls.Add(nameof(ReleaseHdc));
+
+        public void Dispose() => DisposeCount++;
     }
 
     [WinFormsTheory]

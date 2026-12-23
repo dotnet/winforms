@@ -5,6 +5,7 @@
 
 using System.ComponentModel;
 using System.Drawing;
+using Microsoft.DotNet.RemoteExecutor;
 using Windows.Win32.Graphics.GdiPlus;
 using Point = System.Drawing.Point;
 using Size = System.Drawing.Size;
@@ -190,11 +191,11 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Ctor_String_Int_Int_Int_Int_TestData()
+    public static IEnumerable<TheoryDataRow<string, int, int, int, int, string>> Ctor_String_Int_Int_Int_Int_TestData()
     {
-        yield return new object[] { null, -1, -2, -3, -4, string.Empty };
-        yield return new object[] { string.Empty, 0, 0, 0, 0, string.Empty };
-        yield return new object[] { "Text", 1, 2, 3, 4, "Text" };
+        yield return new(null, -1, -2, -3, -4, string.Empty);
+        yield return new(string.Empty, 0, 0, 0, 0, string.Empty);
+        yield return new("Text", 1, 2, 3, 4, "Text");
     }
 
     [WinFormsTheory]
@@ -286,11 +287,11 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Ctor_Control_String_TestData()
+    public static IEnumerable<TheoryDataRow<Control, string, string>> Ctor_Control_String_TestData()
     {
-        yield return new object[] { null, null, string.Empty };
-        yield return new object[] { new Control(), string.Empty, string.Empty };
-        yield return new object[] { new Control(), "text", "text" };
+        yield return new(null, null, string.Empty);
+        yield return new(new Control(), string.Empty, string.Empty);
+        yield return new(new Control(), "text", "text");
     }
 
     [WinFormsTheory]
@@ -382,11 +383,11 @@ public partial class ControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Ctor_Control_String_Int_Int_Int_Int_TestData()
+    public static IEnumerable<TheoryDataRow<Control, string, int, int, int, int, string>> Ctor_Control_String_Int_Int_Int_Int_TestData()
     {
-        yield return new object[] { null, null, -1, -2, -3, -4, string.Empty };
-        yield return new object[] { new Control(), string.Empty, 0, 0, 0, 0, string.Empty };
-        yield return new object[] { new Control(), "text", 1, 2, 3, 4, "text" };
+        yield return new(null, null, -1, -2, -3, -4, string.Empty);
+        yield return new(new Control(), string.Empty, 0, 0, 0, 0, string.Empty);
+        yield return new(new Control(), "text", 1, 2, 3, 4, "text");
     }
 
     [WinFormsTheory]
@@ -1137,6 +1138,47 @@ public partial class ControlTests
         control.Region = region2;
 
         control.Region.Should().BeSameAs(region2);
+    }
+
+    [Fact]
+    public void Control_Region_RepeatedAssignments_DoNotLeakNativeMemory()
+    {
+        RemoteExecutor.Invoke(static () =>
+        {
+            const int Iterations = 100_000;
+            const long AllowedGrowthBytes = 32 * 1024 * 1024;
+
+            using Control control = new();
+            control.CreateControl();
+            Assert.True(control.IsHandleCreated);
+
+            using Process process = Process.GetCurrentProcess();
+            AssignRegions(5_000);
+            long before = GetPrivateMemory();
+
+            AssignRegions(Iterations);
+            long growth = GetPrivateMemory() - before;
+
+            Assert.True(growth < AllowedGrowthBytes,
+                $"Private memory grew by {growth:N0} bytes after {Iterations:N0} region assignments.");
+
+            void AssignRegions(int count)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    control.Region = new Region(new Rectangle(0, 0, 50, 30));
+                }
+            }
+
+            long GetPrivateMemory()
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+                process.Refresh();
+                return process.PrivateMemorySize64;
+            }
+        }).Dispose();
     }
 
     [WinFormsFact]

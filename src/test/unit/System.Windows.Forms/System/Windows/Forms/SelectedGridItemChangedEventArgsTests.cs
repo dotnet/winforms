@@ -10,12 +10,12 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class SelectedGridItemChangedEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_GridItem_Object_TestData()
+    public static IEnumerable<TheoryDataRow<GridItem, GridItem>> Ctor_GridItem_Object_TestData()
     {
-        yield return new object[] { null, null };
-        yield return new object[] { new SubGridItem(), null };
-        yield return new object[] { null, new SubGridItem() };
-        yield return new object[] { new SubGridItem(), new SubGridItem() };
+        yield return new(null, null);
+        yield return new(new SubGridItem(), null);
+        yield return new(null, new SubGridItem());
+        yield return new(new SubGridItem(), new SubGridItem());
     }
 
     [Theory]

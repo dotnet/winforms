@@ -8,11 +8,11 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class DataGridViewColumnDividerDoubleClickEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Int_HandledMouseEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<int, HandledMouseEventArgs>> Ctor_Int_HandledMouseEventArgs_TestData()
     {
-        yield return new object[] { -1, new HandledMouseEventArgs(MouseButtons.Left, 1, 2, 3, 4, true) };
-        yield return new object[] { 0, new HandledMouseEventArgs((MouseButtons)1, 0, 0, 0, 0, true) };
-        yield return new object[] { 1, new HandledMouseEventArgs((MouseButtons)3, -1, -1, -1, -2, false) };
+        yield return new(-1, new HandledMouseEventArgs(MouseButtons.Left, 1, 2, 3, 4, true));
+        yield return new(0, new HandledMouseEventArgs((MouseButtons)1, 0, 0, 0, 0, true));
+        yield return new(1, new HandledMouseEventArgs((MouseButtons)3, -1, -1, -1, -2, false));
     }
 
     [Theory]

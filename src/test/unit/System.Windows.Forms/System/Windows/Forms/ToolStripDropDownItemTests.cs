@@ -93,13 +93,13 @@ public class ToolStripItemDropDownTests
         Assert.Equal(23, item.Width);
     }
 
-    public static IEnumerable<object[]> Ctor_String_Image_EventHandler_TestData()
+    public static IEnumerable<TheoryDataRow<string, Image, EventHandler>> Ctor_String_Image_EventHandler_TestData()
     {
         EventHandler onClick = (sender, e) => { };
 
-        yield return new object[] { null, null, null };
-        yield return new object[] { string.Empty, new Bitmap(10, 10), onClick };
-        yield return new object[] { "text", new Bitmap(10, 10), onClick };
+        yield return new(null, null, null);
+        yield return new(string.Empty, new Bitmap(10, 10), onClick);
+        yield return new("text", new Bitmap(10, 10), onClick);
     }
 
     [WinFormsTheory]
@@ -192,13 +192,13 @@ public class ToolStripItemDropDownTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> Ctor_String_Image_EventHandler_String_TestData()
+    public static IEnumerable<TheoryDataRow<string, Image, EventHandler, string, string>> Ctor_String_Image_EventHandler_String_TestData()
     {
         EventHandler onClick = (sender, e) => { };
 
-        yield return new object[] { null, null, null, null, string.Empty };
-        yield return new object[] { string.Empty, new Bitmap(10, 10), onClick, string.Empty, string.Empty };
-        yield return new object[] { "text", new Bitmap(10, 10), onClick, "name", "name" };
+        yield return new(null, null, null, null, string.Empty);
+        yield return new(string.Empty, new Bitmap(10, 10), onClick, string.Empty, string.Empty);
+        yield return new("text", new Bitmap(10, 10), onClick, "name", "name");
     }
 
     [WinFormsTheory]
@@ -291,13 +291,13 @@ public class ToolStripItemDropDownTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> Ctor_String_Image_ToolStripItemArray_TestData()
+    public static IEnumerable<TheoryDataRow<string, Image, ToolStripItem[], ToolStripItem[]>> Ctor_String_Image_ToolStripItemArray_TestData()
     {
-        yield return new object[] { null, null, null, Array.Empty<ToolStripItem>() };
-        yield return new object[] { string.Empty, new Bitmap(10, 10), Array.Empty<ToolStripItem>(), Array.Empty<ToolStripItem>() };
+        yield return new(null, null, null, Array.Empty<ToolStripItem>());
+        yield return new(string.Empty, new Bitmap(10, 10), Array.Empty<ToolStripItem>(), Array.Empty<ToolStripItem>());
 
         var items = new ToolStripItem[] { new SubToolStripItem() };
-        yield return new object[] { "text", new Bitmap(10, 10), items, items };
+        yield return new("text", new Bitmap(10, 10), items, items);
     }
 
     [WinFormsTheory]

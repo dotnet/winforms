@@ -27,7 +27,7 @@ using System.Runtime.InteropServices;
 
 namespace System.Drawing.Tests;
 
-public class RegionTests
+public partial class RegionTests
 {
     private static readonly Graphics s_graphic = Graphics.FromImage(new Bitmap(1, 1));
 
@@ -77,11 +77,11 @@ public class RegionTests
         Assert.Equal(rectangle, region.GetBounds(s_graphic));
     }
 
-    public static IEnumerable<object[]> Region_TestData()
+    public static IEnumerable<TheoryDataRow<Region>> Region_TestData()
     {
-        yield return new object[] { new Region() };
-        yield return new object[] { new Region(new Rectangle(0, 0, 0, 0)) };
-        yield return new object[] { new Region(new Rectangle(1, 2, 3, 4)) };
+        yield return new(new Region());
+        yield return new(new Region(new Rectangle(0, 0, 0, 0)));
+        yield return new(new Region(new Rectangle(1, 2, 3, 4)));
     }
 
     [Theory]
@@ -188,33 +188,33 @@ public class RegionTests
         Assert.Empty(region.GetRegionScans(matrix));
     }
 
-    public static IEnumerable<object[]> Ctor_InfiniteGraphicsPath_TestData()
+    public static IEnumerable<TheoryDataRow<GraphicsPath, bool>> Ctor_InfiniteGraphicsPath_TestData()
     {
         GraphicsPath path1 = new();
         path1.AddRectangle(new Rectangle(-4194304, -4194304, 8388608, 8388608));
-        yield return new object[] { path1, true };
+        yield return new(path1, true);
 
         GraphicsPath path2 = new();
         path2.AddRectangle(new Rectangle(-4194304, -4194304, 8388608, 8388608));
         path2.AddRectangle(Rectangle.Empty);
-        yield return new object[] { path2, true };
+        yield return new(path2, true);
 
         GraphicsPath path3 = new();
         path3.AddRectangle(new Rectangle(-4194304, -4194304, 8388608, 8388608));
         path3.AddRectangle(new Rectangle(1, 2, 3, 4));
-        yield return new object[] { path3, false };
+        yield return new(path3, false);
 
         GraphicsPath path4 = new();
         path4.AddCurve([new(-4194304, -4194304), new(4194304, 4194304)]);
-        yield return new object[] { path4, false };
+        yield return new(path4, false);
 
         GraphicsPath path5 = new();
         path5.AddPolygon([new(-4194304, -4194304), new(-4194304, 4194304), new(4194304, 4194304), new(4194304, -4194304)]);
-        yield return new object[] { path5, true };
+        yield return new(path5, true);
 
         GraphicsPath path6 = new();
         path6.AddPolygon([new(-4194304, -4194304), new(-4194304, 4194304), new(4194304, 4194304), new(4194304, -4194304), new(-4194304, -4194304)]);
-        yield return new object[] { path6, true };
+        yield return new(path6, true);
     }
 
     [Theory]
@@ -275,38 +275,33 @@ public class RegionTests
         AssertExtensions.Throws<ArgumentException>(null, () => CreateDisposedRegion().Clone());
     }
 
-    public static IEnumerable<object[]> Complement_TestData()
+    public static IEnumerable<TheoryDataRow<Region, RectangleF[], RectangleF[]>> Complement_TestData()
     {
-        yield return new object[]
-        {
+        yield return new(
             new Region(new RectangleF(10, 10, 100, 100)),
             new RectangleF[] { new(40, 60, 100, 20) },
             new RectangleF[] { new(110, 60, 30, 20) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(new RectangleF(70, 10, 100, 100)),
             new RectangleF[] { new(40, 60, 100, 20) },
             new RectangleF[] { new(40, 60, 30, 20) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(new RectangleF(40, 100, 100, 100)),
             new RectangleF[] { new(70, 80, 50, 40) },
             new RectangleF[] { new(70, 80, 50, 20) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(new RectangleF(40, 10, 100, 100)),
             new RectangleF[] { new(70, 80, 50, 40) },
             new RectangleF[] { new(70, 110, 50, 10) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(new RectangleF(30, 30, 80, 80)),
             new RectangleF[]
             {
@@ -315,21 +310,26 @@ public class RegionTests
                 new(170, 260, 10, 10),
             },
             new RectangleF[] { new(170, 260, 10, 10) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(),
             new RectangleF[] { RectangleF.Empty },
             Array.Empty<RectangleF>()
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(),
             new RectangleF[] { new(1, 2, 3, 4) },
             Array.Empty<RectangleF>()
-        };
+        );
+
+        // Complementing an empty region keeps the whole operand.
+        yield return new(
+            new Region(new Rectangle(0, 0, 0, 0)),
+            new RectangleF[] { new(1, 2, 3, 4) },
+            new RectangleF[] { new(1, 2, 3, 4) }
+        );
     }
 
     [Theory]
@@ -522,7 +522,7 @@ public class RegionTests
         AssertExtensions.Throws<ArgumentException>(null, () => disposedRegion.Complement(disposedRegion));
     }
 
-    public static IEnumerable<object[]> Equals_TestData()
+    public static IEnumerable<TheoryDataRow<Region, Region, bool>> Equals_TestData()
     {
         static Region Empty()
         {
@@ -532,21 +532,21 @@ public class RegionTests
         }
 
         Region createdRegion = new();
-        yield return new object[] { createdRegion, createdRegion, true };
-        yield return new object[] { new Region(), new Region(), true };
-        yield return new object[] { new Region(), Empty(), false };
-        yield return new object[] { new Region(), new Region(new Rectangle(1, 2, 3, 4)), false };
+        yield return new(createdRegion, createdRegion, true);
+        yield return new(new Region(), new Region(), true);
+        yield return new(new Region(), Empty(), false);
+        yield return new(new Region(), new Region(new Rectangle(1, 2, 3, 4)), false);
 
-        yield return new object[] { Empty(), Empty(), true };
-        yield return new object[] { Empty(), new Region(new Rectangle(0, 0, 0, 0)), true };
-        yield return new object[] { Empty(), new Region(new Rectangle(1, 2, 3, 3)), false };
+        yield return new(Empty(), Empty(), true);
+        yield return new(Empty(), new Region(new Rectangle(0, 0, 0, 0)), true);
+        yield return new(Empty(), new Region(new Rectangle(1, 2, 3, 3)), false);
 
-        yield return new object[] { new Region(new Rectangle(1, 2, 3, 4)), new Region(new Rectangle(1, 2, 3, 4)), true };
-        yield return new object[] { new Region(new Rectangle(1, 2, 3, 4)), new Region(new RectangleF(1, 2, 3, 4)), true };
-        yield return new object[] { new Region(new Rectangle(1, 2, 3, 4)), new Region(new Rectangle(2, 2, 3, 4)), false };
-        yield return new object[] { new Region(new Rectangle(1, 2, 3, 4)), new Region(new Rectangle(1, 3, 3, 4)), false };
-        yield return new object[] { new Region(new Rectangle(1, 2, 3, 4)), new Region(new Rectangle(1, 2, 4, 4)), false };
-        yield return new object[] { new Region(new Rectangle(1, 2, 3, 4)), new Region(new Rectangle(1, 2, 3, 5)), false };
+        yield return new(new Region(new Rectangle(1, 2, 3, 4)), new Region(new Rectangle(1, 2, 3, 4)), true);
+        yield return new(new Region(new Rectangle(1, 2, 3, 4)), new Region(new RectangleF(1, 2, 3, 4)), true);
+        yield return new(new Region(new Rectangle(1, 2, 3, 4)), new Region(new Rectangle(2, 2, 3, 4)), false);
+        yield return new(new Region(new Rectangle(1, 2, 3, 4)), new Region(new Rectangle(1, 3, 3, 4)), false);
+        yield return new(new Region(new Rectangle(1, 2, 3, 4)), new Region(new Rectangle(1, 2, 4, 4)), false);
+        yield return new(new Region(new Rectangle(1, 2, 3, 4)), new Region(new Rectangle(1, 2, 3, 5)), false);
 
         GraphicsPath graphics1 = new();
         graphics1.AddRectangle(new Rectangle(1, 2, 3, 4));
@@ -566,12 +566,12 @@ public class RegionTests
         GraphicsPath graphics6 = new();
         graphics6.AddRectangle(new Rectangle(1, 2, 3, 5));
 
-        yield return new object[] { new Region(graphics1), new Region(graphics1), true };
-        yield return new object[] { new Region(graphics1), new Region(graphics2), true };
-        yield return new object[] { new Region(graphics1), new Region(graphics3), false };
-        yield return new object[] { new Region(graphics1), new Region(graphics4), false };
-        yield return new object[] { new Region(graphics1), new Region(graphics5), false };
-        yield return new object[] { new Region(graphics1), new Region(graphics6), false };
+        yield return new(new Region(graphics1), new Region(graphics1), true);
+        yield return new(new Region(graphics1), new Region(graphics2), true);
+        yield return new(new Region(graphics1), new Region(graphics3), false);
+        yield return new(new Region(graphics1), new Region(graphics4), false);
+        yield return new(new Region(graphics1), new Region(graphics5), false);
+        yield return new(new Region(graphics1), new Region(graphics6), false);
     }
 
     [Theory]
@@ -619,24 +619,21 @@ public class RegionTests
         AssertExtensions.Throws<ArgumentException>(null, () => new Region().Equals(disposedRegion, s_graphic));
     }
 
-    public static IEnumerable<object[]> Exclude_TestData()
+    public static IEnumerable<TheoryDataRow<Region, RectangleF[], RectangleF[]>> Exclude_TestData()
     {
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(500, 30, 60, 80)),
             new RectangleF[] { new(500, 30, 60, 80) },
             Array.Empty<RectangleF>()
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(500, 30, 60, 80)),
             new RectangleF[] { RectangleF.Empty },
             new RectangleF[] { new(500, 30, 60, 80) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(),
             new RectangleF[] { new(520, 40, 60, 80) },
             new RectangleF[]
@@ -646,18 +643,16 @@ public class RegionTests
                 new(580, 40, 4193724, 80),
                 new(-4194304, 120, 8388608, 4194184)
             }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(),
             new RectangleF[] { RectangleF.Empty },
             new RectangleF[] { new Rectangle(-4194304, -4194304, 8388608, 8388608) }
-        };
+        );
 
         // Intersecting from the right.
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(10, 10, 100, 100)),
             new RectangleF[] { new(40, 60, 100, 20) },
             new RectangleF[]
@@ -666,11 +661,10 @@ public class RegionTests
                 new(10, 60, 30, 20),
                 new(10, 80, 100, 30)
             }
-        };
+        );
 
         // Intersecting from the left.
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(70, 10, 100, 100)),
             new RectangleF[] { new(40, 60, 100, 20) },
             new RectangleF[]
@@ -679,11 +673,10 @@ public class RegionTests
                 new(140, 60, 30, 20),
                 new(70, 80, 100, 30)
             }
-        };
+        );
 
         // Intersecting from the top.
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(40, 100, 100, 100)),
             new RectangleF[] { new(70, 80, 50, 40) },
             new RectangleF[]
@@ -692,11 +685,10 @@ public class RegionTests
                 new(120, 100, 20, 20),
                 new(40, 120, 100, 80)
             }
-        };
+        );
 
         // Intersecting from the bottom.
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(40, 10, 100, 100)),
             new RectangleF[] { new(70, 80, 50, 40) },
             new RectangleF[]
@@ -705,11 +697,10 @@ public class RegionTests
                 new(40, 80, 30, 30),
                 new(120, 80, 20, 30)
             }
-        };
+        );
 
         // Multiple regions.
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(30, 30, 80, 80)),
             new RectangleF[]
             {
@@ -722,42 +713,37 @@ public class RegionTests
                 new(30, 30, 80, 15),
                 new(30, 45, 15, 65)
             }
-        };
+        );
 
         // Intersecting from the top with a larger rect.
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(50, 100, 100, 100)),
             new RectangleF[] { new(30, 70, 150, 40) },
             new RectangleF[] { new(50, 110, 100, 90) }
-        };
+        );
 
         // Intersecting from the right with a larger rect.
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(70, 60, 100, 70)),
             new RectangleF[] { new(40, 10, 100, 150) },
             new RectangleF[] { new(140, 60, 30, 70) }
-        };
+        );
 
         // Intersecting from the left with a larger rect.
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(70, 60, 100, 70)),
             new RectangleF[] { new(100, 10, 100, 150) },
             new RectangleF[] { new(70, 60, 30, 70) }
-        };
+        );
 
         // Intersecting from the bottom with a larger rect.
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(20, 20, 100, 100)),
             new RectangleF[] { new(10, 80, 140, 150) },
             new RectangleF[] { new(20, 20, 100, 60) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(130, 30, 60, 80)),
             new RectangleF[] { new(170, 40, 60, 80) },
             new RectangleF[]
@@ -765,7 +751,14 @@ public class RegionTests
                 new(130, 30, 60, 10),
                 new(130, 40, 40, 70)
             }
-        };
+        );
+
+        // Excluding anything from an empty region leaves it empty.
+        yield return new(
+            new Region(new Rectangle(0, 0, 0, 0)),
+            new RectangleF[] { new(1, 2, 3, 4) },
+            Array.Empty<RectangleF>()
+        );
     }
 
     [Theory]
@@ -1055,51 +1048,44 @@ public class RegionTests
         Assert.Equal(new RectangleF(-5, -5, 10, 10), rects[0]);
     }
 
-    public static IEnumerable<object[]> Intersect_TestData()
+    public static IEnumerable<TheoryDataRow<Region, RectangleF[], RectangleF[]>> Intersect_TestData()
     {
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(500, 30, 60, 80)),
             new RectangleF[] { new(500, 30, 60, 80) },
             new RectangleF[] { new(500, 30, 60, 80) }
-        };
-        yield return new object[]
-        {
+        );
+        yield return new(
             new Region(new Rectangle(0, 0, 0, 0)),
             new RectangleF[] { new(500, 30, 60, 80) },
             Array.Empty<RectangleF>()
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(500, 30, 60, 80)),
             new RectangleF[] { RectangleF.Empty },
             Array.Empty<RectangleF>()
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(),
             new RectangleF[] { new(520, 40, 60, 80) },
             new RectangleF[] { new Rectangle(520, 40, 60, 80) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(),
             new RectangleF[] { RectangleF.Empty },
             Array.Empty<RectangleF>()
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(new RectangleF(260, 30, 60, 80)),
             new RectangleF[] { new(290, 40, 60, 90) },
             new RectangleF[] { new(290, 40, 30, 70) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(new RectangleF(20, 330, 40, 50)),
             new RectangleF[]
             {
@@ -1108,7 +1094,7 @@ public class RegionTests
                 new(80, 400, 30, 10)
             },
             Array.Empty<RectangleF>()
-        };
+        );
     }
 
     [Theory]
@@ -1298,26 +1284,26 @@ public class RegionTests
         AssertExtensions.Throws<ArgumentException>(null, () => CreateDisposedRegion().IsInfinite(s_graphic));
     }
 
-    public static IEnumerable<object[]> IsVisible_Rectangle_TestData()
+    public static IEnumerable<TheoryDataRow<Region, Rectangle, bool>> IsVisible_Rectangle_TestData()
     {
         Region infiniteExclude = new();
         infiniteExclude.Exclude(new Rectangle(387, 292, 189, 133));
         infiniteExclude.Exclude(new Rectangle(387, 66, 189, 133));
 
-        yield return new object[] { infiniteExclude, new Rectangle(66, 292, 189, 133), true };
-        yield return new object[] { new Region(), Rectangle.Empty, false };
+        yield return new(infiniteExclude, new Rectangle(66, 292, 189, 133), true);
+        yield return new(new Region(), Rectangle.Empty, false);
 
-        yield return new object[] { new Region(new Rectangle(0, 0, 10, 10)), new Rectangle(0, 0, 0, 1), false };
-        yield return new object[] { new Region(new Rectangle(500, 30, 60, 80)), new Rectangle(500, 30, 60, 80), true };
-        yield return new object[] { new Region(new Rectangle(500, 30, 60, 80)), new Rectangle(520, 40, 60, 80), true };
+        yield return new(new Region(new Rectangle(0, 0, 10, 10)), new Rectangle(0, 0, 0, 1), false);
+        yield return new(new Region(new Rectangle(500, 30, 60, 80)), new Rectangle(500, 30, 60, 80), true);
+        yield return new(new Region(new Rectangle(500, 30, 60, 80)), new Rectangle(520, 40, 60, 80), true);
 
-        yield return new object[] { new Region(new Rectangle(1, 1, 2, 1)), new Rectangle(1, 1, 2, 1), true };
-        yield return new object[] { new Region(new Rectangle(1, 1, 2, 1)), new Rectangle(1, 1, 2, 2), true };
-        yield return new object[] { new Region(new Rectangle(1, 1, 2, 1)), new Rectangle(1, 1, 10, 10), true };
-        yield return new object[] { new Region(new Rectangle(1, 1, 2, 1)), new Rectangle(1, 1, 1, 1), true };
-        yield return new object[] { new Region(new Rectangle(1, 1, 2, 1)), new Rectangle(2, 2, 1, 1), false };
-        yield return new object[] { new Region(new Rectangle(1, 1, 2, 1)), new Rectangle(0, 0, 1, 1), false };
-        yield return new object[] { new Region(new Rectangle(1, 1, 2, 1)), new Rectangle(3, 3, 1, 1), false };
+        yield return new(new Region(new Rectangle(1, 1, 2, 1)), new Rectangle(1, 1, 2, 1), true);
+        yield return new(new Region(new Rectangle(1, 1, 2, 1)), new Rectangle(1, 1, 2, 2), true);
+        yield return new(new Region(new Rectangle(1, 1, 2, 1)), new Rectangle(1, 1, 10, 10), true);
+        yield return new(new Region(new Rectangle(1, 1, 2, 1)), new Rectangle(1, 1, 1, 1), true);
+        yield return new(new Region(new Rectangle(1, 1, 2, 1)), new Rectangle(2, 2, 1, 1), false);
+        yield return new(new Region(new Rectangle(1, 1, 2, 1)), new Rectangle(0, 0, 1, 1), false);
+        yield return new(new Region(new Rectangle(1, 1, 2, 1)), new Rectangle(3, 3, 1, 1), false);
     }
 
     [Theory]
@@ -1350,28 +1336,28 @@ public class RegionTests
         }
     }
 
-    public static IEnumerable<object[]> IsVisible_Point_TestData()
+    public static IEnumerable<TheoryDataRow<Region, Point, bool>> IsVisible_Point_TestData()
     {
         Region infiniteExclude = new();
         infiniteExclude.Exclude(new Rectangle(387, 292, 189, 133));
         infiniteExclude.Exclude(new Rectangle(387, 66, 189, 133));
 
-        yield return new object[] { infiniteExclude, new Point(66, 292), true };
-        yield return new object[] { new Region(), Point.Empty, true };
+        yield return new(infiniteExclude, new Point(66, 292), true);
+        yield return new(new Region(), Point.Empty, true);
 
-        yield return new object[] { new Region(new Rectangle(500, 30, 60, 80)), new Point(500, 29), false };
-        yield return new object[] { new Region(new Rectangle(500, 30, 60, 80)), new Point(500, 30), true };
+        yield return new(new Region(new Rectangle(500, 30, 60, 80)), new Point(500, 29), false);
+        yield return new(new Region(new Rectangle(500, 30, 60, 80)), new Point(500, 30), true);
 
-        yield return new object[] { new Region(new Rectangle(1, 1, 2, 1)), new Point(0, 1), false };
-        yield return new object[] { new Region(new Rectangle(1, 1, 2, 1)), new Point(1, 0), false };
-        yield return new object[] { new Region(new Rectangle(1, 1, 2, 1)), new Point(2, 0), false };
-        yield return new object[] { new Region(new Rectangle(1, 1, 2, 1)), new Point(3, 0), false };
-        yield return new object[] { new Region(new Rectangle(1, 1, 2, 1)), new Point(1, 1), true };
-        yield return new object[] { new Region(new Rectangle(1, 1, 2, 1)), new Point(2, 1), true };
-        yield return new object[] { new Region(new Rectangle(1, 1, 2, 1)), new Point(3, 1), false };
-        yield return new object[] { new Region(new Rectangle(1, 1, 2, 1)), new Point(0, 2), false };
-        yield return new object[] { new Region(new Rectangle(1, 1, 2, 1)), new Point(2, 2), false };
-        yield return new object[] { new Region(new Rectangle(1, 1, 2, 1)), new Point(3, 2), false };
+        yield return new(new Region(new Rectangle(1, 1, 2, 1)), new Point(0, 1), false);
+        yield return new(new Region(new Rectangle(1, 1, 2, 1)), new Point(1, 0), false);
+        yield return new(new Region(new Rectangle(1, 1, 2, 1)), new Point(2, 0), false);
+        yield return new(new Region(new Rectangle(1, 1, 2, 1)), new Point(3, 0), false);
+        yield return new(new Region(new Rectangle(1, 1, 2, 1)), new Point(1, 1), true);
+        yield return new(new Region(new Rectangle(1, 1, 2, 1)), new Point(2, 1), true);
+        yield return new(new Region(new Rectangle(1, 1, 2, 1)), new Point(3, 1), false);
+        yield return new(new Region(new Rectangle(1, 1, 2, 1)), new Point(0, 2), false);
+        yield return new(new Region(new Rectangle(1, 1, 2, 1)), new Point(2, 2), false);
+        yield return new(new Region(new Rectangle(1, 1, 2, 1)), new Point(3, 2), false);
     }
 
     [Theory]
@@ -1483,31 +1469,27 @@ public class RegionTests
         AssertExtensions.Throws<ArgumentException>(null, () => CreateDisposedRegion().MakeInfinite());
     }
 
-    public static IEnumerable<object[]> Union_TestData()
+    public static IEnumerable<TheoryDataRow<Region, RectangleF[], RectangleF[]>> Union_TestData()
     {
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(500, 30, 60, 80)),
             new RectangleF[] { new(500, 30, 60, 80) },
             new RectangleF[] { new(500, 30, 60, 80) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(500, 30, 60, 80)),
             new RectangleF[] { RectangleF.Empty },
             new RectangleF[] { new(500, 30, 60, 80) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(500, 30, 60, 80)),
             new RectangleF[] { new(520, 30, 60, 80) },
             new RectangleF[] { new(500, 30, 80, 80) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(500, 30, 60, 80)),
             new RectangleF[] { new(520, 40, 60, 80) },
             new RectangleF[]
@@ -1516,25 +1498,29 @@ public class RegionTests
                 new(500, 40, 80, 70),
                 new(520, 110, 60, 10),
             }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(),
             new RectangleF[] { new(520, 40, 60, 80) },
             new RectangleF[] { new Rectangle(-4194304, -4194304, 8388608, 8388608) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(),
             new RectangleF[] { RectangleF.Empty },
             new RectangleF[] { new Rectangle(-4194304, -4194304, 8388608, 8388608) }
-        };
+        );
+
+        // Uniting an empty region with a rectangle produces just that rectangle.
+        yield return new(
+            new Region(new Rectangle(0, 0, 0, 0)),
+            new RectangleF[] { new(1, 2, 3, 4) },
+            new RectangleF[] { new(1, 2, 3, 4) }
+        );
 
         // No intersecting rects.
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(20, 20, 20, 20)),
             new RectangleF[]
             {
@@ -1547,10 +1533,9 @@ public class RegionTests
                 new(60, 60, 30, 10),
                 new(20, 80, 20, 10)
             }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(20, 180, 40, 50)),
             new RectangleF[]
             {
@@ -1565,10 +1550,9 @@ public class RegionTests
                 new(50, 230, 50, 10),
                 new(70, 240, 30, 20)
             }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(20, 330, 40, 50)),
             new RectangleF[]
             {
@@ -1585,10 +1569,9 @@ public class RegionTests
                 new(70, 390, 30, 10),
                 new(70, 400, 40, 10)
             }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(10, 20, 50, 50)),
             new RectangleF[]
             {
@@ -1601,11 +1584,10 @@ public class RegionTests
                 new(100, 100, 60, 60),
                 new(200, 200, 80, 80)
             }
-        };
+        );
 
         // Intersecting from the right.
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(10, 10, 100, 100)),
             new RectangleF[] { new(40, 60, 100, 20) },
             new RectangleF[]
@@ -1614,11 +1596,10 @@ public class RegionTests
                 new(10, 60, 130, 20),
                 new(10, 80, 100, 30)
             }
-        };
+        );
 
         // Intersecting from the left.
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(70, 10, 100, 100)),
             new RectangleF[] { new(40, 60, 100, 20) },
             new RectangleF[]
@@ -1627,11 +1608,10 @@ public class RegionTests
                 new(40, 60, 130, 20),
                 new(70, 80, 100, 30)
             }
-        };
+        );
 
         // Intersecting from the top.
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(40, 100, 100, 100)),
             new RectangleF[] { new(70, 80, 50, 40) },
             new RectangleF[]
@@ -1639,11 +1619,10 @@ public class RegionTests
                 new(70, 80, 50, 20),
                 new(40, 100, 100, 100)
             }
-        };
+        );
 
         // Intersecting from the bottom.
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(40, 10, 100, 100)),
             new RectangleF[] { new(70, 80, 50, 40) },
             new RectangleF[]
@@ -1651,11 +1630,10 @@ public class RegionTests
                 new(40, 10, 100, 100),
                 new(70, 110, 50, 10)
             }
-        };
+        );
 
         // Multiple regions separated by 0 pixels.
-        yield return new object[]
-        {
+        yield return new(
             new Region(new Rectangle(30, 30, 80, 80)),
             new RectangleF[]
             {
@@ -1670,7 +1648,7 @@ public class RegionTests
                 new(45, 110, 200, 135),
                 new(160, 260, 20, 10)
             }
-        };
+        );
     }
 
     [Theory]
@@ -1887,8 +1865,9 @@ public class RegionTests
     [InlineData(0, 0)]
     [InlineData(2, 3)]
     [InlineData(-2, -3)]
-    public void Translate_Int_Success(float dx, float dy)
+    public void Translate_Int_Success(int dx, int dy)
     {
+        // Integer offsets must go through the Translate(int, int) overload and move the region by whole pixels.
         using Region region = new(new RectangleF(1, 2, 3, 4));
         using Matrix matrix = new();
         region.Translate(dx, dy);
@@ -1910,8 +1889,10 @@ public class RegionTests
     [Theory]
     [InlineData(0, 0)]
     [InlineData(2, 3)]
-    public void Translate_Float_Success(int dx, int dy)
+    [InlineData(-2, -3)]
+    public void Translate_Float_Success(float dx, float dy)
     {
+        // Whole-number float offsets must go through the Translate(float, float) overload and move the region exactly.
         using Region region = new(new RectangleF(1, 2, 3, 4));
         using Matrix matrix = new();
         region.Translate(dx, dy);
@@ -1968,31 +1949,27 @@ public class RegionTests
         AssertExtensions.Throws<ArgumentException>(null, () => disposedRegion.Translate(1f, 2f));
     }
 
-    public static IEnumerable<object[]> Xor_TestData()
+    public static IEnumerable<TheoryDataRow<Region, RectangleF[], RectangleF[]>> Xor_TestData()
     {
-        yield return new object[]
-        {
+        yield return new(
             new Region(new RectangleF(500, 30, 60, 80)),
             new RectangleF[] { new(500, 30, 60, 80) },
             Array.Empty<RectangleF>()
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(new RectangleF(500, 30, 60, 80)),
             new RectangleF[] { RectangleF.Empty },
             new RectangleF[] { new(500, 30, 60, 80) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(new RectangleF(0, 0, 0, 0)),
             new RectangleF[] { new(500, 30, 60, 80) },
             new RectangleF[] { new(500, 30, 60, 80) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(),
             new RectangleF[] { new(520, 40, 60, 80) },
             new RectangleF[]
@@ -2002,17 +1979,15 @@ public class RegionTests
                 new(580, 40, 4193724, 80),
                 new(-4194304, 120, 8388608, 4194184)
             }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(),
             new RectangleF[] { RectangleF.Empty },
             new RectangleF[] { new Rectangle(-4194304, -4194304, 8388608, 8388608) }
-        };
+        );
 
-        yield return new object[]
-        {
+        yield return new(
             new Region(new RectangleF(380, 30, 60, 80)),
             new RectangleF[] { new(410, 40, 60, 80) },
             new RectangleF[]
@@ -2022,7 +1997,7 @@ public class RegionTests
                 new(440, 40, 30, 70),
                 new(410, 110, 60, 10)
             }
-        };
+        );
     }
 
     [Theory]

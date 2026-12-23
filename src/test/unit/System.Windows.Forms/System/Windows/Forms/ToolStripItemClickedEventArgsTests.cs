@@ -7,10 +7,10 @@ namespace System.Windows.Forms.Tests;
 
 public class ToolStripItemClickedEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_ToolStripItem_TestData()
+    public static IEnumerable<TheoryDataRow<ToolStripItem>> Ctor_ToolStripItem_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ToolStripButton() };
+        yield return new(null);
+        yield return new(new ToolStripButton());
     }
 
     [WinFormsTheory]

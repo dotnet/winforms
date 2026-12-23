@@ -29,7 +29,8 @@ Namespace Microsoft.VisualBasic.CompilerServices
              CharSet:=CharSet.Auto,
              PreserveSig:=True,
              BestFitMapping:=False,
-             ThrowOnUnmappableChar:=True)>
+             ThrowOnUnmappableChar:=True,
+             SetLastError:=True)>
         Friend Function CreateProcess(
             lpApplicationName As String,
             lpCommandLine As String,

@@ -219,9 +219,18 @@ public static class TestHelpers
     /// <returns>The repo root</returns>
     private static string GetRepoRoot()
     {
-        string gitPath = RelativePathBackwardsUntilFind(".git");
-        string repoRoot = Directory.GetParent(gitPath).FullName;
-        return repoRoot;
+        // The repository root contains a .git directory in a regular clone and a .git file in a git worktree.
+        string assemblyPath = Assembly.GetExecutingAssembly().Location;
+        for (string directory = Path.GetDirectoryName(assemblyPath); directory is not null; directory = Path.GetDirectoryName(directory))
+        {
+            string gitPath = Path.Join(directory, ".git");
+            if (Directory.Exists(gitPath) || File.Exists(gitPath))
+            {
+                return directory;
+            }
+        }
+
+        throw new DirectoryNotFoundException($"No .git folder or file was found in the ancestors of {assemblyPath}.");
     }
 
     /// <summary>

@@ -1,0 +1,4 @@
+override System.ComponentModel.Design.DesignerActionItemCollection.OnInsert(int index, object? value) -> void
+override System.ComponentModel.Design.DesignerActionItemCollection.OnSet(int index, object? oldValue, object? newValue) -> void
+override System.ComponentModel.Design.DesignerActionListCollection.OnInsert(int index, object? value) -> void
+override System.ComponentModel.Design.DesignerActionListCollection.OnSet(int index, object? oldValue, object? newValue) -> void

@@ -34,26 +34,31 @@ public class BindingMemberInfoTests
         Assert.Equal(expectedMember, info.BindingMember);
     }
 
-    public static IEnumerable<object[]> Equals_TestData()
+    public static IEnumerable<TheoryDataRow<BindingMemberInfo, object, bool>> Equals_TestData()
     {
-        yield return new object[] { new BindingMemberInfo("Some.Other"), new BindingMemberInfo("Some.Other"), true };
-        yield return new object[] { new BindingMemberInfo("Some.Other"), new BindingMemberInfo("some.other"), true };
-        yield return new object[] { new BindingMemberInfo("Some.Other"), new BindingMemberInfo("Some2.Other"), false };
-        yield return new object[] { new BindingMemberInfo("Some.Other"), new BindingMemberInfo("Some.Other2"), false };
-        yield return new object[] { new BindingMemberInfo("Some.Other"), new BindingMemberInfo("Some"), false };
-        yield return new object[] { new BindingMemberInfo("Some.Other"), default(BindingMemberInfo), false };
+        yield return new(new BindingMemberInfo("Some.Other"), new BindingMemberInfo("Some.Other"), true);
+        yield return new(new BindingMemberInfo("Some.Other"), new BindingMemberInfo("some.other"), true);
+        yield return new(new BindingMemberInfo("Some.Other"), new BindingMemberInfo("Some2.Other"), false);
+        yield return new(new BindingMemberInfo("Some.Other"), new BindingMemberInfo("Some.Other2"), false);
+        yield return new(new BindingMemberInfo("Some.Other"), new BindingMemberInfo("Some"), false);
+        yield return new(new BindingMemberInfo("Some.Other"), default(BindingMemberInfo), false);
 
-        yield return new object[] { new BindingMemberInfo("Some"), new BindingMemberInfo("Some"), true };
-        yield return new object[] { new BindingMemberInfo("Some"), new BindingMemberInfo("Some2"), false };
-        yield return new object[] { new BindingMemberInfo("Some"), new BindingMemberInfo("Some.Other"), false };
-        yield return new object[] { new BindingMemberInfo("Some.Other"), default(BindingMemberInfo), false };
+        yield return new(new BindingMemberInfo("Some"), new BindingMemberInfo("Some"), true);
+        yield return new(new BindingMemberInfo("Some"), new BindingMemberInfo("Some2"), false);
+        yield return new(new BindingMemberInfo("Some"), new BindingMemberInfo("Some.Other"), false);
+        yield return new(new BindingMemberInfo("Some.Other"), default(BindingMemberInfo), false);
 
-        yield return new object[] { default(BindingMemberInfo), default(BindingMemberInfo), true };
-        yield return new object[] { default(BindingMemberInfo), new BindingMemberInfo(""), true };
-        yield return new object[] { default(BindingMemberInfo), new BindingMemberInfo("Some.Other"), false };
+        yield return new(default, default(BindingMemberInfo), true);
+        yield return new(default, new BindingMemberInfo(""), true);
+        yield return new(default, new BindingMemberInfo("Some.Other"), false);
 
-        yield return new object[] { new BindingMemberInfo("Some.Other"), new(), false };
-        yield return new object[] { new BindingMemberInfo("Some.Other"), null, false };
+        // Equality compares the normalized BindingMember, so an empty path segment is ignored.
+        yield return new(new BindingMemberInfo(".Other"), new BindingMemberInfo("Other"), true);
+        yield return new(new BindingMemberInfo("."), default(BindingMemberInfo), true);
+        yield return new(new BindingMemberInfo("Some."), new BindingMemberInfo("Some"), false);
+
+        yield return new(new BindingMemberInfo("Some.Other"), new object(), false);
+        yield return new(new BindingMemberInfo("Some.Other"), null, false);
     }
 
     [Theory]
@@ -69,11 +74,11 @@ public class BindingMemberInfoTests
         Assert.Equal(expected, info.Equals(other));
     }
 
-    public static IEnumerable<object[]> GetHashCode_TestData()
+    public static IEnumerable<TheoryDataRow<BindingMemberInfo>> GetHashCode_TestData()
     {
-        yield return new object[] { default(BindingMemberInfo) };
-        yield return new object[] { new BindingMemberInfo("Some") };
-        yield return new object[] { new BindingMemberInfo("Some.Other") };
+        yield return new(default);
+        yield return new(new BindingMemberInfo("Some"));
+        yield return new(new BindingMemberInfo("Some.Other"));
     }
 
     [Theory]
@@ -81,5 +86,29 @@ public class BindingMemberInfoTests
     public void GetHashCode_Invoke_ReturnsExpected(BindingMemberInfo info)
     {
         Assert.Equal(info.GetHashCode(), info.GetHashCode());
+    }
+
+    public static IEnumerable<TheoryDataRow<BindingMemberInfo, BindingMemberInfo>> GetHashCode_EqualValues_TestData()
+    {
+        yield return new(new BindingMemberInfo("Some.Other"), new BindingMemberInfo("Some.Other"));
+        yield return new(new BindingMemberInfo("Some.Other"), new BindingMemberInfo("SOME.OTHER"));
+        yield return new(new BindingMemberInfo("Some"), new BindingMemberInfo("some"));
+        yield return new(new BindingMemberInfo(".Other"), new BindingMemberInfo("Other"));
+        yield return new(default, new BindingMemberInfo(""));
+        yield return new(default, new BindingMemberInfo(null));
+        yield return new(default, new BindingMemberInfo("."));
+    }
+
+    [Theory]
+    [MemberData(nameof(GetHashCode_EqualValues_TestData))]
+    public void GetHashCode_EqualValues_ReturnsSameHashCode(BindingMemberInfo info, BindingMemberInfo other)
+    {
+        // Values that compare equal (case-insensitively, after normalization) must hash identically
+        // so they behave as the same key in hash-based collections.
+        Assert.True(info.Equals(other));
+        Assert.Equal(info.GetHashCode(), other.GetHashCode());
+
+        HashSet<BindingMemberInfo> set = [info];
+        Assert.Contains(other, set);
     }
 }

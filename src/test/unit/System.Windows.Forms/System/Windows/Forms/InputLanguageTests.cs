@@ -68,11 +68,11 @@ public class InputLanguageTests
         Assert.Throws<ArgumentException>("value", () => InputLanguage.CurrentInputLanguage = language);
     }
 
-    public static IEnumerable<object[]> Equals_TestData()
+    public static IEnumerable<TheoryDataRow<InputLanguage, object, bool>> Equals_TestData()
     {
-        yield return new object[] { InputLanguage.DefaultInputLanguage, InputLanguage.DefaultInputLanguage, true };
-        yield return new object[] { InputLanguage.DefaultInputLanguage, new(), false };
-        yield return new object[] { InputLanguage.DefaultInputLanguage, null, false };
+        yield return new(InputLanguage.DefaultInputLanguage, InputLanguage.DefaultInputLanguage, true);
+        yield return new(InputLanguage.DefaultInputLanguage, new(), false);
+        yield return new(InputLanguage.DefaultInputLanguage, null, false);
     }
 
     [Theory]
@@ -112,14 +112,14 @@ public class InputLanguageTests
         Assert.Equal(language.GetHashCode(), language.GetHashCode());
     }
 
-    public static IEnumerable<object[]> InputLanguageLayoutId_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, string, string, string>> InputLanguageLayoutId_TestData()
     {
-        yield return new object[] { 0x0409, 0x0000, "en-US", "00000409", "US" };
-        yield return new object[] { 0x0409, 0x0409, "en-US", "00000409", "US" };
-        yield return new object[] { 0x0409, 0x040c, "en-US", "0000040C", "French" };
-        yield return new object[] { 0x0409, 0xf020, "en-US", "00011009", "Canadian Multilingual Standard" };
-        yield return new object[] { 0x0c0c, 0x1009, "fr-CA", "00001009", "Canadian French" };
-        yield return new object[] { 0x0c0c, 0xf020, "fr-CA", "00011009", "Canadian Multilingual Standard" };
+        yield return new(0x0409, 0x0000, "en-US", "00000409", "US");
+        yield return new(0x0409, 0x0409, "en-US", "00000409", "US");
+        yield return new(0x0409, 0x040c, "en-US", "0000040C", "French");
+        yield return new(0x0409, 0xf020, "en-US", "00011009", "Canadian Multilingual Standard");
+        yield return new(0x0c0c, 0x1009, "fr-CA", "00001009", "Canadian French");
+        yield return new(0x0c0c, 0xf020, "fr-CA", "00011009", "Canadian Multilingual Standard");
     }
 
     [Theory]
@@ -130,16 +130,16 @@ public class InputLanguageTests
         VerifyInputLanguage(language, languageTag, layoutId, layoutName);
     }
 
-    public static IEnumerable<object[]> SupplementalInputLanguages_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, string>> SupplementalInputLanguages_TestData()
     {
-        yield return new object[] { "got-Goth", "000C0C00", "Gothic" };
-        yield return new object[] { "jv-Java", "00110C00", "Javanese" };
-        yield return new object[] { "zgh-Tfng", "0000105F", "Tifinagh (Basic)" };
+        yield return new("got-Goth", "000C0C00", "Gothic");
+        yield return new("jv-Java", "00110C00", "Javanese");
+        yield return new("zgh-Tfng", "0000105F", "Tifinagh (Basic)");
 
         // N’Ko input test failed in Windows 11 version 21H2.
         if (OsVersion.IsWindows11_22H2OrGreater())
         {
-            yield return new object[] { "nqo", "00090C00", "N’Ko" };
+            yield return new("nqo", "00090C00", "N’Ko");
         }
     }
 
