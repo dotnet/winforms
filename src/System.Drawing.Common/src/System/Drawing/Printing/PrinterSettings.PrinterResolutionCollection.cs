@@ -35,9 +35,13 @@ public partial class PrinterSettings
 
         object ICollection.SyncRoot => this;
 
-        void ICollection.CopyTo(Array array, int index) => Array.Copy(_array, index, array, 0, _array.Length);
+        void ICollection.CopyTo(Array array, int index) => Array.Copy(_array, 0, array, index, _array.Length);
 
-        public void CopyTo(PrinterResolution[] printerResolutions, int index) => Array.Copy(_array, index, printerResolutions, 0, _array.Length);
+        /// <summary>
+        ///  Copies all printer resolutions to <paramref name="printerResolutions"/>, starting at
+        ///  <paramref name="index"/> in the destination array.
+        /// </summary>
+        public void CopyTo(PrinterResolution[] printerResolutions, int index) => Array.Copy(_array, 0, printerResolutions, index, _array.Length);
 
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
