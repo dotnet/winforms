@@ -8,11 +8,11 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class ColumnReorderedEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Int_Int_ColumnHeader_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, ColumnHeader>> Ctor_Int_Int_ColumnHeader_TestData()
     {
-        yield return new object[] { -1, -1, null };
-        yield return new object[] { 0, 0, null };
-        yield return new object[] { 1, 2, new ColumnHeader() };
+        yield return new(-1, -1, null);
+        yield return new(0, 0, null);
+        yield return new(1, 2, new ColumnHeader());
     }
 
     [Theory]

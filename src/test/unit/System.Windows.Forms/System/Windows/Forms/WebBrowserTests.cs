@@ -1326,10 +1326,10 @@ public class WebBrowserTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ObjectForScripting_Set_TestData()
+    public static IEnumerable<TheoryDataRow<object>> ObjectForScripting_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new CustomScriptingObject() };
+        yield return new(null);
+        yield return new(new CustomScriptingObject());
     }
 
     [WinFormsTheory]
@@ -2118,10 +2118,10 @@ public class WebBrowserTests
         Assert.True(statusTextChangedCallCount > 0);
     }
 
-    public static IEnumerable<object[]> Url_Set_NullOrEmpty_TestData()
+    public static IEnumerable<TheoryDataRow<Uri>> Url_Set_NullOrEmpty_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Uri("", UriKind.Relative) };
+        yield return new(null);
+        yield return new(new Uri("", UriKind.Relative));
     }
 
     [WinFormsTheory]
@@ -2950,6 +2950,8 @@ public class WebBrowserTests
     [WinFormsFact]
     public async Task WebBrowser_GoBack_Invoke_CallsCanGoBackChanged()
     {
+        // Scenario: after visiting three local pages, each GoBack returns to the previous page, updates
+        // Url and the back/forward state, and GoBack at the start of the history is a no-op.
         using Control parent = new();
         using WebBrowser control = new()
         {
@@ -3005,6 +3007,7 @@ public class WebBrowserTests
         source = new TaskCompletionSource<bool>();
         await Task.Run(() => Assert.True(control.GoBack()));
         Assert.True(await source.Task);
+        Assert.Equal(new Uri(file2.Path), control.Url);
         Assert.True(control.CanGoBack);
         Assert.True(control.CanGoForward);
         Assert.Equal(1, canGoBackChangedCallCount);
@@ -3014,6 +3017,7 @@ public class WebBrowserTests
         source = new TaskCompletionSource<bool>();
         await Task.Run(() => Assert.True(control.GoBack()));
         Assert.True(await source.Task);
+        Assert.Equal(new Uri(file1.Path), control.Url);
         Assert.False(control.CanGoBack);
         Assert.True(control.CanGoForward);
         Assert.Equal(2, canGoBackChangedCallCount);
@@ -3021,6 +3025,7 @@ public class WebBrowserTests
 
         // Go back again.
         Assert.False(control.GoBack());
+        Assert.Equal(new Uri(file1.Path), control.Url);
         Assert.False(control.CanGoBack);
         Assert.True(control.CanGoForward);
         Assert.Equal(2, canGoBackChangedCallCount);
@@ -3067,6 +3072,8 @@ public class WebBrowserTests
     [WinFormsFact]
     public async Task WebBrowser_GoForward_Invoke_CallsCanGoForwardChanged()
     {
+        // Scenario: after visiting three local pages and going back once, GoForward returns to the last
+        // page, updates Url and the back/forward state, and GoForward at the end of the history is a no-op.
         using Control parent = new();
         using WebBrowser control = new()
         {
@@ -3120,6 +3127,7 @@ public class WebBrowserTests
         source = new TaskCompletionSource<bool>();
         await Task.Run(() => Assert.True(control.GoBack()));
         Assert.True(await source.Task);
+        Assert.Equal(new Uri(file2.Path), control.Url);
         Assert.True(control.CanGoBack);
         Assert.True(control.CanGoForward);
         Assert.Equal(1, canGoBackChangedCallCount);
@@ -3129,6 +3137,7 @@ public class WebBrowserTests
         source = new TaskCompletionSource<bool>();
         await Task.Run(() => Assert.True(control.GoForward()));
         Assert.True(await source.Task);
+        Assert.Equal(new Uri(file3.Path), control.Url);
         Assert.True(control.CanGoBack);
         Assert.False(control.CanGoForward);
         Assert.Equal(1, canGoBackChangedCallCount);
@@ -3136,6 +3145,7 @@ public class WebBrowserTests
 
         // Go forward again.
         Assert.False(control.GoForward());
+        Assert.Equal(new Uri(file3.Path), control.Url);
         Assert.True(control.CanGoBack);
         Assert.False(control.CanGoForward);
         Assert.Equal(1, canGoBackChangedCallCount);
@@ -3452,10 +3462,10 @@ public class WebBrowserTests
         Assert.True(statusTextChangedCallCount > 0);
     }
 
-    public static IEnumerable<object[]> Navigate_NullOrEmptyUri_TestData()
+    public static IEnumerable<TheoryDataRow<Uri>> Navigate_NullOrEmptyUri_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Uri("", UriKind.Relative) };
+        yield return new(null);
+        yield return new(new Uri("", UriKind.Relative));
     }
 
     [WinFormsTheory]
@@ -3562,6 +3572,172 @@ public class WebBrowserTests
         Assert.Throws<InvalidOperationException>(() => control.Navigate(new Uri("http://google.com"), "targetFrameName", null, null));
     }
 
+    [WinFormsFact]
+    public async Task WebBrowser_Navigate_NavigatingCanceled_KeepsCurrentDocumentAndHistory()
+    {
+        // Scenario: a Navigating handler cancels a request for a local page. The browser stays on the
+        // current page, raises neither Navigated nor DocumentCompleted for the canceled address, and
+        // does not add it to the travel history.
+        using Control parent = new();
+        using WebBrowser control = new()
+        {
+            Parent = parent
+        };
+        using var file1 = CreateTempFile("<html><head><title>First</title></head></html>");
+        using var file2 = CreateTempFile("<html><head><title>Second</title></head></html>");
+        using var file3 = CreateTempFile("<html><head><title>Third</title></head></html>");
+        Uri uri1 = new(file1.Path);
+        Uri uri2 = new(file2.Path);
+        Uri uri3 = new(file3.Path);
+
+        Uri cancelUrl = null;
+        List<Uri> navigatingUrls = [];
+        List<Uri> navigatedUrls = [];
+        List<Uri> completedUrls = [];
+        TaskCompletionSource<bool> canceledSource = new();
+        TaskCompletionSource<bool> source = new();
+        control.Navigating += (sender, e) =>
+        {
+            Assert.Same(control, sender);
+            Assert.False(e.Cancel);
+            navigatingUrls.Add(e.Url);
+            if (e.Url == cancelUrl)
+            {
+                e.Cancel = true;
+                canceledSource.TrySetResult(true);
+            }
+        };
+        control.Navigated += (sender, e) => navigatedUrls.Add(e.Url);
+        control.DocumentCompleted += (sender, e) =>
+        {
+            completedUrls.Add(e.Url);
+            source.TrySetResult(true);
+        };
+
+        await Task.Run(() => control.Navigate(file1.Path), TestContext.Current.CancellationToken);
+        Assert.True(await WaitForBrowserEventAsync(source));
+        Assert.Equal(uri1, control.Url);
+
+        cancelUrl = uri2;
+        source = new TaskCompletionSource<bool>();
+        await Task.Run(() => control.Navigate(file2.Path), TestContext.Current.CancellationToken);
+        Assert.True(await WaitForBrowserEventAsync(canceledSource));
+        Assert.Equal(uri1, control.Url);
+        Assert.NotNull(control.Document);
+        Assert.Equal("First", control.DocumentTitle);
+        Assert.False(control.CanGoBack);
+
+        // A later navigation completes normally; anything raised for the canceled request would arrive first.
+        await Task.Run(() => control.Navigate(file3.Path), TestContext.Current.CancellationToken);
+        Assert.True(await WaitForBrowserEventAsync(source));
+        Assert.Equal(uri3, control.Url);
+        Assert.Equal("Third", control.DocumentTitle);
+        Assert.Equal([uri1, uri2, uri3], navigatingUrls);
+        Assert.Equal([uri1, uri3], navigatedUrls);
+        Assert.Equal([uri1, uri3], completedUrls);
+
+        // Going back lands on the first page, so the canceled address never entered the history.
+        source = new TaskCompletionSource<bool>();
+        await Task.Run(() => Assert.True(control.GoBack()), TestContext.Current.CancellationToken);
+        Assert.True(await WaitForBrowserEventAsync(source));
+        Assert.Equal(uri1, control.Url);
+        Assert.Equal("First", control.DocumentTitle);
+        Assert.False(control.CanGoBack);
+        Assert.True(control.CanGoForward);
+    }
+
+    [WinFormsFact]
+    public async Task WebBrowser_Navigate_AllowNavigationFalse_AllowsOnlyInitialNavigation()
+    {
+        // Scenario: AllowNavigation is disabled before anything has loaded. The first local page still
+        // loads, but once a page has completed further requests are blocked without raising Navigating.
+        // Re-enabling AllowNavigation lets navigation resume.
+        using Control parent = new();
+        using WebBrowser control = new()
+        {
+            Parent = parent,
+            AllowNavigation = false
+        };
+        const string Html = "<html><head><title>NewDocument</title></head></html>";
+        using var file1 = CreateTempFile(Html);
+        using var file2 = CreateTempFile(Html);
+        using var file3 = CreateTempFile(Html);
+        Uri uri1 = new(file1.Path);
+        Uri uri3 = new(file3.Path);
+
+        List<Uri> navigatingUrls = [];
+        List<Uri> navigatedUrls = [];
+        List<Uri> completedUrls = [];
+        TaskCompletionSource<bool> source = new();
+        control.Navigating += (sender, e) => navigatingUrls.Add(e.Url);
+        control.Navigated += (sender, e) => navigatedUrls.Add(e.Url);
+        control.DocumentCompleted += (sender, e) =>
+        {
+            completedUrls.Add(e.Url);
+            source.TrySetResult(true);
+        };
+
+        await Task.Run(() => control.Navigate(file1.Path), TestContext.Current.CancellationToken);
+        Assert.True(await WaitForBrowserEventAsync(source));
+        Assert.False(control.AllowNavigation);
+        Assert.Equal(uri1, control.Url);
+
+        await Task.Run(() => control.Navigate(file2.Path), TestContext.Current.CancellationToken);
+        Assert.Equal(uri1, control.Url);
+        Assert.False(control.CanGoBack);
+        Assert.Equal([uri1], navigatingUrls);
+
+        control.AllowNavigation = true;
+        source = new TaskCompletionSource<bool>();
+        await Task.Run(() => control.Navigate(file3.Path), TestContext.Current.CancellationToken);
+        Assert.True(await WaitForBrowserEventAsync(source));
+        Assert.Equal(uri3, control.Url);
+        Assert.True(control.CanGoBack);
+        Assert.Equal([uri1, uri3], navigatingUrls);
+        Assert.Equal([uri1, uri3], navigatedUrls);
+        Assert.Equal([uri1, uri3], completedUrls);
+    }
+
+    [WinFormsFact]
+    public async Task WebBrowser_Navigate_DocumentWithFrame_DistinguishesFrameAndPageCompletion()
+    {
+        // Scenario: a local page hosts a local iframe. Navigated and DocumentCompleted are raised for both
+        // the page and the frame. The page completes last and is the only completion whose address matches
+        // the browser's Url, which is how callers tell frame completion from page completion.
+        using Control parent = new();
+        using WebBrowser control = new()
+        {
+            Parent = parent
+        };
+        using var frameFile = CreateTempFile("<html><head><title>Frame</title></head><body>Frame</body></html>");
+        Uri frameUri = new(frameFile.Path);
+        using var pageFile = CreateTempFile(
+            $"<html><head><title>Page</title></head><body><iframe src=\"{frameUri.AbsoluteUri}\"></iframe></body></html>");
+        Uri pageUri = new(pageFile.Path);
+
+        List<Uri> navigatedUrls = [];
+        List<(Uri Url, bool MatchesBrowserUrl)> completions = [];
+        TaskCompletionSource<bool> source = new();
+        control.Navigated += (sender, e) => navigatedUrls.Add(e.Url);
+        control.DocumentCompleted += (sender, e) =>
+        {
+            Assert.Same(control, sender);
+            completions.Add((e.Url, e.Url == control.Url));
+            if (e.Url == pageUri)
+            {
+                source.TrySetResult(true);
+            }
+        };
+
+        await Task.Run(() => control.Navigate(pageFile.Path), TestContext.Current.CancellationToken);
+        Assert.True(await WaitForBrowserEventAsync(source));
+
+        Assert.Equal(pageUri, control.Url);
+        Assert.Equal("Page", control.DocumentTitle);
+        Assert.Equal([pageUri, frameUri], navigatedUrls);
+        Assert.Equal([(frameUri, false), (pageUri, true)], completions);
+    }
+
     [WinFormsTheory]
     [NewAndDefaultData<EventArgs>]
     public void WebBrowser_OnCanGoBackChanged_Invoke_CallsCanGoBackChanged(EventArgs eventArgs)
@@ -3618,11 +3794,11 @@ public class WebBrowserTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnDocumentCompleted_TestData()
+    public static IEnumerable<TheoryDataRow<WebBrowserDocumentCompletedEventArgs>> OnDocumentCompleted_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new WebBrowserDocumentCompletedEventArgs(null) };
-        yield return new object[] { new WebBrowserDocumentCompletedEventArgs(new Uri("http://microsoft.com")) };
+        yield return new(null);
+        yield return new(new WebBrowserDocumentCompletedEventArgs(null));
+        yield return new(new WebBrowserDocumentCompletedEventArgs(new Uri("http://microsoft.com")));
     }
 
     [WinFormsTheory]
@@ -3653,13 +3829,13 @@ public class WebBrowserTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnDocumentCompleted_WithInstance_TestData()
+    public static IEnumerable<TheoryDataRow<bool, WebBrowserDocumentCompletedEventArgs>> OnDocumentCompleted_WithInstance_TestData()
     {
         foreach (bool allowWebBrowserDrop in new bool[] { true, false })
         {
-            yield return new object[] { allowWebBrowserDrop, null };
-            yield return new object[] { allowWebBrowserDrop, new WebBrowserDocumentCompletedEventArgs(null) };
-            yield return new object[] { allowWebBrowserDrop, new WebBrowserDocumentCompletedEventArgs(new Uri("http://microsoft.com")) };
+            yield return new(allowWebBrowserDrop, null);
+            yield return new(allowWebBrowserDrop, new WebBrowserDocumentCompletedEventArgs(null));
+            yield return new(allowWebBrowserDrop, new WebBrowserDocumentCompletedEventArgs(new Uri("http://microsoft.com")));
         }
     }
 
@@ -3812,11 +3988,11 @@ public class WebBrowserTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnNavigated_TestData()
+    public static IEnumerable<TheoryDataRow<WebBrowserNavigatedEventArgs>> OnNavigated_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new WebBrowserNavigatedEventArgs(null) };
-        yield return new object[] { new WebBrowserNavigatedEventArgs(new Uri("http://microsoft.com")) };
+        yield return new(null);
+        yield return new(new WebBrowserNavigatedEventArgs(null));
+        yield return new(new WebBrowserNavigatedEventArgs(new Uri("http://microsoft.com")));
     }
 
     [WinFormsTheory]
@@ -3847,11 +4023,11 @@ public class WebBrowserTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnNavigating_TestData()
+    public static IEnumerable<TheoryDataRow<WebBrowserNavigatingEventArgs>> OnNavigating_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new WebBrowserNavigatingEventArgs(null, null) };
-        yield return new object[] { new WebBrowserNavigatingEventArgs(new Uri("http://microsoft.com"), "targetFrameName") };
+        yield return new(null);
+        yield return new(new WebBrowserNavigatingEventArgs(null, null));
+        yield return new(new WebBrowserNavigatingEventArgs(new Uri("http://microsoft.com"), "targetFrameName"));
     }
 
     [WinFormsTheory]
@@ -3882,11 +4058,11 @@ public class WebBrowserTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnNewWindow_TestData()
+    public static IEnumerable<TheoryDataRow<CancelEventArgs>> OnNewWindow_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new CancelEventArgs(false) };
-        yield return new object[] { new CancelEventArgs(true) };
+        yield return new(null);
+        yield return new(new CancelEventArgs(false));
+        yield return new(new CancelEventArgs(true));
     }
 
     [WinFormsTheory]
@@ -3917,12 +4093,12 @@ public class WebBrowserTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnProgressChanged_TestData()
+    public static IEnumerable<TheoryDataRow<WebBrowserProgressChangedEventArgs>> OnProgressChanged_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new WebBrowserProgressChangedEventArgs(-1, -2) };
-        yield return new object[] { new WebBrowserProgressChangedEventArgs(2, 1) };
-        yield return new object[] { new WebBrowserProgressChangedEventArgs(1, 100) };
+        yield return new(null);
+        yield return new(new WebBrowserProgressChangedEventArgs(-1, -2));
+        yield return new(new WebBrowserProgressChangedEventArgs(2, 1));
+        yield return new(new WebBrowserProgressChangedEventArgs(1, 100));
     }
 
     [WinFormsTheory]
@@ -4507,6 +4683,44 @@ public class WebBrowserTests
     }
 
     [WinFormsFact]
+    public async Task WebBrowser_Stop_InvokeWithDocument_KeepsLoadedDocument()
+    {
+        // Scenario: Stop on a browser that has finished loading its second local page keeps that page, its
+        // address and its back history, so a later GoBack still returns to the first page.
+        using Control parent = new();
+        using WebBrowser control = new()
+        {
+            Parent = parent
+        };
+        using var file1 = CreateTempFile("<html><head><title>First</title></head></html>");
+        using var file2 = CreateTempFile("<html><head><title>Second</title></head></html>");
+        TaskCompletionSource<bool> source = new();
+        control.DocumentCompleted += (sender, e) => source.TrySetResult(true);
+
+        await Task.Run(() => control.Navigate(file1.Path), TestContext.Current.CancellationToken);
+        Assert.True(await WaitForBrowserEventAsync(source));
+        source = new TaskCompletionSource<bool>();
+        await Task.Run(() => control.Navigate(file2.Path), TestContext.Current.CancellationToken);
+        Assert.True(await WaitForBrowserEventAsync(source));
+        Assert.True(control.CanGoBack);
+
+        control.Stop();
+        Assert.Equal(new Uri(file2.Path), control.Url);
+        Assert.Equal("Second", control.DocumentTitle);
+        Assert.False(control.IsBusy);
+        Assert.True(control.CanGoBack);
+        Assert.False(control.CanGoForward);
+
+        source = new TaskCompletionSource<bool>();
+        await Task.Run(() => Assert.True(control.GoBack()), TestContext.Current.CancellationToken);
+        Assert.True(await WaitForBrowserEventAsync(source));
+        Assert.Equal(new Uri(file1.Path), control.Url);
+        Assert.Equal("First", control.DocumentTitle);
+        Assert.False(control.CanGoBack);
+        Assert.True(control.CanGoForward);
+    }
+
+    [WinFormsFact]
     public void WebBrowser_Stop_InvokeDisposed_Nop()
     {
         using Control parent = new();
@@ -4551,17 +4765,17 @@ public class WebBrowserTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> WndProc_ContextMenuWithoutContextMenuStrip_TestData()
+    public static IEnumerable<TheoryDataRow<Size, IntPtr>> WndProc_ContextMenuWithoutContextMenuStrip_TestData()
     {
-        yield return new object[] { new Size(10, 20), (IntPtr)(-1) };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(0, 0) };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(1, 2) };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(-1, -2) };
+        yield return new(new Size(10, 20), (IntPtr)(-1));
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(0, 0));
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(1, 2));
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(-1, -2));
 
-        yield return new object[] { Size.Empty, (IntPtr)(-1) };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(0, 0) };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(1, 2) };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(-1, -2) };
+        yield return new(Size.Empty, (IntPtr)(-1));
+        yield return new(Size.Empty, PARAM.FromLowHigh(0, 0));
+        yield return new(Size.Empty, PARAM.FromLowHigh(1, 2));
+        yield return new(Size.Empty, PARAM.FromLowHigh(-1, -2));
     }
 
     [WinFormsTheory]
@@ -4586,22 +4800,22 @@ public class WebBrowserTests
         }
     }
 
-    public static IEnumerable<object[]> WndProc_ContextMenuWithContextMenuStripWithoutHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Size, IntPtr, IntPtr, bool>> WndProc_ContextMenuWithContextMenuStripWithoutHandle_TestData()
     {
         using Control control = new();
         Point p = control.PointToScreen(new Point(5, 5));
 
-        yield return new object[] { new Size(10, 20), (IntPtr)(-1), (IntPtr)250, true };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(0, 0), IntPtr.Zero, true };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(1, 2), IntPtr.Zero, true };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(p.X, p.Y), (IntPtr)250, true };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(-1, -2), (IntPtr)250, true };
+        yield return new(new Size(10, 20), (IntPtr)(-1), (IntPtr)250, true);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(0, 0), IntPtr.Zero, true);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(1, 2), IntPtr.Zero, true);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(p.X, p.Y), (IntPtr)250, true);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(-1, -2), (IntPtr)250, true);
 
-        yield return new object[] { Size.Empty, (IntPtr)(-1), IntPtr.Zero, false };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(0, 0), IntPtr.Zero, true };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(1, 2), IntPtr.Zero, true };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(p.X, p.Y), IntPtr.Zero, true };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, false };
+        yield return new(Size.Empty, (IntPtr)(-1), IntPtr.Zero, false);
+        yield return new(Size.Empty, PARAM.FromLowHigh(0, 0), IntPtr.Zero, true);
+        yield return new(Size.Empty, PARAM.FromLowHigh(1, 2), IntPtr.Zero, true);
+        yield return new(Size.Empty, PARAM.FromLowHigh(p.X, p.Y), IntPtr.Zero, true);
+        yield return new(Size.Empty, PARAM.FromLowHigh(-1, -2), IntPtr.Zero, false);
     }
 
     [WinFormsTheory]
@@ -4660,22 +4874,22 @@ public class WebBrowserTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> WndProc_ContextMenuWithContextMenuStripWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Size, IntPtr, IntPtr>> WndProc_ContextMenuWithContextMenuStripWithHandle_TestData()
     {
         using Control control = new();
         Point p = control.PointToScreen(new Point(5, 5));
 
-        yield return new object[] { new Size(10, 20), (IntPtr)(-1), (IntPtr)250 };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(0, 0), IntPtr.Zero };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(1, 2), IntPtr.Zero };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(p.X, p.Y), (IntPtr)250 };
-        yield return new object[] { new Size(10, 20), PARAM.FromLowHigh(-1, -2), (IntPtr)250 };
+        yield return new(new Size(10, 20), (IntPtr)(-1), (IntPtr)250);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(0, 0), IntPtr.Zero);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(1, 2), IntPtr.Zero);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(p.X, p.Y), (IntPtr)250);
+        yield return new(new Size(10, 20), PARAM.FromLowHigh(-1, -2), (IntPtr)250);
 
-        yield return new object[] { Size.Empty, (IntPtr)(-1), IntPtr.Zero };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(0, 0), IntPtr.Zero };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(1, 2), IntPtr.Zero };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(p.X, p.Y), IntPtr.Zero };
-        yield return new object[] { Size.Empty, PARAM.FromLowHigh(-1, -2), IntPtr.Zero };
+        yield return new(Size.Empty, (IntPtr)(-1), IntPtr.Zero);
+        yield return new(Size.Empty, PARAM.FromLowHigh(0, 0), IntPtr.Zero);
+        yield return new(Size.Empty, PARAM.FromLowHigh(1, 2), IntPtr.Zero);
+        yield return new(Size.Empty, PARAM.FromLowHigh(p.X, p.Y), IntPtr.Zero);
+        yield return new(Size.Empty, PARAM.FromLowHigh(-1, -2), IntPtr.Zero);
     }
 
     [WinFormsTheory]
@@ -4717,6 +4931,10 @@ public class WebBrowserTests
         byte[] data = Encoding.UTF8.GetBytes(html);
         return TempFile.Create(data);
     }
+
+    // Bounds a wait for a native browser event so that a missing event fails the test instead of hanging the run.
+    private static Task<bool> WaitForBrowserEventAsync(TaskCompletionSource<bool> source)
+        => source.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
     private class PrivateClass
     {

@@ -41,13 +41,13 @@ public class DesignerActionServiceTests
         mockDesignerHost.Verify(h => h.AddService(typeof(DesignerActionService), service), Times.Once());
     }
 
-    public static IEnumerable<object[]> Add_ComponentDesignerActionList_TestData()
+    public static IEnumerable<TheoryDataRow<DesignerActionList, DesignerActionListCollection>> Add_ComponentDesignerActionList_TestData()
     {
         CustomDesignerActionList actionList = new(null);
-        yield return new object[] { null, new DesignerActionListCollection() };
-        yield return new object[] { new DesignerActionList(null), new DesignerActionListCollection() };
-        yield return new object[] { new NullCustomDesignerActionList(null), new DesignerActionListCollection() };
-        yield return new object[] { actionList, new DesignerActionListCollection { actionList } };
+        yield return new(null, new DesignerActionListCollection());
+        yield return new(new DesignerActionList(null), new DesignerActionListCollection());
+        yield return new(new NullCustomDesignerActionList(null), new DesignerActionListCollection());
+        yield return new(actionList, new DesignerActionListCollection { actionList });
     }
 
     [Theory]
@@ -155,6 +155,89 @@ public class DesignerActionServiceTests
     }
 
     [Fact]
+    public void GetComponentActions_DesignerAndServiceActions_PreservesSourcesAndAppendOrder()
+    {
+        // Designer actions remain separate from service registrations, which append in registration order.
+        using Component component = new();
+        CustomDesignerActionList designerAction1 = new(component);
+        CustomDesignerActionList designerAction2 = new(component);
+        DesignerActionListCollection designerActions = new() { designerAction1, designerAction2 };
+        Mock<DesignerCommandSet> commandSet = new(MockBehavior.Strict);
+        commandSet
+            .Setup(c => c.GetCommands("ActionLists"))
+            .Returns(designerActions);
+        Mock<ISite> site = new(MockBehavior.Strict);
+        site
+            .As<IServiceContainer>()
+            .Setup(s => s.GetService(typeof(DesignerCommandSet)))
+            .Returns(commandSet.Object);
+        site.SetupGet(s => s.Container).Returns((IContainer)null);
+        component.Site = site.Object;
+
+        using DesignerActionService service = new(null);
+        CustomDesignerActionList serviceAction1 = new(component);
+        CustomDesignerActionList serviceAction2 = new(component);
+        CustomDesignerActionList serviceAction3 = new(component);
+        DesignerActionListCollection expectedDesigner = new() { designerAction1, designerAction2 };
+
+        Assert.Equal(expectedDesigner, service.GetComponentActions(component));
+        Assert.Equal(expectedDesigner, service.GetComponentActions(component, ComponentActionsType.Component));
+        Assert.Empty(service.GetComponentActions(component, ComponentActionsType.Service));
+
+        service.Add(component, serviceAction1);
+        service.Add(component, new DesignerActionListCollection { serviceAction2, serviceAction3 });
+
+        DesignerActionListCollection expectedService = new() { serviceAction1, serviceAction2, serviceAction3 };
+        DesignerActionListCollection expectedAll = new()
+        {
+            designerAction1, designerAction2, serviceAction1, serviceAction2, serviceAction3
+        };
+        Assert.Equal(expectedDesigner, service.GetComponentActions(component, ComponentActionsType.Component));
+        Assert.Equal(expectedService, service.GetComponentActions(component, ComponentActionsType.Service));
+        Assert.Equal(expectedAll, service.GetComponentActions(component, ComponentActionsType.All));
+        Assert.Equal(expectedAll, service.GetComponentActions(component));
+        Assert.Equal(expectedDesigner, commandSet.Object.ActionLists);
+    }
+
+    [Fact]
+    public void GetComponentActions_DesignerVerbAndServiceAction_PreservesBothSources()
+    {
+        // A designer verb remains available through the component source when service actions are registered.
+        using Component component = new();
+        DesignerVerb verb = new("Designer verb", null);
+        Mock<DesignerCommandSet> commandSet = new(MockBehavior.Strict);
+        commandSet
+            .Setup(c => c.GetCommands("ActionLists"))
+            .Returns(new DesignerActionListCollection());
+        commandSet
+            .Setup(c => c.GetCommands("Verbs"))
+            .Returns(new DesignerVerbCollection { verb });
+        Mock<ISite> site = new(MockBehavior.Strict);
+        site
+            .As<IServiceContainer>()
+            .Setup(s => s.GetService(typeof(DesignerCommandSet)))
+            .Returns(commandSet.Object);
+        site.SetupGet(s => s.Container).Returns((IContainer)null);
+        component.Site = site.Object;
+
+        using DesignerActionService service = new(null);
+        CustomDesignerActionList serviceAction = new(component);
+        service.Add(component, serviceAction);
+
+        DesignerActionList designerAction = Assert.IsAssignableFrom<DesignerActionList>(
+            Assert.Single(service.GetComponentActions(component, ComponentActionsType.Component)));
+        DesignerActionMethodItem designerItem = Assert.IsAssignableFrom<DesignerActionMethodItem>(
+            Assert.Single(designerAction.GetSortedActionItems()));
+        Assert.Equal("Designer verb", designerItem.DisplayName);
+        Assert.Same(serviceAction, Assert.Single(service.GetComponentActions(component, ComponentActionsType.Service)));
+        DesignerActionListCollection allActions = service.GetComponentActions(component);
+        Assert.Equal(2, allActions.Count);
+        Assert.Equal("Designer verb", Assert.IsAssignableFrom<DesignerActionMethodItem>(
+            Assert.Single(allActions[0].GetSortedActionItems())).DisplayName);
+        Assert.Same(serviceAction, allActions[1]);
+    }
+
+    [Fact]
     public void Add_NullDesignerActionListCollection_ThrowsArgumentNullException()
     {
         DesignerActionService service = new(null);
@@ -193,37 +276,60 @@ public class DesignerActionServiceTests
     [Fact]
     public void Clear_InvokeWithDesignerActionListsChanged_CallsHandler()
     {
+        // Clearing multiple registrations reports each component after all registrations are gone.
         SubDesignerActionService service = new(null);
         using Component component1 = new();
         using Component component2 = new();
+        CustomDesignerActionList designerAction = new(null);
+        Mock<DesignerCommandSet> commandSet = new(MockBehavior.Strict);
+        commandSet.Setup(c => c.GetCommands("ActionLists"))
+            .Returns(new DesignerActionListCollection { designerAction });
+        Mock<ISite> site = new(MockBehavior.Strict);
+        site.As<IServiceContainer>()
+            .Setup(s => s.GetService(typeof(DesignerCommandSet)))
+            .Returns(commandSet.Object);
+        site.SetupGet(s => s.Container).Returns((IContainer)null);
+        component1.Site = site.Object;
         CustomDesignerActionList actionList = new(null);
         service.Add(component1, actionList);
         service.Add(component2, new DesignerActionListCollection());
 
-        int callCount = 0;
+        List<object> notifiedComponents = [];
         DesignerActionListsChangedEventHandler handler = (sender, e) =>
         {
             Assert.Same(service, sender);
-            Assert.True(e.RelatedObject == component1 || e.RelatedObject == component2);
             Assert.Equal(DesignerActionListsChangedType.ActionListsRemoved, e.ChangeType);
-            // Assert.Same(actionList, Assert.Single(e.ActionLists));
-            callCount++;
+            if (e.RelatedObject == component1)
+            {
+                Assert.Same(designerAction, Assert.Single(e.ActionLists));
+            }
+            else
+            {
+                Assert.Same(component2, e.RelatedObject);
+                Assert.Empty(e.ActionLists);
+            }
+
+            Assert.False(service.Contains(component1));
+            Assert.False(service.Contains(component2));
+            notifiedComponents.Add(e.RelatedObject);
         };
         service.DesignerActionListsChanged += handler;
 
         service.Clear();
-        Assert.Equal(2, callCount);
+        Assert.Equal(2, notifiedComponents.Count);
+        Assert.Contains(component1, notifiedComponents);
+        Assert.Contains(component2, notifiedComponents);
 
         // Remove again.
         service.Clear();
-        Assert.Equal(2, callCount);
+        Assert.Equal(2, notifiedComponents.Count);
 
         // Remove handler.
         service.DesignerActionListsChanged -= handler;
         service.Add(component1, actionList);
         service.Add(component2, new DesignerActionListCollection());
         service.Remove(component2);
-        Assert.Equal(2, callCount);
+        Assert.Equal(2, notifiedComponents.Count);
     }
 
     [Fact]
@@ -308,9 +414,9 @@ public class DesignerActionServiceTests
         mockDesignerHost.Verify(h => h.RemoveService(typeof(DesignerActionService)), Times.Exactly(expectedRemoveCallCount * 2));
     }
 
-    public static IEnumerable<object[]> Dispose_InvalidServiceProvider_TestData()
+    public static IEnumerable<TheoryDataRow<IServiceProvider>> Dispose_InvalidServiceProvider_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Mock<IServiceProvider> nullMockServiceProvider = new(MockBehavior.Strict);
         nullMockServiceProvider
@@ -322,7 +428,7 @@ public class DesignerActionServiceTests
         nullMockServiceProvider
             .Setup(p => p.GetService(typeof(ISelectionService)))
             .Returns((IComponentChangeService)null);
-        yield return new object[] { nullMockServiceProvider.Object };
+        yield return new(nullMockServiceProvider.Object);
 
         Mock<IServiceProvider> invalidMockServiceProvider = new(MockBehavior.Strict);
         invalidMockServiceProvider
@@ -334,7 +440,7 @@ public class DesignerActionServiceTests
         invalidMockServiceProvider
             .Setup(p => p.GetService(typeof(ISelectionService)))
             .Returns(new object());
-        yield return new object[] { invalidMockServiceProvider.Object };
+        yield return new(invalidMockServiceProvider.Object);
     }
 
     [Theory]
@@ -389,26 +495,26 @@ public class DesignerActionServiceTests
         Assert.Throws<ArgumentNullException>("component", () => service.GetComponentActions(null, ComponentActionsType.All));
     }
 
-    public static IEnumerable<object[]> GetComponentDesignerActions_TestData()
+    public static IEnumerable<TheoryDataRow<ISite, DesignerActionListCollection>> GetComponentDesignerActions_TestData()
     {
-        yield return new object[] { null, new DesignerActionListCollection() };
+        yield return new(null, new DesignerActionListCollection());
 
         Mock<ISite> mockSite = new(MockBehavior.Strict);
-        yield return new object[] { mockSite.Object, new DesignerActionListCollection() };
+        yield return new(mockSite.Object, new DesignerActionListCollection());
 
         Mock<ISite> nullMockSite = new(MockBehavior.Strict);
         nullMockSite
             .As<IServiceContainer>()
             .Setup(s => s.GetService(typeof(DesignerCommandSet)))
             .Returns(null);
-        yield return new object[] { nullMockSite.Object, new DesignerActionListCollection() };
+        yield return new(nullMockSite.Object, new DesignerActionListCollection());
 
         Mock<ISite> invalidMockSite = new(MockBehavior.Strict);
         invalidMockSite
             .As<IServiceContainer>()
             .Setup(s => s.GetService(typeof(DesignerCommandSet)))
             .Returns(new object());
-        yield return new object[] { invalidMockSite.Object, new DesignerActionListCollection() };
+        yield return new(invalidMockSite.Object, new DesignerActionListCollection());
 
         Mock<DesignerCommandSet> nullMockDesignerCommandSet = new(MockBehavior.Strict);
         nullMockDesignerCommandSet
@@ -422,7 +528,7 @@ public class DesignerActionServiceTests
             .As<IServiceContainer>()
             .Setup(s => s.GetService(typeof(DesignerCommandSet)))
             .Returns(nullMockDesignerCommandSet.Object);
-        yield return new object[] { nullCommandSetMockSite.Object, new DesignerActionListCollection() };
+        yield return new(nullCommandSetMockSite.Object, new DesignerActionListCollection());
 
         Mock<DesignerCommandSet> emptyMockDesignerCommandSet = new(MockBehavior.Strict);
         emptyMockDesignerCommandSet
@@ -436,7 +542,7 @@ public class DesignerActionServiceTests
             .As<IServiceContainer>()
             .Setup(s => s.GetService(typeof(DesignerCommandSet)))
             .Returns(emptyMockDesignerCommandSet.Object);
-        yield return new object[] { emptyCommandSetMockSite.Object, new DesignerActionListCollection() };
+        yield return new(emptyCommandSetMockSite.Object, new DesignerActionListCollection());
 
         DesignerVerb verb = new(null, null);
         DesignerVerbCollection verbs = new() { null, verb };
@@ -455,7 +561,7 @@ public class DesignerActionServiceTests
             .As<IServiceContainer>()
             .Setup(s => s.GetService(typeof(DesignerCommandSet)))
             .Returns(actionListsMockDesignerCommandSet.Object);
-        yield return new object[] { actionListsCommandSetMockSite.Object, new DesignerActionListCollection { actionList } };
+        yield return new(actionListsCommandSetMockSite.Object, new DesignerActionListCollection { actionList });
     }
 
     [Theory]
@@ -1022,6 +1128,166 @@ public class DesignerActionServiceTests
         service.Remove(component2, actionList2);
         Assert.False(service.Contains(component2));
         Assert.Equal(1, callCount);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Remove_PartialAndLastList_ReportsRemainingActions(bool removeByList)
+    {
+        // Partial removal reports the remaining list, which is also registered on another component.
+        using DesignerActionService service = new(null);
+        using Component component = new();
+        using Component other = new();
+        CustomDesignerActionList shared = new(null);
+        CustomDesignerActionList remaining = new(null);
+        service.Add(component, shared);
+        service.Add(component, shared);
+        service.Add(component, remaining);
+        service.Add(other, remaining);
+
+        List<DesignerActionListsChangedEventArgs> events = [];
+        service.DesignerActionListsChanged += (sender, e) =>
+        {
+            Assert.Same(service, sender);
+            events.Add(e);
+        };
+
+        if (removeByList)
+        {
+            service.Remove(shared);
+        }
+        else
+        {
+            service.Remove(component, shared);
+        }
+
+        DesignerActionListsChangedEventArgs partial = Assert.Single(events);
+        Assert.Same(component, partial.RelatedObject);
+        Assert.Equal(DesignerActionListsChangedType.ActionListsRemoved, partial.ChangeType);
+        Assert.Same(remaining, Assert.Single(partial.ActionLists));
+        Assert.True(service.Contains(component));
+        Assert.Same(remaining, Assert.Single(service.GetComponentActions(component)));
+        Assert.True(service.Contains(other));
+        Assert.Same(remaining, Assert.Single(service.GetComponentActions(other)));
+
+        if (removeByList)
+        {
+            service.Remove(shared);
+        }
+        else
+        {
+            service.Remove(component, shared);
+        }
+
+        Assert.Single(events);
+
+        service.Remove(component, remaining);
+        Assert.Equal(2, events.Count);
+        Assert.Same(component, events[1].RelatedObject);
+        Assert.Equal(DesignerActionListsChangedType.ActionListsRemoved, events[1].ChangeType);
+        Assert.Empty(events[1].ActionLists);
+        Assert.False(service.Contains(component));
+        Assert.True(service.Contains(other));
+        Assert.Same(remaining, Assert.Single(service.GetComponentActions(other)));
+    }
+
+    [Fact]
+    public void Remove_DuplicateOnlyLists_ReportsEmptyRetainedRegistration()
+    {
+        // Duplicate-only removal currently retains an empty registration and sends one empty payload.
+        using DesignerActionService service = new(null);
+        using Component component = new();
+        CustomDesignerActionList actionList = new(null);
+        service.Add(component, actionList);
+        service.Add(component, actionList);
+
+        List<DesignerActionListsChangedEventArgs> events = [];
+        service.DesignerActionListsChanged += (sender, e) =>
+        {
+            Assert.Same(service, sender);
+            events.Add(e);
+        };
+
+        service.Remove(component, actionList);
+        DesignerActionListsChangedEventArgs removed = Assert.Single(events);
+        Assert.Same(component, removed.RelatedObject);
+        Assert.Equal(DesignerActionListsChangedType.ActionListsRemoved, removed.ChangeType);
+        Assert.Empty(removed.ActionLists);
+        Assert.True(service.Contains(component));
+        Assert.Empty(service.GetComponentActions(component));
+
+        service.Remove(component, actionList);
+        Assert.Single(events);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RemoveOrClear_DesignerActionsRemainInNotification(bool clear)
+    {
+        // Removing a service registration still reports designer-provided actions.
+        using Component component = new();
+        CustomDesignerActionList designerAction = new(null);
+        Mock<DesignerCommandSet> commandSet = new(MockBehavior.Strict);
+        commandSet.Setup(c => c.GetCommands("ActionLists"))
+            .Returns(new DesignerActionListCollection { designerAction });
+        Mock<ISite> site = new(MockBehavior.Strict);
+        site.As<IServiceContainer>()
+            .Setup(s => s.GetService(typeof(DesignerCommandSet)))
+            .Returns(commandSet.Object);
+        site.SetupGet(s => s.Container).Returns((IContainer)null);
+        component.Site = site.Object;
+        using DesignerActionService service = new(null);
+        service.Add(component, new CustomDesignerActionList(null));
+
+        List<DesignerActionListsChangedEventArgs> events = [];
+        service.DesignerActionListsChanged += (sender, e) =>
+        {
+            Assert.Same(service, sender);
+            events.Add(e);
+        };
+
+        if (clear)
+        {
+            service.Clear();
+        }
+        else
+        {
+            service.Remove(component);
+        }
+
+        DesignerActionListsChangedEventArgs removed = Assert.Single(events);
+        Assert.Same(component, removed.RelatedObject);
+        Assert.Equal(DesignerActionListsChangedType.ActionListsRemoved, removed.ChangeType);
+        Assert.Same(designerAction, Assert.Single(removed.ActionLists));
+        Assert.False(service.Contains(component));
+        Assert.Same(designerAction, Assert.Single(service.GetComponentActions(component)));
+    }
+
+    [Theory]
+    [InlineData(ComponentActionsType.All)]
+    [InlineData(ComponentActionsType.Service)]
+    public void GetComponentActions_MutateReturnedCollection_DoesNotChangeRegistrations(ComponentActionsType type)
+    {
+        // Editing a retrieved collection does not alter either component's registered actions.
+        using DesignerActionService service = new(null);
+        using Component component = new();
+        using Component other = new();
+        CustomDesignerActionList action = new(null);
+        CustomDesignerActionList otherAction = new(null);
+        service.Add(component, action);
+        service.Add(other, otherAction);
+
+        DesignerActionListCollection actions = service.GetComponentActions(component, type);
+        Assert.Same(action, Assert.Single(actions));
+        actions.Clear();
+        actions.Add(otherAction);
+
+        Assert.True(service.Contains(component));
+        Assert.Same(action, Assert.Single(service.GetComponentActions(component, type)));
+        Assert.True(service.Contains(other));
+        Assert.Same(otherAction, Assert.Single(service.GetComponentActions(other, type)));
     }
 
     [Fact]

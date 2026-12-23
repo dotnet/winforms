@@ -34,6 +34,62 @@ public class TextMetricsTests
     }
 
     [Theory]
+    [InlineData(0, 1, 0x80, false, true, true)]
+    [InlineData(0x80, 0, 1, true, false, true)]
+    [InlineData(1, 0x80, 0, true, true, false)]
+    public void TextMetrics_FromTEXTMETRICW_ReturnsExpected(
+        byte italic, byte underlined, byte struckOut, bool expectedItalic, bool expectedUnderlined, bool expectedStruckOut)
+    {
+        // Convert native metrics without narrowing the values or treating any nonzero flag as false.
+        TEXTMETRICW nativeMetrics = new()
+        {
+            tmHeight = int.MaxValue,
+            tmAscent = 100_001,
+            tmDescent = 200_002,
+            tmInternalLeading = 300_003,
+            tmExternalLeading = 400_004,
+            tmAveCharWidth = 500_005,
+            tmMaxCharWidth = 600_006,
+            tmWeight = 700_007,
+            tmOverhang = int.MinValue,
+            tmDigitizedAspectX = 800_008,
+            tmDigitizedAspectY = 900_009,
+            tmFirstChar = '\u0101',
+            tmLastChar = '\uF123',
+            tmDefaultChar = '\u03A9',
+            tmBreakChar = '\u2003',
+            tmItalic = italic,
+            tmUnderlined = underlined,
+            tmStruckOut = struckOut,
+            tmPitchAndFamily = (TMPF_FLAGS)0x8B,
+            tmCharSet = 0xE7
+        };
+
+        TextMetrics metrics = TextMetrics.FromTEXTMETRICW(nativeMetrics);
+
+        Assert.Equal(nativeMetrics.tmHeight, metrics.Height);
+        Assert.Equal(nativeMetrics.tmAscent, metrics.Ascent);
+        Assert.Equal(nativeMetrics.tmDescent, metrics.Descent);
+        Assert.Equal(nativeMetrics.tmInternalLeading, metrics.InternalLeading);
+        Assert.Equal(nativeMetrics.tmExternalLeading, metrics.ExternalLeading);
+        Assert.Equal(nativeMetrics.tmAveCharWidth, metrics.AverageCharWidth);
+        Assert.Equal(nativeMetrics.tmMaxCharWidth, metrics.MaxCharWidth);
+        Assert.Equal(nativeMetrics.tmWeight, metrics.Weight);
+        Assert.Equal(nativeMetrics.tmOverhang, metrics.Overhang);
+        Assert.Equal(nativeMetrics.tmDigitizedAspectX, metrics.DigitizedAspectX);
+        Assert.Equal(nativeMetrics.tmDigitizedAspectY, metrics.DigitizedAspectY);
+        Assert.Equal(nativeMetrics.tmFirstChar, metrics.FirstChar);
+        Assert.Equal(nativeMetrics.tmLastChar, metrics.LastChar);
+        Assert.Equal(nativeMetrics.tmDefaultChar, metrics.DefaultChar);
+        Assert.Equal(nativeMetrics.tmBreakChar, metrics.BreakChar);
+        Assert.Equal(expectedItalic, metrics.Italic);
+        Assert.Equal(expectedUnderlined, metrics.Underlined);
+        Assert.Equal(expectedStruckOut, metrics.StruckOut);
+        Assert.Equal(0x8B, (int)metrics.PitchAndFamily);
+        Assert.Equal(0xE7, (int)metrics.CharSet);
+    }
+
+    [Theory]
     [IntegerData<int>]
     public void TextMetrics_Ascent_Set_GetReturnsExpected(int value)
     {

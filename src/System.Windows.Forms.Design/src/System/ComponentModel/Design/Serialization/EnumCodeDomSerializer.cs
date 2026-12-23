@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.CodeDom;
+using System.Globalization;
 
 namespace System.ComponentModel.Design.Serialization;
 
@@ -18,12 +19,10 @@ internal class EnumCodeDomSerializer : CodeDomSerializer
     internal static new EnumCodeDomSerializer Default => s_defaultSerializer ??= new EnumCodeDomSerializer();
 
     /// <summary>
-    ///  Serializes the given object into a CodeDom object.
+    ///  Serializes enum values as named fields where possible and as numeric casts for unnamed values.
     /// </summary>
     public override object Serialize(IDesignerSerializationManager manager, object? value)
     {
-        CodeExpression? expression = null;
-
         if (value is not Enum enumValue)
         {
             Debug.Fail("Enum serializer called for non-enum object.");
@@ -44,44 +43,36 @@ internal class EnumCodeDomSerializer : CodeDomSerializer
             needCast = true;
         }
 
-        // EnumConverter (and anything that is overridden to support enums)
-        // should be providing us a conversion to Enum[] for flag styles.
-        // If it doesn't, we will emit a warning and just do a cast from the enum value.
+        Type enumType = enumValue.GetType();
+        CodeTypeReferenceExpression enumReference = new(enumType);
+        CodeExpression? expression = null;
 
-        CodeTypeReferenceExpression enumType = new(enumValue.GetType());
-
-        // If names is of length 1, then this is a simple field reference. Otherwise,
-        // it is an or-d combination of expressions.
-
-        // We now need to serialize the enum terms as fields. We new up an EnumConverter to do
-        // that. We cannot use the type's own converter since it might have a different string
-        // representation for its values. Hardcoding is okay in this case, since all we want is
-        // the enum's field name. Simply doing ToString() will not give us any validation.
-        TypeConverter enumConverter = new EnumConverter(enumValue.GetType());
         foreach (Enum term in values)
         {
-            string? termString = enumConverter?.ConvertToString(term);
+            // Keep the formatter's choice of field when a value has multiple names.
+            CodeExpression termExpression = Enum.IsDefined(enumType, term)
+                ? new CodeFieldReferenceExpression(enumReference, term.ToString())
+                : CreateNumericCast(enumType, term);
 
-            if (!string.IsNullOrEmpty(termString))
-            {
-                CodeExpression newExpression = new CodeFieldReferenceExpression(enumType, termString);
-                if (expression is null)
-                {
-                    expression = newExpression;
-                }
-                else
-                {
-                    expression = new CodeBinaryOperatorExpression(expression, CodeBinaryOperatorType.BitwiseOr, newExpression);
-                }
-            }
+            expression = expression is null
+                ? termExpression
+                : new CodeBinaryOperatorExpression(expression, CodeBinaryOperatorType.BitwiseOr, termExpression);
         }
 
-        // If we had to combine multiple names, wrap the result in an appropriate cast.
-        if (expression is not null && needCast)
+        // An unnamed zero can produce no terms.
+        if (expression is null)
         {
-            expression = new CodeCastExpression(enumValue.GetType(), expression);
+            return CreateNumericCast(enumType, enumValue);
         }
 
-        return expression!;
+        return needCast && expression is not CodeCastExpression
+            ? new CodeCastExpression(enumType, expression)
+            : expression;
+    }
+
+    private static CodeCastExpression CreateNumericCast(Type enumType, Enum value)
+    {
+        object underlyingValue = Convert.ChangeType(value, enumType.GetEnumUnderlyingType(), CultureInfo.InvariantCulture);
+        return new CodeCastExpression(enumType, PrimitiveCodeDomSerializer.CreateNumericLiteral(underlyingValue));
     }
 }

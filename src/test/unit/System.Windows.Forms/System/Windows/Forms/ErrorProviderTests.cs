@@ -181,11 +181,11 @@ public class ErrorProviderTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => provider.BlinkStyle = value);
     }
 
-    public static IEnumerable<object[]> ContainerControl_TestData()
+    public static IEnumerable<TheoryDataRow<ContainerControl>> ContainerControl_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ContainerControl() };
-        yield return new object[] { new SubContainerControl() };
+        yield return new(null);
+        yield return new(new ContainerControl());
+        yield return new(new SubContainerControl());
     }
 
     [WinFormsTheory]
@@ -252,13 +252,13 @@ public class ErrorProviderTests
         Assert.Equal(expected, provider.DataMember);
     }
 
-    public static IEnumerable<object[]> DataMember_SetWithContainerControl_TestData()
+    public static IEnumerable<TheoryDataRow<ContainerControl, string, string>> DataMember_SetWithContainerControl_TestData()
     {
         foreach (string value in new string[] { null, string.Empty, "dataMember" })
         {
-            yield return new object[] { null, value, value ?? string.Empty };
-            yield return new object[] { new ContainerControl(), value, value ?? string.Empty };
-            yield return new object[] { new SubContainerControl(), value, value ?? string.Empty };
+            yield return new(null, value, value ?? string.Empty);
+            yield return new(new ContainerControl(), value, value ?? string.Empty);
+            yield return new(new SubContainerControl(), value, value ?? string.Empty);
         }
     }
 
@@ -278,13 +278,13 @@ public class ErrorProviderTests
         Assert.Equal(expected, provider.DataMember);
     }
 
-    public static IEnumerable<object[]> DataMember_SetWithValidDataMemberWithContainerControl_TestData()
+    public static IEnumerable<TheoryDataRow<ContainerControl, string>> DataMember_SetWithValidDataMemberWithContainerControl_TestData()
     {
         foreach (string dataMember in new string[] { nameof(DataClass.Value), nameof(DataClass.ListValue) })
         {
-            yield return new object[] { null, dataMember };
-            yield return new object[] { new ContainerControl(), dataMember };
-            yield return new object[] { new SubContainerControl(), dataMember };
+            yield return new(null, dataMember);
+            yield return new(new ContainerControl(), dataMember);
+            yield return new(new SubContainerControl(), dataMember);
         }
     }
 
@@ -329,10 +329,10 @@ public class ErrorProviderTests
         Assert.Empty(provider.DataMember);
     }
 
-    public static IEnumerable<object[]> NoBindingContextContainerControl_TestData()
+    public static IEnumerable<TheoryDataRow<ContainerControl>> NoBindingContextContainerControl_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new SubContainerControl() };
+        yield return new(null);
+        yield return new(new SubContainerControl());
     }
 
     [WinFormsTheory]
@@ -365,11 +365,11 @@ public class ErrorProviderTests
         Assert.Equal("NoSuchValue", provider.DataMember);
     }
 
-    public static IEnumerable<object[]> DataSource_Set_TestData()
+    public static IEnumerable<TheoryDataRow<object>> DataSource_Set_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
-        yield return new object[] { new DataClass() };
+        yield return new(null);
+        yield return new(new object());
+        yield return new(new DataClass());
     }
 
     [WinFormsTheory]
@@ -424,13 +424,13 @@ public class ErrorProviderTests
         Assert.Same(value, provider.DataSource);
     }
 
-    public static IEnumerable<object[]> DataSource_SetWithContainerControl_TestData()
+    public static IEnumerable<TheoryDataRow<ContainerControl, object>> DataSource_SetWithContainerControl_TestData()
     {
         foreach (object value in new object[] { null, new(), new DataClass() })
         {
-            yield return new object[] { null, value };
-            yield return new object[] { new ContainerControl(), value };
-            yield return new object[] { new SubContainerControl(), value };
+            yield return new(null, value);
+            yield return new(new ContainerControl(), value);
+            yield return new(new SubContainerControl(), value);
         }
     }
 
@@ -450,13 +450,13 @@ public class ErrorProviderTests
         Assert.Same(value, provider.DataSource);
     }
 
-    public static IEnumerable<object[]> DataSource_SetWithValidDataMemberWithContainerControl_TestData()
+    public static IEnumerable<TheoryDataRow<ContainerControl, string>> DataSource_SetWithValidDataMemberWithContainerControl_TestData()
     {
         foreach (string dataMember in new string[] { nameof(DataClass.Value), nameof(DataClass.ListValue) })
         {
-            yield return new object[] { null, dataMember };
-            yield return new object[] { new ContainerControl(), dataMember };
-            yield return new object[] { new SubContainerControl(), dataMember };
+            yield return new(null, dataMember);
+            yield return new(new ContainerControl(), dataMember);
+            yield return new(new SubContainerControl(), dataMember);
         }
     }
 
@@ -531,10 +531,10 @@ public class ErrorProviderTests
         Assert.Null(provider.DataSource);
     }
 
-    public static IEnumerable<object[]> Icon_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Icon>> Icon_Set_TestData()
     {
         // TODO: we're leaking a handle here, see TaskDialogIcon.BitmapToIcon for correct implementation
-        yield return new object[] { Icon.FromHandle(new Bitmap(10, 10).GetHicon()) };
+        yield return new(Icon.FromHandle(new Bitmap(10, 10).GetHicon()));
     }
 
     [WinFormsTheory]
@@ -644,21 +644,21 @@ public class ErrorProviderTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> Site_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ISite>> Site_Set_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Mock<ISite> mockNullHostSite = new(MockBehavior.Strict);
         mockNullHostSite
             .Setup(s => s.GetService(typeof(IDesignerHost)))
             .Returns(null);
-        yield return new object[] { mockNullHostSite.Object };
+        yield return new(mockNullHostSite.Object);
 
         Mock<ISite> mockInvalidHostSite = new(MockBehavior.Strict);
         mockInvalidHostSite
             .Setup(s => s.GetService(typeof(IDesignerHost)))
             .Returns(new object());
-        yield return new object[] { mockInvalidHostSite.Object };
+        yield return new(mockInvalidHostSite.Object);
     }
 
     [WinFormsTheory]
@@ -711,13 +711,13 @@ public class ErrorProviderTests
         provider.Site = null;
     }
 
-    public static IEnumerable<object[]> Site_SetWithIDesignerHost_TestData()
+    public static IEnumerable<TheoryDataRow<IComponent, ContainerControl>> Site_SetWithIDesignerHost_TestData()
     {
-        yield return new object[] { null, null };
-        yield return new object[] { new Component(), null };
+        yield return new(null, null);
+        yield return new(new Component(), null);
 
         ContainerControl containerControl = new();
-        yield return new object[] { containerControl, containerControl };
+        yield return new(containerControl, containerControl);
     }
 
     [WinFormsTheory]
@@ -765,15 +765,15 @@ public class ErrorProviderTests
         Assert.Same(value, provider.Tag);
     }
 
-    public static IEnumerable<object[]> BindToDataAndErrors_TestData()
+    public static IEnumerable<TheoryDataRow<ContainerControl, object, string>> BindToDataAndErrors_TestData()
     {
         foreach (ContainerControl containerControl in new ContainerControl[] { null, new SubContainerControl() })
         {
             foreach (string dataMember in new string[] { null, string.Empty, "dataMember" })
             {
-                yield return new object[] { containerControl, null, dataMember };
-                yield return new object[] { containerControl, new(), dataMember };
-                yield return new object[] { containerControl, new DataClass(), dataMember };
+                yield return new(containerControl, null, dataMember);
+                yield return new(containerControl, new object(), dataMember);
+                yield return new(containerControl, new DataClass(), dataMember);
             }
         }
     }
@@ -796,19 +796,19 @@ public class ErrorProviderTests
         Assert.Same(newDataMember, provider.DataMember);
     }
 
-    public static IEnumerable<object[]> BindToDataAndErrors_WithBindingContext_TestData()
+    public static IEnumerable<TheoryDataRow<object, string>> BindToDataAndErrors_WithBindingContext_TestData()
     {
         foreach (string dataMember in new string[] { null, string.Empty })
         {
-            yield return new object[] { null, dataMember };
-            yield return new object[] { new(), dataMember };
-            yield return new object[] { new DataClass(), dataMember };
+            yield return new(null, dataMember);
+            yield return new(new object(), dataMember);
+            yield return new(new DataClass(), dataMember);
         }
 
-        yield return new object[] { null, nameof(DataClass.Value) };
-        yield return new object[] { null, nameof(DataClass.ListValue) };
-        yield return new object[] { new DataClass(), nameof(DataClass.Value) };
-        yield return new object[] { new DataClass(), nameof(DataClass.ListValue) };
+        yield return new(null, nameof(DataClass.Value));
+        yield return new(null, nameof(DataClass.ListValue));
+        yield return new(new DataClass(), nameof(DataClass.Value));
+        yield return new(new DataClass(), nameof(DataClass.ListValue));
     }
 
     [WinFormsTheory]
@@ -849,13 +849,13 @@ public class ErrorProviderTests
         Assert.Equal("NoSuchValue", provider.DataMember);
     }
 
-    public static IEnumerable<object[]> CanExtend_TestData()
+    public static IEnumerable<TheoryDataRow<object, bool>> CanExtend_TestData()
     {
-        yield return new object[] { null, false };
-        yield return new object[] { new(), false };
-        yield return new object[] { new Component(), false };
-        yield return new object[] { new Form(), false };
-        yield return new object[] { new Control(), true };
+        yield return new(null, false);
+        yield return new(new object(), false);
+        yield return new(new Component(), false);
+        yield return new(new Form(), false);
+        yield return new(new Control(), true);
     }
 
     [WinFormsTheory]
@@ -1026,13 +1026,13 @@ public class ErrorProviderTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> SetError_TestData()
+    public static IEnumerable<TheoryDataRow<ErrorBlinkStyle, string, string>> SetError_TestData()
     {
         foreach (ErrorBlinkStyle blinkStyle in Enum.GetValues(typeof(ErrorBlinkStyle)))
         {
-            yield return new object[] { blinkStyle, null, string.Empty };
-            yield return new object[] { blinkStyle, string.Empty, string.Empty };
-            yield return new object[] { blinkStyle, "value", "value" };
+            yield return new(blinkStyle, null, string.Empty);
+            yield return new(blinkStyle, string.Empty, string.Empty);
+            yield return new(blinkStyle, "value", "value");
         }
     }
 
@@ -1121,15 +1121,15 @@ public class ErrorProviderTests
         Assert.Throws<ArgumentNullException>("control", () => provider.SetIconPadding(null, 0));
     }
 
-    public static IEnumerable<object[]> CallEvents_TestData()
+    public static IEnumerable<TheoryDataRow<ErrorBlinkStyle, SubControl, string, string>> CallEvents_TestData()
     {
         foreach (ErrorBlinkStyle blinkStyle in Enum.GetValues(typeof(ErrorBlinkStyle)))
         {
             foreach (string error in new string[] { null, string.Empty, "error" })
             {
-                yield return new object[] { blinkStyle, new SubControl(), error, error ?? string.Empty };
-                yield return new object[] { blinkStyle, new SubControl { Visible = false }, error, error ?? string.Empty };
-                yield return new object[] { blinkStyle, new SubControl { Parent = new() }, error, error ?? string.Empty };
+                yield return new(blinkStyle, new SubControl(), error, error ?? string.Empty);
+                yield return new(blinkStyle, new SubControl { Visible = false }, error, error ?? string.Empty);
+                yield return new(blinkStyle, new SubControl { Parent = new() }, error, error ?? string.Empty);
             }
         }
     }

@@ -549,11 +549,11 @@ public class ProgressBarTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ForeColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> ForeColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Red, Color.Red, 1 };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1 };
-        yield return new object[] { Color.Empty, Control.DefaultForeColor, 1 };
+        yield return new(Color.Red, Color.Red, 1);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1);
+        yield return new(Color.Empty, Control.DefaultForeColor, 1);
     }
 
     [WinFormsTheory]
@@ -652,22 +652,22 @@ public class ProgressBarTests
         Assert.False(property.ShouldSerializeValue(control));
     }
 
-    public static IEnumerable<object[]> ImeMode_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ImeMode, ImeMode>> ImeMode_Set_TestData()
     {
-        yield return new object[] { ImeMode.Inherit, ImeMode.NoControl };
-        yield return new object[] { ImeMode.NoControl, ImeMode.NoControl };
-        yield return new object[] { ImeMode.On, ImeMode.On };
-        yield return new object[] { ImeMode.Off, ImeMode.Off };
-        yield return new object[] { ImeMode.Disable, ImeMode.Disable };
-        yield return new object[] { ImeMode.Hiragana, ImeMode.Hiragana };
-        yield return new object[] { ImeMode.Katakana, ImeMode.Katakana };
-        yield return new object[] { ImeMode.KatakanaHalf, ImeMode.KatakanaHalf };
-        yield return new object[] { ImeMode.AlphaFull, ImeMode.AlphaFull };
-        yield return new object[] { ImeMode.Alpha, ImeMode.Alpha };
-        yield return new object[] { ImeMode.HangulFull, ImeMode.HangulFull };
-        yield return new object[] { ImeMode.Hangul, ImeMode.Hangul };
-        yield return new object[] { ImeMode.Close, ImeMode.Close };
-        yield return new object[] { ImeMode.OnHalf, ImeMode.On };
+        yield return new(ImeMode.Inherit, ImeMode.NoControl);
+        yield return new(ImeMode.NoControl, ImeMode.NoControl);
+        yield return new(ImeMode.On, ImeMode.On);
+        yield return new(ImeMode.Off, ImeMode.Off);
+        yield return new(ImeMode.Disable, ImeMode.Disable);
+        yield return new(ImeMode.Hiragana, ImeMode.Hiragana);
+        yield return new(ImeMode.Katakana, ImeMode.Katakana);
+        yield return new(ImeMode.KatakanaHalf, ImeMode.KatakanaHalf);
+        yield return new(ImeMode.AlphaFull, ImeMode.AlphaFull);
+        yield return new(ImeMode.Alpha, ImeMode.Alpha);
+        yield return new(ImeMode.HangulFull, ImeMode.HangulFull);
+        yield return new(ImeMode.Hangul, ImeMode.Hangul);
+        yield return new(ImeMode.Close, ImeMode.Close);
+        yield return new(ImeMode.OnHalf, ImeMode.On);
     }
 
     [WinFormsTheory]
@@ -759,14 +759,14 @@ public class ProgressBarTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.ImeMode = value);
     }
 
-    public static IEnumerable<object[]> MarqueeAnimationSpeed_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ProgressBarStyle, int>> MarqueeAnimationSpeed_Set_TestData()
     {
         foreach (ProgressBarStyle style in Enum.GetValues(typeof(ProgressBarStyle)))
         {
-            yield return new object[] { style, 0 };
-            yield return new object[] { style, 1 };
-            yield return new object[] { style, 100 };
-            yield return new object[] { style, int.MaxValue };
+            yield return new(style, 0);
+            yield return new(style, 1);
+            yield return new(style, 100);
+            yield return new(style, int.MaxValue);
         }
     }
 
@@ -899,12 +899,12 @@ public class ProgressBarTests
         Assert.Throws<ArgumentOutOfRangeException>("value", () => control.MarqueeAnimationSpeed = -1);
     }
 
-    public static IEnumerable<object[]> Maximum_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int>> Maximum_Set_TestData()
     {
-        yield return new object[] { 0 };
-        yield return new object[] { 1 };
-        yield return new object[] { 100 };
-        yield return new object[] { int.MaxValue };
+        yield return new(0);
+        yield return new(1);
+        yield return new(100);
+        yield return new(int.MaxValue);
     }
 
     [WinFormsTheory]
@@ -971,10 +971,12 @@ public class ProgressBarTests
         int createdCallCount = 0;
         control.HandleCreated += (sender, e) => createdCallCount++;
 
+        // Changing the maximum on a live control also updates the native range and position.
         control.Maximum = value;
         Assert.Equal(0, control.Minimum);
         Assert.Equal(value, control.Maximum);
         Assert.Equal(0, control.Value);
+        AssertNativeState(control, 0, value, 0);
         Assert.True(control.IsHandleCreated);
         Assert.Equal(0, invalidatedCallCount);
         Assert.Equal(0, styleChangedCallCount);
@@ -985,6 +987,7 @@ public class ProgressBarTests
         Assert.Equal(0, control.Minimum);
         Assert.Equal(value, control.Maximum);
         Assert.Equal(0, control.Value);
+        AssertNativeState(control, 0, value, 0);
         Assert.True(control.IsHandleCreated);
         Assert.Equal(0, invalidatedCallCount);
         Assert.Equal(0, styleChangedCallCount);
@@ -998,10 +1001,10 @@ public class ProgressBarTests
         Assert.Throws<ArgumentOutOfRangeException>("value", () => control.Maximum = -1);
     }
 
-    public static IEnumerable<object[]> Minimum_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int>> Minimum_Set_TestData()
     {
-        yield return new object[] { 0 };
-        yield return new object[] { 5 };
+        yield return new(0);
+        yield return new(5);
     }
 
     [WinFormsTheory]
@@ -1070,10 +1073,12 @@ public class ProgressBarTests
         int createdCallCount = 0;
         control.HandleCreated += (sender, e) => createdCallCount++;
 
+        // Changing the minimum on a live control also updates the native range and position.
         control.Minimum = value;
         Assert.Equal(value, control.Minimum);
         Assert.Equal(100, control.Maximum);
         Assert.Equal(5, control.Value);
+        AssertNativeState(control, value, 100, 5);
         Assert.True(control.IsHandleCreated);
         Assert.Equal(0, invalidatedCallCount);
         Assert.Equal(0, styleChangedCallCount);
@@ -1084,6 +1089,7 @@ public class ProgressBarTests
         Assert.Equal(value, control.Minimum);
         Assert.Equal(100, control.Maximum);
         Assert.Equal(5, control.Value);
+        AssertNativeState(control, value, 100, 5);
         Assert.True(control.IsHandleCreated);
         Assert.Equal(0, invalidatedCallCount);
         Assert.Equal(0, styleChangedCallCount);
@@ -1342,12 +1348,12 @@ public class ProgressBarTests
         Assert.Equal(1, disposedCallCount);
     }
 
-    public static IEnumerable<object[]> Step_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int>> Step_Set_TestData()
     {
-        yield return new object[] { int.MinValue };
-        yield return new object[] { 0 };
-        yield return new object[] { 5 };
-        yield return new object[] { int.MaxValue };
+        yield return new(int.MinValue);
+        yield return new(0);
+        yield return new(5);
+        yield return new(int.MaxValue);
     }
 
     [WinFormsTheory]
@@ -1383,8 +1389,10 @@ public class ProgressBarTests
         int createdCallCount = 0;
         control.HandleCreated += (sender, e) => createdCallCount++;
 
+        // Changing the step on a live control also updates the native step increment.
         control.Step = value;
         Assert.Equal(value, control.Step);
+        Assert.Equal(value, GetNativeStep(control));
         Assert.True(control.IsHandleCreated);
         Assert.Equal(0, invalidatedCallCount);
         Assert.Equal(0, styleChangedCallCount);
@@ -1393,6 +1401,7 @@ public class ProgressBarTests
         // Set same.
         control.Step = value;
         Assert.Equal(value, control.Step);
+        Assert.Equal(value, GetNativeStep(control));
         Assert.True(control.IsHandleCreated);
         Assert.Equal(0, invalidatedCallCount);
         Assert.Equal(0, styleChangedCallCount);
@@ -1685,10 +1694,10 @@ public class ProgressBarTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> Value_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int>> Value_Set_TestData()
     {
-        yield return new object[] { 0 };
-        yield return new object[] { 5 };
+        yield return new(0);
+        yield return new(5);
     }
 
     [WinFormsTheory]
@@ -1728,10 +1737,12 @@ public class ProgressBarTests
         int createdCallCount = 0;
         control.HandleCreated += (sender, e) => createdCallCount++;
 
+        // Changing the value on a live control also moves the native position.
         control.Value = value;
         Assert.Equal(0, control.Minimum);
         Assert.Equal(100, control.Maximum);
         Assert.Equal(value, control.Value);
+        AssertNativeState(control, 0, 100, value);
         Assert.True(control.IsHandleCreated);
         Assert.Equal(0, invalidatedCallCount);
         Assert.Equal(0, styleChangedCallCount);
@@ -1742,6 +1753,7 @@ public class ProgressBarTests
         Assert.Equal(0, control.Minimum);
         Assert.Equal(100, control.Maximum);
         Assert.Equal(value, control.Value);
+        AssertNativeState(control, 0, 100, value);
         Assert.True(control.IsHandleCreated);
         Assert.Equal(0, invalidatedCallCount);
         Assert.Equal(0, styleChangedCallCount);
@@ -1832,18 +1844,23 @@ public class ProgressBarTests
         Assert.False(control.GetTopLevel());
     }
 
-    public static IEnumerable<object[]> Increment_TestData()
+    public static IEnumerable<TheoryDataRow<ProgressBarStyle, int, int, int>> Increment_TestData()
     {
         foreach (ProgressBarStyle style in new ProgressBarStyle[] { ProgressBarStyle.Blocks, ProgressBarStyle.Continuous })
         {
-            yield return new object[] { style, 0, 1, 1 };
-            yield return new object[] { style, 0, 100, 100 };
-            yield return new object[] { style, 0, 101, 100 };
-            yield return new object[] { style, 0, 0, 0 };
-            yield return new object[] { style, 0, -1, 0 };
-            yield return new object[] { style, 100, -1, 99 };
-            yield return new object[] { style, 100, -100, 0 };
-            yield return new object[] { style, 100, -101, 0 };
+            yield return new(style, 0, 1, 1);
+            yield return new(style, 0, 100, 100);
+            yield return new(style, 0, 101, 100);
+            yield return new(style, 0, 0, 0);
+            yield return new(style, 0, -1, 0);
+            yield return new(style, 100, -1, 99);
+            yield return new(style, 100, -100, 0);
+            yield return new(style, 100, -101, 0);
+
+            // Increments large enough to overflow Int32 still clamp to the range bounds.
+            yield return new(style, 50, int.MaxValue, 100);
+            yield return new(style, 100, int.MaxValue, 100);
+            yield return new(style, 50, int.MinValue, 0);
         }
     }
 
@@ -1878,8 +1895,10 @@ public class ProgressBarTests
         int createdCallCount = 0;
         control.HandleCreated += (sender, e) => createdCallCount++;
 
+        // Incrementing a live control moves the native position to the clamped value.
         control.Increment(value);
         Assert.Equal(expectedValue, control.Value);
+        AssertNativeState(control, 0, 100, expectedValue);
         Assert.True(control.IsHandleCreated);
         Assert.Equal(0, invalidatedCallCount);
         Assert.Equal(0, styleChangedCallCount);
@@ -2089,13 +2108,13 @@ public class ProgressBarTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnHandleCreated_TestData()
+    public static IEnumerable<TheoryDataRow<ProgressBarStyle, EventArgs>> OnHandleCreated_TestData()
     {
         foreach (ProgressBarStyle style in Enum.GetValues(typeof(ProgressBarStyle)))
         {
             foreach (EventArgs testData in CommonTestHelper.GetEventArgsTheoryData())
             {
-                yield return new object[] { style, testData };
+                yield return new(style, testData);
             }
         }
     }
@@ -2367,14 +2386,14 @@ public class ProgressBarTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnRightToLeftLayoutChanged_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, EventArgs>> OnRightToLeftLayoutChanged_TestData()
     {
-        yield return new object[] { RightToLeft.Yes, null };
-        yield return new object[] { RightToLeft.Yes, new EventArgs() };
-        yield return new object[] { RightToLeft.No, null };
-        yield return new object[] { RightToLeft.No, new EventArgs() };
-        yield return new object[] { RightToLeft.Inherit, null };
-        yield return new object[] { RightToLeft.Inherit, new EventArgs() };
+        yield return new(RightToLeft.Yes, null);
+        yield return new(RightToLeft.Yes, new EventArgs());
+        yield return new(RightToLeft.No, null);
+        yield return new(RightToLeft.No, new EventArgs());
+        yield return new(RightToLeft.Inherit, null);
+        yield return new(RightToLeft.Inherit, new EventArgs());
     }
 
     [WinFormsTheory]
@@ -2406,14 +2425,14 @@ public class ProgressBarTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnRightToLeftLayoutChanged_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, EventArgs, int>> OnRightToLeftLayoutChanged_WithHandle_TestData()
     {
-        yield return new object[] { RightToLeft.Yes, null, 1 };
-        yield return new object[] { RightToLeft.Yes, new EventArgs(), 1 };
-        yield return new object[] { RightToLeft.No, null, 0 };
-        yield return new object[] { RightToLeft.No, new EventArgs(), 0 };
-        yield return new object[] { RightToLeft.Inherit, null, 0 };
-        yield return new object[] { RightToLeft.Inherit, new EventArgs(), 0 };
+        yield return new(RightToLeft.Yes, null, 1);
+        yield return new(RightToLeft.Yes, new EventArgs(), 1);
+        yield return new(RightToLeft.No, null, 0);
+        yield return new(RightToLeft.No, new EventArgs(), 0);
+        yield return new(RightToLeft.Inherit, null, 0);
+        yield return new(RightToLeft.Inherit, new EventArgs(), 0);
     }
 
     [WinFormsTheory]
@@ -2485,18 +2504,23 @@ public class ProgressBarTests
         Assert.Equal(1, disposedCallCount);
     }
 
-    public static IEnumerable<object[]> PerformStep_TestData()
+    public static IEnumerable<TheoryDataRow<ProgressBarStyle, int, int, int>> PerformStep_TestData()
     {
         foreach (ProgressBarStyle style in new ProgressBarStyle[] { ProgressBarStyle.Blocks, ProgressBarStyle.Continuous })
         {
-            yield return new object[] { style, 0, 1, 1 };
-            yield return new object[] { style, 0, 100, 100 };
-            yield return new object[] { style, 0, 101, 100 };
-            yield return new object[] { style, 0, 0, 0 };
-            yield return new object[] { style, 0, -1, 0 };
-            yield return new object[] { style, 100, -1, 99 };
-            yield return new object[] { style, 100, -100, 0 };
-            yield return new object[] { style, 100, -101, 0 };
+            yield return new(style, 0, 1, 1);
+            yield return new(style, 0, 100, 100);
+            yield return new(style, 0, 101, 100);
+            yield return new(style, 0, 0, 0);
+            yield return new(style, 0, -1, 0);
+            yield return new(style, 100, -1, 99);
+            yield return new(style, 100, -100, 0);
+            yield return new(style, 100, -101, 0);
+
+            // Increments large enough to overflow Int32 still clamp to the range bounds.
+            yield return new(style, 50, int.MaxValue, 100);
+            yield return new(style, 100, int.MaxValue, 100);
+            yield return new(style, 50, int.MinValue, 0);
         }
     }
 
@@ -2533,8 +2557,10 @@ public class ProgressBarTests
         int createdCallCount = 0;
         control.HandleCreated += (sender, e) => createdCallCount++;
 
+        // Stepping a live control moves the native position to the clamped value.
         control.PerformStep();
         Assert.Equal(expectedValue, control.Value);
+        AssertNativeState(control, 0, 100, expectedValue);
         Assert.True(control.IsHandleCreated);
         Assert.Equal(0, invalidatedCallCount);
         Assert.Equal(0, styleChangedCallCount);
@@ -2553,6 +2579,290 @@ public class ProgressBarTests
             Step = step
         };
         Assert.Throws<InvalidOperationException>(control.PerformStep);
+    }
+
+    [WinFormsFact]
+    public void ProgressBar_Increment_InvokeWithHandleNearInt32Maximum_ClampsToMaximum()
+    {
+        // A bar whose range ends at Int32.MaxValue must clamp large steps to the maximum
+        // rather than wrapping around to the minimum.
+        using ProgressBar control = new()
+        {
+            Minimum = 10,
+            Maximum = int.MaxValue,
+            Value = int.MaxValue - 1,
+            Step = int.MaxValue
+        };
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        control.Increment(10);
+        Assert.Equal(int.MaxValue, control.Value);
+        AssertNativeState(control, 10, int.MaxValue, int.MaxValue);
+
+        control.Value = 20;
+        control.PerformStep();
+        Assert.Equal(int.MaxValue, control.Value);
+        AssertNativeState(control, 10, int.MaxValue, int.MaxValue);
+
+        control.Increment(int.MinValue);
+        Assert.Equal(10, control.Value);
+        AssertNativeState(control, 10, int.MaxValue, 10);
+    }
+
+    [WinFormsFact]
+    public void ProgressBar_Handle_CreateWithConfiguredValues_PropagatesToNativeControl()
+    {
+        // Range, step and position configured before the handle exists are pushed to the
+        // native control when it is created.
+        using ProgressBar control = new()
+        {
+            Maximum = 90,
+            Minimum = 10,
+            Step = 7,
+            Value = 33
+        };
+        Assert.False(control.IsHandleCreated);
+
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        AssertNativeState(control, 10, 90, 33);
+        Assert.Equal(7, GetNativeStep(control));
+
+        // Stepping afterwards uses the configured step on both sides.
+        control.PerformStep();
+        Assert.Equal(40, control.Value);
+        AssertNativeState(control, 10, 90, 40);
+    }
+
+    [WinFormsTheory]
+    [InlineData(40, 20, 40)]
+    [InlineData(10, 10, 10)]
+    [InlineData(int.MaxValue, 20, 50)]
+    public void ProgressBar_Maximum_SetWithHandle_ClampsNativeRangeAndPosition(int maximum, int expectedMinimum, int expectedValue)
+    {
+        // Lowering the maximum below the value or minimum clamps them, and the native control
+        // receives the adjusted range and position.
+        using ProgressBar control = new()
+        {
+            Minimum = 20,
+            Value = 50
+        };
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        control.Maximum = maximum;
+        Assert.Equal(expectedMinimum, control.Minimum);
+        Assert.Equal(maximum, control.Maximum);
+        Assert.Equal(expectedValue, control.Value);
+        AssertNativeState(control, expectedMinimum, maximum, expectedValue);
+    }
+
+    [WinFormsTheory]
+    [InlineData(60, 80, 60)]
+    [InlineData(90, 90, 90)]
+    [InlineData(int.MaxValue, int.MaxValue, int.MaxValue)]
+    public void ProgressBar_Minimum_SetWithHandle_ClampsNativeRangeAndPosition(int minimum, int expectedMaximum, int expectedValue)
+    {
+        // Raising the minimum above the value or maximum clamps them, and the native control
+        // receives the adjusted range and position.
+        using ProgressBar control = new()
+        {
+            Maximum = 80,
+            Value = 50
+        };
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        control.Minimum = minimum;
+        Assert.Equal(minimum, control.Minimum);
+        Assert.Equal(expectedMaximum, control.Maximum);
+        Assert.Equal(expectedValue, control.Value);
+        AssertNativeState(control, minimum, expectedMaximum, expectedValue);
+    }
+
+    [WinFormsTheory]
+    [InlineData(ProgressBarStyle.Blocks, ProgressBarStyle.Continuous)]
+    [InlineData(ProgressBarStyle.Blocks, ProgressBarStyle.Marquee)]
+    [InlineData(ProgressBarStyle.Continuous, ProgressBarStyle.Blocks)]
+    [InlineData(ProgressBarStyle.Continuous, ProgressBarStyle.Marquee)]
+    [InlineData(ProgressBarStyle.Marquee, ProgressBarStyle.Blocks)]
+    [InlineData(ProgressBarStyle.Marquee, ProgressBarStyle.Continuous)]
+    public void ProgressBar_Style_SetWithHandle_UpdatesNativeStyleAndKeepsRange(ProgressBarStyle originalStyle, ProgressBarStyle style)
+    {
+        // Switching styles recreates the native control with the matching smooth/marquee style
+        // bits and restores the configured range and step on the new window.
+        using ProgressBar control = new()
+        {
+            Style = originalStyle,
+            Maximum = 80,
+            Minimum = 10,
+            Step = 6,
+            Value = 30
+        };
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        AssertNativeStyle(control, originalStyle);
+
+        control.Style = style;
+        Assert.Equal(style, control.Style);
+        AssertNativeStyle(control, style);
+        Assert.Equal(10, GetNativeMinimum(control));
+        Assert.Equal(80, GetNativeMaximum(control));
+        Assert.Equal(6, GetNativeStep(control));
+        Assert.Equal(30, control.Value);
+
+        if (style != ProgressBarStyle.Marquee)
+        {
+            Assert.Equal(30, GetNativePosition(control));
+            control.PerformStep();
+            Assert.Equal(36, control.Value);
+            Assert.Equal(36, GetNativePosition(control));
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(250, true)]
+    [InlineData(int.MaxValue, true)]
+    public void ProgressBar_MarqueeAnimationSpeed_SetWithHandleMarquee_SendsSetMarquee(int speed, bool expectedEnabled)
+    {
+        // In marquee mode a speed change starts the animation with that speed, or stops it
+        // when the speed is zero.
+        using SetMarqueeProgressBar control = new()
+        {
+            Style = ProgressBarStyle.Marquee
+        };
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        Assert.Equal((true, 100), Assert.Single(control.SetMarqueeMessages));
+        control.SetMarqueeMessages.Clear();
+
+        control.MarqueeAnimationSpeed = speed;
+        Assert.Equal(speed, control.MarqueeAnimationSpeed);
+        Assert.Equal((expectedEnabled, speed), Assert.Single(control.SetMarqueeMessages));
+    }
+
+    [WinFormsTheory]
+    [InlineData(0, false)]
+    [InlineData(40, true)]
+    public void ProgressBar_Handle_CreateMarqueeWithConfiguredSpeed_SendsSetMarquee(int speed, bool expectedEnabled)
+    {
+        // A bar configured for marquee mode before its window exists starts (or keeps stopped)
+        // the animation with the configured speed as soon as the handle is created.
+        using SetMarqueeProgressBar control = new()
+        {
+            Style = ProgressBarStyle.Marquee,
+            MarqueeAnimationSpeed = speed
+        };
+        Assert.Empty(control.SetMarqueeMessages);
+
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        Assert.Equal((expectedEnabled, speed), Assert.Single(control.SetMarqueeMessages));
+        AssertNativeStyle(control, ProgressBarStyle.Marquee);
+    }
+
+    [WinFormsTheory]
+    [InlineData(ProgressBarStyle.Blocks)]
+    [InlineData(ProgressBarStyle.Continuous)]
+    public void ProgressBar_MarqueeAnimationSpeed_SetWithHandleNotMarquee_DoesNotSendSetMarquee(ProgressBarStyle style)
+    {
+        // Outside marquee mode the speed is only stored; no marquee animation is started.
+        using SetMarqueeProgressBar control = new()
+        {
+            Style = style
+        };
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        control.MarqueeAnimationSpeed = 0;
+        control.MarqueeAnimationSpeed = 30;
+        Assert.Equal(30, control.MarqueeAnimationSpeed);
+        Assert.Empty(control.SetMarqueeMessages);
+        AssertNativeStyle(control, style);
+    }
+
+    [WinFormsTheory]
+    [InlineData(0, false)]
+    [InlineData(25, true)]
+    public void ProgressBar_Style_SetMarqueeWithHandle_AppliesCurrentAnimationSpeed(int speed, bool expectedEnabled)
+    {
+        // Switching a live bar into marquee mode starts (or keeps stopped) the animation using
+        // the previously configured speed, and leaving marquee mode sends no further requests.
+        using SetMarqueeProgressBar control = new()
+        {
+            MarqueeAnimationSpeed = speed
+        };
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        Assert.Empty(control.SetMarqueeMessages);
+
+        control.Style = ProgressBarStyle.Marquee;
+        Assert.NotEmpty(control.SetMarqueeMessages);
+        Assert.All(control.SetMarqueeMessages, message => Assert.Equal((expectedEnabled, speed), message));
+
+        control.SetMarqueeMessages.Clear();
+        control.Style = ProgressBarStyle.Blocks;
+        Assert.Empty(control.SetMarqueeMessages);
+        AssertNativeStyle(control, ProgressBarStyle.Blocks);
+    }
+
+    [WinFormsFact]
+    public void ProgressBar_Marquee_StepOperationsWithHandle_ThrowAndKeepValue()
+    {
+        // Step-based operations are rejected in marquee mode without changing the value, and
+        // work again once the bar leaves marquee mode.
+        using ProgressBar control = new()
+        {
+            Value = 40,
+            Step = 15,
+            Style = ProgressBarStyle.Marquee
+        };
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        Assert.Throws<InvalidOperationException>(() => control.Increment(5));
+        Assert.Throws<InvalidOperationException>(control.PerformStep);
+        Assert.Equal(40, control.Value);
+
+        control.Style = ProgressBarStyle.Continuous;
+        Assert.Equal(40, GetNativePosition(control));
+        control.PerformStep();
+        Assert.Equal(55, control.Value);
+        Assert.Equal(55, GetNativePosition(control));
+    }
+
+    private static int GetNativePosition(ProgressBar control)
+        => (int)PInvokeCore.SendMessage(control, PInvoke.PBM_GETPOS);
+
+    private static int GetNativeMinimum(ProgressBar control)
+        => (int)PInvokeCore.SendMessage(control, PInvoke.PBM_GETRANGE, (WPARAM)(BOOL)true);
+
+    private static int GetNativeMaximum(ProgressBar control)
+        => (int)PInvokeCore.SendMessage(control, PInvoke.PBM_GETRANGE, (WPARAM)(BOOL)false);
+
+    private static int GetNativeStep(ProgressBar control)
+        => (int)PInvokeCore.SendMessage(control, PInvoke.PBM_GETSTEP);
+
+    private static void AssertNativeState(ProgressBar control, int expectedMinimum, int expectedMaximum, int expectedPosition)
+    {
+        Assert.Equal(expectedMinimum, GetNativeMinimum(control));
+        Assert.Equal(expectedMaximum, GetNativeMaximum(control));
+        Assert.Equal(expectedPosition, GetNativePosition(control));
+    }
+
+    private static void AssertNativeStyle(ProgressBar control, ProgressBarStyle style)
+    {
+        uint nativeStyle = (uint)PInvokeCore.GetWindowLong(control, WINDOW_LONG_PTR_INDEX.GWL_STYLE);
+        Assert.Equal(style == ProgressBarStyle.Continuous, (nativeStyle & PInvoke.PBS_SMOOTH) != 0);
+        Assert.Equal(style == ProgressBarStyle.Marquee, (nativeStyle & PInvoke.PBS_MARQUEE) != 0);
+    }
+
+    private class SetMarqueeProgressBar : ProgressBar
+    {
+        public List<(bool Enabled, int Speed)> SetMarqueeMessages { get; } = [];
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == (int)PInvoke.PBM_SETMARQUEE)
+            {
+                SetMarqueeMessages.Add((m.WParam != 0, (int)m.LParam));
+            }
+
+            base.WndProc(ref m);
+        }
     }
 
     [WinFormsFact]

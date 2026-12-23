@@ -382,6 +382,8 @@ ITextRangeProvider
 IToggleProvider
 IUIAutomation
 IUIAutomationElement
+IUIAutomationGridPattern
+IUIAutomationValuePattern
 IValueProvider
 IVBFormat
 IVBGetControl
@@ -604,6 +606,7 @@ SIZE_*
 START_PAGE_GENERAL
 STATIC_STYLES
 STATUSCLASSNAME
+STYLESTRUCT
 stc4
 STGC
 StgCreateDocfileOnILockBytes

@@ -8,16 +8,16 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class DragEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_IDataObject_Int_Int_Int_DragDropEffects_DragDropEffects_TestData()
+    public static IEnumerable<TheoryDataRow<IDataObject, int, int, int, DragDropEffects, DragDropEffects>> Ctor_IDataObject_Int_Int_Int_DragDropEffects_DragDropEffects_TestData()
     {
-        yield return new object[] { null, -1, -2, -3, DragDropEffects.None - 1, DragDropEffects.None - 1 };
-        yield return new object[] { new CustomDataObject(), 1, 2, 3, DragDropEffects.Copy, DragDropEffects.Move };
+        yield return new(null, -1, -2, -3, DragDropEffects.None - 1, DragDropEffects.None - 1);
+        yield return new(new CustomDataObject(), 1, 2, 3, DragDropEffects.Copy, DragDropEffects.Move);
     }
 
-    public static IEnumerable<object[]> Ctor_IDataObject_Int_Int_Int_DragDropEffects_DragDropEffects_DropImageType_string_string_TestData()
+    public static IEnumerable<TheoryDataRow<IDataObject, int, int, int, DragDropEffects, DragDropEffects, DropImageType, string, string>> Ctor_IDataObject_Int_Int_Int_DragDropEffects_DragDropEffects_DropImageType_string_string_TestData()
     {
-        yield return new object[] { null, -1, -2, -3, DragDropEffects.None - 1, DragDropEffects.None - 1, (DropImageType.Invalid - 1), null, null };
-        yield return new object[] { new CustomDataObject(), 1, 2, 3, DragDropEffects.Copy, DragDropEffects.Move, DropImageType.Copy, "Move to %1", "Documents" };
+        yield return new(null, -1, -2, -3, DragDropEffects.None - 1, DragDropEffects.None - 1, (DropImageType.Invalid - 1), null, null);
+        yield return new(new CustomDataObject(), 1, 2, 3, DragDropEffects.Copy, DragDropEffects.Move, DropImageType.Copy, "Move to %1", "Documents");
     }
 
     [Theory]

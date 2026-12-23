@@ -192,22 +192,22 @@ public class ScrollableControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SetClientRectangle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int, int, int, Rectangle>> SetClientRectangle_TestData()
     {
         const int width = 70;
         const int height = 80;
 
         // create handle
-        yield return new object[] { true, width, height, width - 20, height + 50, new Rectangle(0, 0, width - SystemInformation.VerticalScrollBarWidth, height) };
-        yield return new object[] { true, width, height, width + 50, height - 20, new Rectangle(0, 0, width, height - SystemInformation.HorizontalScrollBarHeight) };
-        yield return new object[] { true, width, height, width + 50, height + 50, new Rectangle(0, 0, width - SystemInformation.VerticalScrollBarWidth, height - SystemInformation.HorizontalScrollBarHeight) };
-        yield return new object[] { true, width, height, width - 20, height - 20, new Rectangle(0, 0, width, height) };
+        yield return new(true, width, height, width - 20, height + 50, new Rectangle(0, 0, width - SystemInformation.VerticalScrollBarWidth, height));
+        yield return new(true, width, height, width + 50, height - 20, new Rectangle(0, 0, width, height - SystemInformation.HorizontalScrollBarHeight));
+        yield return new(true, width, height, width + 50, height + 50, new Rectangle(0, 0, width - SystemInformation.VerticalScrollBarWidth, height - SystemInformation.HorizontalScrollBarHeight));
+        yield return new(true, width, height, width - 20, height - 20, new Rectangle(0, 0, width, height));
 
         // no handle
-        yield return new object[] { false, width, height, width + 50, height - 20, new Rectangle(0, 0, width, height) };
-        yield return new object[] { false, width, height, width - 20, height + 50, new Rectangle(0, 0, width, height) };
-        yield return new object[] { false, width, height, width + 50, height + 50, new Rectangle(0, 0, width, height) };
-        yield return new object[] { false, width, height, width - 20, height - 20, new Rectangle(0, 0, width, height) };
+        yield return new(false, width, height, width + 50, height - 20, new Rectangle(0, 0, width, height));
+        yield return new(false, width, height, width - 20, height + 50, new Rectangle(0, 0, width, height));
+        yield return new(false, width, height, width + 50, height + 50, new Rectangle(0, 0, width, height));
+        yield return new(false, width, height, width - 20, height - 20, new Rectangle(0, 0, width, height));
     }
 
     [WinFormsTheory]
@@ -325,16 +325,16 @@ public class ScrollableControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> AutoScrollMargin_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Size, int>> AutoScrollMargin_Set_TestData()
     {
-        yield return new object[] { true, new Size(0, 0), 0 };
-        yield return new object[] { true, new Size(1, 0), 1 };
-        yield return new object[] { true, new Size(0, 1), 1 };
-        yield return new object[] { true, new Size(1, 2), 1 };
-        yield return new object[] { false, new Size(0, 0), 0 };
-        yield return new object[] { false, new Size(1, 0), 0 };
-        yield return new object[] { false, new Size(0, 1), 0 };
-        yield return new object[] { false, new Size(1, 2), 0 };
+        yield return new(true, new Size(0, 0), 0);
+        yield return new(true, new Size(1, 0), 1);
+        yield return new(true, new Size(0, 1), 1);
+        yield return new(true, new Size(1, 2), 1);
+        yield return new(false, new Size(0, 0), 0);
+        yield return new(false, new Size(1, 0), 0);
+        yield return new(false, new Size(0, 1), 0);
+        yield return new(false, new Size(1, 2), 0);
     }
 
     [WinFormsTheory]
@@ -552,19 +552,19 @@ public class ScrollableControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> AutoScrollMinSize_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Size, bool, int>> AutoScrollMinSize_TestData()
     {
-        yield return new object[] { true, new Size(-1, -2), true, 3 };
-        yield return new object[] { true, new Size(0, 0), true, 0 };
-        yield return new object[] { true, new Size(1, 0), true, 4 };
-        yield return new object[] { true, new Size(0, 1), true, 4 };
-        yield return new object[] { true, new Size(1, 2), true, 4 };
+        yield return new(true, new Size(-1, -2), true, 3);
+        yield return new(true, new Size(0, 0), true, 0);
+        yield return new(true, new Size(1, 0), true, 4);
+        yield return new(true, new Size(0, 1), true, 4);
+        yield return new(true, new Size(1, 2), true, 4);
 
-        yield return new object[] { false, new Size(-1, -2), true, 3 };
-        yield return new object[] { false, new Size(0, 0), false, 0 };
-        yield return new object[] { false, new Size(1, 0), true, 4 };
-        yield return new object[] { false, new Size(0, 1), true, 4 };
-        yield return new object[] { false, new Size(1, 2), true, 4 };
+        yield return new(false, new Size(-1, -2), true, 3);
+        yield return new(false, new Size(0, 0), false, 0);
+        yield return new(false, new Size(1, 0), true, 4);
+        yield return new(false, new Size(0, 1), true, 4);
+        yield return new(false, new Size(1, 2), true, 4);
     }
 
     [WinFormsTheory]
@@ -596,19 +596,19 @@ public class ScrollableControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> AutoScrollMinSize_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, Size, bool, int, int>> AutoScrollMinSize_WithHandle_TestData()
     {
-        yield return new object[] { true, new Size(-1, -2), true, 3, 0 };
-        yield return new object[] { true, new Size(0, 0), true, 0, 0 };
-        yield return new object[] { true, new Size(1, 0), true, 4, 2 };
-        yield return new object[] { true, new Size(0, 1), true, 4, 2 };
-        yield return new object[] { true, new Size(1, 2), true, 4, 2 };
+        yield return new(true, new Size(-1, -2), true, 3, 0);
+        yield return new(true, new Size(0, 0), true, 0, 0);
+        yield return new(true, new Size(1, 0), true, 4, 2);
+        yield return new(true, new Size(0, 1), true, 4, 2);
+        yield return new(true, new Size(1, 2), true, 4, 2);
 
-        yield return new object[] { false, new Size(-1, -2), true, 3, 0 };
-        yield return new object[] { false, new Size(0, 0), false, 0, 0 };
-        yield return new object[] { false, new Size(1, 0), true, 4, 2 };
-        yield return new object[] { false, new Size(0, 1), true, 4, 2 };
-        yield return new object[] { false, new Size(1, 2), true, 4, 2 };
+        yield return new(false, new Size(-1, -2), true, 3, 0);
+        yield return new(false, new Size(0, 0), false, 0, 0);
+        yield return new(false, new Size(1, 0), true, 4, 2);
+        yield return new(false, new Size(0, 1), true, 4, 2);
+        yield return new(false, new Size(1, 2), true, 4, 2);
     }
 
     [WinFormsTheory]
@@ -979,45 +979,45 @@ public class ScrollableControlTests
         Assert.Equal(0x0010, SubScrollableControl.ScrollStateFullDrag);
     }
 
-    public static IEnumerable<object[]> AdjustFormScrollbars_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, bool, int, bool, int, bool, bool, int, bool, int>> AdjustFormScrollbars_TestData()
     {
         foreach (RightToLeft rightToLeft in Enum.GetValues(typeof(RightToLeft)))
         {
-            yield return new object[] { rightToLeft, true, 0, true, 0, false, false, 0, false, 0 };
-            yield return new object[] { rightToLeft, true, 0, true, 0, true, false, 0, false, 0 };
-            yield return new object[] { rightToLeft, true, 0, true, 1, false, false, 0, false, 0 };
-            yield return new object[] { rightToLeft, true, 0, true, 1, true, false, 0, false, 0 };
-            yield return new object[] { rightToLeft, true, 1, true, 0, false, false, 0, false, 0 };
-            yield return new object[] { rightToLeft, true, 1, true, 0, true, false, 0, false, 0 };
-            yield return new object[] { rightToLeft, true, 1, true, 1, false, false, 0, false, 1 };
-            yield return new object[] { rightToLeft, true, 1, true, 1, true, false, 0, false, 1 };
+            yield return new(rightToLeft, true, 0, true, 0, false, false, 0, false, 0);
+            yield return new(rightToLeft, true, 0, true, 0, true, false, 0, false, 0);
+            yield return new(rightToLeft, true, 0, true, 1, false, false, 0, false, 0);
+            yield return new(rightToLeft, true, 0, true, 1, true, false, 0, false, 0);
+            yield return new(rightToLeft, true, 1, true, 0, false, false, 0, false, 0);
+            yield return new(rightToLeft, true, 1, true, 0, true, false, 0, false, 0);
+            yield return new(rightToLeft, true, 1, true, 1, false, false, 0, false, 1);
+            yield return new(rightToLeft, true, 1, true, 1, true, false, 0, false, 1);
 
-            yield return new object[] { rightToLeft, true, 0, false, 0, false, false, 0, false, 0 };
-            yield return new object[] { rightToLeft, true, 0, false, 0, true, false, 0, false, 0 };
-            yield return new object[] { rightToLeft, true, 0, false, 1, false, false, 0, false, 0 };
-            yield return new object[] { rightToLeft, true, 0, false, 1, true, false, 0, false, 0 };
-            yield return new object[] { rightToLeft, true, 1, false, 0, false, false, 0, false, 0 };
-            yield return new object[] { rightToLeft, true, 1, false, 0, true, false, 0, false, 0 };
-            yield return new object[] { rightToLeft, true, 1, false, 1, false, false, 0, false, 1 };
-            yield return new object[] { rightToLeft, true, 1, false, 1, true, false, 0, false, 1 };
+            yield return new(rightToLeft, true, 0, false, 0, false, false, 0, false, 0);
+            yield return new(rightToLeft, true, 0, false, 0, true, false, 0, false, 0);
+            yield return new(rightToLeft, true, 0, false, 1, false, false, 0, false, 0);
+            yield return new(rightToLeft, true, 0, false, 1, true, false, 0, false, 0);
+            yield return new(rightToLeft, true, 1, false, 0, false, false, 0, false, 0);
+            yield return new(rightToLeft, true, 1, false, 0, true, false, 0, false, 0);
+            yield return new(rightToLeft, true, 1, false, 1, false, false, 0, false, 1);
+            yield return new(rightToLeft, true, 1, false, 1, true, false, 0, false, 1);
 
-            yield return new object[] { rightToLeft, false, 0, true, 0, false, false, 0, false, 0 };
-            yield return new object[] { rightToLeft, false, 0, true, 0, true, false, 0, false, 0 };
-            yield return new object[] { rightToLeft, false, 0, true, 1, false, false, 0, false, 0 };
-            yield return new object[] { rightToLeft, false, 0, true, 1, true, false, 0, false, 0 };
-            yield return new object[] { rightToLeft, false, 1, true, 0, false, false, 0, false, 0 };
-            yield return new object[] { rightToLeft, false, 1, true, 0, true, false, 0, false, 0 };
-            yield return new object[] { rightToLeft, false, 1, true, 1, false, false, 0, false, 1 };
-            yield return new object[] { rightToLeft, false, 1, true, 1, true, false, 0, false, 1 };
+            yield return new(rightToLeft, false, 0, true, 0, false, false, 0, false, 0);
+            yield return new(rightToLeft, false, 0, true, 0, true, false, 0, false, 0);
+            yield return new(rightToLeft, false, 0, true, 1, false, false, 0, false, 0);
+            yield return new(rightToLeft, false, 0, true, 1, true, false, 0, false, 0);
+            yield return new(rightToLeft, false, 1, true, 0, false, false, 0, false, 0);
+            yield return new(rightToLeft, false, 1, true, 0, true, false, 0, false, 0);
+            yield return new(rightToLeft, false, 1, true, 1, false, false, 0, false, 1);
+            yield return new(rightToLeft, false, 1, true, 1, true, false, 0, false, 1);
 
-            yield return new object[] { rightToLeft, false, 0, false, 0, false, false, 0, false, 0 };
-            yield return new object[] { rightToLeft, false, 0, false, 0, true, false, 0, false, 0 };
-            yield return new object[] { rightToLeft, false, 0, false, 1, false, false, 0, false, 1 };
-            yield return new object[] { rightToLeft, false, 0, false, 1, true, false, 0, false, 1 };
-            yield return new object[] { rightToLeft, false, 1, false, 0, false, false, 1, false, 0 };
-            yield return new object[] { rightToLeft, false, 1, false, 0, true, false, 1, false, 0 };
-            yield return new object[] { rightToLeft, false, 1, false, 1, false, false, 1, false, 1 };
-            yield return new object[] { rightToLeft, false, 1, false, 1, true, false, 1, false, 1 };
+            yield return new(rightToLeft, false, 0, false, 0, false, false, 0, false, 0);
+            yield return new(rightToLeft, false, 0, false, 0, true, false, 0, false, 0);
+            yield return new(rightToLeft, false, 0, false, 1, false, false, 0, false, 1);
+            yield return new(rightToLeft, false, 0, false, 1, true, false, 0, false, 1);
+            yield return new(rightToLeft, false, 1, false, 0, false, false, 1, false, 0);
+            yield return new(rightToLeft, false, 1, false, 0, true, false, 1, false, 0);
+            yield return new(rightToLeft, false, 1, false, 1, false, false, 1, false, 1);
+            yield return new(rightToLeft, false, 1, false, 1, true, false, 1, false, 1);
         }
     }
 
@@ -1070,45 +1070,45 @@ public class ScrollableControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> AdjustFormScrollbars_AutoScrollMinSize_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, bool, int, bool, int, bool, bool, int, bool, int>> AdjustFormScrollbars_AutoScrollMinSize_TestData()
     {
         foreach (RightToLeft rightToLeft in Enum.GetValues(typeof(RightToLeft)))
         {
-            yield return new object[] { rightToLeft, true, 0, true, 0, false, true, 0, true, 0 };
-            yield return new object[] { rightToLeft, true, 0, true, 0, true, true, 0, true, 0 };
-            yield return new object[] { rightToLeft, true, 0, true, 1, false, true, 0, true, 0 };
-            yield return new object[] { rightToLeft, true, 0, true, 1, true, true, 0, true, 1 };
-            yield return new object[] { rightToLeft, true, 1, true, 0, false, true, 0, true, 0 };
-            yield return new object[] { rightToLeft, true, 1, true, 0, true, true, 1, true, 0 };
-            yield return new object[] { rightToLeft, true, 1, true, 1, false, true, 0, true, 0 };
-            yield return new object[] { rightToLeft, true, 1, true, 1, true, true, 1, true, 1 };
+            yield return new(rightToLeft, true, 0, true, 0, false, true, 0, true, 0);
+            yield return new(rightToLeft, true, 0, true, 0, true, true, 0, true, 0);
+            yield return new(rightToLeft, true, 0, true, 1, false, true, 0, true, 0);
+            yield return new(rightToLeft, true, 0, true, 1, true, true, 0, true, 1);
+            yield return new(rightToLeft, true, 1, true, 0, false, true, 0, true, 0);
+            yield return new(rightToLeft, true, 1, true, 0, true, true, 1, true, 0);
+            yield return new(rightToLeft, true, 1, true, 1, false, true, 0, true, 0);
+            yield return new(rightToLeft, true, 1, true, 1, true, true, 1, true, 1);
 
-            yield return new object[] { rightToLeft, true, 0, false, 0, false, true, 0, true, 0 };
-            yield return new object[] { rightToLeft, true, 0, false, 0, true, true, 0, true, 0 };
-            yield return new object[] { rightToLeft, true, 0, false, 1, false, true, 0, true, 0 };
-            yield return new object[] { rightToLeft, true, 0, false, 1, true, true, 0, true, 1 };
-            yield return new object[] { rightToLeft, true, 1, false, 0, false, true, 0, true, 0 };
-            yield return new object[] { rightToLeft, true, 1, false, 0, true, true, 1, true, 0 };
-            yield return new object[] { rightToLeft, true, 1, false, 1, false, true, 0, true, 0 };
-            yield return new object[] { rightToLeft, true, 1, false, 1, true, true, 1, true, 1 };
+            yield return new(rightToLeft, true, 0, false, 0, false, true, 0, true, 0);
+            yield return new(rightToLeft, true, 0, false, 0, true, true, 0, true, 0);
+            yield return new(rightToLeft, true, 0, false, 1, false, true, 0, true, 0);
+            yield return new(rightToLeft, true, 0, false, 1, true, true, 0, true, 1);
+            yield return new(rightToLeft, true, 1, false, 0, false, true, 0, true, 0);
+            yield return new(rightToLeft, true, 1, false, 0, true, true, 1, true, 0);
+            yield return new(rightToLeft, true, 1, false, 1, false, true, 0, true, 0);
+            yield return new(rightToLeft, true, 1, false, 1, true, true, 1, true, 1);
 
-            yield return new object[] { rightToLeft, false, 0, true, 0, false, true, 0, true, 0 };
-            yield return new object[] { rightToLeft, false, 0, true, 0, true, true, 0, true, 0 };
-            yield return new object[] { rightToLeft, false, 0, true, 1, false, true, 0, true, 0 };
-            yield return new object[] { rightToLeft, false, 0, true, 1, true, true, 0, true, 1 };
-            yield return new object[] { rightToLeft, false, 1, true, 0, false, true, 0, true, 0 };
-            yield return new object[] { rightToLeft, false, 1, true, 0, true, true, 1, true, 0 };
-            yield return new object[] { rightToLeft, false, 1, true, 1, false, true, 0, true, 0 };
-            yield return new object[] { rightToLeft, false, 1, true, 1, true, true, 1, true, 1 };
+            yield return new(rightToLeft, false, 0, true, 0, false, true, 0, true, 0);
+            yield return new(rightToLeft, false, 0, true, 0, true, true, 0, true, 0);
+            yield return new(rightToLeft, false, 0, true, 1, false, true, 0, true, 0);
+            yield return new(rightToLeft, false, 0, true, 1, true, true, 0, true, 1);
+            yield return new(rightToLeft, false, 1, true, 0, false, true, 0, true, 0);
+            yield return new(rightToLeft, false, 1, true, 0, true, true, 1, true, 0);
+            yield return new(rightToLeft, false, 1, true, 1, false, true, 0, true, 0);
+            yield return new(rightToLeft, false, 1, true, 1, true, true, 1, true, 1);
 
-            yield return new object[] { rightToLeft, false, 0, false, 0, false, false, 0, false, 0 };
-            yield return new object[] { rightToLeft, false, 0, false, 0, true, true, 0, true, 0 };
-            yield return new object[] { rightToLeft, false, 0, false, 1, false, true, 0, true, 0 };
-            yield return new object[] { rightToLeft, false, 0, false, 1, true, true, 0, true, 1 };
-            yield return new object[] { rightToLeft, false, 1, false, 0, false, true, 0, true, 0 };
-            yield return new object[] { rightToLeft, false, 1, false, 0, true, true, 1, true, 0 };
-            yield return new object[] { rightToLeft, false, 1, false, 1, false, true, 0, true, 0 };
-            yield return new object[] { rightToLeft, false, 1, false, 1, true, true, 1, true, 1 };
+            yield return new(rightToLeft, false, 0, false, 0, false, false, 0, false, 0);
+            yield return new(rightToLeft, false, 0, false, 0, true, true, 0, true, 0);
+            yield return new(rightToLeft, false, 0, false, 1, false, true, 0, true, 0);
+            yield return new(rightToLeft, false, 0, false, 1, true, true, 0, true, 1);
+            yield return new(rightToLeft, false, 1, false, 0, false, true, 0, true, 0);
+            yield return new(rightToLeft, false, 1, false, 0, true, true, 1, true, 0);
+            yield return new(rightToLeft, false, 1, false, 1, false, true, 0, true, 0);
+            yield return new(rightToLeft, false, 1, false, 1, true, true, 1, true, 1);
         }
     }
 
@@ -1137,45 +1137,45 @@ public class ScrollableControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> AdjustFormScrollbars_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, bool, int, bool, int, bool, bool, int, bool, int, int>> AdjustFormScrollbars_WithHandle_TestData()
     {
         foreach (RightToLeft rightToLeft in Enum.GetValues(typeof(RightToLeft)))
         {
-            yield return new object[] { rightToLeft, true, 0, true, 0, false, false, 0, false, 0, 1 };
-            yield return new object[] { rightToLeft, true, 0, true, 0, true, false, 0, false, 0, 1 };
-            yield return new object[] { rightToLeft, true, 0, true, 1, false, false, 0, false, 0, 0 };
-            yield return new object[] { rightToLeft, true, 0, true, 1, true, false, 0, false, 0, 0 };
-            yield return new object[] { rightToLeft, true, 1, true, 0, false, false, 0, false, 0, 0 };
-            yield return new object[] { rightToLeft, true, 1, true, 0, true, false, 0, false, 0, 0 };
-            yield return new object[] { rightToLeft, true, 1, true, 1, false, false, 0, false, 1, 0 };
-            yield return new object[] { rightToLeft, true, 1, true, 1, true, false, 0, false, 1, 0 };
+            yield return new(rightToLeft, true, 0, true, 0, false, false, 0, false, 0, 1);
+            yield return new(rightToLeft, true, 0, true, 0, true, false, 0, false, 0, 1);
+            yield return new(rightToLeft, true, 0, true, 1, false, false, 0, false, 0, 0);
+            yield return new(rightToLeft, true, 0, true, 1, true, false, 0, false, 0, 0);
+            yield return new(rightToLeft, true, 1, true, 0, false, false, 0, false, 0, 0);
+            yield return new(rightToLeft, true, 1, true, 0, true, false, 0, false, 0, 0);
+            yield return new(rightToLeft, true, 1, true, 1, false, false, 0, false, 1, 0);
+            yield return new(rightToLeft, true, 1, true, 1, true, false, 0, false, 1, 0);
 
-            yield return new object[] { rightToLeft, true, 0, false, 0, false, false, 0, false, 0, 1 };
-            yield return new object[] { rightToLeft, true, 0, false, 0, true, false, 0, false, 0, 1 };
-            yield return new object[] { rightToLeft, true, 0, false, 1, false, false, 0, false, 0, 0 };
-            yield return new object[] { rightToLeft, true, 0, false, 1, true, false, 0, false, 0, 0 };
-            yield return new object[] { rightToLeft, true, 1, false, 0, false, false, 0, false, 0, 0 };
-            yield return new object[] { rightToLeft, true, 1, false, 0, true, false, 0, false, 0, 0 };
-            yield return new object[] { rightToLeft, true, 1, false, 1, false, false, 0, false, 1, 0 };
-            yield return new object[] { rightToLeft, true, 1, false, 1, true, false, 0, false, 1, 0 };
+            yield return new(rightToLeft, true, 0, false, 0, false, false, 0, false, 0, 1);
+            yield return new(rightToLeft, true, 0, false, 0, true, false, 0, false, 0, 1);
+            yield return new(rightToLeft, true, 0, false, 1, false, false, 0, false, 0, 0);
+            yield return new(rightToLeft, true, 0, false, 1, true, false, 0, false, 0, 0);
+            yield return new(rightToLeft, true, 1, false, 0, false, false, 0, false, 0, 0);
+            yield return new(rightToLeft, true, 1, false, 0, true, false, 0, false, 0, 0);
+            yield return new(rightToLeft, true, 1, false, 1, false, false, 0, false, 1, 0);
+            yield return new(rightToLeft, true, 1, false, 1, true, false, 0, false, 1, 0);
 
-            yield return new object[] { rightToLeft, false, 0, true, 0, false, false, 0, false, 0, 1 };
-            yield return new object[] { rightToLeft, false, 0, true, 0, true, false, 0, false, 0, 1 };
-            yield return new object[] { rightToLeft, false, 0, true, 1, false, false, 0, false, 0, 0 };
-            yield return new object[] { rightToLeft, false, 0, true, 1, true, false, 0, false, 0, 0 };
-            yield return new object[] { rightToLeft, false, 1, true, 0, false, false, 0, false, 0, 0 };
-            yield return new object[] { rightToLeft, false, 1, true, 0, true, false, 0, false, 0, 0 };
-            yield return new object[] { rightToLeft, false, 1, true, 1, false, false, 0, false, 1, 0 };
-            yield return new object[] { rightToLeft, false, 1, true, 1, true, false, 0, false, 1, 0 };
+            yield return new(rightToLeft, false, 0, true, 0, false, false, 0, false, 0, 1);
+            yield return new(rightToLeft, false, 0, true, 0, true, false, 0, false, 0, 1);
+            yield return new(rightToLeft, false, 0, true, 1, false, false, 0, false, 0, 0);
+            yield return new(rightToLeft, false, 0, true, 1, true, false, 0, false, 0, 0);
+            yield return new(rightToLeft, false, 1, true, 0, false, false, 0, false, 0, 0);
+            yield return new(rightToLeft, false, 1, true, 0, true, false, 0, false, 0, 0);
+            yield return new(rightToLeft, false, 1, true, 1, false, false, 0, false, 1, 0);
+            yield return new(rightToLeft, false, 1, true, 1, true, false, 0, false, 1, 0);
 
-            yield return new object[] { rightToLeft, false, 0, false, 0, false, false, 0, false, 0, 0 };
-            yield return new object[] { rightToLeft, false, 0, false, 0, true, false, 0, false, 0, 0 };
-            yield return new object[] { rightToLeft, false, 0, false, 1, false, false, 0, false, 1, 0 };
-            yield return new object[] { rightToLeft, false, 0, false, 1, true, false, 0, false, 1, 0 };
-            yield return new object[] { rightToLeft, false, 1, false, 0, false, false, 1, false, 0, 0 };
-            yield return new object[] { rightToLeft, false, 1, false, 0, true, false, 1, false, 0, 0 };
-            yield return new object[] { rightToLeft, false, 1, false, 1, false, false, 1, false, 1, 0 };
-            yield return new object[] { rightToLeft, false, 1, false, 1, true, false, 1, false, 1, 0 };
+            yield return new(rightToLeft, false, 0, false, 0, false, false, 0, false, 0, 0);
+            yield return new(rightToLeft, false, 0, false, 0, true, false, 0, false, 0, 0);
+            yield return new(rightToLeft, false, 0, false, 1, false, false, 0, false, 1, 0);
+            yield return new(rightToLeft, false, 0, false, 1, true, false, 0, false, 1, 0);
+            yield return new(rightToLeft, false, 1, false, 0, false, false, 1, false, 0, 0);
+            yield return new(rightToLeft, false, 1, false, 0, true, false, 1, false, 0, 0);
+            yield return new(rightToLeft, false, 1, false, 1, false, false, 1, false, 1, 0);
+            yield return new(rightToLeft, false, 1, false, 1, true, false, 1, false, 1, 0);
         }
     }
 
@@ -1248,45 +1248,45 @@ public class ScrollableControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> AdjustFormScrollbars_WithHandleAutoScrollMinSize_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, bool, int, bool, int, bool, bool, int, bool, int, int>> AdjustFormScrollbars_WithHandleAutoScrollMinSize_TestData()
     {
         foreach (RightToLeft rightToLeft in Enum.GetValues(typeof(RightToLeft)))
         {
-            yield return new object[] { rightToLeft, true, 0, true, 0, false, true, 0, true, 0, 2 };
-            yield return new object[] { rightToLeft, true, 0, true, 0, true, true, 0, true, 0, 0 };
-            yield return new object[] { rightToLeft, true, 0, true, 1, false, true, 0, true, 0, 2 };
-            yield return new object[] { rightToLeft, true, 0, true, 1, true, true, 0, true, 1, 0 };
-            yield return new object[] { rightToLeft, true, 1, true, 0, false, true, 0, true, 0, 2 };
-            yield return new object[] { rightToLeft, true, 1, true, 0, true, true, 1, true, 0, 0 };
-            yield return new object[] { rightToLeft, true, 1, true, 1, false, true, 0, true, 0, 2 };
-            yield return new object[] { rightToLeft, true, 1, true, 1, true, true, 1, true, 1, 0 };
+            yield return new(rightToLeft, true, 0, true, 0, false, true, 0, true, 0, 2);
+            yield return new(rightToLeft, true, 0, true, 0, true, true, 0, true, 0, 0);
+            yield return new(rightToLeft, true, 0, true, 1, false, true, 0, true, 0, 2);
+            yield return new(rightToLeft, true, 0, true, 1, true, true, 0, true, 1, 0);
+            yield return new(rightToLeft, true, 1, true, 0, false, true, 0, true, 0, 2);
+            yield return new(rightToLeft, true, 1, true, 0, true, true, 1, true, 0, 0);
+            yield return new(rightToLeft, true, 1, true, 1, false, true, 0, true, 0, 2);
+            yield return new(rightToLeft, true, 1, true, 1, true, true, 1, true, 1, 0);
 
-            yield return new object[] { rightToLeft, true, 0, false, 0, false, true, 0, true, 0, 2 };
-            yield return new object[] { rightToLeft, true, 0, false, 0, true, true, 0, true, 0, 1 };
-            yield return new object[] { rightToLeft, true, 0, false, 1, false, true, 0, true, 0, 2 };
-            yield return new object[] { rightToLeft, true, 0, false, 1, true, true, 0, true, 1, 0 };
-            yield return new object[] { rightToLeft, true, 1, false, 0, false, true, 0, true, 0, 2 };
-            yield return new object[] { rightToLeft, true, 1, false, 0, true, true, 1, true, 0, 0 };
-            yield return new object[] { rightToLeft, true, 1, false, 1, false, true, 0, true, 0, 2 };
-            yield return new object[] { rightToLeft, true, 1, false, 1, true, true, 1, true, 1, 0 };
+            yield return new(rightToLeft, true, 0, false, 0, false, true, 0, true, 0, 2);
+            yield return new(rightToLeft, true, 0, false, 0, true, true, 0, true, 0, 1);
+            yield return new(rightToLeft, true, 0, false, 1, false, true, 0, true, 0, 2);
+            yield return new(rightToLeft, true, 0, false, 1, true, true, 0, true, 1, 0);
+            yield return new(rightToLeft, true, 1, false, 0, false, true, 0, true, 0, 2);
+            yield return new(rightToLeft, true, 1, false, 0, true, true, 1, true, 0, 0);
+            yield return new(rightToLeft, true, 1, false, 1, false, true, 0, true, 0, 2);
+            yield return new(rightToLeft, true, 1, false, 1, true, true, 1, true, 1, 0);
 
-            yield return new object[] { rightToLeft, false, 0, true, 0, false, true, 0, true, 0, 2 };
-            yield return new object[] { rightToLeft, false, 0, true, 0, true, true, 0, true, 0, 1 };
-            yield return new object[] { rightToLeft, false, 0, true, 1, false, true, 0, true, 0, 2 };
-            yield return new object[] { rightToLeft, false, 0, true, 1, true, true, 0, true, 1, 0 };
-            yield return new object[] { rightToLeft, false, 1, true, 0, false, true, 0, true, 0, 2 };
-            yield return new object[] { rightToLeft, false, 1, true, 0, true, true, 1, true, 0, 0 };
-            yield return new object[] { rightToLeft, false, 1, true, 1, false, true, 0, true, 0, 2 };
-            yield return new object[] { rightToLeft, false, 1, true, 1, true, true, 1, true, 1, 0 };
+            yield return new(rightToLeft, false, 0, true, 0, false, true, 0, true, 0, 2);
+            yield return new(rightToLeft, false, 0, true, 0, true, true, 0, true, 0, 1);
+            yield return new(rightToLeft, false, 0, true, 1, false, true, 0, true, 0, 2);
+            yield return new(rightToLeft, false, 0, true, 1, true, true, 0, true, 1, 0);
+            yield return new(rightToLeft, false, 1, true, 0, false, true, 0, true, 0, 2);
+            yield return new(rightToLeft, false, 1, true, 0, true, true, 1, true, 0, 0);
+            yield return new(rightToLeft, false, 1, true, 1, false, true, 0, true, 0, 2);
+            yield return new(rightToLeft, false, 1, true, 1, true, true, 1, true, 1, 0);
 
-            yield return new object[] { rightToLeft, false, 0, false, 0, false, false, 0, false, 0, 0 };
-            yield return new object[] { rightToLeft, false, 0, false, 0, true, true, 0, true, 0, 1 };
-            yield return new object[] { rightToLeft, false, 0, false, 1, false, true, 0, true, 0, 2 };
-            yield return new object[] { rightToLeft, false, 0, false, 1, true, true, 0, true, 1, 0 };
-            yield return new object[] { rightToLeft, false, 1, false, 0, false, true, 0, true, 0, 2 };
-            yield return new object[] { rightToLeft, false, 1, false, 0, true, true, 1, true, 0, 0 };
-            yield return new object[] { rightToLeft, false, 1, false, 1, false, true, 0, true, 0, 2 };
-            yield return new object[] { rightToLeft, false, 1, false, 1, true, true, 1, true, 1, 0 };
+            yield return new(rightToLeft, false, 0, false, 0, false, false, 0, false, 0, 0);
+            yield return new(rightToLeft, false, 0, false, 0, true, true, 0, true, 0, 1);
+            yield return new(rightToLeft, false, 0, false, 1, false, true, 0, true, 0, 2);
+            yield return new(rightToLeft, false, 0, false, 1, true, true, 0, true, 1, 0);
+            yield return new(rightToLeft, false, 1, false, 0, false, true, 0, true, 0, 2);
+            yield return new(rightToLeft, false, 1, false, 0, true, true, 1, true, 0, 0);
+            yield return new(rightToLeft, false, 1, false, 1, false, true, 0, true, 0, 2);
+            yield return new(rightToLeft, false, 1, false, 1, true, true, 1, true, 1, 0);
         }
     }
 
@@ -1384,18 +1384,18 @@ public class ScrollableControlTests
         Assert.False(control.GetTopLevel());
     }
 
-    public static IEnumerable<object[]> OnLayout_TestData()
+    public static IEnumerable<TheoryDataRow<bool, LayoutEventArgs, int, Control>> OnLayout_TestData()
     {
         // The control must be passed along as separate variable in order to be disposed properly.
         Control affectedControl;
 
-        yield return new object[] { true, null, 1, null };
-        yield return new object[] { true, new LayoutEventArgs(null, null), 1, null };
-        yield return new object[] { true, new LayoutEventArgs(affectedControl = new Control(), "affectedProperty"), 2, affectedControl };
+        yield return new(true, null, 1, null);
+        yield return new(true, new LayoutEventArgs(null, null), 1, null);
+        yield return new(true, new LayoutEventArgs(affectedControl = new Control(), "affectedProperty"), 2, affectedControl);
 
-        yield return new object[] { false, null, 1, null };
-        yield return new object[] { false, new LayoutEventArgs(null, null), 1, null };
-        yield return new object[] { false, new LayoutEventArgs(affectedControl = new Control(), "affectedProperty"), 1, affectedControl };
+        yield return new(false, null, 1, null);
+        yield return new(false, new LayoutEventArgs(null, null), 1, null);
+        yield return new(false, new LayoutEventArgs(affectedControl = new Control(), "affectedProperty"), 1, affectedControl);
     }
 
     [WinFormsTheory]
@@ -1454,12 +1454,12 @@ public class ScrollableControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnPaddingChanged_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, EventArgs>> OnPaddingChanged_WithHandle_TestData()
     {
         foreach (bool resizeRedraw in new bool[] { true, false })
         {
-            yield return new object[] { resizeRedraw, null };
-            yield return new object[] { resizeRedraw, new EventArgs() };
+            yield return new(resizeRedraw, null);
+            yield return new(resizeRedraw, new EventArgs());
         }
     }
 
@@ -1503,7 +1503,7 @@ public class ScrollableControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnPaintBackground_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool, Color, Image, ImageLayout>> OnPaintBackground_TestData()
     {
         foreach (bool hScroll in new bool[] { true, false })
         {
@@ -1513,12 +1513,12 @@ public class ScrollableControlTests
                 {
                     foreach (ImageLayout backgroundImageLayout in Enum.GetValues(typeof(ImageLayout)))
                     {
-                        yield return new object[] { hScroll, vScroll, true, Color.Empty, backgroundImage, backgroundImageLayout };
-                        yield return new object[] { hScroll, vScroll, true, Color.Red, backgroundImage, backgroundImageLayout };
-                        yield return new object[] { hScroll, vScroll, true, Color.FromArgb(100, 50, 100, 150), backgroundImage, backgroundImageLayout };
-                        yield return new object[] { hScroll, vScroll, true, Color.FromArgb(0, 50, 100, 150), backgroundImage, backgroundImageLayout };
-                        yield return new object[] { hScroll, vScroll, false, Color.Empty, backgroundImage, backgroundImageLayout };
-                        yield return new object[] { hScroll, vScroll, false, Color.Red, backgroundImage, backgroundImageLayout };
+                        yield return new(hScroll, vScroll, true, Color.Empty, backgroundImage, backgroundImageLayout);
+                        yield return new(hScroll, vScroll, true, Color.Red, backgroundImage, backgroundImageLayout);
+                        yield return new(hScroll, vScroll, true, Color.FromArgb(100, 50, 100, 150), backgroundImage, backgroundImageLayout);
+                        yield return new(hScroll, vScroll, true, Color.FromArgb(0, 50, 100, 150), backgroundImage, backgroundImageLayout);
+                        yield return new(hScroll, vScroll, false, Color.Empty, backgroundImage, backgroundImageLayout);
+                        yield return new(hScroll, vScroll, false, Color.Red, backgroundImage, backgroundImageLayout);
                     }
                 }
             }
@@ -1613,7 +1613,7 @@ public class ScrollableControlTests
         }
     }
 
-    public static IEnumerable<object[]> OnPaintBackground_VisualStyles_on_WithParent_TestData()
+    public static IEnumerable<TheoryDataRow<Control, bool, bool, bool, Color, Image, ImageLayout, int>> OnPaintBackground_VisualStyles_on_WithParent_TestData()
     {
         foreach (Func<Control> parentFactory in new Func<Control>[] { CreateControl, CreateTabPage })
         {
@@ -1629,10 +1629,10 @@ public class ScrollableControlTests
                     {
                         foreach (ImageLayout backgroundImageLayout in Enum.GetValues(typeof(ImageLayout)))
                         {
-                            yield return new object[] { parentFactory(), hScroll, vScroll, true, Color.Empty, backgroundImage, backgroundImageLayout, 0 };
-                            yield return new object[] { parentFactory(), hScroll, vScroll, true, Color.Red, backgroundImage, backgroundImageLayout, 0 };
-                            yield return new object[] { parentFactory(), hScroll, vScroll, false, Color.Empty, backgroundImage, backgroundImageLayout, 0 };
-                            yield return new object[] { parentFactory(), hScroll, vScroll, false, Color.Red, backgroundImage, backgroundImageLayout, 0 };
+                            yield return new(parentFactory(), hScroll, vScroll, true, Color.Empty, backgroundImage, backgroundImageLayout, 0);
+                            yield return new(parentFactory(), hScroll, vScroll, true, Color.Red, backgroundImage, backgroundImageLayout, 0);
+                            yield return new(parentFactory(), hScroll, vScroll, false, Color.Empty, backgroundImage, backgroundImageLayout, 0);
+                            yield return new(parentFactory(), hScroll, vScroll, false, Color.Red, backgroundImage, backgroundImageLayout, 0);
 
                             int expected = parentFactory == CreateTabPage
                                 ? 0
@@ -1640,24 +1640,24 @@ public class ScrollableControlTests
                                     && (hScroll || vScroll)
                                         ? 0
                                         : 1;
-                            yield return new object[] { parentFactory(), hScroll, vScroll, true, Color.FromArgb(100, 50, 100, 150), backgroundImage, backgroundImageLayout, expected };
-                            yield return new object[] { parentFactory(), hScroll, vScroll, true, Color.FromArgb(0, 50, 100, 150), backgroundImage, backgroundImageLayout, expected };
+                            yield return new(parentFactory(), hScroll, vScroll, true, Color.FromArgb(100, 50, 100, 150), backgroundImage, backgroundImageLayout, expected);
+                            yield return new(parentFactory(), hScroll, vScroll, true, Color.FromArgb(0, 50, 100, 150), backgroundImage, backgroundImageLayout, expected);
                         }
                     }
 
-                    yield return new object[] { parentFactory(), hScroll, vScroll, true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
-                    yield return new object[] { parentFactory(), hScroll, vScroll, true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
-                    yield return new object[] { parentFactory(), hScroll, vScroll, true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, expected1 };
-                    yield return new object[] { parentFactory(), hScroll, vScroll, true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, expected1 };
-                    yield return new object[] { parentFactory(), hScroll, vScroll, false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
-                    yield return new object[] { parentFactory(), hScroll, vScroll, false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
+                    yield return new(parentFactory(), hScroll, vScroll, true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
+                    yield return new(parentFactory(), hScroll, vScroll, true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
+                    yield return new(parentFactory(), hScroll, vScroll, true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, expected1);
+                    yield return new(parentFactory(), hScroll, vScroll, true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, expected1);
+                    yield return new(parentFactory(), hScroll, vScroll, false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
+                    yield return new(parentFactory(), hScroll, vScroll, false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
 
-                    yield return new object[] { parentFactory(), hScroll, vScroll, true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1 };
-                    yield return new object[] { parentFactory(), hScroll, vScroll, true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1 };
-                    yield return new object[] { parentFactory(), hScroll, vScroll, true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1 };
-                    yield return new object[] { parentFactory(), hScroll, vScroll, true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1 };
-                    yield return new object[] { parentFactory(), hScroll, vScroll, false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1 };
-                    yield return new object[] { parentFactory(), hScroll, vScroll, false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1 };
+                    yield return new(parentFactory(), hScroll, vScroll, true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1);
+                    yield return new(parentFactory(), hScroll, vScroll, true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1);
+                    yield return new(parentFactory(), hScroll, vScroll, true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1);
+                    yield return new(parentFactory(), hScroll, vScroll, true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1);
+                    yield return new(parentFactory(), hScroll, vScroll, false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1);
+                    yield return new(parentFactory(), hScroll, vScroll, false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, expected1);
                 }
             }
         }
@@ -1775,7 +1775,7 @@ public class ScrollableControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnPaintBackground_WithParentWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool, Color, Image, ImageLayout, int>> OnPaintBackground_WithParentWithHandle_TestData()
     {
         foreach (bool hScroll in new bool[] { true, false })
         {
@@ -1786,28 +1786,28 @@ public class ScrollableControlTests
                     foreach (ImageLayout backgroundImageLayout in Enum.GetValues(typeof(ImageLayout)))
                     {
                         int expected = backgroundImage is not null && (backgroundImageLayout == ImageLayout.Zoom || backgroundImageLayout == ImageLayout.Stretch || backgroundImageLayout == ImageLayout.Center) && (!hScroll && vScroll) ? 0 : 1;
-                        yield return new object[] { hScroll, vScroll, true, Color.Empty, backgroundImage, backgroundImageLayout, 0 };
-                        yield return new object[] { hScroll, vScroll, true, Color.Red, backgroundImage, backgroundImageLayout, 0 };
-                        yield return new object[] { hScroll, vScroll, true, Color.FromArgb(100, 50, 100, 150), backgroundImage, backgroundImageLayout, expected };
-                        yield return new object[] { hScroll, vScroll, true, Color.FromArgb(0, 50, 100, 150), backgroundImage, backgroundImageLayout, expected };
-                        yield return new object[] { hScroll, vScroll, false, Color.Empty, backgroundImage, backgroundImageLayout, 0 };
-                        yield return new object[] { hScroll, vScroll, false, Color.Red, backgroundImage, backgroundImageLayout, 0 };
+                        yield return new(hScroll, vScroll, true, Color.Empty, backgroundImage, backgroundImageLayout, 0);
+                        yield return new(hScroll, vScroll, true, Color.Red, backgroundImage, backgroundImageLayout, 0);
+                        yield return new(hScroll, vScroll, true, Color.FromArgb(100, 50, 100, 150), backgroundImage, backgroundImageLayout, expected);
+                        yield return new(hScroll, vScroll, true, Color.FromArgb(0, 50, 100, 150), backgroundImage, backgroundImageLayout, expected);
+                        yield return new(hScroll, vScroll, false, Color.Empty, backgroundImage, backgroundImageLayout, 0);
+                        yield return new(hScroll, vScroll, false, Color.Red, backgroundImage, backgroundImageLayout, 0);
                     }
                 }
 
-                yield return new object[] { hScroll, vScroll, true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
-                yield return new object[] { hScroll, vScroll, true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
-                yield return new object[] { hScroll, vScroll, true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 1 };
-                yield return new object[] { hScroll, vScroll, true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 1 };
-                yield return new object[] { hScroll, vScroll, false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
-                yield return new object[] { hScroll, vScroll, false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0 };
+                yield return new(hScroll, vScroll, true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
+                yield return new(hScroll, vScroll, true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
+                yield return new(hScroll, vScroll, true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 1);
+                yield return new(hScroll, vScroll, true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 1);
+                yield return new(hScroll, vScroll, false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
+                yield return new(hScroll, vScroll, false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.None, 0);
 
-                yield return new object[] { hScroll, vScroll, true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
-                yield return new object[] { hScroll, vScroll, true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
-                yield return new object[] { hScroll, vScroll, true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
-                yield return new object[] { hScroll, vScroll, true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
-                yield return new object[] { hScroll, vScroll, false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
-                yield return new object[] { hScroll, vScroll, false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1 };
+                yield return new(hScroll, vScroll, true, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
+                yield return new(hScroll, vScroll, true, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
+                yield return new(hScroll, vScroll, true, Color.FromArgb(100, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
+                yield return new(hScroll, vScroll, true, Color.FromArgb(0, 50, 100, 150), new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
+                yield return new(hScroll, vScroll, false, Color.Empty, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
+                yield return new(hScroll, vScroll, false, Color.Red, new Bitmap(10, 10, PixelFormat.Format32bppArgb), ImageLayout.Tile, 1);
             }
         }
     }
@@ -1977,16 +1977,16 @@ public class ScrollableControlTests
         Assert.Equal(2, createdCallCount);
     }
 
-    public static IEnumerable<object[]> OnScroll_TestData()
+    public static IEnumerable<TheoryDataRow<ScrollEventArgs>> OnScroll_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         foreach (ScrollEventType eventType in Enum.GetValues(typeof(ScrollEventType)))
         {
             foreach (ScrollOrientation orientation in Enum.GetValues(typeof(ScrollOrientation)))
             {
-                yield return new object[] { new ScrollEventArgs(eventType, 1, 1, orientation) };
-                yield return new object[] { new ScrollEventArgs(eventType, 1, 2, orientation) };
+                yield return new(new ScrollEventArgs(eventType, 1, 1, orientation));
+                yield return new(new ScrollEventArgs(eventType, 1, 2, orientation));
             }
         }
     }
@@ -2216,18 +2216,18 @@ public class ScrollableControlTests
         Assert.Equal(Padding.Empty, control.Padding);
     }
 
-    public static IEnumerable<object[]> SetAutoScrollMargin_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int, Size, int>> SetAutoScrollMargin_TestData()
     {
-        yield return new object[] { true, -1, -1, new Size(0, 0), 0 };
-        yield return new object[] { true, 0, 0, new Size(0, 0), 0 };
-        yield return new object[] { true, 0, 1, new Size(0, 1), 1 };
-        yield return new object[] { true, 1, 0, new Size(1, 0), 1 };
-        yield return new object[] { true, 1, 2, new Size(1, 2), 1 };
-        yield return new object[] { false, -1, -1, new Size(0, 0), 0 };
-        yield return new object[] { false, 0, 0, new Size(0, 0), 0 };
-        yield return new object[] { false, 0, 1, new Size(0, 1), 0 };
-        yield return new object[] { false, 1, 0, new Size(1, 0), 0 };
-        yield return new object[] { false, 1, 2, new Size(1, 2), 0 };
+        yield return new(true, -1, -1, new Size(0, 0), 0);
+        yield return new(true, 0, 0, new Size(0, 0), 0);
+        yield return new(true, 0, 1, new Size(0, 1), 1);
+        yield return new(true, 1, 0, new Size(1, 0), 1);
+        yield return new(true, 1, 2, new Size(1, 2), 1);
+        yield return new(false, -1, -1, new Size(0, 0), 0);
+        yield return new(false, 0, 0, new Size(0, 0), 0);
+        yield return new(false, 0, 1, new Size(0, 1), 0);
+        yield return new(false, 1, 0, new Size(1, 0), 0);
+        yield return new(false, 1, 2, new Size(1, 2), 0);
     }
 
     [WinFormsTheory]
@@ -2288,38 +2288,38 @@ public class ScrollableControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SetDisplayRectLocation_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int, int, int, Point, Size>> SetDisplayRectLocation_TestData()
     {
         const int width = 70;
         const int height = 80;
         Size scrollableSize = new(100, 150);
         Size nonScrollableSize = new(width, height);
 
-        yield return new object[] { true, width, height, 0, 0, new Point(0, 0), scrollableSize };
-        yield return new object[] { false, width, height, 0, 0, new Point(0, 0), nonScrollableSize };
+        yield return new(true, width, height, 0, 0, new Point(0, 0), scrollableSize);
+        yield return new(false, width, height, 0, 0, new Point(0, 0), nonScrollableSize);
 
-        yield return new object[] { true, width, height, -10, 0, new Point(-10, 0), scrollableSize };
-        yield return new object[] { false, width, height, -10, 0, new Point(0, 0), nonScrollableSize };
+        yield return new(true, width, height, -10, 0, new Point(-10, 0), scrollableSize);
+        yield return new(false, width, height, -10, 0, new Point(0, 0), nonScrollableSize);
 
-        yield return new object[] { true, width, height, 0, -20, new Point(0, -20), scrollableSize };
-        yield return new object[] { false, width, height, 0, -20, new Point(0, 0), nonScrollableSize };
+        yield return new(true, width, height, 0, -20, new Point(0, -20), scrollableSize);
+        yield return new(false, width, height, 0, -20, new Point(0, 0), nonScrollableSize);
 
-        yield return new object[] { true, width, height, -10, -20, new Point(-10, -20), scrollableSize };
-        yield return new object[] { false, width, height, -10, -20, new Point(0, 0), nonScrollableSize };
+        yield return new(true, width, height, -10, -20, new Point(-10, -20), scrollableSize);
+        yield return new(false, width, height, -10, -20, new Point(0, 0), nonScrollableSize);
 
         // Overflow.
-        yield return new object[] { true, width, height, -100, -20, new Point(-30, -20), scrollableSize };
-        yield return new object[] { false, width, height, -100, -20, new Point(0, 0), nonScrollableSize };
+        yield return new(true, width, height, -100, -20, new Point(-30, -20), scrollableSize);
+        yield return new(false, width, height, -100, -20, new Point(0, 0), nonScrollableSize);
 
-        yield return new object[] { true, width, height, -10, -200, new Point(-10, -70), scrollableSize };
-        yield return new object[] { false, width, height, -10, -200, new Point(0, 0), nonScrollableSize };
+        yield return new(true, width, height, -10, -200, new Point(-10, -70), scrollableSize);
+        yield return new(false, width, height, -10, -200, new Point(0, 0), nonScrollableSize);
 
         // Underflow.
-        yield return new object[] { true, width, height, 1, 20, new Point(0, 0), scrollableSize };
-        yield return new object[] { false, width, height, 1, 20, new Point(0, 0), nonScrollableSize };
+        yield return new(true, width, height, 1, 20, new Point(0, 0), scrollableSize);
+        yield return new(false, width, height, 1, 20, new Point(0, 0), nonScrollableSize);
 
-        yield return new object[] { true, width, height, 10, 2, new Point(0, 0), scrollableSize };
-        yield return new object[] { false, width, height, 10, 2, new Point(0, 0), nonScrollableSize };
+        yield return new(true, width, height, 10, 2, new Point(0, 0), scrollableSize);
+        yield return new(false, width, height, 10, 2, new Point(0, 0), nonScrollableSize);
     }
 
     [WinFormsTheory]
@@ -2349,38 +2349,38 @@ public class ScrollableControlTests
         Assert.Equal(child.ExpectedSize, child.Bounds);
     }
 
-    public static IEnumerable<object[]> SetDisplayRectLocation_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int, int, int, Point, Size, int>> SetDisplayRectLocation_WithHandle_TestData()
     {
         const int width = 70;
         const int height = 80;
         Size scrollableSize = new(100, 150);
         Size nonScrollableSize = new(width, height);
 
-        yield return new object[] { true, width, height, 0, 0, new Point(0, 0), scrollableSize, 1 };
-        yield return new object[] { false, width, height, 0, 0, new Point(0, 0), nonScrollableSize, 0 };
+        yield return new(true, width, height, 0, 0, new Point(0, 0), scrollableSize, 1);
+        yield return new(false, width, height, 0, 0, new Point(0, 0), nonScrollableSize, 0);
 
-        yield return new object[] { true, width, height, -10, 0, new Point(-10, 0), scrollableSize, 1 };
-        yield return new object[] { false, width, height, -10, 0, new Point(0, 0), nonScrollableSize, 0 };
+        yield return new(true, width, height, -10, 0, new Point(-10, 0), scrollableSize, 1);
+        yield return new(false, width, height, -10, 0, new Point(0, 0), nonScrollableSize, 0);
 
-        yield return new object[] { true, width, height, 0, -20, new Point(0, -20), scrollableSize, 1 };
-        yield return new object[] { false, width, height, 0, -20, new Point(0, 0), nonScrollableSize, 0 };
+        yield return new(true, width, height, 0, -20, new Point(0, -20), scrollableSize, 1);
+        yield return new(false, width, height, 0, -20, new Point(0, 0), nonScrollableSize, 0);
 
-        yield return new object[] { true, width, height, -10, -20, new Point(-10, -20), scrollableSize, 1 };
-        yield return new object[] { false, width, height, -10, -20, new Point(0, 0), nonScrollableSize, 0 };
+        yield return new(true, width, height, -10, -20, new Point(-10, -20), scrollableSize, 1);
+        yield return new(false, width, height, -10, -20, new Point(0, 0), nonScrollableSize, 0);
 
         // Overflow.
-        yield return new object[] { true, width, height, -100, -20, new Point(-47, -20), scrollableSize, 1 };
-        yield return new object[] { false, width, height, -100, -20, new Point(0, 0), nonScrollableSize, 0 };
+        yield return new(true, width, height, -100, -20, new Point(-47, -20), scrollableSize, 1);
+        yield return new(false, width, height, -100, -20, new Point(0, 0), nonScrollableSize, 0);
 
-        yield return new object[] { true, width, height, -10, -200, new Point(-10, -87), scrollableSize, 1 };
-        yield return new object[] { false, width, height, -10, -200, new Point(0, 0), nonScrollableSize, 0 };
+        yield return new(true, width, height, -10, -200, new Point(-10, -87), scrollableSize, 1);
+        yield return new(false, width, height, -10, -200, new Point(0, 0), nonScrollableSize, 0);
 
         // Underflow.
-        yield return new object[] { true, width, height, 1, 20, new Point(0, 0), scrollableSize, 1 };
-        yield return new object[] { false, width, height, 1, 20, new Point(0, 0), nonScrollableSize, 0 };
+        yield return new(true, width, height, 1, 20, new Point(0, 0), scrollableSize, 1);
+        yield return new(false, width, height, 1, 20, new Point(0, 0), nonScrollableSize, 0);
 
-        yield return new object[] { true, width, height, 10, 2, new Point(0, 0), scrollableSize, 1 };
-        yield return new object[] { false, width, height, 10, 2, new Point(0, 0), nonScrollableSize, 0 };
+        yield return new(true, width, height, 10, 2, new Point(0, 0), scrollableSize, 1);
+        yield return new(false, width, height, 10, 2, new Point(0, 0), nonScrollableSize, 0);
     }
 
     [WinFormsTheory]
@@ -2425,12 +2425,12 @@ public class ScrollableControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SetScrollState_TestData()
+    public static IEnumerable<TheoryDataRow<int, bool, bool>> SetScrollState_TestData()
     {
-        yield return new object[] { 1, true, true };
-        yield return new object[] { 1, false, false };
-        yield return new object[] { 0, true, true };
-        yield return new object[] { 0, false, true };
+        yield return new(1, true, true);
+        yield return new(1, false, false);
+        yield return new(0, true, true);
+        yield return new(0, false, true);
     }
 
     [WinFormsTheory]
@@ -2477,42 +2477,42 @@ public class ScrollableControlTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> ScrollControlIntoView_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool, Size, Control, Rectangle>> ScrollControlIntoView_TestData()
     {
         // Can't scroll - invalid child.
-        yield return new object[] { true, true, true, new Size(70, 80), null, new Rectangle(0, 0, 70, 80) };
-        yield return new object[] { false, true, true, new Size(70, 80), null, new Rectangle(0, 0, 70, 80) };
+        yield return new(true, true, true, new Size(70, 80), null, new Rectangle(0, 0, 70, 80));
+        yield return new(false, true, true, new Size(70, 80), null, new Rectangle(0, 0, 70, 80));
 
-        yield return new object[] { true, true, true, new Size(70, 80), new Control(), new Rectangle(0, 0, 70, 80) };
+        yield return new(true, true, true, new Size(70, 80), new Control(), new Rectangle(0, 0, 70, 80));
 
         // Can't scroll - not AutoScroll.
-        yield return new object[] { false, true, true, new Size(70, 80), new LargeControl(), new Rectangle(0, 0, 70, 80) };
+        yield return new(false, true, true, new Size(70, 80), new LargeControl(), new Rectangle(0, 0, 70, 80));
 
         // Can't scroll - not HScroll or VScroll.
-        yield return new object[] { true, false, false, new Size(70, 80), new LargeControl(), new Rectangle(0, 0, 100, 150) };
+        yield return new(true, false, false, new Size(70, 80), new LargeControl(), new Rectangle(0, 0, 100, 150));
 
         // Can't scroll - empty.
-        yield return new object[] { true, false, false, new Size(0, 80), new LargeControl(), new Rectangle(0, 0, 100, 150) };
-        yield return new object[] { true, false, false, new Size(-1, 80), new LargeControl(), new Rectangle(0, 0, 100, 150) };
-        yield return new object[] { true, false, false, new Size(70, 0), new LargeControl(), new Rectangle(0, 0, 100, 150) };
-        yield return new object[] { true, false, false, new Size(70, -1), new LargeControl(), new Rectangle(0, 0, 100, 150) };
+        yield return new(true, false, false, new Size(0, 80), new LargeControl(), new Rectangle(0, 0, 100, 150));
+        yield return new(true, false, false, new Size(-1, 80), new LargeControl(), new Rectangle(0, 0, 100, 150));
+        yield return new(true, false, false, new Size(70, 0), new LargeControl(), new Rectangle(0, 0, 100, 150));
+        yield return new(true, false, false, new Size(70, -1), new LargeControl(), new Rectangle(0, 0, 100, 150));
 
         // Can scroll.
-        yield return new object[] { true, true, false, new Size(70, 80), new LargeControl(), new Rectangle(0, 0, 100, 150) };
-        yield return new object[] { true, false, true, new Size(70, 80), new LargeControl(), new Rectangle(0, 0, 100, 150) };
-        yield return new object[] { true, true, true, new Size(70, 80), new LargeControl(), new Rectangle(0, 0, 100, 150) };
+        yield return new(true, true, false, new Size(70, 80), new LargeControl(), new Rectangle(0, 0, 100, 150));
+        yield return new(true, false, true, new Size(70, 80), new LargeControl(), new Rectangle(0, 0, 100, 150));
+        yield return new(true, true, true, new Size(70, 80), new LargeControl(), new Rectangle(0, 0, 100, 150));
 
-        yield return new object[] { true, true, false, new Size(70, 80), new SmallControl(), new Rectangle(0, 0, 70, 80) };
-        yield return new object[] { true, false, true, new Size(70, 80), new SmallControl(), new Rectangle(0, 0, 70, 80) };
-        yield return new object[] { true, true, true, new Size(70, 80), new SmallControl(), new Rectangle(0, 0, 70, 80) };
+        yield return new(true, true, false, new Size(70, 80), new SmallControl(), new Rectangle(0, 0, 70, 80));
+        yield return new(true, false, true, new Size(70, 80), new SmallControl(), new Rectangle(0, 0, 70, 80));
+        yield return new(true, true, true, new Size(70, 80), new SmallControl(), new Rectangle(0, 0, 70, 80));
 
         foreach (bool hScroll in new bool[] { true, false })
         {
             SmallControl childControl = new();
             LargeControl parentControl = new();
             parentControl.Controls.Add(childControl);
-            yield return new object[] { true, true, true, new Size(70, 80), parentControl, new Rectangle(0, 0, 100, 150) };
-            yield return new object[] { true, hScroll, true, new Size(70, 80), childControl, new Rectangle(0, 0, 100, 150) };
+            yield return new(true, true, true, new Size(70, 80), parentControl, new Rectangle(0, 0, 100, 150));
+            yield return new(true, hScroll, true, new Size(70, 80), childControl, new Rectangle(0, 0, 100, 150));
         }
 
         foreach (bool vScroll in new bool[] { true, false })
@@ -2520,8 +2520,8 @@ public class ScrollableControlTests
             SmallControl childControl = new();
             LargeControl parentControl = new();
             parentControl.Controls.Add(childControl);
-            yield return new object[] { true, true, true, new Size(70, 80), parentControl, new Rectangle(0, 0, 100, 150) };
-            yield return new object[] { true, true, vScroll, new Size(70, 80), childControl, new Rectangle(0, 0, 100, 150) };
+            yield return new(true, true, true, new Size(70, 80), parentControl, new Rectangle(0, 0, 100, 150));
+            yield return new(true, true, vScroll, new Size(70, 80), childControl, new Rectangle(0, 0, 100, 150));
         }
     }
 

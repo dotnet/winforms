@@ -7,12 +7,12 @@ namespace System.Windows.Forms.Tests;
 
 public class TabControlEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_TabPage_Int_TabControlAction_TestData()
+    public static IEnumerable<TheoryDataRow<TabPage, int, TabControlAction>> Ctor_TabPage_Int_TabControlAction_TestData()
     {
-        yield return new object[] { null, -2, TabControlAction.Selecting - 1 };
-        yield return new object[] { new TabPage(), -1, TabControlAction.Selecting };
-        yield return new object[] { new TabPage(), 0, TabControlAction.Selected };
-        yield return new object[] { new TabPage(), 1, TabControlAction.Selected };
+        yield return new(null, -2, TabControlAction.Selecting - 1);
+        yield return new(new TabPage(), -1, TabControlAction.Selecting);
+        yield return new(new TabPage(), 0, TabControlAction.Selected);
+        yield return new(new TabPage(), 1, TabControlAction.Selected);
     }
 
     [WinFormsTheory]

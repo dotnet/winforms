@@ -366,10 +366,15 @@ public class BindingNavigator : ToolStrip, ISupportInitialize
 
         set
         {
-            if (_addNewItem != value && value is not null)
+            if (_addNewItem != value)
             {
-                value.InternalEnabledChanged += OnAddNewItemEnabledChanged;
-                _addNewItemUserEnabled = value.Enabled;
+                _addNewItem?.InternalEnabledChanged -= OnAddNewItemEnabledChanged;
+
+                if (value is not null)
+                {
+                    value.InternalEnabledChanged += OnAddNewItemEnabledChanged;
+                    _addNewItemUserEnabled = value.Enabled;
+                }
             }
 
             WireUpButton(ref _addNewItem, value, OnAddNew);
@@ -396,10 +401,15 @@ public class BindingNavigator : ToolStrip, ISupportInitialize
 
         set
         {
-            if (_deleteItem != value && value is not null)
+            if (_deleteItem != value)
             {
-                value.InternalEnabledChanged += OnDeleteItemEnabledChanged;
-                _deleteItemUserEnabled = value.Enabled;
+                _deleteItem?.InternalEnabledChanged -= OnDeleteItemEnabledChanged;
+
+                if (value is not null)
+                {
+                    value.InternalEnabledChanged += OnDeleteItemEnabledChanged;
+                    _deleteItemUserEnabled = value.Enabled;
+                }
             }
 
             WireUpButton(ref _deleteItem, value, OnDelete);

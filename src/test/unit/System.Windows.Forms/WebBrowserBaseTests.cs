@@ -138,17 +138,17 @@ public class WebBrowserBaseTests
         }
     }
 
-    public static IEnumerable<object[]> Bounds_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int, int, int, int>> Bounds_Set_TestData()
     {
-        yield return new object[] { 0, 0, 0, 0 };
-        yield return new object[] { -1, -2, -3, -4 };
-        yield return new object[] { 1, 0, 0, 0 };
-        yield return new object[] { 0, 2, 0, 0 };
-        yield return new object[] { 1, 2, 0, 0 };
-        yield return new object[] { 0, 0, 1, 0 };
-        yield return new object[] { 0, 0, 0, 2 };
-        yield return new object[] { 0, 0, 1, 2 };
-        yield return new object[] { 1, 2, 30, 40 };
+        yield return new(0, 0, 0, 0);
+        yield return new(-1, -2, -3, -4);
+        yield return new(1, 0, 0, 0);
+        yield return new(0, 2, 0, 0);
+        yield return new(1, 2, 0, 0);
+        yield return new(0, 0, 1, 0);
+        yield return new(0, 0, 0, 2);
+        yield return new(0, 0, 1, 2);
+        yield return new(1, 2, 30, 40);
     }
 
     [WinFormsTheory]
@@ -236,27 +236,27 @@ public class WebBrowserBaseTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Bounds_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int, int, int, int, int, int, int>> Bounds_SetWithHandle_TestData()
     {
-        yield return new object[] { true, 0, 0, 0, 0, 0, 0, 1 };
-        yield return new object[] { true, -1, -2, -3, -4, 0, 0, 1 };
-        yield return new object[] { true, 1, 0, 0, 0, 0, 0, 1 };
-        yield return new object[] { true, 0, 2, 0, 0, 0, 0, 1 };
-        yield return new object[] { true, 1, 2, 0, 0, 0, 0, 1 };
-        yield return new object[] { true, 0, 0, 1, 0, 1, 0, 1 };
-        yield return new object[] { true, 0, 0, 0, 2, 0, 2, 1 };
-        yield return new object[] { true, 0, 0, 1, 2, 1, 2, 1 };
-        yield return new object[] { true, 1, 2, 30, 40, 30, 40, 1 };
+        yield return new(true, 0, 0, 0, 0, 0, 0, 1);
+        yield return new(true, -1, -2, -3, -4, 0, 0, 1);
+        yield return new(true, 1, 0, 0, 0, 0, 0, 1);
+        yield return new(true, 0, 2, 0, 0, 0, 0, 1);
+        yield return new(true, 1, 2, 0, 0, 0, 0, 1);
+        yield return new(true, 0, 0, 1, 0, 1, 0, 1);
+        yield return new(true, 0, 0, 0, 2, 0, 2, 1);
+        yield return new(true, 0, 0, 1, 2, 1, 2, 1);
+        yield return new(true, 1, 2, 30, 40, 30, 40, 1);
 
-        yield return new object[] { false, 0, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { false, -1, -2, -3, -4, 0, 0, 0 };
-        yield return new object[] { false, 1, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { false, 0, 2, 0, 0, 0, 0, 0 };
-        yield return new object[] { false, 1, 2, 0, 0, 0, 0, 0 };
-        yield return new object[] { false, 0, 0, 1, 0, 1, 0, 0 };
-        yield return new object[] { false, 0, 0, 0, 2, 0, 2, 0 };
-        yield return new object[] { false, 0, 0, 1, 2, 1, 2, 0 };
-        yield return new object[] { false, 1, 2, 30, 40, 30, 40, 0 };
+        yield return new(false, 0, 0, 0, 0, 0, 0, 0);
+        yield return new(false, -1, -2, -3, -4, 0, 0, 0);
+        yield return new(false, 1, 0, 0, 0, 0, 0, 0);
+        yield return new(false, 0, 2, 0, 0, 0, 0, 0);
+        yield return new(false, 1, 2, 0, 0, 0, 0, 0);
+        yield return new(false, 0, 0, 1, 0, 1, 0, 0);
+        yield return new(false, 0, 0, 0, 2, 0, 2, 0);
+        yield return new(false, 0, 0, 1, 2, 1, 2, 0);
+        yield return new(false, 1, 2, 30, 40, 30, 40, 0);
     }
 
     [WinFormsTheory]
@@ -778,13 +778,13 @@ public class WebBrowserBaseTests
         Assert.NotSame(siteBase, control.CreateWebBrowserSiteBase());
     }
 
-    public static IEnumerable<object[]> DrawToBitmap_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle>> DrawToBitmap_TestData()
     {
-        yield return new object[] { new Rectangle(0, 0, 1, 1) };
-        yield return new object[] { new Rectangle(0, 0, 10, 10) };
-        yield return new object[] { new Rectangle(2, 3, 10, 15) };
-        yield return new object[] { new Rectangle(2, 3, 15, 10) };
-        yield return new object[] { new Rectangle(0, 0, 100, 150) };
+        yield return new(new Rectangle(0, 0, 1, 1));
+        yield return new(new Rectangle(0, 0, 10, 10));
+        yield return new(new Rectangle(2, 3, 10, 15));
+        yield return new(new Rectangle(2, 3, 15, 10));
+        yield return new(new Rectangle(0, 0, 100, 150));
     }
 
     [WinFormsTheory]

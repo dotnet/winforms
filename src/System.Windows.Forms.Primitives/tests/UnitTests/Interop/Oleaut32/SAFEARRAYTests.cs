@@ -38,18 +38,20 @@ public unsafe class SAFEARRAYTests
         Assert.Equal(32, sizeof(SAFEARRAY));
     }
 
-    public static IEnumerable<object[]> Create_TestData()
+    public static IEnumerable<TheoryDataRow<object, object, int>> Create_TestData()
     {
-        yield return new object[] { VT_I4, FADF_HAVEVARTYPE, 4 };
-        yield return new object[] { VT_I8, FADF_HAVEVARTYPE, 8 };
-        yield return new object[] { VT_BSTR, FADF_HAVEVARTYPE | FADF_BSTR, IntPtr.Size };
-        yield return new object[] { VT_UNKNOWN, FADF_HAVEIID | FADF_UNKNOWN, IntPtr.Size };
-        yield return new object[] { VT_DISPATCH, FADF_HAVEIID | FADF_DISPATCH, IntPtr.Size };
+        yield return new(VT_I4, FADF_HAVEVARTYPE, 4);
+        yield return new(VT_I8, FADF_HAVEVARTYPE, 8);
+        yield return new(VT_BSTR, FADF_HAVEVARTYPE | FADF_BSTR, IntPtr.Size);
+        yield return new(VT_UNKNOWN, FADF_HAVEIID | FADF_UNKNOWN, IntPtr.Size);
+        yield return new(VT_DISPATCH, FADF_HAVEIID | FADF_DISPATCH, IntPtr.Size);
     }
 
     [StaTheory]
     [MemberData(nameof(Create_TestData))]
+#pragma warning disable xUnit1039 // Preserve the internal enum and integer row types for xUnit's conversions.
     public void SAFEARRAY_CreateSingleDimension_GetProperties_Success(ushort vt, ushort expectedFeatures, uint expectedCbElements)
+#pragma warning restore xUnit1039
     {
         SAFEARRAYBOUND saBound = new()
         {
@@ -168,7 +170,9 @@ public unsafe class SAFEARRAYTests
 
     [StaTheory]
     [MemberData(nameof(Create_TestData))]
+#pragma warning disable xUnit1039 // Preserve the internal enum and integer row types for xUnit's conversions.
     public void SAFEARRAY_CreateMultipleDimensions_GetProperties_Success(ushort vt, ushort expectedFeatures, uint expectedCbElements)
+#pragma warning restore xUnit1039
     {
         SAFEARRAYBOUND* saBounds = stackalloc SAFEARRAYBOUND[2];
         saBounds[0] = new SAFEARRAYBOUND

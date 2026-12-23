@@ -9,14 +9,14 @@ namespace System.Windows.Forms.Tests;
 
 public class ToolStripContentPanelRenderEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Null_Graphics_ToolStripContentPanel_TestData()
+    public static IEnumerable<TheoryDataRow<Graphics, ToolStripContentPanel>> Ctor_Null_Graphics_ToolStripContentPanel_TestData()
     {
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
 
-        yield return new object[] { null, null };
-        yield return new object[] { graphics, null };
-        yield return new object[] { null, new ToolStripContentPanel() };
+        yield return new(null, null);
+        yield return new(graphics, null);
+        yield return new(null, new ToolStripContentPanel());
     }
 
     [WinFormsTheory]

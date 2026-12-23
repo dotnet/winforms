@@ -1,6 +1,10 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Text;
+using Microsoft.DotNet.RemoteExecutor;
 using Microsoft.VisualBasic.FileIO;
 using SearchOption = Microsoft.VisualBasic.FileIO.SearchOption;
 
@@ -13,6 +17,23 @@ public class FileSystemProxyTests : FileCleanupTestBase
     private const string SourceData = "aAb";
 
     private readonly FileSystemProxy _fileSystem = new Devices.ServerComputer().FileSystem;
+
+    protected override void Dispose(bool disposing)
+    {
+        // Remove this test's owned fixtures; the base class only deletes an empty test directory.
+        try
+        {
+            Directory.Delete(TestDirectory, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+
+        base.Dispose(disposing);
+    }
 
     private static bool HasExpectedData(string FileNameWithPath, string ExpectedData)
     {
@@ -46,6 +67,33 @@ public class FileSystemProxyTests : FileCleanupTestBase
         Assert.Equal(_fileSystem.CombinePath(TestDirectory, null), TestDirectory);
         Assert.Equal(_fileSystem.CombinePath(TestDirectory, ""), TestDirectory);
         Assert.Equal(_fileSystem.CombinePath(TestDirectory, "Test"), Path.Join(TestDirectory, "Test"));
+    }
+
+    [Fact]
+    public void CombinePath_NormalizesDotSegmentsAndTrailingSeparator()
+    {
+        // Combining noncanonical parts resolves dot segments and removes the final separator.
+        string baseDirectory = Path.Join(TestDirectory, ".");
+        Assert.Equal(Path.Join(TestDirectory, "result"), _fileSystem.CombinePath(baseDirectory, @"unused\..\result\"));
+    }
+
+    [Fact]
+    public void CombinePath_RejectsMalformedParts()
+    {
+        // A NUL in either supplied path is invalid.
+        Assert.Throws<ArgumentException>(() => _fileSystem.CombinePath(TestDirectory + "\0", "result"));
+        Assert.Throws<ArgumentException>(() => _fileSystem.CombinePath(TestDirectory, "re\0sult"));
+    }
+
+    [Fact]
+    public void CombinePath_WithoutRelativePathOnlyRequiresNonemptyBase()
+    {
+        // With no second path, a nonempty base is still required but is returned verbatim.
+        Assert.Throws<ArgumentNullException>("baseDirectory", () => _fileSystem.CombinePath(null, null));
+        Assert.Throws<ArgumentNullException>("baseDirectory", () => _fileSystem.CombinePath("", ""));
+        string malformedBase = TestDirectory + "\0";
+        Assert.Equal(malformedBase, _fileSystem.CombinePath(malformedBase, null));
+        Assert.Equal(malformedBase, _fileSystem.CombinePath(malformedBase, ""));
     }
 
     [Fact]
@@ -186,6 +234,40 @@ public class FileSystemProxyTests : FileCleanupTestBase
     }
 
     [Fact]
+    public void CreateDirectory_IsIdempotentAndPreservesContents()
+    {
+        // Creating a directory builds missing parents, and creating it again by an equivalent path keeps its contents.
+        string child = Path.Join(TestDirectory, "parent", "child");
+        _fileSystem.CreateDirectory(Path.Join(TestDirectory, "parent", ".", "child") + Path.DirectorySeparatorChar);
+        Assert.True(Directory.Exists(child));
+        string file = CreateTestFile(SourceData, TestFileName: "kept.txt", PathFromBase: Path.Join("parent", "child"));
+        string nested = Path.Join(child, "nested");
+        Directory.CreateDirectory(nested);
+
+        _fileSystem.CreateDirectory(child);
+        _fileSystem.CreateDirectory(Path.Join(TestDirectory, "parent"));
+
+        Assert.True(HasExpectedData(file, SourceData));
+        Assert.True(Directory.Exists(nested));
+        Assert.Equal([file], Directory.GetFiles(child));
+    }
+
+    [Fact]
+    public void CreateDirectory_RejectsExistingFileAndInvalidPaths()
+    {
+        // A path that names an existing file is not replaced by a directory, and malformed paths create nothing.
+        string file = CreateTestFile(SourceData, TestFileName: "occupied");
+        Assert.Throws<IOException>(() => _fileSystem.CreateDirectory(file));
+        Assert.True(HasExpectedData(file, SourceData));
+        Assert.False(Directory.Exists(file));
+
+        Assert.Throws<ArgumentNullException>(() => _fileSystem.CreateDirectory(null));
+        Assert.Throws<ArgumentException>(() => _fileSystem.CreateDirectory(""));
+        Assert.Throws<ArgumentException>(() => _fileSystem.CreateDirectory(Path.Join(TestDirectory, "bad\0directory")));
+        Assert.Empty(Directory.GetDirectories(TestDirectory));
+    }
+
+    [Fact]
     public void CurrentDirectoryGet()
     {
         string CurrentDirectory = Directory.GetCurrentDirectory();
@@ -195,11 +277,30 @@ public class FileSystemProxyTests : FileCleanupTestBase
     [Fact]
     public void CurrentDirectorySet()
     {
-        string SavedCurrentDirectory = Directory.GetCurrentDirectory();
-        _fileSystem.CurrentDirectory = TestDirectory;
-        Assert.Equal(TestDirectory, _fileSystem.CurrentDirectory);
-        _fileSystem.CurrentDirectory = SavedCurrentDirectory;
-        Assert.Equal(_fileSystem.CurrentDirectory, SavedCurrentDirectory);
+        // Change only the child process's directory and verify it through System.IO.
+        RemoteExecutor.Invoke(static target =>
+        {
+            string saved = Directory.GetCurrentDirectory();
+            FileSystemProxy fileSystem = new Devices.ServerComputer().FileSystem;
+            try
+            {
+                fileSystem.CurrentDirectory = Path.Join(target, ".");
+                Assert.Equal(target, Directory.GetCurrentDirectory());
+                Assert.Equal(target, fileSystem.CurrentDirectory);
+
+                Assert.Throws<ArgumentNullException>(() => { fileSystem.CurrentDirectory = null!; });
+                Assert.Throws<ArgumentException>(() => { fileSystem.CurrentDirectory = ""; });
+                Assert.Throws<ArgumentException>(() => { fileSystem.CurrentDirectory = target + "\0"; });
+                Assert.Throws<DirectoryNotFoundException>(() => { fileSystem.CurrentDirectory = Path.Join(target, "missing"); });
+                Assert.Equal(target, Directory.GetCurrentDirectory());
+            }
+            finally
+            {
+                Directory.SetCurrentDirectory(saved);
+            }
+
+            return RemoteExecutor.SuccessExitCode;
+        }, TestDirectory, new RemoteInvokeOptions { TimeOut = 60_000 }).Dispose();
     }
 
     [Fact]
@@ -241,8 +342,16 @@ public class FileSystemProxyTests : FileCleanupTestBase
     [Fact]
     public void DirectoryExists_Directory()
     {
+        // Directory existence is true only for directories and reports false, rather than throwing, for files and malformed input.
         Assert.True(_fileSystem.DirectoryExists(TestDirectory));
+        Assert.True(_fileSystem.DirectoryExists(TestDirectory + Path.DirectorySeparatorChar));
         Assert.False(_fileSystem.DirectoryExists(Path.Join(TestDirectory, "NewDirectory")));
+
+        string file = CreateTestFile(SourceData, TestFileName: GetTestFileName());
+        Assert.False(_fileSystem.DirectoryExists(file));
+        Assert.False(_fileSystem.DirectoryExists(null));
+        Assert.False(_fileSystem.DirectoryExists(""));
+        Assert.False(_fileSystem.DirectoryExists(TestDirectory + "\0"));
     }
 
     // Not tested:
@@ -251,16 +360,90 @@ public class FileSystemProxyTests : FileCleanupTestBase
     [Fact]
     public void FileExists_File()
     {
+        // File existence is true only for files and reports false, rather than throwing, for directories,
+        // trailing separators and malformed input.
         string testFileSource = CreateTestFile(SourceData, TestFileName: GetTestFileName());
         Assert.True(_fileSystem.FileExists(testFileSource));
-        _fileSystem.FileExists(testFileSource);
+        Assert.False(_fileSystem.FileExists(testFileSource + Path.DirectorySeparatorChar));
+        Assert.False(_fileSystem.FileExists(testFileSource + Path.AltDirectorySeparatorChar));
+        Assert.False(_fileSystem.FileExists(TestDirectory));
+        Assert.False(_fileSystem.FileExists(null));
+        Assert.False(_fileSystem.FileExists(""));
+        Assert.False(_fileSystem.FileExists(testFileSource + "\0"));
         File.Delete(testFileSource);
         Assert.False(_fileSystem.FileExists(testFileSource));
     }
 
-    // Not tested:
-    //   public System.Collections.ObjectModel.ReadOnlyCollection<string> FindInFiles(string directory, string containsText, bool ignoreCase, FileIO.SearchOption searchType) { throw null; }
-    //   public System.Collections.ObjectModel.ReadOnlyCollection<string> FindInFiles(string directory, string containsText, bool ignoreCase, FileIO.SearchOption searchType, params string[] fileWildcards) { throw null; }
+    [Fact]
+    public void FindInFiles_ForwardsCaseRecursionAndWildcards()
+    {
+        // Content search honors case sensitivity, top-level versus recursive scope and file-name patterns together.
+        string exact = CreateTestFile("Hello World", TestFileName: "exact.txt");
+        string lower = CreateTestFile("hello world", TestFileName: "lower.txt");
+        string log = CreateTestFile("HELLO", TestFileName: "shout.log");
+        Directory.CreateDirectory(Path.Join(TestDirectory, "sub"));
+        string nested = CreateTestFile("say hello", TestFileName: "nested.txt", PathFromBase: "sub");
+
+        AssertSamePaths(_fileSystem.FindInFiles(TestDirectory, "Hello", ignoreCase: false, SearchOption.SearchTopLevelOnly), exact);
+        AssertSamePaths(_fileSystem.FindInFiles(TestDirectory, "hello", ignoreCase: true, SearchOption.SearchTopLevelOnly), exact, lower, log);
+        AssertSamePaths(_fileSystem.FindInFiles(TestDirectory, "hello", ignoreCase: true, SearchOption.SearchAllSubDirectories), exact, lower, log, nested);
+        AssertSamePaths(_fileSystem.FindInFiles(TestDirectory, "hello", ignoreCase: true, SearchOption.SearchAllSubDirectories, "*.TXT"), exact, lower, nested);
+        AssertSamePaths(_fileSystem.FindInFiles(TestDirectory, "Hello", ignoreCase: false, SearchOption.SearchAllSubDirectories, "*.TXT"), exact);
+        Assert.Empty(_fileSystem.FindInFiles(TestDirectory, "goodbye", ignoreCase: true, SearchOption.SearchAllSubDirectories));
+    }
+
+    [Fact]
+    public void FindInFiles_EmptyText_ReturnsFileNameMatches()
+    {
+        // Without search text every file matching the name patterns is returned, including empty files.
+        string empty = Path.Join(TestDirectory, "empty.txt");
+        File.WriteAllBytes(empty, []);
+        string data = CreateTestFile(SourceData, TestFileName: "data.txt");
+        string log = CreateTestFile(SourceData, TestFileName: "data.log");
+
+        AssertSamePaths(_fileSystem.FindInFiles(TestDirectory, "", ignoreCase: false, SearchOption.SearchTopLevelOnly), empty, data, log);
+        AssertSamePaths(_fileSystem.FindInFiles(TestDirectory, null, ignoreCase: false, SearchOption.SearchTopLevelOnly, "*.txt"), empty, data);
+    }
+
+    [Fact]
+    public void FindInFiles_DecodesDetectedEncodingsAndTextAcrossReadBlocks()
+    {
+        // Content search decodes files by their byte order mark (defaulting to UTF-8) and finds text split across read blocks.
+        const string Text = "Gr\u00FC\u00DFe";
+        string utf16 = Path.Join(TestDirectory, "utf16.txt");
+        File.WriteAllText(utf16, $"before {Text} after", Encoding.Unicode);
+        string utf8WithMark = Path.Join(TestDirectory, "utf8-mark.txt");
+        File.WriteAllText(utf8WithMark, $"before {Text} after", new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        string utf8 = Path.Join(TestDirectory, "utf8.txt");
+        File.WriteAllText(utf8, $"before {Text} after", new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+
+        // Without a byte order mark, UTF-16 bytes are decoded as UTF-8 and the text is not found.
+        File.WriteAllBytes(Path.Join(TestDirectory, "utf16-unmarked.txt"), Encoding.Unicode.GetBytes($"before {Text} after"));
+
+        // The search reads 1024-byte blocks; place the text so it starts four bytes before the first block ends.
+        string split = Path.Join(TestDirectory, "split.txt");
+        File.WriteAllText(split, new string('x', 1020) + "needle", new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+
+        AssertSamePaths(_fileSystem.FindInFiles(TestDirectory, Text, ignoreCase: false, SearchOption.SearchTopLevelOnly), utf16, utf8WithMark, utf8);
+        AssertSamePaths(_fileSystem.FindInFiles(TestDirectory, "needle", ignoreCase: false, SearchOption.SearchTopLevelOnly), split);
+    }
+
+    [Fact]
+    public void FindInFiles_SkipsFileThatCannotBeOpened()
+    {
+        // A file locked by another handle is treated as not containing the text instead of failing the whole search.
+        string open = CreateTestFile("needle", TestFileName: "open.txt");
+        string locked = CreateTestFile("needle", TestFileName: "locked.txt");
+        using (new FileStream(locked, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            AssertSamePaths(_fileSystem.FindInFiles(TestDirectory, "needle", ignoreCase: false, SearchOption.SearchTopLevelOnly), open);
+
+            // A name-only search does not open files, so the locked file is still listed.
+            AssertSamePaths(_fileSystem.FindInFiles(TestDirectory, "", ignoreCase: false, SearchOption.SearchTopLevelOnly), open, locked);
+        }
+
+        AssertSamePaths(_fileSystem.FindInFiles(TestDirectory, "needle", ignoreCase: false, SearchOption.SearchTopLevelOnly), open, locked);
+    }
 
     [Fact]
     public void GetDirectories_Directory()
@@ -335,6 +518,24 @@ public class FileSystemProxyTests : FileCleanupTestBase
     }
 
     [Fact]
+    public void GetDirectories_Wildcards_MatchCaseInsensitivelyWithoutDuplicates()
+    {
+        // Directory patterns match directory names case-insensitively at every searched level, skip matching files
+        // and report overlapping matches once.
+        string one = Path.Join(TestDirectory, "Data_One");
+        string two = Path.Join(TestDirectory, "data_two");
+        string nested = Path.Join(TestDirectory, "logs", "DATA_nested");
+        Directory.CreateDirectory(one);
+        Directory.CreateDirectory(two);
+        Directory.CreateDirectory(nested);
+        CreateTestFile(SourceData, TestFileName: "DATA_file.txt");
+        CreateTestFile(SourceData, TestFileName: "data_file.txt", PathFromBase: "logs");
+
+        AssertSamePaths(_fileSystem.GetDirectories(TestDirectory, SearchOption.SearchTopLevelOnly, "DATA*", "*_one"), one, two);
+        AssertSamePaths(_fileSystem.GetDirectories(TestDirectory, SearchOption.SearchAllSubDirectories, "data*"), one, two, nested);
+    }
+
+    [Fact]
     public void GetDirectoryInfo_Directory()
     {
         for (int i = 0; i < 6; i++)
@@ -355,11 +556,40 @@ public class FileSystemProxyTests : FileCleanupTestBase
     }
 
     [Fact]
+    public void GetDirectoryInfo_MissingDirectory()
+    {
+        // A missing directory still has a normalized identity, without being created.
+        string expected = Path.Join(TestDirectory, "missing");
+        DirectoryInfo info = _fileSystem.GetDirectoryInfo(Path.Join(TestDirectory, ".", "missing"));
+        Assert.Equal(expected, info.FullName);
+        Assert.False(info.Exists);
+    }
+
+    [Fact]
+    public void GetDirectoryInfo_InvalidPath()
+    {
+        // Directory metadata follows DirectoryInfo validation for null, empty and malformed paths.
+        Assert.Throws<ArgumentNullException>(() => _fileSystem.GetDirectoryInfo(null));
+        Assert.Throws<ArgumentException>(() => _fileSystem.GetDirectoryInfo(""));
+        Assert.Throws<ArgumentException>(() => _fileSystem.GetDirectoryInfo(TestDirectory + "\0"));
+    }
+
+    [Fact]
     public void GetDriveInfo_Drive()
     {
-        var Drives = DriveInfo.GetDrives();
-        Assert.True(Drives.Length > 0);
-        Assert.Equal(_fileSystem.GetDriveInfo(Drives[0].Name).Name, new DriveInfo(Drives[0].Name).Name);
+        // A bare drive letter and its full root identify the same drive without opening it.
+        string root = Path.GetPathRoot(Environment.SystemDirectory);
+        Assert.Equal(root, _fileSystem.GetDriveInfo(root).Name);
+        Assert.Equal(root, _fileSystem.GetDriveInfo(root[..1]).Name);
+    }
+
+    [Fact]
+    public void GetDriveInfo_InvalidDrive()
+    {
+        // A drive name must be present and start with a valid drive letter.
+        Assert.Throws<ArgumentNullException>(() => _fileSystem.GetDriveInfo(null));
+        Assert.Throws<ArgumentException>(() => _fileSystem.GetDriveInfo(""));
+        Assert.Throws<ArgumentException>(() => _fileSystem.GetDriveInfo("1"));
     }
 
     [Fact]
@@ -384,6 +614,26 @@ public class FileSystemProxyTests : FileCleanupTestBase
         Assert.Equal(info.LastWriteTime, FileInfoFromSystemIO.LastWriteTime);
         Assert.Equal(info.Length, FileInfoFromSystemIO.Length);
         Assert.Equal(info.Name, FileInfoFromSystemIO.Name);
+    }
+
+    [Fact]
+    public void GetFileInfo_MissingFile()
+    {
+        // A missing file still has a normalized identity, without being created.
+        string expected = Path.Join(TestDirectory, "missing.txt");
+        FileInfo info = _fileSystem.GetFileInfo(Path.Join(TestDirectory, ".", "missing.txt"));
+        Assert.Equal(expected, info.FullName);
+        Assert.False(info.Exists);
+    }
+
+    [Fact]
+    public void GetFileInfo_InvalidPath()
+    {
+        // File metadata treats empty like null and rejects malformed paths and trailing separators.
+        Assert.Throws<ArgumentNullException>("file", () => _fileSystem.GetFileInfo(null));
+        Assert.Throws<ArgumentNullException>("file", () => _fileSystem.GetFileInfo(""));
+        Assert.Throws<ArgumentException>(() => _fileSystem.GetFileInfo(Path.Join(TestDirectory, "bad\0file")));
+        Assert.Throws<ArgumentException>("file", () => _fileSystem.GetFileInfo(Path.Join(TestDirectory, "not-a-file\\")));
     }
 
     [Fact]
@@ -465,15 +715,70 @@ public class FileSystemProxyTests : FileCleanupTestBase
     }
 
     [Fact]
+    public void GetFiles_Wildcards_MatchCaseInsensitivelyWithoutDuplicates()
+    {
+        // File patterns match names case-insensitively, '?' matches at most one character, and overlapping patterns return a file once.
+        string upper = CreateTestFile(SourceData, TestFileName: "Alpha.TXT");
+        string lower = CreateTestFile(SourceData, TestFileName: "beta.txt");
+        CreateTestFile(SourceData, TestFileName: "gamma.log");
+        string single = CreateTestFile(SourceData, TestFileName: "file1.dat");
+        string bare = CreateTestFile(SourceData, TestFileName: "file.dat");
+        CreateTestFile(SourceData, TestFileName: "file10.dat");
+
+        AssertSamePaths(_fileSystem.GetFiles(TestDirectory, SearchOption.SearchTopLevelOnly, "*.txt", "ALPHA.*"), upper, lower);
+
+        // Windows pattern matching lets '?' also match no character immediately before a period.
+        AssertSamePaths(_fileSystem.GetFiles(TestDirectory, SearchOption.SearchTopLevelOnly, "file?.dat"), single, bare);
+        Assert.Empty(_fileSystem.GetFiles(TestDirectory, SearchOption.SearchTopLevelOnly, "*.missing"));
+    }
+
+    [Fact]
     public void GetName_Path()
     {
         Assert.Equal(_fileSystem.GetName(TestDirectory), Path.GetFileName(TestDirectory));
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("", "")]
+    [InlineData(@"folder\report.txt", "report.txt")]
+    [InlineData(@"folder\", "")]
+    public void GetName_ExtractsFinalPathSegment(string path, string expected)
+    {
+        // Extract a name lexically, preserving null and returning no name after a separator.
+        Assert.Equal(expected, _fileSystem.GetName(path));
+    }
+
+    [Fact]
+    public void GetName_DoesNotValidateFileSystemCharacters()
+    {
+        // Extracting a name is lexical even when the name could not be used on disk.
+        Assert.Equal("bad\0name.txt", _fileSystem.GetName("folder\\bad\0name.txt"));
     }
 
     [Fact]
     public void GetParentPath_Path()
     {
         Assert.Equal(_fileSystem.GetParentPath(TestDirectory), Path.GetDirectoryName(TestDirectory));
+    }
+
+    [Theory]
+    [InlineData(@"folder\\subfolder\child\", @"folder\subfolder")]
+    [InlineData(@"folder\..\child\report.txt", @"folder\..\child")]
+    public void GetParentPath_RelativePath(string path, string expected)
+    {
+        // Normalize separators without resolving dot segments or anchoring relative input to the cwd.
+        Assert.Equal(expected, _fileSystem.GetParentPath(path));
+    }
+
+    [Fact]
+    public void GetParentPath_InvalidPath()
+    {
+        // A root has no parent; null, empty and malformed paths also fail validation.
+        Assert.Throws<ArgumentException>("path", () => _fileSystem.GetParentPath(Path.GetPathRoot(TestDirectory)));
+        Assert.Throws<ArgumentNullException>(() => _fileSystem.GetParentPath(null));
+        Assert.Throws<ArgumentException>(() => _fileSystem.GetParentPath(""));
+        Assert.Throws<ArgumentException>(() => _fileSystem.GetParentPath(TestDirectory + "\0"));
     }
 
     [Fact]
@@ -622,18 +927,6 @@ public class FileSystemProxyTests : FileCleanupTestBase
         Assert.True(HasExpectedData(SourceFileNameWithPath, SourceData));
     }
 
-    // Not tested:
-    //   public Microsoft.VisualBasic.FileIO.TextFieldParser OpenTextFieldParser(string file) { throw null; }
-    //   public Microsoft.VisualBasic.FileIO.TextFieldParser OpenTextFieldParser(string file, params int[] fieldWidths) { throw null; }
-    //   public Microsoft.VisualBasic.FileIO.TextFieldParser OpenTextFieldParser(string file, params string[] delimiters) { throw null; }
-    //   public System.IO.StreamReader OpenTextFileReader(string file) { throw null; }
-    //   public System.IO.StreamReader OpenTextFileReader(string file, System.Text.Encoding encoding) { throw null; }
-    //   public System.IO.StreamWriter OpenTextFileWriter(string file, bool append) { throw null; }
-    //   public System.IO.StreamWriter OpenTextFileWriter(string file, bool append, System.Text.Encoding encoding) { throw null; }
-    //   public byte[] ReadAllBytes(string file) { throw null; }
-    //   public string ReadAllText(string file) { throw null; }
-    //   public string ReadAllText(string file, System.Text.Encoding encoding) { throw null; }
-
     [Fact]
     public void RenameDirectory_Directory_NewName()
     {
@@ -687,10 +980,42 @@ public class FileSystemProxyTests : FileCleanupTestBase
         Assert.Same(specialDirectories, _fileSystem.SpecialDirectories);
     }
 
-    // Not tested:
-    //   public void WriteAllBytes(string file, byte[] data, bool append) { }
-    //   public void WriteAllText(string file, string text, bool append) { }
-    //   public void WriteAllText(string file, string text, bool append, System.Text.Encoding encoding) { }
+    [Theory]
+    [InlineData(nameof(FileSystemProxy.GetFiles))]
+    [InlineData(nameof(FileSystemProxy.GetDirectories))]
+    [InlineData(nameof(FileSystemProxy.FindInFiles))]
+    public void Search_RejectsInvalidArgumentsAndNonDirectoryRoots(string api)
+    {
+        // Searches validate the option, root path and patterns, and fail for a missing root or a file root,
+        // unlike the existence checks that only report false.
+        string file = CreateTestFile(SourceData, TestFileName: "root.txt");
+        string missing = Path.Join(TestDirectory, "missing");
+
+        Assert.Throws<InvalidEnumArgumentException>("searchType", () => Search(api, TestDirectory, (SearchOption)99));
+        Assert.Throws<ArgumentNullException>(() => Search(api, null, SearchOption.SearchTopLevelOnly));
+        Assert.Throws<ArgumentException>(() => Search(api, "", SearchOption.SearchTopLevelOnly));
+        Assert.Throws<ArgumentException>(() => Search(api, TestDirectory + "\0", SearchOption.SearchTopLevelOnly));
+        Assert.Throws<ArgumentNullException>("wildcards", () => Search(api, TestDirectory, SearchOption.SearchTopLevelOnly, ""));
+        Assert.Throws<ArgumentNullException>("wildcards", () => Search(api, TestDirectory, SearchOption.SearchTopLevelOnly, "*.txt", "   "));
+
+        Assert.False(_fileSystem.DirectoryExists(missing));
+        Assert.Throws<DirectoryNotFoundException>(() => Search(api, missing, SearchOption.SearchTopLevelOnly));
+        Assert.False(Directory.Exists(missing));
+
+        Assert.False(_fileSystem.DirectoryExists(file));
+        Assert.ThrowsAny<IOException>(() => Search(api, file, SearchOption.SearchTopLevelOnly));
+        Assert.True(HasExpectedData(file, SourceData));
+    }
+
+    private static void AssertSamePaths(IEnumerable<string> actual, params string[] expected) =>
+        Assert.Equal(expected.Order(StringComparer.Ordinal), actual.Order(StringComparer.Ordinal));
+
+    private ReadOnlyCollection<string> Search(string api, string directory, SearchOption searchType, params string[] wildcards) => api switch
+    {
+        nameof(FileSystemProxy.GetFiles) => _fileSystem.GetFiles(directory, searchType, wildcards),
+        nameof(FileSystemProxy.GetDirectories) => _fileSystem.GetDirectories(directory, searchType, wildcards),
+        _ => _fileSystem.FindInFiles(directory, SourceData, ignoreCase: false, searchType, wildcards),
+    };
 
     private string CreateTestFile(string TestData, string TestFileName, string PathFromBase = null)
     {
