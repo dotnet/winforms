@@ -1460,6 +1460,61 @@ public class ComboBox_ComboBoxObjectCollectionTests
         Assert.False(comboBox.IsHandleCreated);
     }
 
+    [WinFormsTheory]
+    [InlineData(true, 0, 2)]
+    [InlineData(true, 1, 2)]
+    [InlineData(true, 2, 1)]
+    [InlineData(true, 3, 1)]
+    [InlineData(false, 0, 2)]
+    [InlineData(false, 1, 2)]
+    [InlineData(false, 2, 1)]
+    [InlineData(false, 3, 1)]
+    public void ComboBoxObjectCollection_Insert_WithSelectedItem_KeepsItemSelected(bool createControl, int index, int expectedSelectedIndex)
+    {
+        using ComboBox comboBox = new();
+        if (createControl)
+        {
+            comboBox.CreateControl();
+        }
+
+        comboBox.Items.AddRange(["a", "b", "c"]);
+        comboBox.SelectedIndex = 1;
+        int selectedIndexChangedCallCount = 0;
+        comboBox.SelectedIndexChanged += (sender, e) => selectedIndexChangedCallCount++;
+
+        comboBox.Items.Insert(index, "new");
+
+        Assert.Equal(expectedSelectedIndex, comboBox.SelectedIndex);
+        Assert.Equal("b", comboBox.SelectedItem);
+        Assert.Equal("b", comboBox.Text);
+        Assert.Equal(0, selectedIndexChangedCallCount);
+        Assert.Equal(createControl, comboBox.IsHandleCreated);
+
+        // The selection stays the same when the handle is created.
+        comboBox.CreateControl();
+        Assert.Equal(expectedSelectedIndex, comboBox.SelectedIndex);
+        Assert.Equal("b", comboBox.Text);
+    }
+
+    [WinFormsTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ComboBoxObjectCollection_Insert_WithoutSelectedItem_SelectsNothing(bool createControl)
+    {
+        using ComboBox comboBox = new();
+        if (createControl)
+        {
+            comboBox.CreateControl();
+        }
+
+        comboBox.Items.AddRange(["a", "b"]);
+        comboBox.Items.Insert(0, "new");
+
+        Assert.Equal(-1, comboBox.SelectedIndex);
+        Assert.Null(comboBox.SelectedItem);
+        Assert.Equal(createControl, comboBox.IsHandleCreated);
+    }
+
     [WinFormsFact]
     public void ComboBox_Item_Insert_DoesNotCreateAccessibilityObject()
     {
