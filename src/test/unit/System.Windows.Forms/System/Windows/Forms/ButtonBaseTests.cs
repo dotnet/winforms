@@ -463,16 +463,17 @@ public class ButtonBaseTests : AbstractButtonBaseTests
     }
 
     [WinFormsTheory]
-    [InlineData("button1\r\nbtn\r\nbtn", 75, 43, false, false)]
-    [InlineData("button1\r\nbtn\r\nbtn", 75, 43, false, true)]
-    [InlineData("button2", 75, 23, false, false)]
-    [InlineData("button2", 75, 23, false, true)]
-    [InlineData("this is button3", 75, 23, true, false)]
-    [InlineData("this is button3", 75, 23, true, true)]
+    [InlineData("button1\r\nbtn\r\nbtn", 75, 43, "button1\r\nbtn btn", false, false)]
+    [InlineData("button1\r\nbtn\r\nbtn", 75, 43, "button1\r\nbtn btn", false, true)]
+    [InlineData("button2", 75, 23, "button2", false, false)]
+    [InlineData("button2", 75, 23, "button2", false, true)]
+    [InlineData("this is button3", 75, 23, "this is ...", true, false)]
+    [InlineData("this is button3", 75, 23, "this is ...", true, true)]
     public void ButtonBase_OnPaint_AutoEllipsis_ReportedButtons_MatchesNativeEllipsis(
         string text,
         int width,
         int height,
+        string expectedCaption,
         bool expectedToolTip,
         bool createHandle)
     {
@@ -483,6 +484,8 @@ public class ButtonBaseTests : AbstractButtonBaseTests
             UseCompatibleTextRendering = false,
             VisualStylesMode = VisualStylesMode.Classic,
             Font = font,
+            BackColor = Color.White,
+            ForeColor = Color.Red,
             Text = text,
             Size = new Size(width, height)
         };
@@ -502,6 +505,116 @@ public class ButtonBaseTests : AbstractButtonBaseTests
 
         Assert.Equal(expectedToolTip, control.ShowToolTip);
         Assert.Equal(text, control.Text);
+
+        int lineHeight = TextRenderer.MeasureText("OK", font).Height;
+        List<Point> actualCaption = GetCaptionPixels(bitmap, lineHeight);
+        control.AutoEllipsis = false;
+        control.Text = expectedCaption;
+        control.Height = 100;
+        using Bitmap expected = new(width, 100);
+        using Graphics expectedGraphics = Graphics.FromImage(expected);
+        using PaintEventArgs expectedEvent = new(expectedGraphics, control.ClientRectangle);
+        if (createHandle)
+        {
+            control.DrawToBitmap(expected, control.ClientRectangle);
+        }
+        else
+        {
+            control.OnPaint(expectedEvent);
+        }
+
+        Assert.Equal(GetCaptionPixels(expected, lineHeight), actualCaption);
+
+        static List<Point> GetCaptionPixels(Bitmap bitmap, int lineHeight)
+        {
+            Rectangle bounds = Rectangle.Inflate(new Rectangle(Point.Empty, bitmap.Size), -4, -4);
+            List<Point> pixels = [];
+            for (int y = bounds.Top; y < bounds.Bottom; y++)
+            {
+                for (int x = bounds.Left; x < bounds.Right; x++)
+                {
+                    Color pixel = bitmap.GetPixel(x, y);
+                    if (pixel.R > pixel.G && pixel.R > pixel.B)
+                    {
+                        pixels.Add(new Point(x, y));
+                    }
+                }
+            }
+
+            Assert.NotEmpty(pixels);
+            int top = pixels.Min(p => p.Y);
+            // Compare every glyph pixel, allowing GDI's spacing when it joins explicit lines.
+            return pixels.GroupBy(p => (p.Y - top) / lineHeight).SelectMany(line =>
+            {
+                int[] columns = line.Select(p => p.X).Distinct().Order().ToArray();
+                return line.Select(p => new Point(Array.BinarySearch(columns, p.X), p.Y - top));
+            }).ToList();
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData("button1\r\nbtn\r\nbtn", 43, false)]
+    [InlineData("button2", 23, false)]
+    [InlineData("this is button3", 23, true)]
+    public void ButtonBase_OnMouseEnter_AutoEllipsis_ReportedButtons_ShowsOnlyTruncatedCaption(
+        string text,
+        int height,
+        bool expectedToolTip)
+    {
+        using Font font = new("Segoe UI", 12, FontStyle.Regular, GraphicsUnit.Pixel);
+        using Form form = new() { ClientSize = new Size(250, 100) };
+        using SubButton control = new()
+        {
+            AutoEllipsis = true,
+            UseCompatibleTextRendering = false,
+            VisualStylesMode = VisualStylesMode.Classic,
+            Font = font,
+            Text = text,
+            Bounds = new Rectangle(10, 10, 75, height)
+        };
+        form.Controls.Add(control);
+        form.Show();
+        Assert.Equal(form.Handle, (nint)PInvoke.GetActiveWindow());
+
+        // Keep ToolTip.Show on its immediate tracking path without moving the system cursor.
+        if (control.ClientRectangle.Contains(control.PointToClient(Cursor.Position)))
+        {
+            control.Left += 100;
+        }
+
+        using Bitmap bitmap = new(control.Width, control.Height);
+        control.DrawToBitmap(bitmap, control.ClientRectangle);
+        ToolTip toolTip = control.TestAccessor.Dynamic._textToolTip;
+        int popupCount = 0;
+        Control popupControl = null;
+        toolTip.Popup += (_, e) =>
+        {
+            popupControl = e.AssociatedControl;
+            popupCount++;
+        };
+
+        try
+        {
+            control.TestAccessor.Dynamic.OnMouseEnter(EventArgs.Empty);
+
+            Assert.Equal(expectedToolTip ? 1 : 0, popupCount);
+            Assert.Same(expectedToolTip ? control : null, popupControl);
+            Assert.Equal(expectedToolTip ? text : string.Empty, toolTip.GetToolTip(control));
+            Assert.Equal(expectedToolTip, toolTip.GetHandleCreated());
+            if (expectedToolTip)
+            {
+                Assert.True(PInvoke.IsWindowVisible(toolTip.HWND));
+            }
+        }
+        finally
+        {
+            control.TestAccessor.Dynamic.OnMouseLeave(EventArgs.Empty);
+        }
+
+        if (toolTip.GetHandleCreated())
+        {
+            Assert.False(PInvoke.IsWindowVisible(toolTip.HWND));
+        }
     }
 
     [WinFormsTheory]

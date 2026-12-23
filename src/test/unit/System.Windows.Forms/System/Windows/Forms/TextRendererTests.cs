@@ -85,6 +85,47 @@ public class TextRendererTests
         }
     }
 
+    [WinFormsTheory]
+    [BoolData]
+    public unsafe void TextRenderer_IsTextTruncated_RestoresBorrowedHdcClip(bool usePooledBuffer)
+    {
+        string text = usePooledBuffer ? new string('W', 512) : "button1\r\nbtn\r\nbtn";
+        using Font font = new("Segoe UI", 12, FontStyle.Regular, GraphicsUnit.Pixel);
+        using Bitmap bitmap = new(100, 50);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.Clear(Color.White);
+        Rectangle bounds = new(Point.Empty, bitmap.Size);
+        Rectangle clip = new(5, 5, 85, 35);
+
+        using (DeviceContextHdcScope hdc = new(graphics, applyGraphicsState: false))
+        {
+            using RegionScope region = new(clip);
+            Assert.Equal(GDI_REGION_TYPE.SIMPLEREGION, PInvokeCore.SelectClipRgn(hdc, region));
+            using PaintEventArgs e = new(hdc, bounds);
+            TextFormatFlags flags = TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl
+                | TextFormatFlags.EndEllipsis;
+
+            Assert.Equal(
+                usePooledBuffer,
+                TextRenderer.IsTextTruncated(e, text, font, new Rectangle(0, 0, 67, 38), flags));
+
+            RECT restoredClip = default;
+            Assert.Equal(GDI_REGION_TYPE.SIMPLEREGION, PInvoke.GetClipBox(hdc, &restoredClip));
+            Assert.Equal(clip, (Rectangle)restoredClip);
+            using CreateBrushScope brush = new(Color.Blue);
+            hdc.FillRectangle(bounds, brush);
+        }
+
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            for (int x = 0; x < bitmap.Width; x++)
+            {
+                Color expected = clip.Contains(x, y) ? Color.Blue : Color.White;
+                Assert.Equal(expected.ToArgb(), bitmap.GetPixel(x, y).ToArgb());
+            }
+        }
+    }
+
     public static IEnumerable<TheoryDataRow<TextRenderingHint, string, Font, Point, Color>> DrawText_IDeviceContext_String_Font_Point_Color_TestData()
     {
         foreach (TextRenderingHint hint in Enum.GetValues(typeof(TextRenderingHint)))
