@@ -423,4 +423,4 @@ internal sealed class ToolStripPanelCell : ArrangedElement
             }
         }
     }
-} 
+}
