@@ -2962,23 +2962,23 @@ public partial class ComboBox : ListControl
         }
     }
 
-    internal override unsafe void WmSizeCore(ref Message m)
+    internal override unsafe void DefWndProcForSize(ref Message m)
     {
         HWND handle = (HWND)m.HWnd;
         if (HWNDInternal != handle || _childEdit is not { } edit || edit.HWND.IsNull)
         {
-            base.WmSizeCore(ref m);
+            base.DefWndProcForSize(ref m);
             return;
         }
 
         // Native resize processing can replace a typed prefix and select the whole matching item.
-        // Capture the edit state after OnNotifyMessage has had a chance to change it.
+        // Restore the edit state before returning to any derived DefWndProc override.
         string text = WindowText;
         int selectedIndex = (int)PInvokeCore.SendMessage(this, PInvoke.CB_GETCURSEL);
         int start, end;
         PInvokeCore.SendMessage(edit, PInvokeCore.EM_GETSEL, (WPARAM)(&start), (LPARAM)(&end));
 
-        base.WmSizeCore(ref m);
+        base.DefWndProcForSize(ref m);
 
         if (HWNDInternal != handle
             || _childEdit != edit

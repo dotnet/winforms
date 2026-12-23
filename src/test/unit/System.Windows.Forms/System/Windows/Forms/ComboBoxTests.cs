@@ -3614,6 +3614,32 @@ public class ComboBoxTests
     }
 
     [WinFormsFact]
+    public void ComboBox_Resize_PreservesTextSetAfterBaseDefWndProc()
+    {
+        using SubComboBox control = new()
+        {
+            Text = "before"
+        };
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        control.DefaultMessageProcessed = m =>
+        {
+            if (m.MsgInternal == PInvokeCore.WM_SIZE)
+            {
+                control.Text = "custom";
+                control.Select(2, 0);
+            }
+        };
+
+        control.Width += 100;
+
+        Assert.Equal("custom", control.Text);
+        Assert.Equal(-1, control.SelectedIndex);
+        Assert.Equal(2, control.SelectionStart);
+        Assert.Equal(0, control.SelectionLength);
+    }
+
+    [WinFormsFact]
     public void ComboBox_Resize_DropDownStyleWithSelectedItem_PreservesSelection()
     {
         using ComboBox control = new()
@@ -5647,6 +5673,14 @@ public class ComboBoxTests
         {
             base.OnNotifyMessage(m);
             MessageNotification?.Invoke(m);
+        }
+
+        public Action<Message> DefaultMessageProcessed { get; set; }
+
+        protected override void DefWndProc(ref Message m)
+        {
+            base.DefWndProc(ref m);
+            DefaultMessageProcessed?.Invoke(m);
         }
 
         public new bool AllowSelection => base.AllowSelection;
