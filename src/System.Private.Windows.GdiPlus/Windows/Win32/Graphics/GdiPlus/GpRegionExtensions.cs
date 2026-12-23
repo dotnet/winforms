@@ -23,9 +23,17 @@ internal static unsafe class GpRegionExtensions
     {
         GpGraphics* graphics = null;
         PInvokeGdiPlus.GdipCreateFromHWND(hwnd, &graphics).ThrowIfFailed();
-        RegionScope scope = new(InitializeFromGdiPlus(region.GetPointer(), graphics));
-        GC.KeepAlive(region);
-        return scope;
+        try
+        {
+            RegionScope scope = new(InitializeFromGdiPlus(region.GetPointer(), graphics));
+            GC.KeepAlive(region);
+            return scope;
+        }
+        finally
+        {
+            Status status = PInvokeGdiPlus.GdipDeleteGraphics(graphics);
+            Debug.Assert(status == Status.Ok, $"GDI+ returned an error status: {status}");
+        }
     }
 
     private static HRGN InitializeFromGdiPlus(GpRegion* region, GpGraphics* graphics)

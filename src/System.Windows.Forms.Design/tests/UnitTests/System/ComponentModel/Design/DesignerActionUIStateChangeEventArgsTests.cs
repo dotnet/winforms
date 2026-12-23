@@ -7,10 +7,10 @@ namespace System.ComponentModel.Design.Tests;
 
 public class DesignerActionUIStateChangeEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Object_DesignerActionUIStateChangeType_TestData()
+    public static IEnumerable<TheoryDataRow<object, DesignerActionUIStateChangeType>> Ctor_Object_DesignerActionUIStateChangeType_TestData()
     {
-        yield return new object[] { null, DesignerActionUIStateChangeType.Show - 1 };
-        yield return new object[] { new(), DesignerActionUIStateChangeType.Show };
+        yield return new(null, DesignerActionUIStateChangeType.Show - 1);
+        yield return new(new object(), DesignerActionUIStateChangeType.Show);
     }
 
     [Theory]

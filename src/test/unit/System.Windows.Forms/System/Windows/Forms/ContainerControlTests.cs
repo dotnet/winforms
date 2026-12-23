@@ -237,11 +237,11 @@ public class ContainerControlTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> AutoScaleMode_SetWithCustomOldValue_TestData()
+    public static IEnumerable<TheoryDataRow<AutoScaleMode, SizeF>> AutoScaleMode_SetWithCustomOldValue_TestData()
     {
-        yield return new object[] { AutoScaleMode.None, SizeF.Empty };
-        yield return new object[] { AutoScaleMode.Dpi, new SizeF(96, 96) };
-        yield return new object[] { AutoScaleMode.Inherit, SizeF.Empty };
+        yield return new(AutoScaleMode.None, SizeF.Empty);
+        yield return new(AutoScaleMode.Dpi, new SizeF(96, 96));
+        yield return new(AutoScaleMode.Inherit, SizeF.Empty);
     }
 
     [WinFormsTheory]
@@ -276,12 +276,12 @@ public class ContainerControlTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.AutoScaleMode = value);
     }
 
-    public static IEnumerable<object[]> AutoValidate_Set_TestData()
+    public static IEnumerable<TheoryDataRow<AutoValidate, AutoValidate>> AutoValidate_Set_TestData()
     {
-        yield return new object[] { AutoValidate.Disable, AutoValidate.Disable };
-        yield return new object[] { AutoValidate.EnablePreventFocusChange, AutoValidate.EnablePreventFocusChange };
-        yield return new object[] { AutoValidate.EnableAllowFocusChange, AutoValidate.EnableAllowFocusChange };
-        yield return new object[] { AutoValidate.Inherit, AutoValidate.EnablePreventFocusChange };
+        yield return new(AutoValidate.Disable, AutoValidate.Disable);
+        yield return new(AutoValidate.EnablePreventFocusChange, AutoValidate.EnablePreventFocusChange);
+        yield return new(AutoValidate.EnableAllowFocusChange, AutoValidate.EnableAllowFocusChange);
+        yield return new(AutoValidate.Inherit, AutoValidate.EnablePreventFocusChange);
     }
 
     [WinFormsTheory]
@@ -1035,10 +1035,10 @@ public class ContainerControlTests
         Assert.True(control.ValidateChildren());
     }
 
-    public static IEnumerable<object[]> ValidateChildren_TestData()
+    public static IEnumerable<TheoryDataRow<bool, int>> ValidateChildren_TestData()
     {
-        yield return new object[] { true, 0 };
-        yield return new object[] { false, 1 };
+        yield return new(true, 0);
+        yield return new(false, 1);
     }
 
     [WinFormsTheory]
@@ -1243,28 +1243,28 @@ public class ContainerControlTests
         Assert.True(control.ValidateChildren(validationConstraints));
     }
 
-    public static IEnumerable<object[]> ValidateChildren_ValidationConstraints_TestData()
+    public static IEnumerable<TheoryDataRow<ValidationConstraints, bool, int, int, int, int, int, int, int>> ValidateChildren_ValidationConstraints_TestData()
     {
-        yield return new object[] { ValidationConstraints.ImmediateChildren, true, 0, 0, 0, 1, 1, 1, 1 };
-        yield return new object[] { ValidationConstraints.ImmediateChildren, false, 1, 0, 0, 1, 1, 1, 1 };
+        yield return new(ValidationConstraints.ImmediateChildren, true, 0, 0, 0, 1, 1, 1, 1);
+        yield return new(ValidationConstraints.ImmediateChildren, false, 1, 0, 0, 1, 1, 1, 1);
 
-        yield return new object[] { ValidationConstraints.Selectable, true, 0, 1, 0, 0, 1, 1, 1 };
-        yield return new object[] { ValidationConstraints.Selectable, false, 1, 1, 0, 0, 1, 1, 1 };
+        yield return new(ValidationConstraints.Selectable, true, 0, 1, 0, 0, 1, 1, 1);
+        yield return new(ValidationConstraints.Selectable, false, 1, 1, 0, 0, 1, 1, 1);
 
-        yield return new object[] { ValidationConstraints.Enabled, true, 0, 1, 1, 1, 0, 1, 1 };
-        yield return new object[] { ValidationConstraints.Enabled, false, 1, 1, 1, 1, 0, 1, 1 };
+        yield return new(ValidationConstraints.Enabled, true, 0, 1, 1, 1, 0, 1, 1);
+        yield return new(ValidationConstraints.Enabled, false, 1, 1, 1, 1, 0, 1, 1);
 
-        yield return new object[] { ValidationConstraints.Visible, true, 0, 1, 0, 1, 1, 0, 1 };
-        yield return new object[] { ValidationConstraints.Visible, false, 1, 1, 0, 1, 1, 0, 1 };
+        yield return new(ValidationConstraints.Visible, true, 0, 1, 0, 1, 1, 0, 1);
+        yield return new(ValidationConstraints.Visible, false, 1, 1, 0, 1, 1, 0, 1);
 
-        yield return new object[] { ValidationConstraints.TabStop, true, 0, 1, 0, 1, 1, 1, 0 };
-        yield return new object[] { ValidationConstraints.TabStop, false, 1, 1, 0, 1, 1, 1, 0 };
+        yield return new(ValidationConstraints.TabStop, true, 0, 1, 0, 1, 1, 1, 0);
+        yield return new(ValidationConstraints.TabStop, false, 1, 1, 0, 1, 1, 1, 0);
 
-        yield return new object[] { ValidationConstraints.None, true, 0, 1, 1, 1, 1, 1, 1 };
-        yield return new object[] { ValidationConstraints.None, false, 1, 1, 1, 1, 1, 1, 1 };
+        yield return new(ValidationConstraints.None, true, 0, 1, 1, 1, 1, 1, 1);
+        yield return new(ValidationConstraints.None, false, 1, 1, 1, 1, 1, 1, 1);
 
-        yield return new object[] { ValidationConstraints.ImmediateChildren | ValidationConstraints.Selectable | ValidationConstraints.Enabled | ValidationConstraints.Visible | ValidationConstraints.TabStop, true, 0, 0, 0, 0, 0, 0, 0 };
-        yield return new object[] { ValidationConstraints.ImmediateChildren | ValidationConstraints.Selectable | ValidationConstraints.Enabled | ValidationConstraints.Visible | ValidationConstraints.TabStop, false, 1, 0, 0, 0, 0, 0, 0 };
+        yield return new(ValidationConstraints.ImmediateChildren | ValidationConstraints.Selectable | ValidationConstraints.Enabled | ValidationConstraints.Visible | ValidationConstraints.TabStop, true, 0, 0, 0, 0, 0, 0, 0);
+        yield return new(ValidationConstraints.ImmediateChildren | ValidationConstraints.Selectable | ValidationConstraints.Enabled | ValidationConstraints.Visible | ValidationConstraints.TabStop, false, 1, 0, 0, 0, 0, 0, 0);
     }
 
     [WinFormsTheory]

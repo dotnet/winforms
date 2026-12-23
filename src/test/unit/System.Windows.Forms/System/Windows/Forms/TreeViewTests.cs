@@ -695,10 +695,10 @@ public class TreeViewTests
         Assert.Same(createParams, control.CreateParams);
     }
 
-    public static IEnumerable<object[]> BackColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> BackColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.Window };
-        yield return new object[] { Color.Red, Color.Red };
+        yield return new(Color.Empty, SystemColors.Window);
+        yield return new(Color.Red, Color.Red);
     }
 
     [WinFormsTheory]
@@ -718,10 +718,10 @@ public class TreeViewTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BackColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> BackColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.Window, 0 };
-        yield return new object[] { Color.Red, Color.Red, 1 };
+        yield return new(Color.Empty, SystemColors.Window, 0);
+        yield return new(Color.Red, Color.Red, 1);
     }
 
     [WinFormsTheory]
@@ -1506,13 +1506,13 @@ public class TreeViewTests
         Assert.Equal(expected, message.Result);
     }
 
-    public static IEnumerable<object[]> ForeColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> ForeColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.WindowText };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3) };
-        yield return new object[] { Color.White, Color.White };
-        yield return new object[] { Color.Black, Color.Black };
-        yield return new object[] { Color.Red, Color.Red };
+        yield return new(Color.Empty, SystemColors.WindowText);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3));
+        yield return new(Color.White, Color.White);
+        yield return new(Color.Black, Color.Black);
+        yield return new(Color.Red, Color.Red);
     }
 
     [WinFormsTheory]
@@ -1731,12 +1731,12 @@ public class TreeViewTests
         Assert.Equal(version, (int)PInvokeCore.SendMessage(control, PInvoke.CCM_GETVERSION));
     }
 
-    public static IEnumerable<object[]> Handle_CustomGetVersion_TestData()
+    public static IEnumerable<TheoryDataRow<IntPtr, int>> Handle_CustomGetVersion_TestData()
     {
-        yield return new object[] { IntPtr.Zero, 1 };
-        yield return new object[] { (IntPtr)4, 1 };
-        yield return new object[] { (IntPtr)5, 0 };
-        yield return new object[] { (IntPtr)6, 0 };
+        yield return new(IntPtr.Zero, 1);
+        yield return new((IntPtr)4, 1);
+        yield return new((IntPtr)5, 0);
+        yield return new((IntPtr)6, 0);
     }
 
     [WinFormsTheory]
@@ -2305,14 +2305,14 @@ public class TreeViewTests
         Assert.Equal(-1, treeView.ImageIndex);
     }
 
-    public static IEnumerable<object[]> ImageKey_Set_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, int>> ImageKey_Set_TestData()
     {
-        yield return new object[] { null, "", 0 };
-        yield return new object[] { "", "", 0 };
-        yield return new object[] { "reasonable", "reasonable", -1 };
-        yield return new object[] { "(none)", "", 0 };
-        yield return new object[] { "imageKey", "imageKey", -1 };
-        yield return new object[] { "ImageKey", "ImageKey", -1 };
+        yield return new(null, "", 0);
+        yield return new("", "", 0);
+        yield return new("reasonable", "reasonable", -1);
+        yield return new("(none)", "", 0);
+        yield return new("imageKey", "imageKey", -1);
+        yield return new("ImageKey", "ImageKey", -1);
     }
 
     [WinFormsTheory]
@@ -2464,14 +2464,14 @@ public class TreeViewTests
         Assert.Equal(expectedImageIndex, treeView.ImageIndex);
     }
 
-    public static IEnumerable<object[]> ImageList_TestData()
+    public static IEnumerable<TheoryDataRow<ImageList>> ImageList_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ImageList() };
+        yield return new(null);
+        yield return new(new ImageList());
 
         using ImageList imageList = new();
         imageList.Images.Add(new Bitmap(10, 10));
-        yield return new object[] { imageList };
+        yield return new(imageList);
     }
 
     [WinFormsTheory]
@@ -2749,23 +2749,23 @@ public class TreeViewTests
         Assert.Throws<ArgumentOutOfRangeException>("value", () => treeView.Indent = indent);
     }
 
-    public static IEnumerable<object[]> ItemHeight_Get_TestData()
+    public static IEnumerable<TheoryDataRow<Font, bool, TreeViewDrawMode, int>> ItemHeight_Get_TestData()
     {
         Font font = new(FontFamily.GenericSansSerif, 100);
-        yield return new object[] { font, true, TreeViewDrawMode.Normal, font.Height + 3 };
-        yield return new object[] { font, true, TreeViewDrawMode.OwnerDrawText, font.Height + 3 };
-        yield return new object[] { font, true, TreeViewDrawMode.OwnerDrawAll, font.Height + 3 };
-        yield return new object[] { font, false, TreeViewDrawMode.Normal, font.Height + 3 };
-        yield return new object[] { font, false, TreeViewDrawMode.OwnerDrawText, font.Height + 3 };
-        yield return new object[] { font, false, TreeViewDrawMode.OwnerDrawAll, font.Height + 3 };
+        yield return new(font, true, TreeViewDrawMode.Normal, font.Height + 3);
+        yield return new(font, true, TreeViewDrawMode.OwnerDrawText, font.Height + 3);
+        yield return new(font, true, TreeViewDrawMode.OwnerDrawAll, font.Height + 3);
+        yield return new(font, false, TreeViewDrawMode.Normal, font.Height + 3);
+        yield return new(font, false, TreeViewDrawMode.OwnerDrawText, font.Height + 3);
+        yield return new(font, false, TreeViewDrawMode.OwnerDrawAll, font.Height + 3);
 
         Font smallFont = new(FontFamily.GenericSansSerif, 2);
-        yield return new object[] { smallFont, true, TreeViewDrawMode.Normal, smallFont.Height + 3 };
-        yield return new object[] { smallFont, true, TreeViewDrawMode.OwnerDrawText, smallFont.Height + 3 };
-        yield return new object[] { smallFont, true, TreeViewDrawMode.OwnerDrawAll, 16 };
-        yield return new object[] { smallFont, false, TreeViewDrawMode.Normal, smallFont.Height + 3 };
-        yield return new object[] { smallFont, false, TreeViewDrawMode.OwnerDrawText, smallFont.Height + 3 };
-        yield return new object[] { smallFont, false, TreeViewDrawMode.OwnerDrawAll, smallFont.Height + 3 };
+        yield return new(smallFont, true, TreeViewDrawMode.Normal, smallFont.Height + 3);
+        yield return new(smallFont, true, TreeViewDrawMode.OwnerDrawText, smallFont.Height + 3);
+        yield return new(smallFont, true, TreeViewDrawMode.OwnerDrawAll, 16);
+        yield return new(smallFont, false, TreeViewDrawMode.Normal, smallFont.Height + 3);
+        yield return new(smallFont, false, TreeViewDrawMode.OwnerDrawText, smallFont.Height + 3);
+        yield return new(smallFont, false, TreeViewDrawMode.OwnerDrawAll, smallFont.Height + 3);
     }
 
     [WinFormsTheory]
@@ -2781,12 +2781,12 @@ public class TreeViewTests
         Assert.Equal(expectedHeight, treeView.ItemHeight);
     }
 
-    public static IEnumerable<object[]> ItemHeight_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int, int>> ItemHeight_Set_TestData()
     {
-        yield return new object[] { -1, Control.DefaultFont.Height + 3 };
-        yield return new object[] { 1, 1 };
-        yield return new object[] { 2, 2 };
-        yield return new object[] { 32766, 32766 };
+        yield return new(-1, Control.DefaultFont.Height + 3);
+        yield return new(1, 1);
+        yield return new(2, 2);
+        yield return new(32766, 32766);
     }
 
     [WinFormsTheory]
@@ -4753,10 +4753,10 @@ public class TreeViewTests
         Assert.Equal(3, callCount);
     }
 
-    public static IEnumerable<object[]> TreeViewNodeSorter_TestData()
+    public static IEnumerable<TheoryDataRow<IComparer>> TreeViewNodeSorter_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { StringComparer.CurrentCulture };
+        yield return new(null);
+        yield return new(StringComparer.CurrentCulture);
     }
 
     [WinFormsTheory]
@@ -4804,19 +4804,19 @@ public class TreeViewTests
         Assert.Equal(AutoSizeMode.GrowOnly, control.GetAutoSizeMode());
     }
 
-    public static IEnumerable<object[]> GetNodeAt_Empty_TestData()
+    public static IEnumerable<TheoryDataRow<Point>> GetNodeAt_Empty_TestData()
     {
-        yield return new object[] { new Point(int.MinValue, int.MinValue) };
-        yield return new object[] { new Point(-1, -2) };
-        yield return new object[] { new Point(-1, 0) };
-        yield return new object[] { new Point(-1, 2) };
-        yield return new object[] { new Point(0, -2) };
-        yield return new object[] { new Point(0, 0) };
-        yield return new object[] { new Point(0, 2) };
-        yield return new object[] { new Point(1, -2) };
-        yield return new object[] { new Point(1, 0) };
-        yield return new object[] { new Point(1, 2) };
-        yield return new object[] { new Point(int.MaxValue, int.MaxValue) };
+        yield return new(new Point(int.MinValue, int.MinValue));
+        yield return new(new Point(-1, -2));
+        yield return new(new Point(-1, 0));
+        yield return new(new Point(-1, 2));
+        yield return new(new Point(0, -2));
+        yield return new(new Point(0, 0));
+        yield return new(new Point(0, 2));
+        yield return new(new Point(1, -2));
+        yield return new(new Point(1, 0));
+        yield return new(new Point(1, 2));
+        yield return new(new Point(int.MaxValue, int.MaxValue));
     }
 
     [WinFormsTheory]
@@ -4832,10 +4832,10 @@ public class TreeViewTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> GetNodeAt_NotEmptyValid_TestData()
+    public static IEnumerable<TheoryDataRow<Point>> GetNodeAt_NotEmptyValid_TestData()
     {
-        yield return new object[] { new Point(0, 0) };
-        yield return new object[] { new Point(20, 0) };
+        yield return new(new Point(0, 0));
+        yield return new(new Point(20, 0));
     }
 
     [WinFormsTheory]
@@ -4853,15 +4853,15 @@ public class TreeViewTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> GetNodeAt_NotEmptyInvalid_TestData()
+    public static IEnumerable<TheoryDataRow<Point>> GetNodeAt_NotEmptyInvalid_TestData()
     {
-        yield return new object[] { new Point(int.MinValue, int.MinValue) };
-        yield return new object[] { new Point(-1, -2) };
-        yield return new object[] { new Point(-1, 0) };
-        yield return new object[] { new Point(-1, 2) };
-        yield return new object[] { new Point(0, -2) };
-        yield return new object[] { new Point(1, -2) };
-        yield return new object[] { new Point(int.MaxValue, int.MaxValue) };
+        yield return new(new Point(int.MinValue, int.MinValue));
+        yield return new(new Point(-1, -2));
+        yield return new(new Point(-1, 0));
+        yield return new(new Point(-1, 2));
+        yield return new(new Point(0, -2));
+        yield return new(new Point(1, -2));
+        yield return new(new Point(int.MaxValue, int.MaxValue));
     }
 
     [WinFormsTheory]
@@ -5129,19 +5129,19 @@ public class TreeViewTests
         Assert.False(control.GetTopLevel());
     }
 
-    public static IEnumerable<object[]> HitTest_Empty_TestData()
+    public static IEnumerable<TheoryDataRow<Point, TreeViewHitTestLocations>> HitTest_Empty_TestData()
     {
-        yield return new object[] { new Point(int.MinValue, int.MinValue), TreeViewHitTestLocations.AboveClientArea | TreeViewHitTestLocations.LeftOfClientArea };
-        yield return new object[] { new Point(-1, -2), TreeViewHitTestLocations.AboveClientArea | TreeViewHitTestLocations.LeftOfClientArea };
-        yield return new object[] { new Point(-1, 0), TreeViewHitTestLocations.LeftOfClientArea };
-        yield return new object[] { new Point(-1, 2), TreeViewHitTestLocations.LeftOfClientArea };
-        yield return new object[] { new Point(0, -2), TreeViewHitTestLocations.AboveClientArea };
-        yield return new object[] { new Point(0, 0), TreeViewHitTestLocations.None };
-        yield return new object[] { new Point(0, 2), TreeViewHitTestLocations.None };
-        yield return new object[] { new Point(1, -2), TreeViewHitTestLocations.AboveClientArea };
-        yield return new object[] { new Point(1, 0), TreeViewHitTestLocations.None };
-        yield return new object[] { new Point(1, 2), TreeViewHitTestLocations.None };
-        yield return new object[] { new Point(int.MaxValue, int.MaxValue), TreeViewHitTestLocations.BelowClientArea | TreeViewHitTestLocations.RightOfClientArea };
+        yield return new(new Point(int.MinValue, int.MinValue), TreeViewHitTestLocations.AboveClientArea | TreeViewHitTestLocations.LeftOfClientArea);
+        yield return new(new Point(-1, -2), TreeViewHitTestLocations.AboveClientArea | TreeViewHitTestLocations.LeftOfClientArea);
+        yield return new(new Point(-1, 0), TreeViewHitTestLocations.LeftOfClientArea);
+        yield return new(new Point(-1, 2), TreeViewHitTestLocations.LeftOfClientArea);
+        yield return new(new Point(0, -2), TreeViewHitTestLocations.AboveClientArea);
+        yield return new(new Point(0, 0), TreeViewHitTestLocations.None);
+        yield return new(new Point(0, 2), TreeViewHitTestLocations.None);
+        yield return new(new Point(1, -2), TreeViewHitTestLocations.AboveClientArea);
+        yield return new(new Point(1, 0), TreeViewHitTestLocations.None);
+        yield return new(new Point(1, 2), TreeViewHitTestLocations.None);
+        yield return new(new Point(int.MaxValue, int.MaxValue), TreeViewHitTestLocations.BelowClientArea | TreeViewHitTestLocations.RightOfClientArea);
     }
 
     [WinFormsTheory]
@@ -5161,9 +5161,9 @@ public class TreeViewTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> HitTest_NotEmptyValid_TestData()
+    public static IEnumerable<TheoryDataRow<Point, TreeViewHitTestLocations>> HitTest_NotEmptyValid_TestData()
     {
-        yield return new object[] { new Point(0, 0), TreeViewHitTestLocations.Indent };
+        yield return new(new Point(0, 0), TreeViewHitTestLocations.Indent);
     }
 
     [WinFormsTheory]
@@ -5185,15 +5185,15 @@ public class TreeViewTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> HitTest_NotEmptyInvalid_TestData()
+    public static IEnumerable<TheoryDataRow<Point, TreeViewHitTestLocations>> HitTest_NotEmptyInvalid_TestData()
     {
-        yield return new object[] { new Point(int.MinValue, int.MinValue), TreeViewHitTestLocations.AboveClientArea | TreeViewHitTestLocations.LeftOfClientArea };
-        yield return new object[] { new Point(-1, -2), TreeViewHitTestLocations.AboveClientArea | TreeViewHitTestLocations.LeftOfClientArea };
-        yield return new object[] { new Point(-1, 0), TreeViewHitTestLocations.LeftOfClientArea };
-        yield return new object[] { new Point(-1, 2), TreeViewHitTestLocations.LeftOfClientArea };
-        yield return new object[] { new Point(0, -2), TreeViewHitTestLocations.AboveClientArea };
-        yield return new object[] { new Point(1, -2), TreeViewHitTestLocations.AboveClientArea };
-        yield return new object[] { new Point(int.MaxValue, int.MaxValue), TreeViewHitTestLocations.BelowClientArea | TreeViewHitTestLocations.RightOfClientArea };
+        yield return new(new Point(int.MinValue, int.MinValue), TreeViewHitTestLocations.AboveClientArea | TreeViewHitTestLocations.LeftOfClientArea);
+        yield return new(new Point(-1, -2), TreeViewHitTestLocations.AboveClientArea | TreeViewHitTestLocations.LeftOfClientArea);
+        yield return new(new Point(-1, 0), TreeViewHitTestLocations.LeftOfClientArea);
+        yield return new(new Point(-1, 2), TreeViewHitTestLocations.LeftOfClientArea);
+        yield return new(new Point(0, -2), TreeViewHitTestLocations.AboveClientArea);
+        yield return new(new Point(1, -2), TreeViewHitTestLocations.AboveClientArea);
+        yield return new(new Point(int.MaxValue, int.MaxValue), TreeViewHitTestLocations.BelowClientArea | TreeViewHitTestLocations.RightOfClientArea);
     }
 
     [WinFormsTheory]
@@ -5464,11 +5464,11 @@ public class TreeViewTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> TreeViewEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<TreeViewEventArgs>> TreeViewEventArgs_TestData()
     {
-        yield return new object[] { new TreeViewEventArgs(null) };
-        yield return new object[] { new TreeViewEventArgs(new TreeNode()) };
-        yield return new object[] { new TreeViewEventArgs(new TreeNode(), TreeViewAction.ByMouse) };
+        yield return new(new TreeViewEventArgs(null));
+        yield return new(new TreeViewEventArgs(new TreeNode()));
+        yield return new(new TreeViewEventArgs(new TreeNode(), TreeViewAction.ByMouse));
     }
 
     [WinFormsTheory]
@@ -5549,11 +5549,11 @@ public class TreeViewTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> NodeLabelEditEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<NodeLabelEditEventArgs>> NodeLabelEditEventArgs_TestData()
     {
-        yield return new object[] { new NodeLabelEditEventArgs(null) };
-        yield return new object[] { new NodeLabelEditEventArgs(new TreeNode()) };
-        yield return new object[] { new NodeLabelEditEventArgs(new TreeNode(), "label") };
+        yield return new(new NodeLabelEditEventArgs(null));
+        yield return new(new NodeLabelEditEventArgs(new TreeNode()));
+        yield return new(new NodeLabelEditEventArgs(new TreeNode(), "label"));
     }
 
     [WinFormsTheory]
@@ -5608,11 +5608,11 @@ public class TreeViewTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> TreeViewCancelEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<TreeViewCancelEventArgs>> TreeViewCancelEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new TreeViewCancelEventArgs(null, false, TreeViewAction.ByKeyboard) };
-        yield return new object[] { new TreeViewCancelEventArgs(new TreeNode(), true, TreeViewAction.ByKeyboard) };
+        yield return new(null);
+        yield return new(new TreeViewCancelEventArgs(null, false, TreeViewAction.ByKeyboard));
+        yield return new(new TreeViewCancelEventArgs(new TreeNode(), true, TreeViewAction.ByKeyboard));
     }
 
     [WinFormsTheory]
@@ -5711,15 +5711,15 @@ public class TreeViewTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnDrawNode_TestData()
+    public static IEnumerable<TheoryDataRow<DrawTreeNodeEventArgs>> OnDrawNode_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Bitmap image = new(10, 10);
         Graphics graphics = Graphics.FromImage(image);
-        yield return new object[] { new DrawTreeNodeEventArgs(graphics, null, Rectangle.Empty, TreeNodeStates.Checked) };
+        yield return new(new DrawTreeNodeEventArgs(graphics, null, Rectangle.Empty, TreeNodeStates.Checked));
 
-        yield return new object[] { new DrawTreeNodeEventArgs(graphics, new TreeNode(), new Rectangle(1, 2, 3, 4), TreeNodeStates.Checked) };
+        yield return new(new DrawTreeNodeEventArgs(graphics, new TreeNode(), new Rectangle(1, 2, 3, 4), TreeNodeStates.Checked));
     }
 
     [WinFormsTheory]
@@ -5746,11 +5746,11 @@ public class TreeViewTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnItemDrag_TestData()
+    public static IEnumerable<TheoryDataRow<ItemDragEventArgs>> OnItemDrag_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ItemDragEventArgs(MouseButtons.None) };
-        yield return new object[] { new ItemDragEventArgs(MouseButtons.Right, new object()) };
+        yield return new(null);
+        yield return new(new ItemDragEventArgs(MouseButtons.None));
+        yield return new(new ItemDragEventArgs(MouseButtons.Right, new object()));
     }
 
     [WinFormsTheory]
@@ -5777,12 +5777,12 @@ public class TreeViewTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnKeyDown_TestData()
+    public static IEnumerable<TheoryDataRow<KeyEventArgs>> OnKeyDown_TestData()
     {
-        yield return new object[] { new KeyEventArgs(Keys.None) };
-        yield return new object[] { new KeyEventArgs(Keys.A) };
-        yield return new object[] { new KeyEventArgs(Keys.Space) };
-        yield return new object[] { new KeyEventArgs(Keys.Control | Keys.Space) };
+        yield return new(new KeyEventArgs(Keys.None));
+        yield return new(new KeyEventArgs(Keys.A));
+        yield return new(new KeyEventArgs(Keys.Space));
+        yield return new(new KeyEventArgs(Keys.Control | Keys.Space));
     }
 
     [WinFormsTheory]
@@ -5809,18 +5809,18 @@ public class TreeViewTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnKeyDown_WithSelectedNode_TestData()
+    public static IEnumerable<TheoryDataRow<bool, bool, bool, KeyEventArgs, int, int, bool>> OnKeyDown_WithSelectedNode_TestData()
     {
-        yield return new object[] { false, true, false, new KeyEventArgs(Keys.None), 0, 0, false };
-        yield return new object[] { false, true, false, new KeyEventArgs(Keys.A), 0, 0, false };
-        yield return new object[] { false, true, false, new KeyEventArgs(Keys.Space), 1, 1, true };
-        yield return new object[] { false, true, true, new KeyEventArgs(Keys.Space), 1, 0, true };
-        yield return new object[] { false, true, false, new KeyEventArgs(Keys.Control | Keys.Space), 1, 1, true };
-        yield return new object[] { false, true, true, new KeyEventArgs(Keys.Control | Keys.Space), 1, 0, true };
+        yield return new(false, true, false, new KeyEventArgs(Keys.None), 0, 0, false);
+        yield return new(false, true, false, new KeyEventArgs(Keys.A), 0, 0, false);
+        yield return new(false, true, false, new KeyEventArgs(Keys.Space), 1, 1, true);
+        yield return new(false, true, true, new KeyEventArgs(Keys.Space), 1, 0, true);
+        yield return new(false, true, false, new KeyEventArgs(Keys.Control | Keys.Space), 1, 1, true);
+        yield return new(false, true, true, new KeyEventArgs(Keys.Control | Keys.Space), 1, 0, true);
 
-        yield return new object[] { true, true, false, new KeyEventArgs(Keys.Space), 0, 0, true };
-        yield return new object[] { true, false, false, new KeyEventArgs(Keys.Space), 0, 0, true };
-        yield return new object[] { false, false, false, new KeyEventArgs(Keys.Space), 0, 0, false };
+        yield return new(true, true, false, new KeyEventArgs(Keys.Space), 0, 0, true);
+        yield return new(true, false, false, new KeyEventArgs(Keys.Space), 0, 0, true);
+        yield return new(false, false, false, new KeyEventArgs(Keys.Space), 0, 0, false);
     }
 
     [WinFormsTheory]
@@ -5897,15 +5897,15 @@ public class TreeViewTests
         Assert.Throws<NullReferenceException>(() => control.OnKeyDown(null));
     }
 
-    public static IEnumerable<object[]> OnKeyPress_TestData()
+    public static IEnumerable<TheoryDataRow<bool, KeyPressEventArgs, bool>> OnKeyPress_TestData()
     {
-        yield return new object[] { true, new KeyPressEventArgs('\0'), true };
-        yield return new object[] { true, new KeyPressEventArgs('a'), true };
-        yield return new object[] { true, new KeyPressEventArgs(' '), true };
+        yield return new(true, new KeyPressEventArgs('\0'), true);
+        yield return new(true, new KeyPressEventArgs('a'), true);
+        yield return new(true, new KeyPressEventArgs(' '), true);
 
-        yield return new object[] { false, new KeyPressEventArgs('\0'), false };
-        yield return new object[] { false, new KeyPressEventArgs('a'), false };
-        yield return new object[] { false, new KeyPressEventArgs(' '), true };
+        yield return new(false, new KeyPressEventArgs('\0'), false);
+        yield return new(false, new KeyPressEventArgs('a'), false);
+        yield return new(false, new KeyPressEventArgs(' '), true);
     }
 
     [WinFormsTheory]
@@ -5942,17 +5942,17 @@ public class TreeViewTests
         Assert.Throws<NullReferenceException>(() => control.OnKeyPress(null));
     }
 
-    public static IEnumerable<object[]> OnKeyUp_TestData()
+    public static IEnumerable<TheoryDataRow<bool, KeyEventArgs, bool>> OnKeyUp_TestData()
     {
-        yield return new object[] { true, new KeyEventArgs(Keys.None), true };
-        yield return new object[] { true, new KeyEventArgs(Keys.A), true };
-        yield return new object[] { true, new KeyEventArgs(Keys.Space), true };
-        yield return new object[] { true, new KeyEventArgs(Keys.Control | Keys.Space), true };
+        yield return new(true, new KeyEventArgs(Keys.None), true);
+        yield return new(true, new KeyEventArgs(Keys.A), true);
+        yield return new(true, new KeyEventArgs(Keys.Space), true);
+        yield return new(true, new KeyEventArgs(Keys.Control | Keys.Space), true);
 
-        yield return new object[] { false, new KeyEventArgs(Keys.None), false };
-        yield return new object[] { false, new KeyEventArgs(Keys.A), false };
-        yield return new object[] { false, new KeyEventArgs(Keys.Space), true };
-        yield return new object[] { false, new KeyEventArgs(Keys.Control | Keys.Space), true };
+        yield return new(false, new KeyEventArgs(Keys.None), false);
+        yield return new(false, new KeyEventArgs(Keys.A), false);
+        yield return new(false, new KeyEventArgs(Keys.Space), true);
+        yield return new(false, new KeyEventArgs(Keys.Control | Keys.Space), true);
     }
 
     [WinFormsTheory]
@@ -5987,6 +5987,67 @@ public class TreeViewTests
     {
         using SubTreeView control = new();
         Assert.Throws<NullReferenceException>(() => control.OnKeyUp(null));
+    }
+
+    // Scenario: Recreating a tree discards old item mappings while preserving current node lookup and selection.
+    [WinFormsFact]
+    public void TreeView_RecreateHandle_ClearsStaleNodeMappings()
+    {
+        using SubTreeView control = new();
+        TreeNode parent = control.Nodes.Add("parent");
+        TreeNode child = parent.Nodes.Add("child");
+        parent.Expand();
+        control.SelectedNode = child;
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        // A sentinel models an old native item handle even if Windows reuses all real handle values.
+        nint staleHandle = -1;
+        control._nodesByHandle.Add(staleHandle, parent);
+        control.RecreateHandle();
+
+        Assert.Null(control.NodeFromHandle(staleHandle));
+        Assert.Same(parent, control.NodeFromHandle(parent.Handle));
+        Assert.Same(child, control.NodeFromHandle(child.Handle));
+        Assert.Same(child, control.SelectedNode);
+        control.Nodes.Clear();
+        Assert.Empty(control._nodesByHandle);
+    }
+
+    // Scenario: Clearing old mappings does not remove a handle created during the HandleCreated callback.
+    [WinFormsFact]
+    public void TreeView_HandleCreated_AddNode_PreservesNativeLookup()
+    {
+        using SubTreeView control = new();
+        TreeNode node = null;
+        nint callbackHandle = 0;
+        control.HandleCreated += (_, _) =>
+        {
+            node = control.Nodes.Add("created in event");
+            callbackHandle = node.Handle;
+        };
+
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+        Assert.NotEqual(IntPtr.Zero, callbackHandle);
+        Assert.Same(node, control.NodeFromHandle(callbackHandle));
+        Assert.Same(node, control.NodeFromHandle(node.Handle));
+    }
+
+    // Scenario: Raising HandleCreated on an existing window preserves lookups for its native items.
+    [WinFormsFact]
+    public void TreeView_OnHandleCreated_WithLiveHandle_PreservesNativeLookup()
+    {
+        using SubTreeView control = new();
+        TreeNode node = control.Nodes.Add("existing");
+        control.SelectedNode = node;
+        nint itemHandle = node.Handle;
+        control.HandleCreated += (_, _) =>
+        {
+            Assert.Same(node, control.NodeFromHandle(itemHandle));
+            Assert.Same(node, control.SelectedNode);
+        };
+
+        control.OnHandleCreated(EventArgs.Empty);
+        Assert.Same(node, control.NodeFromHandle(itemHandle));
     }
 
     /*
@@ -6050,12 +6111,12 @@ public class TreeViewTests
         Assert.True(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnHandleCreated_WithHandleWithProperties_TestData()
+    public static IEnumerable<TheoryDataRow<Image[], EventArgs, bool>> OnHandleCreated_WithHandleWithProperties_TestData()
     {
-        yield return new object[] { Array.Empty<Image>(), null, false };
-        yield return new object[] { new Image[] { new Bitmap(10, 10) }, null, true };
-        yield return new object[] { Array.Empty<Image>(), new EventArgs(), false };
-        yield return new object[] { new Image[] { new Bitmap(10, 10) }, new EventArgs(), true };
+        yield return new(Array.Empty<Image>(), null, false);
+        yield return new(new Image[] { new Bitmap(10, 10) }, null, true);
+        yield return new(Array.Empty<Image>(), new EventArgs(), false);
+        yield return new(new Image[] { new Bitmap(10, 10) }, new EventArgs(), true);
     }
 
     [WinFormsTheory]
@@ -6463,11 +6524,11 @@ public class TreeViewTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> TreeNodeMouseClickEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<TreeNodeMouseClickEventArgs>> TreeNodeMouseClickEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new TreeNodeMouseClickEventArgs(null, MouseButtons.None, 0, 0, 0) };
-        yield return new object[] { new TreeNodeMouseClickEventArgs(new TreeNode(), MouseButtons.Right, 1, 2, 3) };
+        yield return new(null);
+        yield return new(new TreeNodeMouseClickEventArgs(null, MouseButtons.None, 0, 0, 0));
+        yield return new(new TreeNodeMouseClickEventArgs(new TreeNode(), MouseButtons.Right, 1, 2, 3));
     }
 
     [WinFormsTheory]
@@ -6518,11 +6579,11 @@ public class TreeViewTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnNodeMouseHover_TestData()
+    public static IEnumerable<TheoryDataRow<TreeNodeMouseHoverEventArgs>> OnNodeMouseHover_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new TreeNodeMouseHoverEventArgs(null) };
-        yield return new object[] { new TreeNodeMouseHoverEventArgs(new TreeNode()) };
+        yield return new(null);
+        yield return new(new TreeNodeMouseHoverEventArgs(null));
+        yield return new(new TreeNodeMouseHoverEventArgs(new TreeNode()));
     }
 
     [WinFormsTheory]
@@ -6549,14 +6610,14 @@ public class TreeViewTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> OnRightToLeftLayoutChanged_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, EventArgs>> OnRightToLeftLayoutChanged_TestData()
     {
-        yield return new object[] { RightToLeft.Yes, null };
-        yield return new object[] { RightToLeft.Yes, new EventArgs() };
-        yield return new object[] { RightToLeft.No, null };
-        yield return new object[] { RightToLeft.No, new EventArgs() };
-        yield return new object[] { RightToLeft.Inherit, null };
-        yield return new object[] { RightToLeft.Inherit, new EventArgs() };
+        yield return new(RightToLeft.Yes, null);
+        yield return new(RightToLeft.Yes, new EventArgs());
+        yield return new(RightToLeft.No, null);
+        yield return new(RightToLeft.No, new EventArgs());
+        yield return new(RightToLeft.Inherit, null);
+        yield return new(RightToLeft.Inherit, new EventArgs());
     }
 
     [WinFormsTheory]
@@ -6588,14 +6649,14 @@ public class TreeViewTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnRightToLeftLayoutChanged_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<RightToLeft, EventArgs, int>> OnRightToLeftLayoutChanged_WithHandle_TestData()
     {
-        yield return new object[] { RightToLeft.Yes, null, 1 };
-        yield return new object[] { RightToLeft.Yes, new EventArgs(), 1 };
-        yield return new object[] { RightToLeft.No, null, 0 };
-        yield return new object[] { RightToLeft.No, new EventArgs(), 0 };
-        yield return new object[] { RightToLeft.Inherit, null, 0 };
-        yield return new object[] { RightToLeft.Inherit, new EventArgs(), 0 };
+        yield return new(RightToLeft.Yes, null, 1);
+        yield return new(RightToLeft.Yes, new EventArgs(), 1);
+        yield return new(RightToLeft.No, null, 0);
+        yield return new(RightToLeft.No, new EventArgs(), 0);
+        yield return new(RightToLeft.Inherit, null, 0);
+        yield return new(RightToLeft.Inherit, new EventArgs(), 0);
     }
 
     [WinFormsTheory]
@@ -7025,6 +7086,293 @@ public class TreeViewTests
         Assert.False(treeNode.Nodes[0].IsSelected);
         Assert.Null(treeView.SelectedNode);
         Assert.Empty(treeView.Nodes);
+    }
+
+    // Scenario: removing an ancestor of the selected node while other root nodes remain must not leave the removed
+    // node (or its removed parent) as the selection. Which remaining node the native control selects is not asserted.
+    [WinFormsFact]
+    public void TreeView_Remove_AncestorOfSelectedNodeWithSiblings_DoesNotLeaveStaleSelectedNode()
+    {
+        using Form host = new();
+        using TreeView treeView = new();
+        CreateHostedHandle(host, treeView);
+        TreeNode first = treeView.Nodes.Add("First");
+        TreeNode removed = treeView.Nodes.Add("Removed");
+        TreeNode selected = removed.Nodes.Add("Selected");
+        TreeNode last = treeView.Nodes.Add("Last");
+        removed.Expand();
+        treeView.SelectedNode = selected;
+        selected.IsSelected.Should().BeTrue();
+
+        removed.Remove();
+
+        removed.TreeView.Should().BeNull();
+        selected.TreeView.Should().BeNull();
+        selected.IsSelected.Should().BeFalse();
+        treeView.Nodes.Cast<TreeNode>().Should().Equal(first, last);
+        TreeNode current = treeView.SelectedNode;
+        current.Should().NotBeSameAs(removed).And.NotBeSameAs(selected);
+        current?.TreeView.Should().BeSameAs(treeView);
+
+        // The selection is still fully functional after the removal.
+        treeView.SelectedNode = last;
+        treeView.SelectedNode.Should().BeSameAs(last);
+        last.IsSelected.Should().BeTrue();
+    }
+
+    // Scenario: clearing a child collection that contains the selected node must not leave a cleared node as the
+    // selection or report a cleared node through AfterSelect. Which remaining node becomes selected is not asserted.
+    [WinFormsFact]
+    public void TreeView_NodesClear_ContainingSelectedNode_DoesNotLeaveStaleSelectedNode()
+    {
+        using Form host = new();
+        using TreeView treeView = new();
+        CreateHostedHandle(host, treeView);
+        TreeNode root = treeView.Nodes.Add("Root");
+        TreeNode[] cleared = [root.Nodes.Add("Child1"), root.Nodes.Add("Child2"), root.Nodes.Add("Child3")];
+        TreeNode other = treeView.Nodes.Add("Other");
+        root.Expand();
+        treeView.SelectedNode = cleared[1];
+        List<TreeNode> afterSelectNodes = [];
+        treeView.AfterSelect += (sender, e) => afterSelectNodes.Add(e.Node);
+
+        root.Nodes.Clear();
+
+        root.Nodes.Count.Should().Be(0);
+        foreach (TreeNode node in cleared)
+        {
+            node.TreeView.Should().BeNull();
+            node.IsSelected.Should().BeFalse();
+        }
+
+        afterSelectNodes.Should().NotIntersectWith(cleared);
+        TreeNode current = treeView.SelectedNode;
+        current.Should().Match<TreeNode>(node => node == null || node == root || node == other);
+    }
+
+    // Scenario: before the handle exists the selection is only cached; after removing the selected node, or an ancestor
+    // of it, the detached node must not be reported as selected, either before or after the handle is created.
+    [WinFormsTheory]
+    [BoolData]
+    public void TreeView_Remove_SelectedNodeWithoutHandle_DoesNotLeaveStaleSelectedNode(bool removeAncestor)
+    {
+        using Form host = new();
+        using TreeView treeView = new();
+        TreeNode keep = treeView.Nodes.Add("Keep");
+        TreeNode removed = treeView.Nodes.Add("Removed");
+        TreeNode removedChild = removed.Nodes.Add("RemovedChild");
+        TreeNode selected = removeAncestor ? removedChild : removed;
+        treeView.SelectedNode = selected;
+        treeView.SelectedNode.Should().BeSameAs(selected);
+
+        removed.Remove();
+
+        treeView.IsHandleCreated.Should().BeFalse();
+        selected.TreeView.Should().BeNull();
+        treeView.SelectedNode.Should().BeNull();
+
+        CreateHostedHandle(host, treeView);
+
+        selected.IsSelected.Should().BeFalse();
+        treeView.SelectedNode.Should().NotBeSameAs(removed).And.NotBeSameAs(removedChild);
+        treeView.Nodes.Cast<TreeNode>().Should().Equal(keep);
+        treeView.SelectedNode = keep;
+        treeView.SelectedNode.Should().BeSameAs(keep);
+    }
+
+    // Scenario: programmatically expanding a node that was previously expanded and collapsed raises BeforeExpand from
+    // the native control again. Cancelling it keeps the node collapsed and suppresses AfterExpand; otherwise the node
+    // expands and AfterExpand reports the same node and the Expand action. A cancelled expansion is not sticky: a
+    // later uncancelled Expand succeeds.
+    [WinFormsTheory]
+    [BoolData]
+    public void TreeView_Expand_BeforeExpandCancel_ControlsFinalStateAndAfterExpand(bool cancel)
+    {
+        using Form host = new();
+        using TreeView treeView = new();
+        CreateHostedHandle(host, treeView);
+        TreeNode root = treeView.Nodes.Add("Root");
+        TreeNode child = root.Nodes.Add("Child");
+        root.Expand();
+        root.Collapse();
+        root.IsExpanded.Should().BeFalse();
+        bool cancelExpand = cancel;
+        List<string> events = [];
+        treeView.BeforeExpand += (sender, e) =>
+        {
+            events.Add($"{nameof(TreeView.BeforeExpand)}:{e.Node.Text}:{e.Action}:{e.Node.IsExpanded}");
+            e.Cancel = cancelExpand;
+        };
+
+        treeView.AfterExpand += (sender, e) => events.Add($"{nameof(TreeView.AfterExpand)}:{e.Node.Text}:{e.Action}");
+
+        root.Expand();
+
+        root.IsExpanded.Should().Be(!cancel);
+        child.IsVisible.Should().Be(!cancel);
+        string[] expectedEvents = cancel
+            ? ["BeforeExpand:Root:Expand:False"]
+            : ["BeforeExpand:Root:Expand:False", "AfterExpand:Root:Expand"];
+        events.Should().Equal(expectedEvents);
+
+        if (cancel)
+        {
+            events.Clear();
+            cancelExpand = false;
+
+            root.Expand();
+
+            root.IsExpanded.Should().BeTrue();
+            child.IsVisible.Should().BeTrue();
+            events.Should().Equal("BeforeExpand:Root:Expand:False", "AfterExpand:Root:Expand");
+        }
+    }
+
+    // Scenario: programmatically collapsing an expanded node raises BeforeCollapse with the Collapse action. Cancelling
+    // it keeps the node expanded and suppresses AfterCollapse; otherwise AfterCollapse reports the same node after the
+    // collapse has been committed. The native control sends no collapse notification for a programmatic collapse, so
+    // TreeNode raises AfterCollapse itself, and that event reports the Unknown action.
+    [WinFormsTheory]
+    [BoolData]
+    public void TreeView_Collapse_BeforeCollapseCancel_ControlsFinalStateAndAfterCollapse(bool cancel)
+    {
+        using Form host = new();
+        using TreeView treeView = new();
+        CreateHostedHandle(host, treeView);
+        TreeNode root = treeView.Nodes.Add("Root");
+        TreeNode child = root.Nodes.Add("Child");
+        root.Expand();
+        root.IsExpanded.Should().BeTrue();
+        List<string> events = [];
+        treeView.BeforeCollapse += (sender, e) =>
+        {
+            events.Add($"{nameof(TreeView.BeforeCollapse)}:{e.Node.Text}:{e.Action}:{e.Node.IsExpanded}");
+            e.Cancel = cancel;
+        };
+
+        treeView.AfterCollapse += (sender, e) => events.Add($"{nameof(TreeView.AfterCollapse)}:{e.Node.Text}:{e.Action}:{e.Node.IsExpanded}");
+
+        root.Collapse();
+
+        root.IsExpanded.Should().Be(cancel);
+        child.IsVisible.Should().Be(cancel);
+        string[] expectedEvents = cancel
+            ? ["BeforeCollapse:Root:Collapse:True"]
+            : ["BeforeCollapse:Root:Collapse:True", "AfterCollapse:Root:Unknown:False"];
+        events.Should().Equal(expectedEvents);
+    }
+
+    // Scenario: collapsing a node whose child is also expanded collapses the child first, so each node's
+    // BeforeCollapse/AfterCollapse pair is raised exactly once, child before parent, and both end collapsed. Each
+    // programmatic AfterCollapse reports the Unknown action.
+    [WinFormsFact]
+    public void TreeView_Collapse_ExpandedChild_RaisesChildCollapseEventsBeforeParent()
+    {
+        using Form host = new();
+        using TreeView treeView = new();
+        CreateHostedHandle(host, treeView);
+        TreeNode root = treeView.Nodes.Add("Root");
+        TreeNode child = root.Nodes.Add("Child");
+        child.Nodes.Add("GrandChild");
+        root.Expand();
+        child.Expand();
+        List<string> events = [];
+        treeView.BeforeCollapse += (sender, e) => events.Add($"{nameof(TreeView.BeforeCollapse)}:{e.Node.Text}:{e.Action}");
+        treeView.AfterCollapse += (sender, e) => events.Add($"{nameof(TreeView.AfterCollapse)}:{e.Node.Text}:{e.Action}:{e.Node.IsExpanded}");
+
+        root.Collapse();
+
+        root.IsExpanded.Should().BeFalse();
+        child.IsExpanded.Should().BeFalse();
+        events.Should().Equal(
+            "BeforeCollapse:Child:Collapse",
+            "AfterCollapse:Child:Unknown:False",
+            "BeforeCollapse:Root:Collapse",
+            "AfterCollapse:Root:Unknown:False");
+    }
+
+    // Scenario: programmatically changing SelectedNode raises BeforeSelect while the old node is still selected.
+    // Cancelling it keeps the old selection and suppresses AfterSelect; otherwise AfterSelect reports the new node
+    // after the selection has been committed. Programmatic selection reports the Unknown action.
+    [WinFormsTheory]
+    [BoolData]
+    public void TreeView_SelectedNode_BeforeSelectCancel_ControlsFinalStateAndAfterSelect(bool cancel)
+    {
+        using Form host = new();
+        using TreeView treeView = new();
+        CreateHostedHandle(host, treeView);
+        TreeNode first = treeView.Nodes.Add("First");
+        TreeNode second = treeView.Nodes.Add("Second");
+        treeView.SelectedNode = first;
+        List<string> events = [];
+        treeView.BeforeSelect += (sender, e) =>
+        {
+            events.Add($"{nameof(TreeView.BeforeSelect)}:{e.Node.Text}:{e.Action}:{treeView.SelectedNode?.Text}");
+            e.Cancel = cancel;
+        };
+
+        treeView.AfterSelect += (sender, e) =>
+            events.Add($"{nameof(TreeView.AfterSelect)}:{e.Node.Text}:{e.Action}:{treeView.SelectedNode?.Text}");
+
+        treeView.SelectedNode = second;
+
+        treeView.SelectedNode.Should().BeSameAs(cancel ? first : second);
+        first.IsSelected.Should().Be(cancel);
+        second.IsSelected.Should().Be(!cancel);
+        string[] expectedEvents = cancel
+            ? ["BeforeSelect:Second:Unknown:First"]
+            : ["BeforeSelect:Second:Unknown:First", "AfterSelect:Second:Unknown:Second"];
+        events.Should().Equal(expectedEvents);
+    }
+
+    // Scenario: EnsureVisible on a collapsed grandchild placed below the viewport expands every ancestor (raising
+    // AfterExpand for each), leaves unrelated branches collapsed, and scrolls so the node is within the client area.
+    // Positions are derived from the control's own VisibleCount rather than fixed pixel sizes.
+    [WinFormsFact]
+    public void TreeView_EnsureVisible_NestedNodeBelowViewport_ExpandsAncestorsAndScrollsIntoView()
+    {
+        using Form host = new();
+        using TreeView treeView = new();
+        CreateHostedHandle(host, treeView);
+        int visibleCount = treeView.VisibleCount;
+        visibleCount.Should().BePositive();
+        for (int i = 0; i < visibleCount * 2; i++)
+        {
+            treeView.Nodes.Add($"Filler{i}");
+        }
+
+        TreeNode firstFiller = treeView.Nodes[0];
+        TreeNode root = treeView.Nodes.Add("Root");
+        TreeNode child = root.Nodes.Add("Child");
+        TreeNode target = child.Nodes.Add("Target");
+        TreeNode sibling = root.Nodes.Add("Sibling");
+        sibling.Nodes.Add("SiblingChild");
+
+        treeView.TopNode.Should().BeSameAs(firstFiller);
+        root.IsVisible.Should().BeFalse();
+        target.IsVisible.Should().BeFalse();
+        List<string> afterExpand = [];
+        treeView.AfterExpand += (sender, e) => afterExpand.Add($"{e.Node.Text}:{e.Action}");
+
+        target.EnsureVisible();
+
+        root.IsExpanded.Should().BeTrue();
+        child.IsExpanded.Should().BeTrue();
+        sibling.IsExpanded.Should().BeFalse();
+        target.IsVisible.Should().BeTrue();
+        firstFiller.IsVisible.Should().BeFalse();
+        treeView.TopNode.Should().NotBeSameAs(firstFiller);
+        afterExpand.Should().BeEquivalentTo("Root:Expand", "Child:Expand");
+    }
+
+    // Hosts the tree view in a hidden, never-shown form with a fixed size and creates both handles, so native
+    // TreeView notifications are reflected back to the control. The form owns and disposes the tree view.
+    private static void CreateHostedHandle(Form host, TreeView treeView)
+    {
+        treeView.Bounds = new Rectangle(0, 0, 200, 100);
+        host.Controls.Add(treeView);
+        _ = host.Handle;
+        _ = treeView.Handle;
     }
 
     [WinFormsTheory]
@@ -7763,6 +8111,8 @@ public class TreeViewTests
         public new void OnHandleCreated(EventArgs e) => base.OnHandleCreated(e);
 
         public new void OnHandleDestroyed(EventArgs e) => base.OnHandleDestroyed(e);
+
+        public new void RecreateHandle() => base.RecreateHandle();
 
         public new void OnMouseHover(EventArgs e) => base.OnMouseHover(e);
 

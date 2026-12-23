@@ -176,12 +176,12 @@ public class CheckedListBoxTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Padding_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Padding, Padding, int, int>> Padding_SetWithHandle_TestData()
     {
-        yield return new object[] { default(Padding), default(Padding), 0, 0 };
-        yield return new object[] { new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 4), 1, 1 };
-        yield return new object[] { new Padding(1), new Padding(1), 1, 1 };
-        yield return new object[] { new Padding(-1, -2, -3, -4), Padding.Empty, 1, 2 };
+        yield return new(default, default, 0, 0);
+        yield return new(new Padding(1, 2, 3, 4), new Padding(1, 2, 3, 4), 1, 1);
+        yield return new(new Padding(1), new Padding(1), 1, 1);
+        yield return new(new Padding(-1, -2, -3, -4), Padding.Empty, 1, 2);
     }
 
     [WinFormsTheory]
@@ -741,12 +741,12 @@ public class CheckedListBoxTests
         control.CheckedIndices.Cast<int>().Should().Equal(replacement == CheckState.Unchecked ? Array.Empty<int>() : new[] { 3 });
     }
 
-    public static IEnumerable<object[]> OnDrawItem_TestData()
+    public static IEnumerable<TheoryDataRow<Font, Rectangle, int, DrawItemState, Color, Color>> OnDrawItem_TestData()
     {
-        yield return new object[] { null, Rectangle.Empty, 0, DrawItemState.Default, Color.Red, Color.Blue };
-        yield return new object[] { null, new Rectangle(1, 2, 3, 4), 1, DrawItemState.None, Color.Red, Color.Blue };
-        yield return new object[] { null, new Rectangle(1, 2, 3, 4), 1, DrawItemState.Checked, Color.Red, Color.Blue };
-        yield return new object[] { new Font("Arial", 8.25f), new Rectangle(10, 20, 30, 40), 1, DrawItemState.Default, Color.Red, Color.Blue };
+        yield return new(null, Rectangle.Empty, 0, DrawItemState.Default, Color.Red, Color.Blue);
+        yield return new(null, new Rectangle(1, 2, 3, 4), 1, DrawItemState.None, Color.Red, Color.Blue);
+        yield return new(null, new Rectangle(1, 2, 3, 4), 1, DrawItemState.Checked, Color.Red, Color.Blue);
+        yield return new(new Font("Arial", 8.25f), new Rectangle(10, 20, 30, 40), 1, DrawItemState.Default, Color.Red, Color.Blue);
     }
 
     [WinFormsTheory]

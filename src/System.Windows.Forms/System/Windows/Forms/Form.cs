@@ -98,6 +98,7 @@ public partial class Form : ContainerControl
     private static readonly BitVector32.Section s_formStateExWindowBoundsHeightIsClientSize = BitVector32.CreateSection(1, s_formStateExWindowBoundsWidthIsClientSize);
     private static readonly BitVector32.Section s_formStateExWindowClosing = BitVector32.CreateSection(1, s_formStateExWindowBoundsHeightIsClientSize);
     private static readonly BitVector32.Section s_formStateExInCloseEventDispatch = BitVector32.CreateSection(1, s_formStateExWindowClosing);
+    private static readonly BitVector32.Section s_formStateExProcessingShowWindow = BitVector32.CreateSection(1, s_formStateExInCloseEventDispatch);
 
     private const int SizeGripSize = 16;
 
@@ -1492,6 +1493,24 @@ public partial class Form : ContainerControl
                     // and create the handle here.
 
                     Dock = DockStyle.None;
+
+                    // Leave the current parent before recording the new MDI parent. Otherwise removing this form
+                    // from it while adding it to the new MdiClient runs AssignParent(null), which clears the recorded
+                    // MDI parent. Check for an ownership cycle first so a rejected move keeps the current parent.
+                    CheckParentingCycle(value.MdiClient, this);
+                    if (ParentInternal is not null && ParentInternal != value.MdiClient)
+                    {
+                        ParentInternal = null;
+                    }
+
+                    // Handlers raised by the Dock reset or while leaving the current parent may have turned off
+                    // MDI mode on the new parent or made it owned by this form.
+                    if (!value.IsMdiContainer)
+                    {
+                        throw new ArgumentException(SR.MDIParentNotContainer, nameof(value));
+                    }
+
+                    CheckParentingCycle(value.MdiClient, this);
                     Properties.AddOrRemoveValue(s_propFormMdiParent, value);
 
                     SetState(States.TopLevel, false);
@@ -7140,13 +7159,24 @@ public partial class Form : ContainerControl
         }
     }
 
+    internal bool ProcessingShowWindow => _formStateEx[s_formStateExProcessingShowWindow] != 0;
+
     /// <summary>
     ///  WM_SHOWWINDOW handler
     /// </summary>
     private void WmShowWindow(ref Message m)
     {
         _formState[s_formStateSWCalled] = 1;
-        base.WndProc(ref m);
+        bool wasProcessingShowWindow = ProcessingShowWindow;
+        _formStateEx[s_formStateExProcessingShowWindow] = 1;
+        try
+        {
+            base.WndProc(ref m);
+        }
+        finally
+        {
+            _formStateEx[s_formStateExProcessingShowWindow] = wasProcessingShowWindow ? 1 : 0;
+        }
     }
 
     /// <summary>

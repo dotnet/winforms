@@ -149,13 +149,19 @@ public class ColumnHeaderCollectionTests
     [WinFormsFact]
     public void ColumnHeaderCollection_Add_ExistsInOtherCollection_ThrowsArgumentException()
     {
+        // Adding a column to a second ListView must leave it attached only to its original owner.
         using ListView listView = new();
-        var collection = new ListView.ColumnHeaderCollection(listView);
         using ListView otherListView = new();
-        var otherCollection = new ListView.ColumnHeaderCollection(listView);
         using ColumnHeader header = new();
-        otherCollection.Add(header);
-        Assert.Throws<ArgumentException>("ch", () => collection.Add(header));
+        otherListView.Columns.Add(header);
+
+        Assert.Throws<ArgumentException>("ch", () => listView.Columns.Add(header));
+        Assert.Empty(listView.Columns);
+        Assert.Same(header, Assert.Single(otherListView.Columns));
+        Assert.Same(otherListView, header.ListView);
+        Assert.Equal(0, header.Index);
+        Assert.False(listView.IsHandleCreated);
+        Assert.False(otherListView.IsHandleCreated);
     }
 
     [WinFormsTheory]
@@ -172,11 +178,11 @@ public class ColumnHeaderCollectionTests
         Assert.Equal(listView, header.ListView);
     }
 
-    public static IEnumerable<object[]> Add_String_Int_TestData()
+    public static IEnumerable<TheoryDataRow<string, int, string>> Add_String_Int_TestData()
     {
-        yield return new object[] { null, -1, string.Empty };
-        yield return new object[] { string.Empty, 0, string.Empty };
-        yield return new object[] { "text", 1, "text" };
+        yield return new(null, -1, string.Empty);
+        yield return new(string.Empty, 0, string.Empty);
+        yield return new("text", 1, "text");
     }
 
     [WinFormsTheory]
@@ -194,11 +200,11 @@ public class ColumnHeaderCollectionTests
         Assert.Equal(listView, header.ListView);
     }
 
-    public static IEnumerable<object[]> Add_String_Int_HorizontalAlignment_TestData()
+    public static IEnumerable<TheoryDataRow<string, int, HorizontalAlignment, string>> Add_String_Int_HorizontalAlignment_TestData()
     {
-        yield return new object[] { null, -1, HorizontalAlignment.Left, string.Empty };
-        yield return new object[] { string.Empty, 0, HorizontalAlignment.Center, string.Empty };
-        yield return new object[] { "text", 1, HorizontalAlignment.Right, "text" };
+        yield return new(null, -1, HorizontalAlignment.Left, string.Empty);
+        yield return new(string.Empty, 0, HorizontalAlignment.Center, string.Empty);
+        yield return new("text", 1, HorizontalAlignment.Right, "text");
     }
 
     [WinFormsTheory]
@@ -217,11 +223,11 @@ public class ColumnHeaderCollectionTests
         Assert.Equal(listView, header.ListView);
     }
 
-    public static IEnumerable<object[]> Add_String_String_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, string, string>> Add_String_String_TestData()
     {
-        yield return new object[] { null, null, string.Empty, string.Empty };
-        yield return new object[] { string.Empty, string.Empty, string.Empty, string.Empty };
-        yield return new object[] { "name", "text", "name", "text" };
+        yield return new(null, null, string.Empty, string.Empty);
+        yield return new(string.Empty, string.Empty, string.Empty, string.Empty);
+        yield return new("name", "text", "name", "text");
     }
 
     [WinFormsTheory]
@@ -239,11 +245,11 @@ public class ColumnHeaderCollectionTests
         Assert.Equal(listView, header.ListView);
     }
 
-    public static IEnumerable<object[]> Add_String_String_Int_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, int, string, string>> Add_String_String_Int_TestData()
     {
-        yield return new object[] { null, null, -1, string.Empty, string.Empty };
-        yield return new object[] { string.Empty, string.Empty, 0, string.Empty, string.Empty };
-        yield return new object[] { "name", "text", 1, "name", "text" };
+        yield return new(null, null, -1, string.Empty, string.Empty);
+        yield return new(string.Empty, string.Empty, 0, string.Empty, string.Empty);
+        yield return new("name", "text", 1, "name", "text");
     }
 
     [WinFormsTheory]
@@ -262,11 +268,11 @@ public class ColumnHeaderCollectionTests
         Assert.Equal(listView, header.ListView);
     }
 
-    public static IEnumerable<object[]> Add_String_String_Int_HorizontalAlignment_Int_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, int, HorizontalAlignment, int, string, string>> Add_String_String_Int_HorizontalAlignment_Int_TestData()
     {
-        yield return new object[] { null, null, -1, HorizontalAlignment.Left, -1, string.Empty, string.Empty };
-        yield return new object[] { string.Empty, string.Empty, 0, HorizontalAlignment.Center, 0, string.Empty, string.Empty };
-        yield return new object[] { "name", "text", 1, HorizontalAlignment.Right, 1, "name", "text" };
+        yield return new(null, null, -1, HorizontalAlignment.Left, -1, string.Empty, string.Empty);
+        yield return new(string.Empty, string.Empty, 0, HorizontalAlignment.Center, 0, string.Empty, string.Empty);
+        yield return new("name", "text", 1, HorizontalAlignment.Right, 1, "name", "text");
     }
 
     [WinFormsTheory]
@@ -287,11 +293,11 @@ public class ColumnHeaderCollectionTests
         Assert.Equal(listView, header.ListView);
     }
 
-    public static IEnumerable<object[]> Add_String_String_Int_HorizontalAlignment_String_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, int, HorizontalAlignment, string, string, string, string>> Add_String_String_Int_HorizontalAlignment_String_TestData()
     {
-        yield return new object[] { null, null, -1, HorizontalAlignment.Left, null, string.Empty, string.Empty, string.Empty };
-        yield return new object[] { string.Empty, string.Empty, 0, HorizontalAlignment.Center, string.Empty, string.Empty, string.Empty, string.Empty };
-        yield return new object[] { "name", "text", 1, HorizontalAlignment.Right, "imageKey", "name", "text", "imageKey" };
+        yield return new(null, null, -1, HorizontalAlignment.Left, null, string.Empty, string.Empty, string.Empty);
+        yield return new(string.Empty, string.Empty, 0, HorizontalAlignment.Center, string.Empty, string.Empty, string.Empty, string.Empty);
+        yield return new("name", "text", 1, HorizontalAlignment.Right, "imageKey", "name", "text", "imageKey");
     }
 
     [WinFormsTheory]
@@ -703,14 +709,35 @@ public class ColumnHeaderCollectionTests
     [WinFormsFact]
     public void ColumnHeaderCollection_Insert_ColumnHeader_Success()
     {
+        // Inserting before a keyed column shifts its index; removing the inserted column restores the original position.
         using ListView listView = new();
-        var collection = new ListView.ColumnHeaderCollection(listView);
-        using ColumnHeader header = new();
-        collection.Add(new ColumnHeader());
-        collection.Insert(1, header);
+        ListView.ColumnHeaderCollection collection = listView.Columns;
+        using ColumnHeader existing = new() { Name = "existing", Text = "Existing" };
+        using ColumnHeader header = new() { Name = "inserted", Text = "Inserted" };
+        collection.Add(existing);
+        Assert.Same(existing, collection["EXISTING"]);
+
+        collection.Insert(0, header);
+
         Assert.Equal(2, collection.Count);
-        Assert.Same(header, collection[1]);
+        Assert.Same(header, collection[0]);
+        Assert.Equal(0, header.Index);
         Assert.Same(listView, header.ListView);
+        Assert.Same(existing, collection["EXISTING"]);
+        Assert.Equal(1, existing.Index);
+
+        collection.RemoveByKey("INSERTED");
+
+        Assert.Null(collection["inserted"]);
+        Assert.Null(header.ListView);
+        Assert.Equal(-1, header.Index);
+        Assert.Equal("inserted", header.Name);
+        Assert.Equal("Inserted", header.Text);
+        Assert.Same(existing, Assert.Single(collection));
+        Assert.Same(existing, collection["EXISTING"]);
+        Assert.Same(listView, existing.ListView);
+        Assert.Equal(0, existing.Index);
+        Assert.False(listView.IsHandleCreated);
     }
 
     [WinFormsTheory]

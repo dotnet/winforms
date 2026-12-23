@@ -2200,14 +2200,16 @@ end_of_line = crlf
 # Test specific
 # -------------
 
+# Include files directly in test directories as well as nested files.
+[**/{tests,test}/**.{cs,vb}]
+
+# xUnit1042: The member referenced by the MemberData attribute returns untyped data rows
+dotnet_diagnostic.xUnit1042.severity = warning
+
 [**/{tests,test}/**/*.{cs,vb}]
 
 # This collides with TheoryData usage
 dotnet_style_prefer_collection_expression = true:silent
-
-# This should be fixed https://github.com/dotnet/winforms/issues/11041
-# xUnit1042: The member referenced by the MemberData attribute returns untyped data rows
-dotnet_diagnostic.xUnit1042.severity = none
 
 # xUnit1044: Avoid using TheoryData type arguments that are not serializable
 dotnet_diagnostic.xUnit1044.severity = none

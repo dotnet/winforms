@@ -61,11 +61,11 @@ public class DataGridViewRowHeaderCellAccessibleObjectTests : DataGridViewRowHea
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> DataGridViewRowHeaderCellAccessibleObject_DefaultAction_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewSelectionMode, string>> DataGridViewRowHeaderCellAccessibleObject_DefaultAction_TestData()
     {
-        yield return new object[] { DataGridViewSelectionMode.FullRowSelect, SR.DataGridView_RowHeaderCellAccDefaultAction };
-        yield return new object[] { DataGridViewSelectionMode.RowHeaderSelect, SR.DataGridView_RowHeaderCellAccDefaultAction };
-        yield return new object[] { DataGridViewSelectionMode.CellSelect, string.Empty };
+        yield return new(DataGridViewSelectionMode.FullRowSelect, SR.DataGridView_RowHeaderCellAccDefaultAction);
+        yield return new(DataGridViewSelectionMode.RowHeaderSelect, SR.DataGridView_RowHeaderCellAccDefaultAction);
+        yield return new(DataGridViewSelectionMode.CellSelect, string.Empty);
     }
 
     [WinFormsTheory]

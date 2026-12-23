@@ -8,10 +8,10 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class ListViewHitTestInfoTests
 {
-    public static IEnumerable<object[]> Ctor_ListViewItem_ListViewSubItem_ListViewHitTestLocations_TestData()
+    public static IEnumerable<TheoryDataRow<ListViewItem, ListViewItem.ListViewSubItem, ListViewHitTestLocations>> Ctor_ListViewItem_ListViewSubItem_ListViewHitTestLocations_TestData()
     {
-        yield return new object[] { null, null, ListViewHitTestLocations.None };
-        yield return new object[] { new ListViewItem(), new ListViewItem.ListViewSubItem(), ListViewHitTestLocations.None - 1 };
+        yield return new(null, null, ListViewHitTestLocations.None);
+        yield return new(new ListViewItem(), new ListViewItem.ListViewSubItem(), ListViewHitTestLocations.None - 1);
     }
 
     [Theory]

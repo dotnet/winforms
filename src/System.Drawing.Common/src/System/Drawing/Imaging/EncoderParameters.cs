@@ -15,21 +15,35 @@ public sealed class EncoderParameters : IDisposable
 
     internal unsafe GdiPlus.EncoderParameters* ConvertToNative()
     {
-        int length = Param.Length;
+        EncoderParameter[] managed = Param;
+        int length = managed.Length;
 
         // The struct has the first EncoderParameter in it.
         GdiPlus.EncoderParameters* native = (GdiPlus.EncoderParameters*)Marshal.AllocHGlobal(
             sizeof(GdiPlus.EncoderParameters) + ((length - 1) * sizeof(GdiPlus.EncoderParameter)));
 
-        native->Count = (uint)length;
-        Span<GdiPlus.EncoderParameter> parameters = native->Parameters;
-
-        for (int i = 0; i < length; i++)
+        bool converted = false;
+        try
         {
-            parameters[i] = Param[i].ToNative();
-        }
+            native->Count = (uint)length;
+            Span<GdiPlus.EncoderParameter> parameters = native->Parameters;
 
-        return native;
+            for (int i = 0; i < length; i++)
+            {
+                parameters[i] = managed[i].ToNative();
+            }
+
+            converted = true;
+            return native;
+        }
+        finally
+        {
+            // The caller can free the native array only if conversion returned it.
+            if (!converted)
+            {
+                Marshal.FreeHGlobal((nint)native);
+            }
+        }
     }
 
     internal static unsafe EncoderParameters ConvertFromNative(GdiPlus.EncoderParameters* native)

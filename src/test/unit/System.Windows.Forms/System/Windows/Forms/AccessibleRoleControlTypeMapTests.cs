@@ -9,13 +9,13 @@ namespace System.Windows.Forms.Tests.AccessibleObjects;
 
 public class AccessibleRoleControlTypeMapTests
 {
-    public static IEnumerable<object[]> AccessibleRoleControlTypeMap_Contains_AllRoles_TestData()
+    public static IEnumerable<TheoryDataRow<AccessibleRole>> AccessibleRoleControlTypeMap_Contains_AllRoles_TestData()
     {
         Array roles = Enum.GetValues(typeof(AccessibleRole));
 
         foreach (AccessibleRole role in roles)
         {
-            yield return new object[] { role };
+            yield return new(role);
         }
     }
 
@@ -109,7 +109,9 @@ public class AccessibleRoleControlTypeMapTests
     }
 
     [WinFormsTheory]
+#pragma warning disable xUnit1042 // UIA_CONTROLTYPE_ID is internal and cannot appear in a public provider's return type.
     [MemberData(nameof(AccessibleRoleControlTypeMap_GetControlType_ReturnsExpectedValue_TestData))]
+#pragma warning restore xUnit1042
     public void AccessibleRoleControlTypeMap_GetControlType_ReturnsExpectedValue(AccessibleRole role, int expectedType)
     {
         // UIA is less accessible than the test

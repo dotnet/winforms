@@ -4,6 +4,7 @@
 using System.Drawing;
 using System.Reflection;
 using System.Resources;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Microsoft.VisualBasic;
 using Microsoft.VisualBasic.ApplicationServices;
@@ -18,6 +19,12 @@ internal static class Program
     {
         try
         {
+            if (args.Length == 2 && args[0] == "Interaction.Shell")
+            {
+                Interaction_Shell(args[1]);
+                return;
+            }
+
             if (args.Length != 1)
             {
                 throw new ArgumentException(message: null, nameof(args));
@@ -74,6 +81,64 @@ internal static class Program
         VbHost host = useVbHost ? new VbHost() : null;
         HostServices.VBHost = host;
         Interaction.MsgBox(Prompt: "Message", Buttons: MsgBoxStyle.OkCancel, Title: "Title");
+    }
+
+    // Launched by Interaction.Shell tests. Reports the window style it was started with through its exit code
+    // (ShellExitCodeBase + wShowWindow). After creating "<eventName>.Process.<process id>" and setting
+    // "<eventName>.Started", it stays alive until the test sets "<eventName>.Release", or for at most one minute,
+    // and sets "<eventName>.Completed" just before exiting so a test can tell that it ran.
+    private static void Interaction_Shell(string eventName)
+    {
+        const uint STARTF_USESHOWWINDOW = 0x00000001;
+        const int ShellExitCodeBase = 100;
+
+        GetStartupInfoW(out STARTUPINFOW startupInfo);
+        if ((startupInfo.dwFlags & STARTF_USESHOWWINDOW) == 0)
+        {
+            throw new InvalidOperationException();
+        }
+
+        using EventWaitHandle started = EventWaitHandle.OpenExisting($"{eventName}.Started");
+        using EventWaitHandle release = EventWaitHandle.OpenExisting($"{eventName}.Release");
+        using EventWaitHandle completed = EventWaitHandle.OpenExisting($"{eventName}.Completed");
+
+        // Lets the test confirm that a process id returned by Shell belongs to this process.
+        using EventWaitHandle identity = new(initialState: false, EventResetMode.ManualReset, $"{eventName}.Process.{Environment.ProcessId}");
+        started.Set();
+
+        if (!release.WaitOne(TimeSpan.FromMinutes(1)))
+        {
+            throw new TimeoutException();
+        }
+
+        completed.Set();
+        Environment.Exit(ShellExitCodeBase + startupInfo.wShowWindow);
+    }
+
+    [DllImport("kernel32", ExactSpelling = true)]
+    private static extern void GetStartupInfoW(out STARTUPINFOW lpStartupInfo);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct STARTUPINFOW
+    {
+        public uint cb;
+        public IntPtr lpReserved;
+        public IntPtr lpDesktop;
+        public IntPtr lpTitle;
+        public uint dwX;
+        public uint dwY;
+        public uint dwXSize;
+        public uint dwYSize;
+        public uint dwXCountChars;
+        public uint dwYCountChars;
+        public uint dwFillAttribute;
+        public uint dwFlags;
+        public ushort wShowWindow;
+        public ushort cbReserved2;
+        public IntPtr lpReserved2;
+        public IntPtr hStdInput;
+        public IntPtr hStdOutput;
+        public IntPtr hStdError;
     }
 
     private static void WindowsFormsApplicationBase_Run(bool isSingleInstance, bool isFirstInstance)

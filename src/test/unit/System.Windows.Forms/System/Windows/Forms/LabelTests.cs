@@ -5,7 +5,9 @@
 
 using System.ComponentModel;
 using System.Drawing;
+using System.Drawing.Imaging;
 using System.Windows.Forms.Automation;
+using Windows.Win32.System.SystemServices;
 using Point = System.Drawing.Point;
 using Size = System.Drawing.Size;
 
@@ -240,21 +242,25 @@ public class LabelTests
         Assert.True(actual);
     }
 
+    // Undefined values, including combinations of declared alignments, are rejected and keep the previously set alignment.
     [WinFormsTheory]
     [InvalidEnumData<ContentAlignment>]
+    [MemberData(nameof(ContentAlignmentTestData.UndefinedCombinations), MemberType = typeof(ContentAlignmentTestData))]
     public void Label_ImageAlign_SetInvalidValue_ThrowsInvalidEnumArgumentException(ContentAlignment value)
     {
         using Label control = new();
+        control.ImageAlign = ContentAlignment.BottomRight;
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.ImageAlign = value);
+        Assert.Equal(ContentAlignment.BottomRight, control.ImageAlign);
     }
 
-    public static IEnumerable<object[]> ImageAlign_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, ContentAlignment>> ImageAlign_Set_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
             foreach (ContentAlignment value in Enum.GetValues(typeof(ContentAlignment)))
             {
-                yield return new object[] { autoSize, value };
+                yield return new(autoSize, value);
             }
         }
     }
@@ -282,33 +288,51 @@ public class LabelTests
         Assert.False(control.IsHandleCreated);
     }
 
+    // Text edits resize an auto-sized label to its preferred size, but leave a fixed-size label alone.
     [WinFormsTheory]
-    [InlineData(false, true)]
+    [InlineData(false, false)]
     [InlineData(true, false)]
-    public void Label_AutoSize_BehavesExpected(bool autoSize, bool expected)
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void Label_AutoSize_BehavesExpected(bool autoSize, bool createHandle)
     {
-        using Form form = new();
+        using Panel parent = new();
         using Label label = new()
         {
             AutoSize = autoSize,
             Size = new(10, 10),
-            Text = "Hello",
+            Text = "Hello"
         };
+        parent.Controls.Add(label);
+        if (createHandle)
+        {
+            parent.CreateControl();
+            Assert.True(label.IsHandleCreated);
+        }
+
         Size oldSize = label.Size;
-        form.Controls.Add(label);
-        form.Show();
         label.Text = "Say Hello";
-        Size newSize = label.Size;
-        Assert.Equal(expected, newSize == oldSize);
+
+        if (autoSize)
+        {
+            Assert.Equal(label.PreferredSize, label.Size);
+            Assert.True(label.Width > oldSize.Width);
+        }
+        else
+        {
+            Assert.Equal(oldSize, label.Size);
+        }
+
+        Assert.Equal(createHandle, label.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> BorderStyles_Set_TestData()
+    public static IEnumerable<TheoryDataRow<bool, BorderStyle>> BorderStyles_Set_TestData()
     {
         foreach (bool autoSize in new bool[] { true, false })
         {
             foreach (BorderStyle style in Enum.GetValues(typeof(BorderStyle)))
             {
-                yield return new object[] { autoSize, style };
+                yield return new(autoSize, style);
             }
         }
     }
@@ -396,6 +420,23 @@ public class LabelTests
 
         Assert.Equal(alignment, label.TextAlign);
         Assert.True(label.OwnerDraw);
+    }
+
+    // Undefined values, including combinations of declared alignments, are rejected without changing
+    // a previously configured alignment or raising TextAlignChanged.
+    [WinFormsTheory]
+    [InvalidEnumData<ContentAlignment>]
+    [MemberData(nameof(ContentAlignmentTestData.UndefinedCombinations), MemberType = typeof(ContentAlignmentTestData))]
+    public void Label_TextAlign_SetInvalidValue_ThrowsInvalidEnumArgumentException(ContentAlignment value)
+    {
+        using Label control = new();
+        control.TextAlign = ContentAlignment.BottomRight;
+        int callCount = 0;
+        control.TextAlignChanged += (sender, e) => callCount++;
+
+        Assert.Throws<InvalidEnumArgumentException>("value", () => control.TextAlign = value);
+        Assert.Equal(ContentAlignment.BottomRight, control.TextAlign);
+        Assert.Equal(0, callCount);
     }
 
     [WinFormsFact]
@@ -878,8 +919,414 @@ public class LabelTests
         Assert.NotEqual(defaultSize, label.PreferredSize);
     }
 
+    // Empty text has a line height but no text width; a multiline label can wrap under a real width constraint.
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Label_PreferredSize_AccountsForTextAndWidthConstraint(bool compatibleRendering)
+    {
+        using Label label = new() { UseCompatibleTextRendering = compatibleRendering };
+        Size empty = label.PreferredSize;
+        Assert.Equal(0, empty.Width);
+        Assert.True(empty.Height > 0);
+
+        label.Text = "Hello";
+        int wordWidth = label.PreferredWidth;
+        label.Text = "Hello Hello Hello";
+        Size natural = label.PreferredSize;
+        Size wrapped = label.GetPreferredSize(new Size(wordWidth * 2, 0));
+
+        Assert.True(natural.Width > wordWidth * 2);
+        Assert.True(wrapped.Width < natural.Width);
+        Assert.True(wrapped.Height > natural.Height);
+        Assert.Equal(natural, label.GetPreferredSize(new Size(1, 1)));
+        Assert.Equal(natural.Width, label.PreferredWidth);
+        Assert.Equal(natural.Height, label.PreferredHeight);
+        Assert.False(label.IsHandleCreated);
+    }
+
+    // Borders increase the preferred dimensions and visibly frame the client area.
+    [WinFormsTheory]
+    [InlineData(false, BorderStyle.FixedSingle)]
+    [InlineData(false, BorderStyle.Fixed3D)]
+    [InlineData(true, BorderStyle.FixedSingle)]
+    [InlineData(true, BorderStyle.Fixed3D)]
+    public void Label_BorderStyle_ChangesPreferredSizeAndRenderedFrame(bool compatibleRendering, BorderStyle border)
+    {
+        using Panel parent = new();
+        using Label label = new()
+        {
+            BackColor = Color.Magenta,
+            UseCompatibleTextRendering = compatibleRendering,
+            Text = "Label"
+        };
+        parent.Controls.Add(label);
+        Size unbordered = label.PreferredSize;
+        label.BorderStyle = border;
+        Assert.True(label.PreferredWidth > unbordered.Width);
+        Assert.True(label.PreferredHeight > unbordered.Height);
+
+        label.Text = string.Empty;
+        using Bitmap framed = new(label.Width, label.Height, PixelFormat.Format24bppRgb);
+        label.DrawToBitmap(framed, new Rectangle(Point.Empty, framed.Size));
+        label.BorderStyle = BorderStyle.None;
+        using Bitmap plain = new(label.Width, label.Height, PixelFormat.Format24bppRgb);
+        label.DrawToBitmap(plain, new Rectangle(Point.Empty, plain.Size));
+
+        int middleX = plain.Width / 2;
+        int middleY = plain.Height / 2;
+        Assert.Equal(label.BackColor.ToArgb(), plain.GetPixel(middleX, 0).ToArgb());
+        Assert.Equal(plain.GetPixel(middleX, middleY), framed.GetPixel(middleX, middleY));
+        Assert.NotEqual(plain.GetPixel(middleX, 0), framed.GetPixel(middleX, 0));
+
+        // The two frames can print identically, so distinguish them by the native border style they request.
+        label.BorderStyle = border;
+        Assert.True(label.IsHandleCreated);
+        WINDOW_STYLE style = (WINDOW_STYLE)PInvokeCore.GetWindowLong(label, WINDOW_LONG_PTR_INDEX.GWL_STYLE);
+        Assert.Equal(border == BorderStyle.FixedSingle, style.HasFlag(WINDOW_STYLE.WS_BORDER));
+        Assert.Equal(border == BorderStyle.Fixed3D, ((uint)style & (uint)STATIC_STYLES.SS_SUNKEN) != 0);
+    }
+
+    // Both text renderers place the glyphs near the requested corner or center of the label.
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Label_OnPaint_TextAlign_MovesText(bool compatibleRendering)
+    {
+        using SubLabel label = new()
+        {
+            BackColor = Color.White,
+            ForeColor = Color.Black,
+            Padding = new Padding(5),
+            Text = "Label",
+            UseCompatibleTextRendering = compatibleRendering
+        };
+        label.Size = new Size(label.PreferredWidth * 4, label.PreferredHeight * 4);
+        using Bitmap bitmap = new(label.Width, label.Height, PixelFormat.Format24bppRgb);
+
+        label.TextAlign = ContentAlignment.TopLeft;
+        PaintLabel(label, bitmap);
+        Rectangle topLeft = GetPaintedBounds(bitmap, label.BackColor);
+        label.TextAlign = ContentAlignment.MiddleCenter;
+        PaintLabel(label, bitmap);
+        Rectangle center = GetPaintedBounds(bitmap, label.BackColor);
+        label.TextAlign = ContentAlignment.BottomRight;
+        PaintLabel(label, bitmap);
+        Rectangle bottomRight = GetPaintedBounds(bitmap, label.BackColor);
+
+        Assert.True(topLeft.Left >= label.Padding.Left && topLeft.Top >= label.Padding.Top);
+        Assert.True(topLeft.Right < center.Left && topLeft.Bottom < center.Top);
+        Assert.True(center.Left < bitmap.Width / 2 && center.Right > bitmap.Width / 2);
+        Assert.True(center.Top < bitmap.Height / 2 && center.Bottom > bitmap.Height / 2);
+        Assert.True(bottomRight.Left > center.Right && bottomRight.Top > center.Bottom);
+        Assert.True(bottomRight.Right <= bitmap.Width - label.Padding.Right);
+        Assert.True(bottomRight.Bottom <= bitmap.Height - label.Padding.Bottom);
+    }
+
+    // Managed and native styles both render text; only managed styles raise Paint for the surface.
+    [WinFormsTheory]
+    [InlineData(FlatStyle.Flat)]
+    [InlineData(FlatStyle.Popup)]
+    [InlineData(FlatStyle.Standard)]
+    [InlineData(FlatStyle.System)]
+    public void Label_DrawToBitmap_FlatStyle_RendersText(FlatStyle flatStyle)
+    {
+        using Label label = new()
+        {
+            FlatStyle = flatStyle,
+            Size = new Size(160, 60),
+            BackColor = Color.White,
+            ForeColor = Color.Black,
+            UseCompatibleTextRendering = true
+        };
+        bool painted = false;
+        label.Paint += (_, _) => painted = true;
+        using Bitmap empty = new(label.Width, label.Height, PixelFormat.Format24bppRgb);
+        using Bitmap withText = new(label.Width, label.Height, PixelFormat.Format24bppRgb);
+        Rectangle bounds = new(Point.Empty, empty.Size);
+        label.DrawToBitmap(empty, bounds);
+
+        label.Text = "Label";
+        painted = false;
+        label.DrawToBitmap(withText, bounds);
+
+        Assert.False(BitmapsMatch(empty, withText));
+        Assert.Equal(flatStyle != FlatStyle.System, painted);
+    }
+
+    // Turning ellipsis on changes overflowing text but leaves text that fits unchanged.
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Label_OnPaint_AutoEllipsis_ChangesOnlyOverflowingText(bool compatibleRendering)
+    {
+        using SubLabel label = new()
+        {
+            BackColor = Color.White,
+            ForeColor = Color.Black,
+            Text = "WWWW",
+            UseMnemonic = false,
+            UseCompatibleTextRendering = compatibleRendering
+        };
+        label.Size = new Size(label.PreferredWidth * 2, label.PreferredHeight);
+        using Bitmap withoutEllipsis = new(label.Width, label.Height, PixelFormat.Format24bppRgb);
+        using Bitmap withEllipsis = new(label.Width, label.Height, PixelFormat.Format24bppRgb);
+        PaintLabel(label, withoutEllipsis);
+        label.AutoEllipsis = true;
+        PaintLabel(label, withEllipsis);
+        GetPaintedBounds(withoutEllipsis, label.BackColor);
+        Assert.True(BitmapsMatch(withoutEllipsis, withEllipsis));
+
+        label.Text = "WWWWWWWWWWWWWWWW";
+        Assert.True(label.PreferredWidth > label.Width);
+        label.AutoEllipsis = false;
+        PaintLabel(label, withoutEllipsis);
+        label.AutoEllipsis = true;
+        PaintLabel(label, withEllipsis);
+        GetPaintedBounds(withEllipsis, label.BackColor);
+        Assert.False(BitmapsMatch(withoutEllipsis, withEllipsis));
+
+        using Bitmap expected = new(label.Width, label.Height, PixelFormat.Format24bppRgb);
+        using (Graphics graphics = Graphics.FromImage(expected))
+        {
+            graphics.Clear(label.BackColor);
+            if (compatibleRendering)
+            {
+                using StringFormat format = new()
+                {
+                    Trimming = StringTrimming.EllipsisCharacter,
+                    FormatFlags = StringFormatFlags.LineLimit
+                };
+                graphics.DrawString(label.Text, label.Font, Brushes.Black, label.ClientRectangle, format);
+            }
+            else
+            {
+                TextRenderer.DrawText(
+                    graphics,
+                    label.Text,
+                    label.Font,
+                    label.ClientRectangle,
+                    label.ForeColor,
+                    TextFormatFlags.NoPrefix | TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl | TextFormatFlags.EndEllipsis);
+            }
+        }
+
+        Assert.True(BitmapsMatch(expected, withEllipsis));
+    }
+
+    // Disabling mnemonic processing paints a literal ampersand, just like escaping it with mnemonics on.
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Label_OnPaint_UseMnemonic_ControlsAmpersandRendering(bool compatibleRendering)
+    {
+        using SubLabel label = new()
+        {
+            BackColor = Color.White,
+            ForeColor = Color.Black,
+            Text = "A&B",
+            UseCompatibleTextRendering = compatibleRendering
+        };
+        label.Size = new Size(label.PreferredWidth * 3, label.PreferredHeight * 2);
+        using Bitmap mnemonic = new(label.Width, label.Height, PixelFormat.Format24bppRgb);
+        using Bitmap literal = new(label.Width, label.Height, PixelFormat.Format24bppRgb);
+        using Bitmap escaped = new(label.Width, label.Height, PixelFormat.Format24bppRgb);
+
+        PaintLabel(label, mnemonic);
+        label.UseMnemonic = false;
+        PaintLabel(label, literal);
+        label.UseMnemonic = true;
+        label.Text = "A&&B";
+        PaintLabel(label, escaped);
+
+        Assert.True(GetPaintedBounds(literal, label.BackColor).Width > GetPaintedBounds(mnemonic, label.BackColor).Width);
+        Assert.True(BitmapsMatch(literal, escaped));
+    }
+
+    // The aligned image and text both remain visible when disabled, but neither uses its enabled appearance.
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Label_OnPaint_ImageAlign_AndDisabledAppearance(bool compatibleRendering)
+    {
+        using Bitmap image = new(12, 12, PixelFormat.Format24bppRgb);
+        using (Graphics graphics = Graphics.FromImage(image))
+        {
+            graphics.Clear(Color.Red);
+        }
+
+        using SubLabel label = new()
+        {
+            BackColor = Color.White,
+            ForeColor = Color.Blue,
+            Image = image,
+            ImageAlign = ContentAlignment.TopRight,
+            Text = "Label",
+            TextAlign = ContentAlignment.MiddleCenter,
+            UseCompatibleTextRendering = compatibleRendering
+        };
+        label.Size = new Size(label.PreferredWidth * 4, label.PreferredHeight * 4 + image.Height);
+        using Bitmap bitmap = new(label.Width, label.Height, PixelFormat.Format24bppRgb);
+        Rectangle topRight = Rectangle.FromLTRB(bitmap.Width / 2, 0, bitmap.Width, bitmap.Height / 3);
+        Rectangle bottomLeft = Rectangle.FromLTRB(0, bitmap.Height * 2 / 3, bitmap.Width / 2, bitmap.Height);
+        Rectangle middle = Rectangle.FromLTRB(0, topRight.Bottom, bitmap.Width, bottomLeft.Top);
+
+        PaintLabel(label, bitmap);
+        Rectangle firstImage = GetPaintedBounds(bitmap, label.BackColor, topRight);
+        Point firstCenter = new(firstImage.Left + firstImage.Width / 2, firstImage.Top + firstImage.Height / 2);
+        Assert.Equal(Color.Red.ToArgb(), bitmap.GetPixel(firstCenter.X, firstCenter.Y).ToArgb());
+
+        label.ImageAlign = ContentAlignment.BottomLeft;
+        PaintLabel(label, bitmap);
+        Assert.True(FindPaintedBounds(bitmap, label.BackColor, topRight).IsEmpty);
+        Rectangle enabledImage = GetPaintedBounds(bitmap, label.BackColor, bottomLeft);
+        Point imageCenter = new(enabledImage.Left + enabledImage.Width / 2, enabledImage.Top + enabledImage.Height / 2);
+        Assert.Equal(Color.Red.ToArgb(), bitmap.GetPixel(imageCenter.X, imageCenter.Y).ToArgb());
+        Rectangle enabledText = GetPaintedBounds(bitmap, label.BackColor, middle);
+        using Bitmap enabled = (Bitmap)bitmap.Clone();
+
+        label.Enabled = false;
+        PaintLabel(label, bitmap);
+        GetPaintedBounds(bitmap, label.BackColor, bottomLeft);
+        GetPaintedBounds(bitmap, label.BackColor, middle);
+        Assert.NotEqual(Color.Red.ToArgb(), bitmap.GetPixel(imageCenter.X, imageCenter.Y).ToArgb());
+        Assert.False(BitmapsMatch(enabled, bitmap, enabledText));
+    }
+
+    // Disposing a label releases its references without disposing the caller's image or image list.
+    [WinFormsFact]
+    public void Label_Dispose_LeavesAssignedImageResourcesUsable()
+    {
+        using Bitmap image = new(12, 12);
+        using ImageList images = new();
+        images.Images.Add(image);
+        using Label direct = new() { Image = image };
+        using Label indexed = new() { ImageList = images, ImageIndex = 0 };
+        Assert.Same(image, direct.Image);
+        using (Image indexedImage = indexed.Image)
+        {
+            Assert.NotNull(indexedImage);
+        }
+
+        direct.Dispose();
+        indexed.Dispose();
+
+        Assert.Null(direct.Image);
+        Assert.Null(indexed.ImageList);
+        image.SetPixel(0, 0, Color.Red);
+        Assert.Equal(Color.Red.ToArgb(), image.GetPixel(0, 0).ToArgb());
+        using Image listedImage = images.Images[0];
+        Assert.False(listedImage.Size.IsEmpty);
+    }
+
+    // The mnemonic selects the next eligible control, skips disabled controls, and does not wrap.
+    [WinFormsTheory]
+    [InlineData("&Name", 'n', true, true, true, true, true)]
+    [InlineData("&Name", 'X', true, true, true, true, false)]
+    [InlineData("&&Name", 'N', true, true, true, true, false)]
+    [InlineData("&Name", 'N', false, true, true, true, false)]
+    [InlineData("&Name", 'N', true, false, true, true, false)]
+    [InlineData("&Name", 'N', true, true, false, true, false)]
+    [InlineData("&Name", 'N', true, true, true, false, true)]
+    public void Label_ProcessMnemonic_SelectsFollowingEligibleControl(
+        string text, char key, bool useMnemonic, bool enabled, bool visible, bool successorEnabled, bool handled)
+    {
+        using MnemonicParent parent = new();
+        using SelectionProbe earlier = new() { TabIndex = 0 };
+        using Label label = new() { TabIndex = 1, Text = text, UseMnemonic = useMnemonic };
+        using SelectionProbe skipped = new() { TabIndex = 2, Enabled = false };
+        using SelectionProbe successor = new() { TabIndex = 3, TabStop = false, Enabled = successorEnabled };
+        parent.Controls.AddRange([earlier, label, skipped, successor]);
+        parent.CreateControl();
+        Assert.True(label.IsHandleCreated);
+        Assert.True(successor.IsHandleCreated);
+        label.Enabled = enabled;
+        label.Visible = visible;
+
+        Assert.Equal(handled, label.ProcessMnemonic(key));
+        int expectedSelections = handled && successorEnabled ? 1 : 0;
+        Assert.Equal(expectedSelections, successor.SelectionCount);
+        Assert.Equal(expectedSelections, parent.FocusRequestCount);
+        Assert.Equal(0, earlier.SelectionCount);
+        Assert.Equal(0, skipped.SelectionCount);
+    }
+
+    private static void PaintLabel(SubLabel label, Bitmap bitmap)
+    {
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        graphics.Clear(label.BackColor);
+        using PaintEventArgs args = new(graphics, label.ClientRectangle);
+        label.PaintToSurface(args);
+    }
+
+    private static Rectangle GetPaintedBounds(Bitmap bitmap, Color background, Rectangle? region = null)
+    {
+        Rectangle bounds = FindPaintedBounds(bitmap, background, region ?? new Rectangle(Point.Empty, bitmap.Size));
+        Assert.False(bounds.IsEmpty, "The expected region contains no painted pixels.");
+        return bounds;
+    }
+
+    private static Rectangle FindPaintedBounds(Bitmap bitmap, Color background, Rectangle region)
+    {
+        Rectangle bounds = Rectangle.Empty;
+        int backgroundArgb = background.ToArgb();
+        for (int y = region.Top; y < region.Bottom; y++)
+        {
+            for (int x = region.Left; x < region.Right; x++)
+            {
+                if (bitmap.GetPixel(x, y).ToArgb() != backgroundArgb)
+                {
+                    Rectangle pixel = new(x, y, 1, 1);
+                    bounds = bounds.IsEmpty ? pixel : Rectangle.Union(bounds, pixel);
+                }
+            }
+        }
+
+        return bounds;
+    }
+
+    private static bool BitmapsMatch(Bitmap first, Bitmap second, Rectangle? region = null)
+    {
+        Assert.Equal(first.Size, second.Size);
+        Rectangle bounds = region ?? new Rectangle(Point.Empty, first.Size);
+        for (int y = bounds.Top; y < bounds.Bottom; y++)
+        {
+            for (int x = bounds.Left; x < bounds.Right; x++)
+            {
+                if (first.GetPixel(x, y) != second.GetPixel(x, y))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Observes the parent focus request without changing native focus.</summary>
+    private sealed class MnemonicParent : Control
+    {
+        public int FocusRequestCount { get; private set; }
+
+        private protected override bool FocusInternal()
+        {
+            FocusRequestCount++;
+            return false;
+        }
+    }
+
+    /// <summary>Records directed selections without forwarding them to a container.</summary>
+    private sealed class SelectionProbe : Control
+    {
+        public int SelectionCount { get; private set; }
+
+        protected override void Select(bool directed, bool forward) => SelectionCount++;
+    }
+
     public class SubLabel : Label
     {
+        public void PaintToSurface(PaintEventArgs e) => OnPaint(e);
+
         public new bool CanEnableIme => base.CanEnableIme;
 
         public new bool CanRaiseEvents => base.CanRaiseEvents;

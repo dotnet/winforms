@@ -76,23 +76,23 @@ public class MarginsTests
         AssertExtensions.Throws<ArgumentOutOfRangeException, ArgumentException>("bottom", null, () => new Margins(1, 2, 3, -1));
     }
 
-    public static IEnumerable<object[]> Equals_Object_TestData()
+    public static IEnumerable<TheoryDataRow<Margins, object?, bool>> Equals_Object_TestData()
     {
         Margins margins = new(1, 2, 3, 4);
-        yield return new object[] { margins, margins, true };
-        yield return new object[] { margins, new Margins(1, 2, 3, 4), true };
-        yield return new object[] { margins, new Margins(2, 2, 3, 4), false };
-        yield return new object[] { margins, new Margins(1, 3, 3, 4), false };
-        yield return new object[] { margins, new Margins(1, 2, 4, 4), false };
-        yield return new object[] { margins, new Margins(1, 2, 3, 5), false };
+        yield return new(margins, margins, true);
+        yield return new(margins, new Margins(1, 2, 3, 4), true);
+        yield return new(margins, new Margins(2, 2, 3, 4), false);
+        yield return new(margins, new Margins(1, 3, 3, 4), false);
+        yield return new(margins, new Margins(1, 2, 4, 4), false);
+        yield return new(margins, new Margins(1, 2, 3, 5), false);
 
-        yield return new object[] { margins, new(), false };
-        yield return new object[] { margins, null, false };
+        yield return new(margins, new(), false);
+        yield return new(margins, null, false);
     }
 
     [Theory]
     [MemberData(nameof(Equals_Object_TestData))]
-    public void Equals_InvokeObject_ReturnsExpected(Margins margins, object obj, bool expected)
+    public void Equals_InvokeObject_ReturnsExpected(Margins margins, object? obj, bool expected)
     {
         Assert.Equal(expected, margins.Equals(obj));
         if (obj is Margins)
@@ -101,33 +101,33 @@ public class MarginsTests
         }
     }
 
-    public static IEnumerable<object[]> Equals_Margin_TestData()
+    public static IEnumerable<TheoryDataRow<Margins?, Margins?, bool>> Equals_Margin_TestData()
     {
         Margins margins = new(1, 2, 3, 4);
-        yield return new object[] { margins, margins, true };
-        yield return new object[] { margins, new Margins(1, 2, 3, 4), true };
-        yield return new object[] { margins, new Margins(2, 2, 3, 4), false };
-        yield return new object[] { margins, new Margins(1, 3, 3, 4), false };
-        yield return new object[] { margins, new Margins(1, 2, 4, 4), false };
-        yield return new object[] { margins, new Margins(1, 2, 3, 5), false };
+        yield return new(margins, margins, true);
+        yield return new(margins, new Margins(1, 2, 3, 4), true);
+        yield return new(margins, new Margins(2, 2, 3, 4), false);
+        yield return new(margins, new Margins(1, 3, 3, 4), false);
+        yield return new(margins, new Margins(1, 2, 4, 4), false);
+        yield return new(margins, new Margins(1, 2, 3, 5), false);
 
-        yield return new object[] { null, null, true };
-        yield return new object[] { null, new Margins(1, 2, 3, 4), false };
-        yield return new object[] { new Margins(1, 2, 3, 4), null, false };
+        yield return new(null, null, true);
+        yield return new(null, new Margins(1, 2, 3, 4), false);
+        yield return new(new Margins(1, 2, 3, 4), null, false);
     }
 
     [Theory]
     [MemberData(nameof(Equals_Margin_TestData))]
-    public void Equals_InvokeMargin_ReturnsExpected(Margins margins1, Margins margins2, bool expected)
+    public void Equals_InvokeMargin_ReturnsExpected(Margins? margins1, Margins? margins2, bool expected)
     {
         Assert.Equal(expected, margins1 == margins2);
         Assert.Equal(!expected, margins1 != margins2);
     }
 
-    public static IEnumerable<object[]> ToString_TestData()
+    public static IEnumerable<TheoryDataRow<Margins, string>> ToString_TestData()
     {
-        yield return new object[] { new Margins(), "[Margins Left=100 Right=100 Top=100 Bottom=100]" };
-        yield return new object[] { new Margins(1, 2, 3, 4), "[Margins Left=1 Right=2 Top=3 Bottom=4]" };
+        yield return new(new Margins(), "[Margins Left=100 Right=100 Top=100 Bottom=100]");
+        yield return new(new Margins(1, 2, 3, 4), "[Margins Left=1 Right=2 Top=3 Bottom=4]");
     }
 
     [Theory]
@@ -140,107 +140,131 @@ public class MarginsTests
     [Fact]
     public void Clone_Invoke_ReturnsExpected()
     {
-        Margins margins = new(1, 2, 3, 4);
+        // A clone keeps large, asymmetric margins and changes do not cross between instances.
+        Margins margins = new(int.MaxValue, int.MaxValue - 1, 3, 4);
         Margins clonedMargins = Assert.IsType<Margins>(margins.Clone());
         Assert.NotSame(margins, clonedMargins);
-        Assert.Equal(1, clonedMargins.Left);
-        Assert.Equal(2, clonedMargins.Right);
-        Assert.Equal(3, clonedMargins.Top);
-        Assert.Equal(4, clonedMargins.Bottom);
+
+        margins.Left = 11;
+        margins.Right = 12;
+        margins.Top = 13;
+        margins.Bottom = 14;
+        Assert.Equal(
+            (int.MaxValue, int.MaxValue - 1, 3, 4),
+            (clonedMargins.Left, clonedMargins.Right, clonedMargins.Top, clonedMargins.Bottom));
+
+        clonedMargins.Left = 21;
+        clonedMargins.Right = 22;
+        clonedMargins.Top = 23;
+        clonedMargins.Bottom = 24;
+        Assert.Equal((21, 22, 23, 24), (clonedMargins.Left, clonedMargins.Right, clonedMargins.Top, clonedMargins.Bottom));
+        Assert.Equal((11, 12, 13, 14), (margins.Left, margins.Right, margins.Top, margins.Bottom));
     }
 
-    public static IEnumerable<object[]> Bounds_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int>> Bounds_Set_TestData()
     {
-        yield return new object[] { 0 };
-        yield return new object[] { 10 };
-        yield return new object[] { int.MaxValue };
+        yield return new(0);
+        yield return new(10);
+        yield return new(int.MaxValue);
     }
 
     [Theory]
     [MemberData(nameof(Bounds_Set_TestData))]
     public void Left_Set_GetReturnsExpected(int value)
     {
-        Margins margins = new()
+        // Setting the left margin, even at the upper limit, leaves the other sides unchanged.
+        Margins margins = new(1, 2, 3, 4)
         {
             Left = value
         };
-        Assert.Equal(value, margins.Left);
+        Assert.Equal((value, 2, 3, 4), (margins.Left, margins.Right, margins.Top, margins.Bottom));
 
         // Set same.
         margins.Left = value;
-        Assert.Equal(value, margins.Left);
+        Assert.Equal((value, 2, 3, 4), (margins.Left, margins.Right, margins.Top, margins.Bottom));
     }
 
     [Fact]
     public void Left_SetNegative_ThrowsArgumentOutOfRangeException()
     {
-        Margins margins = new();
+        // Rejecting a negative left margin leaves all four sides unchanged.
+        Margins margins = new(1, 2, 3, 4);
         AssertExtensions.Throws<ArgumentOutOfRangeException, ArgumentException>("value", null, () => margins.Left = -1);
+        Assert.Equal((1, 2, 3, 4), (margins.Left, margins.Right, margins.Top, margins.Bottom));
     }
 
     [Theory]
     [MemberData(nameof(Bounds_Set_TestData))]
     public void Right_Set_GetReturnsExpected(int value)
     {
-        Margins margins = new()
+        // Setting the right margin, even at the upper limit, leaves the other sides unchanged.
+        Margins margins = new(1, 2, 3, 4)
         {
             Right = value
         };
-        Assert.Equal(value, margins.Right);
+        Assert.Equal((1, value, 3, 4), (margins.Left, margins.Right, margins.Top, margins.Bottom));
 
         // Set same.
         margins.Right = value;
-        Assert.Equal(value, margins.Right);
+        Assert.Equal((1, value, 3, 4), (margins.Left, margins.Right, margins.Top, margins.Bottom));
     }
 
     [Fact]
     public void Right_SetNegative_ThrowsArgumentOutOfRangeException()
     {
-        Margins margins = new();
+        // Rejecting a negative right margin leaves all four sides unchanged.
+        Margins margins = new(1, 2, 3, 4);
         AssertExtensions.Throws<ArgumentOutOfRangeException, ArgumentException>("value", null, () => margins.Right = -1);
+        Assert.Equal((1, 2, 3, 4), (margins.Left, margins.Right, margins.Top, margins.Bottom));
     }
 
     [Theory]
     [MemberData(nameof(Bounds_Set_TestData))]
     public void Top_Set_GetReturnsExpected(int value)
     {
-        Margins margins = new()
+        // Setting the top margin, even at the upper limit, leaves the other sides unchanged.
+        Margins margins = new(1, 2, 3, 4)
         {
             Top = value
         };
-        Assert.Equal(value, margins.Top);
+        Assert.Equal((1, 2, value, 4), (margins.Left, margins.Right, margins.Top, margins.Bottom));
 
         // Set same.
         margins.Top = value;
-        Assert.Equal(value, margins.Top);
+        Assert.Equal((1, 2, value, 4), (margins.Left, margins.Right, margins.Top, margins.Bottom));
     }
 
     [Fact]
     public void Top_SetNegative_ThrowsArgumentOutOfRangeException()
     {
-        Margins margins = new();
+        // Rejecting a negative top margin leaves all four sides unchanged.
+        Margins margins = new(1, 2, 3, 4);
         AssertExtensions.Throws<ArgumentOutOfRangeException, ArgumentException>("value", null, () => margins.Top = -1);
+        Assert.Equal((1, 2, 3, 4), (margins.Left, margins.Right, margins.Top, margins.Bottom));
     }
 
     [Theory]
     [MemberData(nameof(Bounds_Set_TestData))]
     public void Bottom_Set_GetReturnsExpected(int value)
     {
-        Margins margins = new()
+        // Setting the bottom margin, even at the upper limit, leaves the other sides unchanged.
+        Margins margins = new(1, 2, 3, 4)
         {
             Bottom = value
         };
-        Assert.Equal(value, margins.Bottom);
+        Assert.Equal((1, 2, 3, value), (margins.Left, margins.Right, margins.Top, margins.Bottom));
 
         // Set same.
         margins.Bottom = value;
-        Assert.Equal(value, margins.Bottom);
+        Assert.Equal((1, 2, 3, value), (margins.Left, margins.Right, margins.Top, margins.Bottom));
     }
 
     [Fact]
     public void Bottom_SetNegative_ThrowsArgumentOutOfRangeException()
     {
-        Margins margins = new();
+        // Rejecting a negative bottom margin leaves all four sides unchanged.
+        Margins margins = new(1, 2, 3, 4);
         AssertExtensions.Throws<ArgumentOutOfRangeException, ArgumentException>("value", null, () => margins.Bottom = -1);
+        Assert.Equal((1, 2, 3, 4), (margins.Left, margins.Right, margins.Top, margins.Bottom));
     }
 }

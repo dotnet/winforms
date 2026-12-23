@@ -923,9 +923,9 @@ public unsafe class ClipboardCoreTests
         outData.GetData(DataFormatNames.WaveAudio).Should().BeEquivalentTo(audioBytes);
     }
 
-    public static IEnumerable<object[]> GetEmptyStreamData()
+    public static IEnumerable<TheoryDataRow<Stream, byte[]>> GetEmptyStreamData()
     {
-        yield return new object[] { new MemoryStream([1, 2, 3]), new byte[] { 1, 2, 3 } };
+        yield return new TheoryDataRow<Stream, byte[]>(new MemoryStream([1, 2, 3]), [1, 2, 3]);
     }
 
     [Theory]
