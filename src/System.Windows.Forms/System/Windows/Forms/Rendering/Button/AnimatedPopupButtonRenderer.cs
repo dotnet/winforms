@@ -200,6 +200,8 @@ internal sealed class AnimatedPopupButtonRenderer : AnimatedControlRenderer
         Image? image = button.Image;
         Rectangle contentBounds = PopupButtonKeyCapRenderer.GetContentBounds(context);
         ButtonBaseAdapter.LayoutData layout = _layoutAdapter.GetLayoutData(contentBounds);
+        button.ShowToolTip = button.AutoEllipsis
+            && button.IsTextTruncated(graphics, layout.TextBounds, PopupButtonKeyCapRenderer.GetTextFormatFlags(context));
         Action<Rectangle>? paintBackgroundImage = null;
         Action<Rectangle>? paintImage = null;
 

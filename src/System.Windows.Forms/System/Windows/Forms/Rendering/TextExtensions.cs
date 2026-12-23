@@ -97,6 +97,52 @@ internal static class TextExtensions
         PInvoke.DrawTextEx(hdc, text, &rect, dt, &dtparams);
     }
 
+    internal static unsafe bool IsTextTruncated(
+        this HDC hdc,
+        ReadOnlySpan<char> text,
+        FontCache.Scope font,
+        Rectangle bounds,
+        TextFormatFlags flags)
+    {
+        (DRAW_TEXT_FORMAT dt, TextPaddingOptions padding) = SplitTextFormatFlags(flags);
+        using SetTextAlignmentScope alignment = new(hdc, default);
+        using SelectObjectScope fontSelection = new(hdc, (HFONT)font);
+        DRAWTEXTPARAMS dtparams = GetTextMargins(font, padding);
+        bounds = AdjustForVerticalAlignment(hdc, text, bounds, dt, &dtparams);
+
+        // GDI can combine explicit lines on the last row without omitting any characters.
+        // DT_MODIFYSTRING reports actual ellipsis and requires four extra writable characters.
+        using BufferScope<char> buffer = new(stackalloc char[128], checked(text.Length + 4));
+        text.CopyTo(buffer);
+        buffer.Slice(text.Length, 4).Clear();
+
+        int savedState = PInvokeCore.SaveDC(hdc);
+        if (savedState == 0)
+        {
+            return true;
+        }
+
+        try
+        {
+            if (PInvoke.IntersectClipRect(hdc, 0, 0, 0, 0) == GDI_REGION_TYPE.RGN_ERROR)
+            {
+                return true;
+            }
+
+            RECT rect = bounds;
+            dtparams.uiLengthDrawn = 0;
+            PInvoke.DrawTextEx(hdc, buffer[..text.Length], &rect, dt | DRAW_TEXT_FORMAT.DT_MODIFYSTRING, &dtparams);
+
+            return dtparams.uiLengthDrawn < text.Length
+                || buffer[text.Length] != '\0'
+                || !text.SequenceEqual(buffer[..text.Length]);
+        }
+        finally
+        {
+            PInvokeCore.RestoreDC(hdc, savedState);
+        }
+    }
+
     /// <summary>
     ///  Get the bounding box internal text padding to be used when drawing text.
     /// </summary>

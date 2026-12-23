@@ -515,11 +515,6 @@ internal abstract partial class ButtonBaseAdapter
         Rectangle r = layout.TextBounds;
         bool disabledText3D = layout.Options.ShadowedText;
 
-        // Determine the text to actually paint: when explicit lines (separated by "\r\n", "\r", or "\n") don't all
-        // fit vertically within the space available, replace the ones that don't fit with a visible "…" so the
-        // truncation is apparent, rather than letting native text rendering silently squeeze/merge them together.
-        string text = Control.GetTextForDisplay(layout.Field);
-
         if (Control.UseCompatibleTextRendering)
         {
             Graphics g = e.GraphicsInternal;
@@ -534,46 +529,50 @@ internal abstract partial class ButtonBaseAdapter
             }
 
             r.Width += 1;
+            Control.ShowToolTip = Control.AutoEllipsis && Control.IsTextTruncated(g, r, stringFormat);
+
             if (disabledText3D && !Control.Enabled && !colors.Options.HighContrast)
             {
                 using var highlightBrush = colors.Highlight.GetCachedSolidBrushScope();
                 r.Offset(1, 1);
-                g.DrawString(text, Control.Font, highlightBrush, r, stringFormat);
+                g.DrawString(Control.Text, Control.Font, highlightBrush, r, stringFormat);
 
                 r.Offset(-1, -1);
                 using var shadowBrush = colors.ButtonShadow.GetCachedSolidBrushScope();
-                g.DrawString(text, Control.Font, shadowBrush, r, stringFormat);
+                g.DrawString(Control.Text, Control.Font, shadowBrush, r, stringFormat);
             }
             else
             {
                 using var brush = color.GetCachedSolidBrushScope();
 
-                g.DrawString(text, Control.Font, brush, r, stringFormat);
+                g.DrawString(Control.Text, Control.Font, brush, r, stringFormat);
             }
         }
         else
         {
             // Draw text using GDI (.NET Framework 2.0+ feature).
             TextFormatFlags formatFlags = CreateTextFormatFlags();
+            Control.ShowToolTip = Control.AutoEllipsis && Control.IsTextTruncated(e, r, formatFlags);
+
             if (disabledText3D && !Control.Enabled && !colors.Options.HighContrast)
             {
                 if (Application.RenderWithVisualStyles)
                 {
                     // don't draw chiseled text if themed as win32 app does.
-                    TextRenderer.DrawTextInternal(e, text, Control.Font, r, colors.ButtonShadow, formatFlags);
+                    TextRenderer.DrawTextInternal(e, Control.Text, Control.Font, r, colors.ButtonShadow, formatFlags);
                 }
                 else
                 {
                     r.Offset(1, 1);
-                    TextRenderer.DrawTextInternal(e, text, Control.Font, r, colors.Highlight, formatFlags);
+                    TextRenderer.DrawTextInternal(e, Control.Text, Control.Font, r, colors.Highlight, formatFlags);
 
                     r.Offset(-1, -1);
-                    TextRenderer.DrawTextInternal(e, text, Control.Font, r, colors.ButtonShadow, formatFlags);
+                    TextRenderer.DrawTextInternal(e, Control.Text, Control.Font, r, colors.ButtonShadow, formatFlags);
                 }
             }
             else
             {
-                TextRenderer.DrawTextInternal(e, text, Control.Font, r, color, formatFlags);
+                TextRenderer.DrawTextInternal(e, Control.Text, Control.Font, r, color, formatFlags);
             }
         }
     }

@@ -14,6 +14,56 @@ namespace System.Windows.Forms.Tests;
 
 public class TextRendererTests
 {
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void TextRenderer_IsTextTruncated_DoesNotChangeTextPixelsOrDrawingState(
+        bool usePooledBuffer,
+        bool usePaintEventArgs)
+    {
+        string text = usePooledBuffer ? new string('W', 512) : "button1\r\nbtn\r\nbtn";
+        using Font font = new("Segoe UI", 12, FontStyle.Regular, GraphicsUnit.Pixel);
+        using Bitmap actual = new(100, 50);
+        using Bitmap expected = new(100, 50);
+        using Graphics graphics = Graphics.FromImage(actual);
+        using Graphics expectedGraphics = Graphics.FromImage(expected);
+        graphics.Clear(Color.White);
+        expectedGraphics.Clear(Color.White);
+        Rectangle clip = new(5, 5, 85, 35);
+        graphics.SetClip(clip);
+        expectedGraphics.SetClip(clip);
+        using PaintEventArgs e = new(graphics, clip);
+        IDeviceContext deviceContext = usePaintEventArgs ? e : graphics;
+        TextFormatFlags flags = TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl
+            | TextFormatFlags.EndEllipsis | TextFormatFlags.PreserveGraphicsClipping;
+
+        Assert.Equal(
+            usePooledBuffer,
+            TextRenderer.IsTextTruncated(deviceContext, text, font, new Rectangle(0, 0, 67, 38), flags));
+        Assert.Equal(usePooledBuffer ? new string('W', 512) : "button1\r\nbtn\r\nbtn", text);
+
+        for (int y = 0; y < actual.Height; y++)
+        {
+            for (int x = 0; x < actual.Width; x++)
+            {
+                Assert.Equal(Color.White.ToArgb(), actual.GetPixel(x, y).ToArgb());
+            }
+        }
+
+        TextRenderer.DrawText(graphics, "Paint", font, clip, Color.Black, flags);
+        TextRenderer.DrawText(expectedGraphics, "Paint", font, clip, Color.Black, flags);
+
+        for (int y = 0; y < actual.Height; y++)
+        {
+            for (int x = 0; x < actual.Width; x++)
+            {
+                Assert.Equal(expected.GetPixel(x, y).ToArgb(), actual.GetPixel(x, y).ToArgb());
+            }
+        }
+    }
+
     public static IEnumerable<TheoryDataRow<TextRenderingHint, string, Font, Point, Color>> DrawText_IDeviceContext_String_Font_Point_Color_TestData()
     {
         foreach (TextRenderingHint hint in Enum.GetValues(typeof(TextRenderingHint)))
