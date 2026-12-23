@@ -2829,7 +2829,7 @@ public partial class DataGridView
         Invalidate(CalcRowResizeFeedbackRect(_currentRowSplitBar));
     }
 
-    private void BuildInheritedColumnHeaderCellStyle(DataGridViewCellStyle inheritedCellStyle, DataGridViewCell cell)
+    internal void BuildInheritedColumnHeaderCellStyle(DataGridViewCellStyle inheritedCellStyle, DataGridViewCell cell)
     {
         Debug.Assert(inheritedCellStyle is not null);
 
