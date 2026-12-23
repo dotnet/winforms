@@ -1,4 +1,9 @@
-﻿#if (csharpFeature_FileScopedNamespaces)
+﻿#if (!csharpFeature_ImplicitUsings)
+using System.Drawing;
+using System.Windows.Forms;
+
+#endif
+#if (csharpFeature_FileScopedNamespaces)
 namespace Company.ControlLibrary1;
 
 partial class UserControl1
