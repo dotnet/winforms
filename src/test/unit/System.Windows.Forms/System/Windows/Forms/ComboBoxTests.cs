@@ -3587,6 +3587,33 @@ public class ComboBoxTests
     }
 
     [WinFormsFact]
+    public void ComboBox_Resize_PreservesTextSetByOnNotifyMessage()
+    {
+        using SubComboBox control = new()
+        {
+            Text = "before"
+        };
+        control.Items.Add("blah321");
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        control.MessageNotification = m =>
+        {
+            if (m.MsgInternal == PInvokeCore.WM_SIZE)
+            {
+                control.Text = "bl";
+                control.Select(1, 0);
+            }
+        };
+
+        control.Width += 100;
+
+        Assert.Equal("bl", control.Text);
+        Assert.Equal(-1, control.SelectedIndex);
+        Assert.Equal(1, control.SelectionStart);
+        Assert.Equal(0, control.SelectionLength);
+    }
+
+    [WinFormsFact]
     public void ComboBox_Resize_DropDownStyleWithSelectedItem_PreservesSelection()
     {
         using ComboBox control = new()
@@ -5604,6 +5631,22 @@ public class ComboBoxTests
         public SubComboBox(string text)
         {
             Text = text;
+        }
+
+        public Action<Message> MessageNotification
+        {
+            get;
+            set
+            {
+                field = value;
+                SetStyle(ControlStyles.EnableNotifyMessage, value is not null);
+            }
+        }
+
+        protected override void OnNotifyMessage(Message m)
+        {
+            base.OnNotifyMessage(m);
+            MessageNotification?.Invoke(m);
         }
 
         public new bool AllowSelection => base.AllowSelection;

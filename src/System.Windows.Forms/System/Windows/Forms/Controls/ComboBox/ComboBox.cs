@@ -2962,6 +2962,48 @@ public partial class ComboBox : ListControl
         }
     }
 
+    internal override unsafe void WmSizeCore(ref Message m)
+    {
+        HWND handle = (HWND)m.HWnd;
+        if (HWNDInternal != handle || _childEdit is not { } edit || edit.HWND.IsNull)
+        {
+            base.WmSizeCore(ref m);
+            return;
+        }
+
+        // Native resize processing can replace a typed prefix and select the whole matching item.
+        // Capture the edit state after OnNotifyMessage has had a chance to change it.
+        string text = WindowText;
+        int selectedIndex = (int)PInvokeCore.SendMessage(this, PInvoke.CB_GETCURSEL);
+        int start, end;
+        PInvokeCore.SendMessage(edit, PInvokeCore.EM_GETSEL, (WPARAM)(&start), (LPARAM)(&end));
+
+        base.WmSizeCore(ref m);
+
+        if (HWNDInternal != handle
+            || _childEdit != edit
+            || (int)PInvokeCore.SendMessage(this, PInvoke.CB_GETCURSEL) != selectedIndex)
+        {
+            return;
+        }
+
+        if (WindowText != text)
+        {
+            WindowText = text;
+        }
+
+        if (_childEdit == edit)
+        {
+            int currentStart, currentEnd;
+            PInvokeCore.SendMessage(edit, PInvokeCore.EM_GETSEL, (WPARAM)(&currentStart), (LPARAM)(&currentEnd));
+            if (start != currentStart || end != currentEnd)
+            {
+                // CB_SETEDITSEL only accepts 16-bit offsets.
+                PInvokeCore.SendMessage(edit, PInvokeCore.EM_SETSEL, (WPARAM)start, (LPARAM)end);
+            }
+        }
+    }
+
     protected override void OnDataSourceChanged(EventArgs e)
     {
         if (Sorted)
@@ -4171,39 +4213,6 @@ public partial class ComboBox : ListControl
 
                 base.WndProc(ref m);
                 break;
-
-            case PInvokeCore.WM_SIZE
-                when IsHandleCreated && DropDownStyle != ComboBoxStyle.DropDownList:
-                {
-                    string text = WindowText;
-                    int selectedIndex = SelectedIndex;
-                    int start = 0;
-                    int end = 0;
-                    PInvokeCore.SendMessage(this, PInvoke.CB_GETEDITSEL, (WPARAM)(&start), (LPARAM)(&end));
-
-                    base.WndProc(ref m);
-
-                    if (IsHandleCreated && SelectedIndex == selectedIndex)
-                    {
-                        WindowText = text;
-
-                        COMBOBOXINFO comboBoxInfo = default;
-                        comboBoxInfo.cbSize = (uint)sizeof(COMBOBOXINFO);
-                        bool hasComboBoxInfo = PInvoke.GetComboBoxInfo(HWND, ref comboBoxInfo);
-                        Debug.Assert(hasComboBoxInfo);
-                        if (hasComboBoxInfo)
-                        {
-                            // CB_SETEDITSEL packs selection offsets into 16-bit values.
-                            PInvokeCore.SendMessage(
-                                new HandleRef<HWND>(this, comboBoxInfo.hwndItem),
-                                PInvokeCore.EM_SETSEL,
-                                (WPARAM)start,
-                                (LPARAM)end);
-                        }
-                    }
-
-                    break;
-                }
 
             case PInvokeCore.WM_WINDOWPOSCHANGED:
                 if (!_suppressNextWindowsPos)

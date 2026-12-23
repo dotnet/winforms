@@ -12901,6 +12901,8 @@ public unsafe partial class Control :
         InvokeGotFocus(this, EventArgs.Empty);
     }
 
+    internal virtual void WmSizeCore(ref Message m) => DefWndProc(ref m);
+
     /// <summary>
     ///  Handles the WM_SHOWWINDOW message.
     /// </summary>
@@ -13376,6 +13378,10 @@ public unsafe partial class Control :
 
             case PInvokeCore.WM_SHOWWINDOW:
                 WmShowWindow(ref m);
+                break;
+
+            case PInvokeCore.WM_SIZE:
+                WmSizeCore(ref m);
                 break;
 
             case PInvokeCore.WM_RBUTTONDBLCLK:
