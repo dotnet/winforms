@@ -155,6 +155,32 @@ Both switches default to `false`.
 
 The target framework information added to `[appname].runtimeconfig.json` file always match with the application target framework irrespective of runtime/SDK installed on the machine or runtime used ([roll-forward scenarios](https://docs.microsoft.com/dotnet/core/versions/selection#framework-dependent-apps-roll-forward)) by the Windows Forms application.
 
+#### Cancellation exceptions in `Control.InvokeAsync`
+
+By default, applications targeting .NET 12 or later fault the task returned by
+`Control.InvokeAsync` when the callback throws an `OperationCanceledException`
+whose token differs from the invocation's token. Applications targeting .NET 11
+or earlier, or with an unknown target framework, cancel the task instead. The
+same rule applies to an exception with a default token when the invocation was
+given a different token. Awaiting a faulted task still throws the original
+exception; an async caller that lets it escape may itself complete as cancelled.
+A faulted task whose exception is never observed may raise
+`TaskScheduler.UnobservedTaskException` during finalization.
+The following switch overrides the default behavior:
+
+```json
+{
+  "configProperties": {
+    "System.Windows.Forms.InvokeAsyncFaultOnMismatchedCancellation": false
+  }
+}
+```
+
+Set the switch to `true` to opt in to faulting the task, or `false` to retain
+the earlier cancellation behavior. The value is normally read and cached when a
+posted invocation's completion is observed, so configure it at application
+startup before calling the API.
+
 #### .NET runtime support in reading `runtimeconfig.json`
 
 The Windows Forms runtime is leveraging the [support](https://github.com/dotnet/runtime/blob/5098d45cc1bf9649fab5df21f227da4b80daa084/src/native/corehost/runtime_config.cpp) provided by .NET runtime in reading `[appname].runtimeconfig.json` file, and thus get all plumbing required for various hosting and environment scenarios. The Windows Forms runtime adds the following wrapper on top of .NET runtime implementation to improve the performance by caching configuration options, and also by defining custom defaults values for the Windows Forms specific feature flags. This wrapper is very similar to the [.NET runtime's implementation](https://github.com/dotnet/runtime/blob/04dac7b0fede29d44f896c5fd793754f83974175/src/libraries/System.Private.CoreLib/src/System/AppContextConfigHelper.cs).
