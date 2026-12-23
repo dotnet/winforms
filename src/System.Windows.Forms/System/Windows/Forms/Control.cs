@@ -10567,7 +10567,7 @@ public unsafe partial class Control :
             return false;
         }
 
-        if (autoSizeOnly ? AutoSize && this is CheckBox or RadioButton : RequiredScaling != BoundsSpecified.None)
+        if (RequiredScaling != BoundsSpecified.None && (!autoSizeOnly || (this is CheckBox or RadioButton && AutoSize)))
         {
             return true;
         }

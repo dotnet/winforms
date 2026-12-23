@@ -2034,7 +2034,8 @@ public class ContainerControl : ScrollableControl, IContainerControl
     private bool ShouldScaleChildInDpiMode(Control child)
     {
         // Layout notifications reach ancestors, but scaling must respect each container's policy.
-        Control? parent = child.ParentInternal;
+        Control? initialParent = child.ParentInternal;
+        Control? parent = initialParent;
         for (; parent is not null && parent != this; parent = parent.ParentInternal)
         {
             if (HasIndependentAutoScaleMode(parent))
@@ -2043,9 +2044,14 @@ public class ContainerControl : ScrollableControl, IContainerControl
             }
         }
 
-        // Check the virtual opt-outs only after finding an eligible subtree.
+        // Check the requesting container's opt-out before intermediate parents, and only if there is work to do.
         return parent == this
             && child.HasDpiLayoutScalingWork(autoSizeOnly: true)
+            && child.ParentInternal == initialParent
+            && child.HasDpiLayoutScalingWork(autoSizeOnly: false)
+            && child.ParentInternal == initialParent
+            && AllowsChildScaling
+            && child.ParentInternal == initialParent
             && AllowsEarlyDpiScalingThroughAncestors(child);
     }
 

@@ -1093,6 +1093,51 @@ public class ContainerControlTests
     }
 
     [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ContainerControl_DpiScaling_AlreadyScaledButtonDoesNotTriggerEarlyScalingOfSibling(bool radioButton)
+    {
+        using Form form = new();
+        using Panel panel = new() { Size = new Size(900, 600) };
+        using GroupBox buttonGroup = new() { Size = new Size(300, 240) };
+        using GroupBox labelGroup = new() { Bounds = new Rectangle(350, 0, 300, 240) };
+        using ButtonBase button = radioButton ? new RadioButton() : new CheckBox();
+        using Label label = new() { Text = "Label", Location = new Point(72, 96) };
+
+        form.SuspendLayout();
+        panel.SuspendLayout();
+        buttonGroup.SuspendLayout();
+        labelGroup.SuspendLayout();
+        form.Controls.Add(panel);
+        panel.Controls.Add(buttonGroup);
+        panel.Controls.Add(labelGroup);
+        buttonGroup.Controls.Add(button);
+        button.AutoSize = true;
+        button.Text = "Option";
+        button.Location = new Point(72, 96);
+        labelGroup.Controls.Add(label);
+        form.AutoScaleMode = AutoScaleMode.Dpi;
+        SizeF current = form.CurrentAutoScaleDimensions;
+        form.AutoScaleDimensions = new SizeF(current.Width * 3F, current.Height * 3F);
+
+        buttonGroup.ResumeLayout();
+        labelGroup.ResumeLayout();
+        Assert.Equal(new Point(24, 32), button.Location);
+        Assert.Equal(new Point(72, 96), label.Location);
+
+        int labelGroupLayouts = 0;
+        labelGroup.Layout += (_, _) => labelGroupLayouts++;
+        panel.ResumeLayout(false);
+
+        Assert.Equal(new Point(72, 96), label.Location);
+        Assert.Equal(0, labelGroupLayouts);
+
+        form.ResumeLayout(false);
+
+        Assert.Equal(new Point(24, 32), label.Location);
+    }
+
+    [WinFormsTheory]
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, false)]
@@ -1100,7 +1145,7 @@ public class ContainerControlTests
     public void ContainerControl_DpiScaling_PanelWithoutEligibleChildDoesNotQueryScaleChildren(
         bool performLayout, bool resumeGroup)
     {
-        using Form form = new();
+        using ScaleChildrenForm form = new();
         using ScaleChildrenPanel panel = new();
         using GroupBox group = new();
         using Label label = new() { AutoSize = true, Text = "Label" };
@@ -1115,6 +1160,7 @@ public class ContainerControlTests
         form.AutoScaleDimensions = new SizeF(current.Width * 3F, current.Height * 3F);
 
         int scaleChildrenCalls = 0;
+        form.QueryScaleChildren = () => scaleChildrenCalls++;
         panel.QueryScaleChildren = () => scaleChildrenCalls++;
         (resumeGroup ? (Control)group : panel).ResumeLayout(performLayout);
 
@@ -1151,10 +1197,96 @@ public class ContainerControlTests
         Assert.Equal(originalLocation, child.Location);
     }
 
-    [WinFormsFact]
-    public void ContainerControl_DpiScaling_GroupBoxResumeDoesNotScaleAfterReparentingFromScaleChildren()
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ContainerControl_DpiScaling_GroupBoxResumeRespectsRequestingContainerScaleChildrenOptOut(
+        bool performLayout, bool withIntermediatePanel)
     {
-        using Form form = new();
+        using ScaleChildrenForm form = new() { AllowChildScaling = false };
+        using ScaleChildrenPanel panel = new();
+        using GroupBox group = new();
+        Point originalLocation = new(72, 96);
+        using CheckBox child = new() { AutoSize = true, Text = "Option", Location = originalLocation };
+        form.SuspendLayout();
+        panel.SuspendLayout();
+        group.SuspendLayout();
+        if (withIntermediatePanel)
+        {
+            form.Controls.Add(panel);
+            panel.Controls.Add(group);
+        }
+        else
+        {
+            form.Controls.Add(group);
+        }
+
+        group.Controls.Add(child);
+        form.AutoScaleMode = AutoScaleMode.Dpi;
+        SizeF current = form.CurrentAutoScaleDimensions;
+        form.AutoScaleDimensions = new SizeF(current.Width * 3F, current.Height * 3F);
+
+        int panelQueries = 0;
+        panel.QueryScaleChildren = () => panelQueries++;
+        group.ResumeLayout(performLayout);
+
+        Assert.Equal(originalLocation, child.Location);
+        Assert.Equal(0, panelQueries);
+        form.ResumeLayout(false);
+        Assert.Equal(originalLocation, child.Location);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ContainerControl_DpiScaling_AlreadyScaledGroupBoxResumeDoesNotQueryAncestorScaleChildren(
+        bool withIntermediatePanel)
+    {
+        using ScaleChildrenForm form = new();
+        using ScaleChildrenPanel panel = new();
+        using GroupBox group = new();
+        using CheckBox child = new() { AutoSize = true, Text = "Option", Location = new Point(72, 96) };
+        form.SuspendLayout();
+        panel.SuspendLayout();
+        group.SuspendLayout();
+        if (withIntermediatePanel)
+        {
+            form.Controls.Add(panel);
+            panel.Controls.Add(group);
+        }
+        else
+        {
+            form.Controls.Add(group);
+        }
+
+        group.Controls.Add(child);
+        form.AutoScaleMode = AutoScaleMode.Dpi;
+        SizeF current = form.CurrentAutoScaleDimensions;
+        form.AutoScaleDimensions = new SizeF(current.Width * 3F, current.Height * 3F);
+        group.ResumeLayout();
+        Assert.Equal(new Point(24, 32), child.Location);
+
+        group.SuspendLayout();
+        int formQueries = 0;
+        int panelQueries = 0;
+        form.QueryScaleChildren = () => formQueries++;
+        panel.QueryScaleChildren = () => panelQueries++;
+        group.ResumeLayout(false);
+
+        Assert.Equal(new Point(24, 32), child.Location);
+        Assert.Equal(0, formQueries);
+        Assert.Equal(0, panelQueries);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ContainerControl_DpiScaling_GroupBoxResumeDoesNotScaleAfterReparentingFromScaleChildren(
+        bool reparentFromForm)
+    {
+        using ScaleChildrenForm form = new();
         using ScaleChildrenPanel panel = new();
         using Panel innerPanel = new();
         using NonScalingPanel replacement = new();
@@ -1175,11 +1307,22 @@ public class ContainerControlTests
         SizeF current = form.CurrentAutoScaleDimensions;
         form.AutoScaleDimensions = new SizeF(current.Width * 3F, current.Height * 3F);
 
-        panel.QueryScaleChildren = () =>
+        void ReparentGroup()
         {
+            form.QueryScaleChildren = null;
             panel.QueryScaleChildren = null;
             replacement.Controls.Add(group);
-        };
+        }
+
+        if (reparentFromForm)
+        {
+            form.QueryScaleChildren = ReparentGroup;
+        }
+        else
+        {
+            panel.QueryScaleChildren = ReparentGroup;
+        }
+
         group.ResumeLayout();
 
         Assert.Same(replacement, group.Parent);
@@ -2108,6 +2251,22 @@ public class ContainerControlTests
         Assert.Null(instance);
         Assert.True(control.IsHandleCreated);
         Assert.True(container.IsHandleCreated);
+    }
+
+    private sealed class ScaleChildrenForm : Form
+    {
+        public bool AllowChildScaling { get; init; } = true;
+
+        public Action QueryScaleChildren { get; set; }
+
+        protected override bool ScaleChildren
+        {
+            get
+            {
+                QueryScaleChildren?.Invoke();
+                return AllowChildScaling;
+            }
+        }
     }
 
     private sealed class NonScalingPanel : Panel
