@@ -3187,6 +3187,8 @@ public unsafe partial class Control :
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     protected virtual bool ScaleChildren => true;
 
+    internal bool AllowsChildScaling => !_doNotScaleChildren && ScaleChildren;
+
     /// <summary>
     ///  Stores scaled font from Dpi changed values. This is required to distinguish the Font change from
     ///  Dpi changed events and explicit Font change/assignment. Caching Font values for each Dpi is complex.

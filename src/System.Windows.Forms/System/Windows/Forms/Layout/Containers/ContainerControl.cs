@@ -2034,16 +2034,41 @@ public class ContainerControl : ScrollableControl, IContainerControl
     private bool ShouldScaleChildInDpiMode(Control child)
     {
         // Layout notifications reach ancestors, but scaling must respect each container's policy.
-        for (Control? parent = child.ParentInternal; parent is not null && parent != this; parent = parent.ParentInternal)
+        Control? parent = child.ParentInternal;
+        for (; parent is not null && parent != this; parent = parent.ParentInternal)
         {
-            if (parent is ContainerControl container && container.AutoScaleMode != AutoScaleMode.Inherit)
+            if (HasIndependentAutoScaleMode(parent))
             {
                 return false;
             }
         }
 
-        return child.HasDpiLayoutScalingWork(autoSizeOnly: true);
+        // Check the virtual opt-outs only after finding an eligible subtree.
+        return parent == this
+            && child.HasDpiLayoutScalingWork(autoSizeOnly: true)
+            && AllowsEarlyDpiScalingThroughAncestors(child);
     }
+
+    private bool AllowsEarlyDpiScalingThroughAncestors(Control child)
+    {
+        Control? parent = child.ParentInternal;
+        if (parent == this)
+        {
+            return true;
+        }
+
+        // A ScaleChildren override farther up the path can reparent this child.
+        return parent is not null
+            && !HasIndependentAutoScaleMode(parent)
+            && parent.AllowsChildScaling
+            && child.ParentInternal == parent
+            && AllowsEarlyDpiScalingThroughAncestors(parent)
+            && child.ParentInternal == parent
+            && !HasIndependentAutoScaleMode(parent);
+    }
+
+    private static bool HasIndependentAutoScaleMode(Control control)
+        => control is ContainerControl { AutoScaleMode: not AutoScaleMode.Inherit };
 
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     protected override void WndProc(ref Message m)
