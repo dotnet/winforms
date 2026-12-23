@@ -55,6 +55,155 @@ public class CustomLineCapTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Ctor_ShorterOverloads_UseDefaultBaseCapInsetAndStrokeSettings(bool passBaseCap)
+    {
+        // The shorter constructors default the base cap to Flat (unless supplied) and the inset to zero,
+        // and every new cap starts with Flat stroke caps, a Miter join and a width scale of one.
+        using GraphicsPath strokePath = new();
+        strokePath.AddRectangle(new Rectangle(-1, -1, 2, 2));
+        using CustomLineCap customLineCap = passBaseCap
+            ? new(null, strokePath, LineCap.Round)
+            : new(null, strokePath);
+
+        Assert.Equal(passBaseCap ? LineCap.Round : LineCap.Flat, customLineCap.BaseCap);
+        Assert.Equal(0f, customLineCap.BaseInset);
+        Assert.Equal(LineJoin.Miter, customLineCap.StrokeJoin);
+        Assert.Equal(1f, customLineCap.WidthScale);
+        customLineCap.GetStrokeCaps(out LineCap startCap, out LineCap endCap);
+        Assert.Equal(LineCap.Flat, startCap);
+        Assert.Equal(LineCap.Flat, endCap);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void Ctor_NoUsablePath_ThrowsArgumentException(bool passDisposedFillPath, bool passDisposedStrokePath)
+    {
+        // At least one live path is required; a disposed path has no native path, so it counts as missing.
+        using GraphicsPath disposedPath = new();
+        disposedPath.AddRectangle(new Rectangle(-1, -1, 2, 2));
+        disposedPath.Dispose();
+
+        AssertExtensions.Throws<ArgumentException>(null, () => new CustomLineCap(
+            passDisposedFillPath ? disposedPath : null,
+            passDisposedStrokePath ? disposedPath : null));
+    }
+
+    [Fact]
+    public void Ctor_FillAndStrokePaths_DrawsStrokePathOnly()
+    {
+        // When both paths are supplied, the fill path is ignored and the cap draws exactly like a stroke-only cap.
+        using GraphicsPath fillPath = new();
+        fillPath.AddPolygon([new Point(-5, -10), new Point(0, 10), new Point(5, -10)]);
+        using GraphicsPath strokePath = new();
+        strokePath.AddRectangle(new Rectangle(-3, -3, 6, 6));
+
+        using CustomLineCap bothPaths = new(fillPath, strokePath);
+        using CustomLineCap strokeOnly = new(null, strokePath);
+        using CustomLineCap fillOnly = new(fillPath, null);
+
+        bool[] strokePixels = RenderCapPixels(strokeOnly);
+        bool[] fillPixels = RenderCapPixels(fillOnly);
+        Assert.Contains(true, strokePixels);
+        Assert.Contains(true, fillPixels);
+        Assert.Equal(strokePixels, RenderCapPixels(bothPaths));
+        Assert.NotEqual(strokePixels, fillPixels);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Ctor_InputPathChangedThenDisposed_CapKeepsItsOwnCopy(bool useFillPath)
+    {
+        // The cap copies the path when it is created, so later changes to the caller's path and disposing
+        // it must not change or invalidate the cap.
+        using GraphicsPath inputPath = CreatePath();
+        using GraphicsPath untouchedPath = CreatePath();
+        using CustomLineCap fromInputPath = useFillPath
+            ? new(inputPath, null, LineCap.Round, 1f)
+            : new(null, inputPath, LineCap.Round, 1f);
+        using CustomLineCap fromUntouchedPath = useFillPath
+            ? new(untouchedPath, null, LineCap.Round, 1f)
+            : new(null, untouchedPath, LineCap.Round, 1f);
+
+        inputPath.AddRectangle(new Rectangle(-12, -12, 24, 24));
+        inputPath.Dispose();
+
+        Assert.Equal(LineCap.Round, fromInputPath.BaseCap);
+        Assert.Equal(1f, fromInputPath.BaseInset);
+        bool[] expectedPixels = RenderCapPixels(fromUntouchedPath);
+        Assert.Contains(true, expectedPixels);
+        Assert.Equal(expectedPixels, RenderCapPixels(fromInputPath));
+
+        using CustomLineCap clone = Assert.IsType<CustomLineCap>(fromInputPath.Clone());
+        Assert.Equal(expectedPixels, RenderCapPixels(clone));
+
+        GraphicsPath CreatePath()
+        {
+            GraphicsPath path = new();
+            if (useFillPath)
+            {
+                path.AddPolygon([new Point(-5, -10), new Point(0, 10), new Point(5, -10)]);
+            }
+            else
+            {
+                path.AddRectangle(new Rectangle(-3, -3, 6, 6));
+            }
+
+            return path;
+        }
+    }
+
+    [Fact]
+    public void ConfiguredCap_DrawsAtBothEndpointsAndScalesWithWidthScale()
+    {
+        // A configured cap keeps its settings when assigned to a pen, draws beyond the line only at the
+        // two endpoints, and a larger width scale draws a visibly larger cap at each end.
+        using GraphicsPath strokePath = new();
+        strokePath.AddRectangle(new Rectangle(-1, -1, 2, 2));
+        using CustomLineCap cap = new(null, strokePath)
+        {
+            BaseCap = LineCap.Round,
+            StrokeJoin = LineJoin.Round
+        };
+        cap.SetStrokeCaps(LineCap.Round, LineCap.Round);
+
+        using (Pen pen = new(Color.Black, 4) { CustomStartCap = cap, CustomEndCap = cap })
+        using (CustomLineCap penStartCap = pen.CustomStartCap)
+        using (CustomLineCap penEndCap = pen.CustomEndCap)
+        {
+            AssertConfiguredSettings(penStartCap);
+            AssertConfiguredSettings(penEndCap);
+        }
+
+        CapExtents normal = MeasureCapExtents(cap);
+        cap.WidthScale = 2f;
+        CapExtents scaled = MeasureCapExtents(cap);
+
+        Assert.True(normal.MiddleLineIntact);
+        Assert.True(scaled.MiddleLineIntact);
+        Assert.False(normal.MiddleExceedsLine);
+        Assert.False(scaled.MiddleExceedsLine);
+        Assert.True(normal.Start > CapExtents.LineBand, $"Start cap extent {normal.Start} should exceed the line.");
+        Assert.True(normal.End > CapExtents.LineBand, $"End cap extent {normal.End} should exceed the line.");
+        Assert.True(scaled.Start >= normal.Start + 3, $"Scaled start cap extent {scaled.Start} should exceed {normal.Start}.");
+        Assert.True(scaled.End >= normal.End + 3, $"Scaled end cap extent {scaled.End} should exceed {normal.End}.");
+
+        static void AssertConfiguredSettings(CustomLineCap penCap)
+        {
+            Assert.Equal(LineCap.Round, penCap.BaseCap);
+            Assert.Equal(LineJoin.Round, penCap.StrokeJoin);
+            Assert.Equal(1f, penCap.WidthScale);
+            penCap.GetStrokeCaps(out LineCap startCap, out LineCap endCap);
+            Assert.Equal(LineCap.Round, startCap);
+            Assert.Equal(LineCap.Round, endCap);
+        }
+    }
+
+    [Theory]
     // These values are outside the valid range of the LineCap enum.
     [InlineData(LineCap.Flat - 1)]
     [InlineData(LineCap.Custom + 1)]
@@ -366,6 +515,62 @@ public class CustomLineCapTests
         return pixels;
     }
 
+    private static CapExtents MeasureCapExtents(CustomLineCap cap)
+    {
+        const int ImageWidth = 128;
+        const int ImageHeight = 64;
+        const int Axis = ImageHeight / 2;
+        const int LineStartX = 32;
+        const int LineEndX = 96;
+        const int MiddleStartX = 48;
+        const int MiddleEndX = 80;
+
+        using Bitmap bitmap = new(ImageWidth, ImageHeight);
+        bitmap.SetResolution(96, 96);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using Pen pen = new(Color.Black, CapExtents.LineHalfWidth * 2) { CustomStartCap = cap, CustomEndCap = cap };
+        graphics.PageUnit = GraphicsUnit.Pixel;
+        graphics.SmoothingMode = SmoothingMode.None;
+        graphics.Clear(Color.Transparent);
+        graphics.DrawLine(pen, LineStartX, Axis, LineEndX, Axis);
+
+        int start = 0;
+        int end = 0;
+        bool middleExceedsLine = false;
+        bool middleLineIntact = true;
+        for (int y = 0; y < ImageHeight; y++)
+        {
+            int distance = Math.Abs(y - Axis);
+            for (int x = 0; x < ImageWidth; x++)
+            {
+                if (bitmap.GetPixel(x, y).A == 0)
+                {
+                    if (y == Axis && x >= MiddleStartX && x < MiddleEndX)
+                    {
+                        middleLineIntact = false;
+                    }
+
+                    continue;
+                }
+
+                if (x < MiddleStartX)
+                {
+                    start = Math.Max(start, distance);
+                }
+                else if (x >= MiddleEndX)
+                {
+                    end = Math.Max(end, distance);
+                }
+                else if (distance > CapExtents.LineBand)
+                {
+                    middleExceedsLine = true;
+                }
+            }
+        }
+
+        return new CapExtents(start, end, middleExceedsLine, middleLineIntact);
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference DisposeDerivedCapTwice(List<DisposeCall> calls)
     {
@@ -393,6 +598,19 @@ public class CustomLineCapTests
     ///  Records the disposal flag and native handle state without accessing the native cap after release.
     /// </summary>
     private readonly record struct DisposeCall(bool Disposing, bool HadHandle, bool HasHandle);
+
+    /// <summary>
+    ///  Largest distance, in pixels, of drawn pixels from the line axis near each endpoint, whether
+    ///  anything was drawn beyond the plain line between the two endpoints, and whether the line's
+    ///  axis is fully drawn there.
+    /// </summary>
+    private readonly record struct CapExtents(int Start, int End, bool MiddleExceedsLine, bool MiddleLineIntact)
+    {
+        public const int LineHalfWidth = 2;
+
+        // Allows one pixel of rasterization rounding around the plain line.
+        public const int LineBand = LineHalfWidth + 1;
+    }
 
     /// <summary>
     ///  Exposes protected cleanup and records calls made through the base cap's disposal paths.
