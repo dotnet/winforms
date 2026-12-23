@@ -2080,6 +2080,323 @@ public partial class FormTests
         return hr.Succeeded;
     }
 
+    [WinFormsTheory]
+    [InlineData("", "Dialog")]
+    [InlineData("Dialog", "")]
+    public void Form_Text_SetWithoutControlBox_UpdatesWindowSize(string initialText, string text)
+    {
+        using Form form = new();
+        form.ClientSize = new Size(349, 202);
+        form.ControlBox = false;
+        form.FormBorderStyle = FormBorderStyle.FixedDialog;
+        form.Text = initialText;
+
+        Size expectedClientSize = form.ClientSize;
+        int clientSizeChangedCount = 0;
+        form.ClientSizeChanged += (_, _) => clientSizeChangedCount++;
+
+        form.Text = text;
+
+        Assert.Equal(expectedClientSize, form.ClientSize);
+        Assert.Equal(form.SizeFromClientSizeInternal(expectedClientSize), form.Size);
+        Assert.Equal(1, clientSizeChangedCount);
+        Assert.False(form.IsHandleCreated);
+
+        _ = form.Handle;
+
+        Assert.Equal(expectedClientSize, form.ClientSize);
+    }
+
+    [WinFormsTheory]
+    [InlineData("", "Dialog", true, false)]
+    [InlineData("Dialog", "", true, false)]
+    [InlineData("", "Dialog", false, false)]
+    [InlineData("Dialog", "", false, false)]
+    [InlineData("", "Dialog", true, true)]
+    [InlineData("", "Dialog", false, true)]
+    public void Form_Text_ClientSizeChangedHandlerResizesForm_PreservesHandlerSize(
+        string initialText, string text, bool setClientSize, bool clampCaptionResize)
+    {
+        using Form form = new()
+        {
+            ControlBox = false,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            Text = initialText,
+            ClientSize = new Size(349, 202)
+        };
+
+        if (clampCaptionResize)
+        {
+            form.MaximumSize = new Size(form.Width, form.Height + 1);
+        }
+
+        Size handlerClientSize = new(400, 250);
+        void ResizeForm(object sender, EventArgs e)
+        {
+            form.ClientSizeChanged -= ResizeForm;
+            if (clampCaptionResize)
+            {
+                form.MaximumSize = Size.Empty;
+            }
+
+            if (setClientSize)
+            {
+                form.ClientSize = handlerClientSize;
+            }
+            else
+            {
+                form.Size = form.SizeFromClientSizeInternal(handlerClientSize);
+            }
+        }
+
+        form.ClientSizeChanged += ResizeForm;
+        form.Text = text;
+
+        Assert.False(form.IsHandleCreated);
+        Assert.Equal(handlerClientSize, form.ClientSize);
+        Assert.Equal(form.SizeFromClientSizeInternal(handlerClientSize), form.Size);
+
+        _ = form.Handle;
+
+        Assert.Equal(handlerClientSize, form.ClientSize);
+        Assert.True(PInvokeCore.GetClientRect(form, out var clientRect));
+        Assert.Equal(handlerClientSize, clientRect.Size);
+    }
+
+    [WinFormsFact]
+    public void Form_Text_AddCaptionAtMaximumSize_PreservesRequestedClientSize()
+    {
+        Size clientSize = new(349, 202);
+        using Form form = new()
+        {
+            ControlBox = false,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            ClientSize = clientSize
+        };
+
+        Size maximumSize = new(form.Width, form.Height + 1);
+        form.MaximumSize = maximumSize;
+
+        List<Size> layoutClientSizes = [];
+        List<Size> sizeChangedClientSizes = [];
+        List<Size> clientSizeChangedClientSizes = [];
+        form.Layout += (_, _) => layoutClientSizes.Add(form.ClientSize);
+        form.SizeChanged += (_, _) => sizeChangedClientSizes.Add(form.ClientSize);
+        form.ClientSizeChanged += (_, _) => clientSizeChangedClientSizes.Add(form.ClientSize);
+
+        form.Text = "Dialog";
+
+        Assert.Equal(maximumSize, form.Size);
+        Assert.Equal(clientSize, form.ClientSize);
+        Assert.False(form.IsHandleCreated);
+        Assert.NotEmpty(layoutClientSizes);
+        Assert.All(layoutClientSizes, observedSize => Assert.Equal(clientSize, observedSize));
+        Assert.Equal(clientSize, Assert.Single(sizeChangedClientSizes));
+        Assert.Equal(clientSize, Assert.Single(clientSizeChangedClientSizes));
+    }
+
+    [WinFormsFact]
+    public void Form_Text_ClearCaptionAfterClientSizeChangedRestoresIt_RecreatesHandle()
+    {
+        using Form form = new()
+        {
+            ControlBox = false,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            Text = "First",
+            ClientSize = new Size(349, 202)
+        };
+
+        void RestoreCaption(object sender, EventArgs e)
+        {
+            form.ClientSizeChanged -= RestoreCaption;
+            form.Text = "Restored";
+        }
+
+        form.ClientSizeChanged += RestoreCaption;
+        form.Text = string.Empty;
+
+        Assert.Equal("Restored", form.Text);
+        Assert.False(form.IsHandleCreated);
+        _ = form.Handle;
+        Assert.True(form.WindowStyle.HasFlag(WINDOW_STYLE.WS_CAPTION));
+
+        int handleCreatedCount = 0;
+        form.HandleCreated += (_, _) => handleCreatedCount++;
+        form.Text = string.Empty;
+
+        Assert.Equal(1, handleCreatedCount);
+        Assert.False(form.WindowStyle.HasFlag(WINDOW_STYLE.WS_CAPTION));
+    }
+
+    [WinFormsFact]
+    public void Form_Text_ChangeNonEmptyCaptionAfterClearingMaximumSize_PreservesSize()
+    {
+        using Form form = new()
+        {
+            ControlBox = false,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            Text = "First",
+            MaximumSize = new Size(300, 200),
+            ClientSize = new Size(500, 400)
+        };
+
+        Size cappedSize = form.Size;
+        form.MaximumSize = Size.Empty;
+        Assert.Equal(cappedSize, form.Size);
+
+        Size expectedClientSize = form.ClientSize;
+        int clientSizeChangedCount = 0;
+        form.ClientSizeChanged += (_, _) => clientSizeChangedCount++;
+        form.Text = "Second";
+
+        Assert.Equal(cappedSize, form.Size);
+        Assert.Equal(expectedClientSize, form.ClientSize);
+        Assert.Equal(0, clientSizeChangedCount);
+        Assert.False(form.IsHandleCreated);
+    }
+
+    [WinFormsTheory]
+    [InlineData("", "Dialog")]
+    [InlineData("Dialog", "")]
+    public void Form_Text_ChangeWithoutBorderAfterClearingMaximumSize_PreservesSize(string initialText, string text)
+    {
+        using Form form = new()
+        {
+            FormBorderStyle = FormBorderStyle.None,
+            ControlBox = false,
+            Text = initialText,
+            MaximumSize = new Size(300, 200),
+            ClientSize = new Size(500, 400)
+        };
+
+        Size cappedSize = form.Size;
+        form.MaximumSize = Size.Empty;
+        Assert.Equal(cappedSize, form.Size);
+
+        Size expectedClientSize = form.ClientSize;
+        Rectangle expectedRestoreBounds = form.RestoreBounds;
+        int clientSizeChangedCount = 0;
+        form.ClientSizeChanged += (_, _) => clientSizeChangedCount++;
+        form.Text = text;
+
+        Assert.Equal(cappedSize, form.Size);
+        Assert.Equal(expectedClientSize, form.ClientSize);
+        Assert.Equal(expectedRestoreBounds, form.RestoreBounds);
+        Assert.Equal(0, clientSizeChangedCount);
+        Assert.False(form.IsHandleCreated);
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void Form_Text_ChangeNonEmptyCaption_DoesNotRaiseClientSizeChanged(bool createHandle)
+    {
+        using Form form = new()
+        {
+            ControlBox = false,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            Text = "First",
+            ClientSize = new Size(349, 202)
+        };
+
+        if (createHandle)
+        {
+            _ = form.Handle;
+        }
+
+        int callCount = 0;
+        form.ClientSizeChanged += (_, _) => callCount++;
+        Size expectedSize = form.Size;
+        Size expectedClientSize = form.ClientSize;
+
+        form.Text = "Second";
+
+        Assert.Equal(0, callCount);
+        Assert.Equal(expectedSize, form.Size);
+        Assert.Equal(expectedClientSize, form.ClientSize);
+        Assert.Equal(createHandle, form.IsHandleCreated);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void Form_Text_ChangeNonEmptyCaptionWithSizeConstraints_DoesNotRaiseClientSizeChanged(bool createHandle, bool constrainMaximumSize)
+    {
+        using Form form = new()
+        {
+            ControlBox = false,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            Text = "First"
+        };
+
+        if (constrainMaximumSize)
+        {
+            form.MaximumSize = new Size(300, 200);
+            form.ClientSize = new Size(500, 400);
+        }
+        else
+        {
+            form.MinimumSize = new Size(500, 400);
+            form.ClientSize = new Size(300, 200);
+        }
+
+        if (createHandle)
+        {
+            _ = form.Handle;
+        }
+
+        Size expectedSize = form.Size;
+        Size expectedClientSize = form.ClientSize;
+        int callCount = 0;
+        form.ClientSizeChanged += (_, _) => callCount++;
+
+        form.Text = "Second";
+
+        Assert.Equal(0, callCount);
+        Assert.Equal(expectedSize, form.Size);
+        Assert.Equal(expectedClientSize, form.ClientSize);
+        Assert.Equal(createHandle, form.IsHandleCreated);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void Form_Text_ChangeNonEmptyCaptionAtTrackingLimits_DoesNotRaiseClientSizeChanged(bool constrainMaximumSize, bool createHandle)
+    {
+        using Form form = new()
+        {
+            ControlBox = false,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            Text = "First"
+        };
+        Size maximumSize = SystemInformation.MaxWindowTrackSize;
+        form.ClientSize = constrainMaximumSize
+            ? new Size(maximumSize.Width + 100, maximumSize.Height + 100)
+            : new Size(1, 100);
+
+        if (createHandle)
+        {
+            _ = form.Handle;
+        }
+
+        Size expectedSize = form.Size;
+        Size expectedClientSize = form.ClientSize;
+        Rectangle expectedRestoreBounds = form.RestoreBounds;
+        int callCount = 0;
+        form.ClientSizeChanged += (_, _) => callCount++;
+
+        form.Text = "Second";
+
+        Assert.Equal(0, callCount);
+        Assert.Equal(expectedSize, form.Size);
+        Assert.Equal(expectedClientSize, form.ClientSize);
+        Assert.Equal(expectedRestoreBounds, form.RestoreBounds);
+        Assert.Equal(createHandle, form.IsHandleCreated);
+    }
+
     public static IEnumerable<TheoryDataRow<DialogResult, bool>> Visible_Set_TestData()
     {
         foreach (DialogResult dialogResult in Enum.GetValues(typeof(DialogResult)))

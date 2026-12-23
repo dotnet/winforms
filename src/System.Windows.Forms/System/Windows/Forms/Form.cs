@@ -99,6 +99,7 @@ public partial class Form : ContainerControl
     private static readonly BitVector32.Section s_formStateExWindowClosing = BitVector32.CreateSection(1, s_formStateExWindowBoundsHeightIsClientSize);
     private static readonly BitVector32.Section s_formStateExInCloseEventDispatch = BitVector32.CreateSection(1, s_formStateExWindowClosing);
     private static readonly BitVector32.Section s_formStateExProcessingShowWindow = BitVector32.CreateSection(1, s_formStateExInCloseEventDispatch);
+    private static readonly BitVector32.Section s_formStateExTextChanged = BitVector32.CreateSection(1, s_formStateExProcessingShowWindow);
 
     private const int SizeGripSize = 16;
 
@@ -117,6 +118,7 @@ public partial class Form : ContainerControl
     private static readonly int s_propOwner = PropertyStore.CreateKey();
     private static readonly int s_propOwnedForms = PropertyStore.CreateKey();
     private static readonly int s_propMaximizedBounds = PropertyStore.CreateKey();
+    private static readonly int s_propCaptionResize = PropertyStore.CreateKey();
 
     private static readonly int s_propMinTrackSize = PropertyStore.CreateKey();
     private static readonly int s_propMaxTrackSize = PropertyStore.CreateKey();
@@ -4740,14 +4742,49 @@ public partial class Form : ContainerControl
     {
         base.OnTextChanged(e);
 
-        // If there is no control box, there should only be a title bar if text != "".
         int newTextEmpty = Text.Length == 0 ? 1 : 0;
-        if (!ControlBox && _formState[s_formStateIsTextEmpty] != newTextEmpty)
+        bool captionPresenceChanged = _formState[s_formStateIsTextEmpty] != newTextEmpty;
+        // The cached flag starts at zero to preserve the existing handle recreation behavior.
+        bool firstCaption = _formStateEx[s_formStateExTextChanged] == 0 && newTextEmpty == 0;
+
+        // Store the new state before recreating the handle or resizing can reenter this method.
+        _formState[s_formStateIsTextEmpty] = newTextEmpty;
+        _formStateEx[s_formStateExTextChanged] = 1;
+
+        // Without a control box, the title bar is needed only for nonempty text.
+        if (!ControlBox && captionPresenceChanged)
         {
             RecreateHandle();
         }
 
-        _formState[s_formStateIsTextEmpty] = newTextEmpty;
+        // Preserve an explicitly set client size when caption styles change the non-client area.
+        if ((captionPresenceChanged || firstCaption)
+            && !ControlBox
+            && FormBorderStyle != FormBorderStyle.None
+            && _formState[s_formStateSetClientSize] == 1
+            && !IsHandleCreated)
+        {
+            Size clientSize = ClientSize;
+            Size windowSize = SizeFromClientSizeInternal(clientSize);
+            Size constrainedWindowSize = ApplySizeConstraints(ApplyWindowSizeConstraints(windowSize));
+            if (Size != constrainedWindowSize)
+            {
+                ResizeForCaption(windowSize, constrainedWindowSize);
+            }
+        }
+    }
+
+    private void ResizeForCaption(Size windowSize, Size constrainedWindowSize)
+    {
+        Properties.AddValue(s_propCaptionResize, (windowSize, constrainedWindowSize));
+        try
+        {
+            Size = windowSize;
+        }
+        finally
+        {
+            Properties.RemoveValue(s_propCaptionResize);
+        }
     }
 
     /// <summary>
@@ -5328,6 +5365,17 @@ public partial class Form : ContainerControl
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     protected override void SetBoundsCore(int x, int y, int width, int height, BoundsSpecified specified)
     {
+        (Size BoundsSize, Size ClientSize)? clientSizeToPreserve = null;
+        if (Properties.TryGetValue(s_propCaptionResize, out (Size WindowSize, Size ConstrainedSize) captionResize))
+        {
+            // Consume this before notifying callbacks so their own resize uses the normal bounds path.
+            Properties.RemoveValue(s_propCaptionResize);
+            if (specified == BoundsSpecified.Size && captionResize.WindowSize == new Size(width, height))
+            {
+                clientSizeToPreserve = (captionResize.ConstrainedSize, ClientSize);
+            }
+        }
+
         if (WindowState != FormWindowState.Normal)
         {
             // See RestoreWindowBoundsIfNecessary for an explanation of this
@@ -5383,6 +5431,15 @@ public partial class Form : ContainerControl
             _restoreBounds.Height = height;
         }
 
+        Size size = ApplyWindowSizeConstraints(new Size(width, height));
+        base.SetBoundsCore(x, y, size.Width, size.Height, specified, clientSizeToPreserve);
+    }
+
+    private Size ApplyWindowSizeConstraints(Size size)
+    {
+        int width = size.Width;
+        int height = size.Height;
+
         // Enforce maximum size...
         if (WindowState == FormWindowState.Normal && (Height != height || Width != width))
         {
@@ -5418,7 +5475,7 @@ public partial class Form : ContainerControl
             }
         }
 
-        base.SetBoundsCore(x, y, width, height, specified);
+        return new Size(width, height);
     }
 
     /// <summary>
@@ -5445,6 +5502,7 @@ public partial class Form : ContainerControl
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     protected override void SetClientSizeCore(int x, int y)
     {
+        Properties.RemoveValue(s_propCaptionResize);
         bool hadHScroll = HScroll, hadVScroll = VScroll;
         base.SetClientSizeCore(x, y);
 
