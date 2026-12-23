@@ -462,12 +462,270 @@ public class ButtonBaseTests : AbstractButtonBaseTests
         Assert.Equal(0, createdCallCount);
     }
 
+    [WinFormsTheory]
+    [InlineData("button1\r\nbtn\r\nbtn", 75, 43, "button1\r\nbtn btn", false, false)]
+    [InlineData("button1\r\nbtn\r\nbtn", 75, 43, "button1\r\nbtn btn", false, true)]
+    [InlineData("button2", 75, 23, "button2", false, false)]
+    [InlineData("button2", 75, 23, "button2", false, true)]
+    [InlineData("this is button3", 75, 23, "this is ...", true, false)]
+    [InlineData("this is button3", 75, 23, "this is ...", true, true)]
+    public void ButtonBase_OnPaint_AutoEllipsis_ReportedButtons_MatchesNativeEllipsis(
+        string text,
+        int width,
+        int height,
+        string expectedCaption,
+        bool expectedToolTip,
+        bool createHandle)
+    {
+        using Font font = new("Segoe UI", 12, FontStyle.Regular, GraphicsUnit.Pixel);
+        using SubButton control = new()
+        {
+            AutoEllipsis = true,
+            UseCompatibleTextRendering = false,
+            VisualStylesMode = VisualStylesMode.Classic,
+            Font = font,
+            BackColor = Color.White,
+            ForeColor = Color.Red,
+            Text = text,
+            Size = new Size(width, height)
+        };
+        using Bitmap bitmap = new(control.Width, control.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using PaintEventArgs e = new(graphics, control.ClientRectangle);
+
+        if (createHandle)
+        {
+            control.CreateControl();
+            control.DrawToBitmap(bitmap, control.ClientRectangle);
+        }
+        else
+        {
+            control.OnPaint(e);
+        }
+
+        Assert.Equal(expectedToolTip, control.ShowToolTip);
+        Assert.Equal(text, control.Text);
+
+        int lineHeight = TextRenderer.MeasureText("OK", font).Height;
+        List<Point> actualCaption = GetCaptionPixels(bitmap, lineHeight);
+        control.AutoEllipsis = false;
+        control.Text = expectedCaption;
+        control.Height = 100;
+        using Bitmap expected = new(width, 100);
+        using Graphics expectedGraphics = Graphics.FromImage(expected);
+        using PaintEventArgs expectedEvent = new(expectedGraphics, control.ClientRectangle);
+        if (createHandle)
+        {
+            control.DrawToBitmap(expected, control.ClientRectangle);
+        }
+        else
+        {
+            control.OnPaint(expectedEvent);
+        }
+
+        Assert.Equal(GetCaptionPixels(expected, lineHeight), actualCaption);
+
+        static List<Point> GetCaptionPixels(Bitmap bitmap, int lineHeight)
+        {
+            Rectangle bounds = Rectangle.Inflate(new Rectangle(Point.Empty, bitmap.Size), -4, -4);
+            List<Point> pixels = [];
+            for (int y = bounds.Top; y < bounds.Bottom; y++)
+            {
+                for (int x = bounds.Left; x < bounds.Right; x++)
+                {
+                    Color pixel = bitmap.GetPixel(x, y);
+                    if (pixel.R > pixel.G && pixel.R > pixel.B)
+                    {
+                        pixels.Add(new Point(x, y));
+                    }
+                }
+            }
+
+            Assert.NotEmpty(pixels);
+            int top = pixels.Min(p => p.Y);
+            // Compare every glyph pixel, allowing GDI's spacing when it joins explicit lines.
+            return pixels.GroupBy(p => (p.Y - top) / lineHeight).SelectMany(line =>
+            {
+                int[] columns = line.Select(p => p.X).Distinct().Order().ToArray();
+                return line.Select(p => new Point(Array.BinarySearch(columns, p.X), p.Y - top));
+            }).ToList();
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData("button1\r\nbtn\r\nbtn", 43, false)]
+    [InlineData("button2", 23, false)]
+    [InlineData("this is button3", 23, true)]
+    public void ButtonBase_OnMouseEnter_AutoEllipsis_ReportedButtons_ShowsOnlyTruncatedCaption(
+        string text,
+        int height,
+        bool expectedToolTip)
+    {
+        using Font font = new("Segoe UI", 12, FontStyle.Regular, GraphicsUnit.Pixel);
+        using Form form = new() { ClientSize = new Size(250, 100) };
+        using SubButton control = new()
+        {
+            AutoEllipsis = true,
+            UseCompatibleTextRendering = false,
+            VisualStylesMode = VisualStylesMode.Classic,
+            Font = font,
+            Text = text,
+            Bounds = new Rectangle(10, 10, 75, height)
+        };
+        form.Controls.Add(control);
+        form.Show();
+        Assert.Equal(form.Handle, (nint)PInvoke.GetActiveWindow());
+
+        // Keep ToolTip.Show on its immediate tracking path without moving the system cursor.
+        if (control.ClientRectangle.Contains(control.PointToClient(Cursor.Position)))
+        {
+            control.Left += 100;
+        }
+
+        using Bitmap bitmap = new(control.Width, control.Height);
+        control.DrawToBitmap(bitmap, control.ClientRectangle);
+        ToolTip toolTip = control.TestAccessor.Dynamic._textToolTip;
+        int popupCount = 0;
+        Control popupControl = null;
+        toolTip.Popup += (_, e) =>
+        {
+            popupControl = e.AssociatedControl;
+            popupCount++;
+        };
+
+        try
+        {
+            control.TestAccessor.Dynamic.OnMouseEnter(EventArgs.Empty);
+
+            Assert.Equal(expectedToolTip ? 1 : 0, popupCount);
+            Assert.Same(expectedToolTip ? control : null, popupControl);
+            Assert.Equal(expectedToolTip ? text : string.Empty, toolTip.GetToolTip(control));
+            Assert.Equal(expectedToolTip, toolTip.GetHandleCreated());
+            if (expectedToolTip)
+            {
+                Assert.True(PInvoke.IsWindowVisible(toolTip.HWND));
+            }
+        }
+        finally
+        {
+            control.TestAccessor.Dynamic.OnMouseLeave(EventArgs.Empty);
+        }
+
+        if (toolTip.GetHandleCreated())
+        {
+            Assert.False(PInvoke.IsWindowVisible(toolTip.HWND));
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData("OK")]
+    [InlineData("OK\r\nOK")]
+    public void ButtonBase_OnPaint_AutoEllipsis_PopupTextClippedVertically_ShowsToolTip(string text)
+    {
+        if (SystemInformation.HighContrast)
+        {
+            return;
+        }
+
+        using Font font = new("Segoe UI", 24, FontStyle.Regular, GraphicsUnit.Pixel);
+        using SubButton control = new()
+        {
+            AutoEllipsis = true,
+            FlatStyle = FlatStyle.Popup,
+            VisualStylesMode = VisualStylesMode.Net11,
+            UseCompatibleTextRendering = false,
+            Font = font,
+            Text = text,
+            Size = new Size(200, 96)
+        };
+        using Bitmap bitmap = new(control.Width, control.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using PaintEventArgs e = new(graphics, control.ClientRectangle);
+
+        control.OnPaint(e);
+        Assert.False(control.ShowToolTip);
+
+        control.Height = 20;
+        control.OnPaint(e);
+
+        Assert.True(control.ShowToolTip);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ButtonBase_OnPaint_AutoEllipsis_WrappedTextFits_DoesNotShowToolTip(bool useCompatibleTextRendering)
+    {
+        using SubButton control = new()
+        {
+            AutoEllipsis = true,
+            UseCompatibleTextRendering = useCompatibleTextRendering,
+            VisualStylesMode = VisualStylesMode.Classic,
+            Text = "This text wraps onto several lines.",
+            Size = new Size(100, 200)
+        };
+        using Bitmap bitmap = new(control.Width, control.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using PaintEventArgs e = new(graphics, control.ClientRectangle);
+
+        Assert.True(control.PreferredSize.Width > control.Width);
+
+        control.OnPaint(e);
+
+        Assert.False(control.ShowToolTip);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ButtonBase_OnPaint_AutoEllipsis_ImageReducesTextBounds_ShowsToolTip(bool useCompatibleTextRendering)
+    {
+        using Bitmap image = new(80, 16);
+        using SubButton control = new()
+        {
+            AutoEllipsis = true,
+            UseCompatibleTextRendering = useCompatibleTextRendering,
+            VisualStylesMode = VisualStylesMode.Classic,
+            Image = image,
+            TextImageRelation = TextImageRelation.ImageBeforeText,
+            Text = "Wide text",
+            Size = new Size(100, 40)
+        };
+        using Bitmap bitmap = new(control.Width, control.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using PaintEventArgs e = new(graphics, control.ClientRectangle);
+
+        control.OnPaint(e);
+
+        Assert.True(control.ShowToolTip);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ButtonBase_OnPaint_AutoEllipsis_NoTextSpace_ShowsToolTip(bool useCompatibleTextRendering)
+    {
+        using SubButton control = new()
+        {
+            AutoEllipsis = true,
+            UseCompatibleTextRendering = useCompatibleTextRendering,
+            VisualStylesMode = VisualStylesMode.Classic,
+            Padding = new Padding(50),
+            Text = "Hidden",
+            Size = new Size(100, 40)
+        };
+        using Bitmap bitmap = new(control.Width, control.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using PaintEventArgs e = new(graphics, control.ClientRectangle);
+
+        control.OnPaint(e);
+
+        Assert.True(control.ShowToolTip);
+    }
+
     [WinFormsFact]
     public void ButtonBase_OnPaint_AutoEllipsis_TextFitsWithinBounds_DoesNotShowToolTip()
     {
-        // Regression test for https://github.com/dotnet/winforms/issues/5527:
-        // ShowToolTip must reflect whether Text is actually truncated when rendered, not just whether
-        // ClientSize is smaller than the unwrapped single-line PreferredSize.
         using SubButton control = new()
         {
             AutoEllipsis = true,
@@ -520,9 +778,8 @@ public class ButtonBaseTests : AbstractButtonBaseTests
     }
 
     [WinFormsFact]
-    public void ButtonBase_OnPaint_AutoEllipsis_ExplicitLinesFitVertically_ShowsAllLinesAndNoToolTip()
+    public void ButtonBase_OnPaint_AutoEllipsis_ExplicitLinesFitVertically_DoesNotShowToolTip()
     {
-        // All three explicit lines fit, so nothing should be truncated or merged.
         using SubButton control = new()
         {
             AutoEllipsis = true,
@@ -535,37 +792,110 @@ public class ButtonBaseTests : AbstractButtonBaseTests
 
         control.OnPaint(e);
 
-        Rectangle field = control.Adapter!.GetLayoutData(control.ClientRectangle).Field;
-        string displayText = control.GetTextForDisplay(field);
-
-        Assert.Same(control.Text, displayText);
         Assert.False(control.ShowToolTip);
     }
 
-    [WinFormsFact]
-    public void ButtonBase_OnPaint_AutoEllipsis_ExplicitLinesDoNotFitVertically_ReplacesHiddenLinesWithEllipsisAndShowsToolTip()
+    [WinFormsTheory]
+    [InlineData(false, "\r\n")]
+    [InlineData(false, "\n")]
+    [InlineData(false, "\r")]
+    [InlineData(false, "\r\n\r\n")]
+    [InlineData(true, "\r\n")]
+    [InlineData(true, "\n")]
+    public void ButtonBase_OnPaint_AutoEllipsis_ExplicitLinesDoNotFitVertically_PreservesVisibleText(
+        bool useCompatibleTextRendering,
+        string lineBreak)
     {
-        // Only enough vertical room for one line: the explicit lines must not be silently merged onto the
-        // same visual row ("btn" + "btn" => "btnbtn"); instead the extra lines should be replaced with "…".
         using SubButton control = new()
         {
             AutoEllipsis = true,
-            Text = "button1\r\nbtn\r\nbtn",
-            Size = new Size(75, 21)
+            UseCompatibleTextRendering = useCompatibleTextRendering,
+            VisualStylesMode = VisualStylesMode.Classic,
+            TextAlign = ContentAlignment.TopLeft,
+            BackColor = Color.White,
+            ForeColor = Color.Black,
+            Text = $"WWWW{lineBreak}last",
+            Size = new Size(200, Control.DefaultFont.Height + 8)
         };
         using Bitmap bitmap = new(control.Width, control.Height);
         using Graphics graphics = Graphics.FromImage(bitmap);
         using PaintEventArgs e = new(graphics, control.ClientRectangle);
 
         control.OnPaint(e);
-
-        Rectangle field = control.Adapter!.GetLayoutData(control.ClientRectangle).Field;
-        string displayText = control.GetTextForDisplay(field);
-
-        Assert.NotSame(control.Text, displayText);
-        Assert.DoesNotContain("btnbtn", displayText);
-        Assert.EndsWith("…", displayText);
         Assert.True(control.ShowToolTip);
+
+        // The upper half of the first line contains the W glyphs, but not an ellipsis's baseline dots.
+        int foregroundPixels = 0;
+        for (int y = 6; y < 5 + control.Font.Height / 2; y++)
+        {
+            for (int x = 10; x < 30; x++)
+            {
+                Color pixel = bitmap.GetPixel(x, y);
+                if (pixel.R < 128 && pixel.G < 128 && pixel.B < 128)
+                {
+                    foregroundPixels++;
+                }
+            }
+        }
+
+        Assert.True(foregroundPixels > 0);
+    }
+
+    [WinFormsTheory]
+    [InlineData(typeof(Button), FlatStyle.Standard, false, VisualStylesMode.Classic)]
+    [InlineData(typeof(Button), FlatStyle.Standard, true, VisualStylesMode.Classic)]
+    [InlineData(typeof(Button), FlatStyle.Flat, false, VisualStylesMode.Classic)]
+    [InlineData(typeof(Button), FlatStyle.Popup, false, VisualStylesMode.Classic)]
+    [InlineData(typeof(CheckBox), FlatStyle.Standard, false, VisualStylesMode.Classic)]
+    [InlineData(typeof(CheckBox), FlatStyle.Standard, true, VisualStylesMode.Classic)]
+    [InlineData(typeof(RadioButton), FlatStyle.Standard, false, VisualStylesMode.Classic)]
+    [InlineData(typeof(RadioButton), FlatStyle.Standard, true, VisualStylesMode.Classic)]
+    [InlineData(typeof(Button), FlatStyle.Standard, false, VisualStylesMode.Net11)]
+    [InlineData(typeof(Button), FlatStyle.Flat, true, VisualStylesMode.Net11)]
+    [InlineData(typeof(Button), FlatStyle.Popup, false, VisualStylesMode.Net11)]
+    [InlineData(typeof(Button), FlatStyle.Popup, true, VisualStylesMode.Net11)]
+    [InlineData(typeof(CheckBox), FlatStyle.Standard, false, VisualStylesMode.Net11)]
+    [InlineData(typeof(RadioButton), FlatStyle.Standard, false, VisualStylesMode.Net11)]
+    public void ButtonBase_OnPaint_AutoEllipsis_UpdatesToolTip(
+        Type controlType,
+        FlatStyle flatStyle,
+        bool useCompatibleTextRendering,
+        VisualStylesMode visualStylesMode)
+    {
+        using ButtonBase control = (ButtonBase)Activator.CreateInstance(controlType);
+        control.AutoEllipsis = true;
+        control.FlatStyle = flatStyle;
+        control.UseCompatibleTextRendering = useCompatibleTextRendering;
+        control.VisualStylesMode = visualStylesMode;
+        control.Text = "Some button text";
+        control.Size = new Size(200, 100);
+        using Bitmap bitmap = new(200, 100);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using PaintEventArgs e = new(graphics, new Rectangle(0, 0, 200, 100));
+
+        control.TestAccessor.Dynamic.OnPaint(e);
+        Assert.False(control.ShowToolTip);
+
+        control.Size = new Size(20, 20);
+        control.TestAccessor.Dynamic.OnPaint(e);
+        Assert.True(control.ShowToolTip);
+
+        control.Size = new Size(200, 100);
+        control.TestAccessor.Dynamic.OnPaint(e);
+        Assert.False(control.ShowToolTip);
+
+        control.Size = new Size(20, 20);
+        control.AutoEllipsis = false;
+        control.TestAccessor.Dynamic.OnPaint(e);
+        Assert.False(control.ShowToolTip);
+
+        control.AutoEllipsis = true;
+        control.TestAccessor.Dynamic.OnPaint(e);
+        Assert.True(control.ShowToolTip);
+
+        control.Text = string.Empty;
+        control.TestAccessor.Dynamic.OnPaint(e);
+        Assert.False(control.ShowToolTip);
     }
 
     [WinFormsFact]

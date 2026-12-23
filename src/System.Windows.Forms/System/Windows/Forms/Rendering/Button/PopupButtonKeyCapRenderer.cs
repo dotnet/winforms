@@ -663,7 +663,7 @@ internal static class PopupButtonKeyCapRenderer
         return result;
     }
 
-    private static TextFormatFlags GetTextFormatFlags(PopupButtonRenderContext context)
+    internal static TextFormatFlags GetTextFormatFlags(PopupButtonRenderContext context)
     {
         bool rtl = context.RightToLeft == RightToLeft.Yes;
         ContentAlignment align = rtl ? MirrorAlignment(context.TextAlign) : context.TextAlign;
