@@ -999,10 +999,152 @@ public class ContainerControlTests
             group.PerformLayout();
         }
 
+        int groupLayouts = 0;
+        group.Layout += (_, _) => groupLayouts++;
         panel.ResumeLayout(false);
+        Assert.Equal(0, groupLayouts);
         form.ResumeLayout(false);
 
         Assert.Equal(child.PreferredSize, child.Size);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ContainerControl_DpiScaling_PanelResumePreservesNestedContainerFactor(bool withSibling, bool performLayout)
+    {
+        using Form form = new();
+        using Panel panel = new() { Size = new Size(1800, 900) };
+        using UserControl container = new() { Size = new Size(1200, 600) };
+        using GroupBox group = new() { Size = new Size(600, 300) };
+        using CheckBox child = new() { AutoSize = true, Text = "Option", Location = new Point(72, 96) };
+        using CheckBox sibling = new() { AutoSize = true, Text = "Sibling", Location = new Point(72, 96) };
+
+        form.SuspendLayout();
+        panel.SuspendLayout();
+        container.SuspendLayout();
+        group.SuspendLayout();
+        form.Controls.Add(panel);
+        panel.Controls.Add(container);
+        container.Controls.Add(group);
+        group.Controls.Add(child);
+        if (withSibling)
+        {
+            panel.Controls.Add(sibling);
+        }
+
+        container.AutoScaleMode = AutoScaleMode.Dpi;
+        SizeF containerDimensions = container.CurrentAutoScaleDimensions;
+        container.AutoScaleDimensions = new SizeF(containerDimensions.Width * 2F, containerDimensions.Height * 2F);
+        form.AutoScaleMode = AutoScaleMode.Dpi;
+        SizeF formDimensions = form.CurrentAutoScaleDimensions;
+        form.AutoScaleDimensions = new SizeF(formDimensions.Width * 3F, formDimensions.Height * 3F);
+
+        panel.ResumeLayout(performLayout);
+
+        Assert.Equal(new Point(72, 96), child.Location);
+        if (withSibling)
+        {
+            Assert.Equal(new Point(24, 32), sibling.Location);
+        }
+
+        container.ResumeLayout(false);
+        group.ResumeLayout(true);
+        form.ResumeLayout(false);
+
+        Assert.Equal(new Point(36, 48), child.Location);
+        Assert.Equal(child.PreferredSize, child.Size);
+    }
+
+    [WinFormsFact]
+    public void ContainerControl_DpiScaling_PanelResumeDoesNotLayOutAlreadyScaledSiblingGroup()
+    {
+        using Form form = new();
+        using Panel panel = new();
+        using GroupBox group = new();
+        using GroupBox pendingGroup = new();
+        using CheckBox child = new() { AutoSize = true, Text = "Option", Location = new Point(72, 96) };
+        using CheckBox pendingChild = new() { AutoSize = true, Text = "Pending", Location = new Point(72, 96) };
+
+        form.SuspendLayout();
+        panel.SuspendLayout();
+        group.SuspendLayout();
+        pendingGroup.SuspendLayout();
+        form.Controls.Add(panel);
+        panel.Controls.Add(group);
+        panel.Controls.Add(pendingGroup);
+        group.Controls.Add(child);
+        pendingGroup.Controls.Add(pendingChild);
+        form.AutoScaleMode = AutoScaleMode.Dpi;
+        SizeF current = form.CurrentAutoScaleDimensions;
+        form.AutoScaleDimensions = new SizeF(current.Width * 3F, current.Height * 3F);
+        group.ResumeLayout(true);
+        Assert.Equal(new Point(24, 32), child.Location);
+        Assert.Equal(new Point(72, 96), pendingChild.Location);
+
+        int groupLayouts = 0;
+        group.Layout += (_, _) => groupLayouts++;
+        panel.ResumeLayout(false);
+
+        Assert.Equal(0, groupLayouts);
+        Assert.Equal(new Point(24, 32), pendingChild.Location);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ContainerControl_DpiScaling_PanelWithoutEligibleChildDoesNotQueryScaleChildren(bool performLayout)
+    {
+        using Form form = new();
+        using ScaleChildrenPanel panel = new();
+        using Label label = new() { AutoSize = true, Text = "Label" };
+        form.SuspendLayout();
+        panel.SuspendLayout();
+        form.Controls.Add(panel);
+        panel.Controls.Add(label);
+        form.AutoScaleMode = AutoScaleMode.Dpi;
+        SizeF current = form.CurrentAutoScaleDimensions;
+        form.AutoScaleDimensions = new SizeF(current.Width * 3F, current.Height * 3F);
+
+        int scaleChildrenCalls = 0;
+        panel.QueryScaleChildren = () => scaleChildrenCalls++;
+        panel.ResumeLayout(performLayout);
+
+        Assert.Equal(0, scaleChildrenCalls);
+    }
+
+    [WinFormsFact]
+    public void ContainerControl_DpiScaling_ScaleChildrenOverrideCannotStartAnotherEarlyPass()
+    {
+        using Form form = new();
+        using ScaleChildrenPanel panel = new();
+        using Panel sibling = new();
+        using CheckBox child = new() { AutoSize = true, Text = "Option", Location = new Point(72, 96) };
+        using CheckBox siblingChild = new() { AutoSize = true, Text = "Sibling", Location = new Point(72, 96) };
+        form.SuspendLayout();
+        panel.SuspendLayout();
+        sibling.SuspendLayout();
+        form.Controls.Add(panel);
+        form.Controls.Add(sibling);
+        panel.Controls.Add(child);
+        sibling.Controls.Add(siblingChild);
+        form.AutoScaleMode = AutoScaleMode.Dpi;
+        SizeF current = form.CurrentAutoScaleDimensions;
+        form.AutoScaleDimensions = new SizeF(current.Width * 3F, current.Height * 3F);
+
+        panel.QueryScaleChildren = () =>
+        {
+            panel.QueryScaleChildren = null;
+            sibling.ResumeLayout(false);
+            Assert.Equal(new Point(72, 96), siblingChild.Location);
+        };
+        panel.ResumeLayout(false);
+
+        Assert.Equal(new Point(24, 32), child.Location);
+        form.ResumeLayout(false);
+        Assert.Equal(new Point(24, 32), siblingChild.Location);
     }
 
     [WinFormsFact]
@@ -1895,6 +2037,20 @@ public class ContainerControlTests
         Assert.Null(instance);
         Assert.True(control.IsHandleCreated);
         Assert.True(container.IsHandleCreated);
+    }
+
+    private sealed class ScaleChildrenPanel : Panel
+    {
+        public Action QueryScaleChildren { get; set; }
+
+        protected override bool ScaleChildren
+        {
+            get
+            {
+                QueryScaleChildren?.Invoke();
+                return base.ScaleChildren;
+            }
+        }
     }
 
     private class SubControl : Control

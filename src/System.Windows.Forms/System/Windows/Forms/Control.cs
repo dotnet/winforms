@@ -10466,8 +10466,21 @@ public unsafe partial class Control :
     ///  Indicates if it need to update Window font for controls that need it, i.e. controls using default or
     ///  inherited font,that are also not user-painted.
     /// </param>
-    internal virtual void Scale(SizeF includedFactor, SizeF excludedFactor, Control requestingControl, bool causedByFontChanged = false)
+    /// <param name="forDpiLayout">
+    ///  Whether to skip branches with no pending bounds in the requesting container's DPI scaling scope.
+    /// </param>
+    internal virtual void Scale(
+        SizeF includedFactor,
+        SizeF excludedFactor,
+        Control requestingControl,
+        bool causedByFontChanged = false,
+        bool forDpiLayout = false)
     {
+        if (forDpiLayout && !HasDpiLayoutScalingWork(autoSizeOnly: false))
+        {
+            return;
+        }
+
         // When we scale, we are establishing new baselines for the
         // positions of all controls. Therefore, we should resume(false).
         using (new LayoutTransaction(this, this, PropertyNames.Bounds, false))
@@ -10477,7 +10490,7 @@ public unsafe partial class Control :
             // Certain controls like 'PropertyGrid' does special scaling. Differing scaling to their own methods.
             if (!_doNotScaleChildren)
             {
-                ScaleChildControls(includedFactor, excludedFactor, requestingControl, causedByFontChanged);
+                ScaleChildControls(includedFactor, excludedFactor, requestingControl, causedByFontChanged, forDpiLayout);
             }
         }
 
@@ -10502,7 +10515,12 @@ public unsafe partial class Control :
     /// <param name="requestingControl">Control that has requested the scaling function.</param>
     /// <param name="causedByFontChanged">Indicates if it need to update Window font for controls
     ///  that need it, i.e. controls using default or inherited font, that are also not user-painted.</param>
-    internal void ScaleChildControls(SizeF includedFactor, SizeF excludedFactor, Control requestingControl, bool causedByFontChanged = false)
+    internal void ScaleChildControls(
+        SizeF includedFactor,
+        SizeF excludedFactor,
+        Control requestingControl,
+        bool causedByFontChanged = false,
+        bool forDpiLayout = false)
     {
         if (!ScaleChildren || ChildControls is not { } children)
         {
@@ -10536,8 +10554,35 @@ public unsafe partial class Control :
             // An explicit font also stops notifications at non-container controls (for example, Panel).
             // Scale their descendants recursively instead of waiting for a font change that will not arrive.
             bool scaleDescendantsThroughFontChanged = causedByFontChanged && receivesFontChanged;
-            child.Scale(includedFactor, excludedFactor, requestingControl, scaleDescendantsThroughFontChanged);
+            child.Scale(includedFactor, excludedFactor, requestingControl, scaleDescendantsThroughFontChanged, forDpiLayout);
         }
+    }
+
+    internal bool HasDpiLayoutScalingWork(bool autoSizeOnly)
+    {
+        if (this is ContainerControl { AutoScaleMode: not AutoScaleMode.Inherit })
+        {
+            return false;
+        }
+
+        if (autoSizeOnly ? AutoSize && this is CheckBox or RadioButton : RequiredScaling != BoundsSpecified.None)
+        {
+            return true;
+        }
+
+        if (!_doNotScaleChildren && ChildControls is { Count: > 0 } children)
+        {
+            for (int i = 0; i < children.Count; i++)
+            {
+                if (children[i].HasDpiLayoutScalingWork(autoSizeOnly))
+                {
+                    // Don't invoke the virtual getter on branches with no candidate for scaling.
+                    return ScaleChildren;
+                }
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

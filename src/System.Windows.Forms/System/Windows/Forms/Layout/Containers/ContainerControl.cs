@@ -794,6 +794,9 @@ public class ContainerControl : ScrollableControl, IContainerControl
     {
         base.OnChildLayoutResuming(child, performLayout);
 
+        AutoScaleMode autoScaleMode = AutoScaleMode;
+        bool forDpiLayout = autoScaleMode == AutoScaleMode.Dpi;
+
         // We need to scale children before their layout engines get to them.
         // We don't have a lot of opportunity for that because the code
         // generator always generates a PerformLayout() right after a
@@ -804,16 +807,18 @@ public class ContainerControl : ScrollableControl, IContainerControl
         // It means the form is designed on the monitor that has same settings as the monitor that
         // it is being run.
         if (!_state[s_stateScalingChild]
-            && (!performLayout || AutoScaleMode == AutoScaleMode.Dpi)
-            && AutoScaleMode != AutoScaleMode.None && AutoScaleMode != AutoScaleMode.Inherit
+            && (!performLayout || forDpiLayout)
+            && autoScaleMode is not (AutoScaleMode.None or AutoScaleMode.Inherit)
             && _state[s_stateScalingNeededOnLayout]
-            && (AutoScaleFactor.Width != 1.0F || AutoScaleFactor.Height != 1.0F)
-            && (AutoScaleMode != AutoScaleMode.Dpi || ShouldScaleChildInDpiMode(child)))
+            && (AutoScaleFactor.Width != 1.0F || AutoScaleFactor.Height != 1.0F))
         {
             _state[s_stateScalingChild] = true;
             try
             {
-                child.Scale(AutoScaleFactor, SizeF.Empty, this);
+                if (!forDpiLayout || ShouldScaleChildInDpiMode(child))
+                {
+                    child.Scale(AutoScaleFactor, SizeF.Empty, this, forDpiLayout: forDpiLayout);
+                }
             }
             finally
             {
@@ -1064,15 +1069,20 @@ public class ContainerControl : ScrollableControl, IContainerControl
     ///  control's <see cref="AutoScaleFactor"/>. Any changed controls are scaled according to the provided
     ///  scaling factor.
     /// </summary>
-    internal override void Scale(SizeF includedFactor, SizeF excludedFactor, Control requestingControl, bool causedByFontChanged = false)
+    internal override void Scale(
+        SizeF includedFactor,
+        SizeF excludedFactor,
+        Control requestingControl,
+        bool causedByFontChanged = false,
+        bool forDpiLayout = false)
     {
         // If we're inheriting our scaling from our parent, Scale is really easy:  just do the
         // base class implementation.
         if (AutoScaleMode == AutoScaleMode.Inherit)
         {
-            base.Scale(includedFactor, excludedFactor, requestingControl, causedByFontChanged);
+            base.Scale(includedFactor, excludedFactor, requestingControl, causedByFontChanged, forDpiLayout);
         }
-        else
+        else if (!forDpiLayout)
         {
             // We scale our controls based on our own auto scaling
             // factor, not the one provided to us. We only do this for
@@ -2032,31 +2042,7 @@ public class ContainerControl : ScrollableControl, IContainerControl
             }
         }
 
-        return HasAutoSizeCheckBoxOrRadioButtonInSubtree(child);
-    }
-
-    /// <summary>
-    ///  Returns true if this control subtree contains an AutoSize CheckBox or RadioButton.
-    /// </summary>
-    private static bool HasAutoSizeCheckBoxOrRadioButtonInSubtree(Control control)
-    {
-        if (control.AutoSize && control is CheckBox or RadioButton)
-        {
-            return true;
-        }
-
-        if (control.ChildControls is { } children)
-        {
-            for (int i = 0; i < children.Count; i++)
-            {
-                if (HasAutoSizeCheckBoxOrRadioButtonInSubtree(children[i]))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+        return child.HasDpiLayoutScalingWork(autoSizeOnly: true);
     }
 
     [EditorBrowsable(EditorBrowsableState.Advanced)]
