@@ -1,6 +1,8 @@
 // Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.Drawing.Drawing2D;
+
 namespace System.Drawing.Tests;
 
 public class Graphics_ClipVisibilityTests
@@ -33,6 +35,8 @@ public class Graphics_ClipVisibilityTests
 
     // With no clip set, a rectangle is visible when any part of its interior overlaps the bitmap.
     // Touching an edge, empty or negative sizes and rectangles that round off the device are not visible.
+    // Rectangle edges round up rather than to the nearest pixel, so a left edge at 99.4 starts off the device
+    // even though the point (99.4, 0) is visible, and a right edge at 0.4 still reaches the first pixel column.
     [Theory]
     [InlineData(0f, 0f, 100f, 100f, true)]
     [InlineData(-50f, -50f, 500f, 500f, true)]
@@ -46,6 +50,8 @@ public class Graphics_ClipVisibilityTests
     [InlineData(10f, 10f, -5f, -5f, false)]
     [InlineData(0f, 0f, 0.5f, 0.5f, true)]
     [InlineData(99.6f, 0f, 5f, 5f, false)]
+    [InlineData(99.4f, 0f, 5f, 5f, false)]
+    [InlineData(-5f, 10f, 5.4f, 2f, true)]
     [InlineData(-5f, 10f, 6f, 2f, true)]
     [InlineData(-5f, 10f, 2f, 6f, false)]
     [InlineData(float.NaN, 5f, 5f, 5f, false)]
@@ -93,19 +99,73 @@ public class Graphics_ClipVisibilityTests
         AssertRectangleVisibility(graphics, x, y, width, height, expected);
     }
 
+    // A non-rectangular clip is tested against its actual shape, not its bounding box: a point or
+    // rectangle inside the clip bounds but outside the triangle is not visible.
+    [Fact]
+    public void IsVisible_TriangularClip_UsesClipShapeNotBounds()
+    {
+        using Bitmap bitmap = new(100, 100);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using GraphicsPath triangle = new();
+        triangle.AddPolygon([new Point(0, 0), new Point(50, 0), new Point(0, 50)]);
+        graphics.SetClip(triangle);
+
+        graphics.IsClipEmpty.Should().BeFalse();
+        graphics.IsVisibleClipEmpty.Should().BeFalse();
+        graphics.VisibleClipBounds.Contains(40, 40).Should().BeTrue();
+        AssertPointVisibility(graphics, 40, 40, expected: false);
+        AssertPointVisibility(graphics, 5, 5, expected: true);
+        AssertRectangleVisibility(graphics, 35, 35, 5, 5, expected: false);
+        AssertRectangleVisibility(graphics, 2, 2, 5, 5, expected: true);
+    }
+
+    // The device-visible clip is the clip shape intersected with the device, not its bounding box: this
+    // triangle's bounds overlap the bitmap, but the triangle itself lies entirely off the device.
+    [Fact]
+    public void ClipQueries_TriangularClipOffDevice_VisibleClipUsesShapeNotBounds()
+    {
+        using Bitmap bitmap = new(100, 100);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using GraphicsPath triangle = new();
+        triangle.AddPolygon([new Point(80, 130), new Point(130, 80), new Point(130, 130)]);
+        graphics.SetClip(triangle);
+
+        graphics.IsClipEmpty.Should().BeFalse();
+        graphics.ClipBounds.IntersectsWith(new RectangleF(0, 0, 100, 100)).Should().BeTrue();
+        graphics.IsVisibleClipEmpty.Should().BeTrue();
+        Assert.Equal(RectangleF.Empty, graphics.VisibleClipBounds);
+        AssertPointVisibility(graphics, 99, 99, expected: false);
+        AssertRectangleVisibility(graphics, 80, 80, 20, 20, expected: false);
+    }
+
+    // When only part of the triangle is on the bitmap, the visible bounds enclose that part,
+    // not the full overlap of the triangle's bounds and the bitmap.
+    [Fact]
+    public void ClipQueries_TriangularClipPartiallyOnDevice_VisibleBoundsEncloseVisibleShape()
+    {
+        using Bitmap bitmap = new(100, 100);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using GraphicsPath triangle = new();
+        triangle.AddPolygon([new Point(80, 110), new Point(110, 80), new Point(110, 110)]);
+        graphics.SetClip(triangle);
+
+        RectangleF overlappingBounds = RectangleF.Intersect(graphics.ClipBounds, new RectangleF(0, 0, 100, 100));
+        Assert.Equal(new RectangleF(81, 81, 19, 19), overlappingBounds);
+        graphics.IsVisibleClipEmpty.Should().BeFalse();
+        Assert.Equal(new RectangleF(91, 91, 9, 9), graphics.VisibleClipBounds);
+    }
+
     // The default clip is geometrically infinite, but only the device surface is visible:
-    // a far point is inside the clip region yet not visible on the graphics.
+    // a far point is inside the clip bounds yet not visible on the graphics.
     [Fact]
     public void ClipQueries_DefaultClip_IsInfiniteButVisibleClipIsDeviceBounds()
     {
         using Bitmap bitmap = new(100, 100);
         using Graphics graphics = Graphics.FromImage(bitmap);
-        using Region clip = graphics.Clip;
 
-        clip.IsInfinite(graphics).Should().BeTrue();
-        clip.IsVisible(1000000, 1000000).Should().BeTrue();
-        graphics.IsVisible(1000000, 1000000).Should().BeFalse();
         Assert.Equal(s_infiniteClipBounds, graphics.ClipBounds);
+        graphics.ClipBounds.Contains(1000000, 1000000).Should().BeTrue();
+        graphics.IsVisible(1000000, 1000000).Should().BeFalse();
         Assert.Equal(new RectangleF(0, 0, 100, 100), graphics.VisibleClipBounds);
         graphics.IsClipEmpty.Should().BeFalse();
         graphics.IsVisibleClipEmpty.Should().BeFalse();
@@ -134,13 +194,12 @@ public class Graphics_ClipVisibilityTests
         using Bitmap bitmap = new(100, 100);
         using Graphics graphics = Graphics.FromImage(bitmap);
         graphics.SetClip(new Rectangle(200, 200, 50, 50));
-        using Region clip = graphics.Clip;
 
         graphics.IsClipEmpty.Should().BeFalse();
         graphics.IsVisibleClipEmpty.Should().BeTrue();
         Assert.Equal(new RectangleF(200, 200, 50, 50), graphics.ClipBounds);
         Assert.Equal(RectangleF.Empty, graphics.VisibleClipBounds);
-        clip.IsVisible(210, 210).Should().BeTrue();
+        graphics.ClipBounds.Contains(210, 210).Should().BeTrue();
         AssertPointVisibility(graphics, 210, 210, expected: false);
         AssertPointVisibility(graphics, 10, 10, expected: false);
         AssertRectangleVisibility(graphics, 200, 200, 50, 50, expected: false);
@@ -154,13 +213,12 @@ public class Graphics_ClipVisibilityTests
         using Bitmap bitmap = new(100, 100);
         using Graphics graphics = Graphics.FromImage(bitmap);
         graphics.SetClip(new Rectangle(50, 50, 100, 100));
-        using Region clip = graphics.Clip;
 
         graphics.IsClipEmpty.Should().BeFalse();
         graphics.IsVisibleClipEmpty.Should().BeFalse();
         Assert.Equal(new RectangleF(50, 50, 100, 100), graphics.ClipBounds);
         Assert.Equal(new RectangleF(50, 50, 50, 50), graphics.VisibleClipBounds);
-        clip.IsVisible(120, 120).Should().BeTrue();
+        graphics.ClipBounds.Contains(120, 120).Should().BeTrue();
         AssertPointVisibility(graphics, 120, 120, expected: false);
         AssertPointVisibility(graphics, 49, 49, expected: false);
         AssertPointVisibility(graphics, 50, 50, expected: true);
@@ -225,13 +283,12 @@ public class Graphics_ClipVisibilityTests
         using Graphics graphics = Graphics.FromImage(bitmap);
         graphics.TranslateTransform(10, 20);
         graphics.SetClip(new Rectangle(85, 75, 10, 10));
-        using Region clip = graphics.Clip;
 
         graphics.IsClipEmpty.Should().BeFalse();
         graphics.IsVisibleClipEmpty.Should().BeFalse();
         Assert.Equal(new RectangleF(85, 75, 10, 10), graphics.ClipBounds);
         Assert.Equal(new RectangleF(85, 75, 5, 5), graphics.VisibleClipBounds);
-        clip.IsVisible(92, 82).Should().BeTrue();
+        graphics.ClipBounds.Contains(92, 82).Should().BeTrue();
         AssertPointVisibility(graphics, 92, 82, expected: false);
         AssertPointVisibility(graphics, 85, 75, expected: true);
         AssertPointVisibility(graphics, 89, 79, expected: true);
@@ -289,7 +346,7 @@ public class Graphics_ClipVisibilityTests
         AssertRectangleVisibility(graphics, 10, 10, 5, 5, expected: false);
     }
 
-    // While the device context is in use, every clip and visibility query is rejected.
+    // While the device context is in use, every clip bounds, emptiness and visibility query is rejected.
     [Fact]
     public void ClipQueries_WhenBusy_ThrowInvalidOperationException()
     {
@@ -298,7 +355,6 @@ public class Graphics_ClipVisibilityTests
         graphics.GetHdc();
         try
         {
-            Assert.Throws<InvalidOperationException>(() => graphics.Clip.Dispose());
             Assert.Throws<InvalidOperationException>(() => graphics.ClipBounds);
             Assert.Throws<InvalidOperationException>(() => graphics.VisibleClipBounds);
             Assert.Throws<InvalidOperationException>(() => graphics.IsClipEmpty);
@@ -312,7 +368,7 @@ public class Graphics_ClipVisibilityTests
         }
     }
 
-    // After disposal, every clip and visibility query is rejected.
+    // After disposal, every clip bounds, emptiness and visibility query is rejected.
     [Fact]
     public void ClipQueries_WhenDisposed_ThrowArgumentException()
     {
@@ -320,7 +376,6 @@ public class Graphics_ClipVisibilityTests
         Graphics graphics = Graphics.FromImage(bitmap);
         graphics.Dispose();
 
-        AssertExtensions.Throws<ArgumentException>(null, () => graphics.Clip.Dispose());
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.ClipBounds);
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.VisibleClipBounds);
         AssertExtensions.Throws<ArgumentException>(null, () => graphics.IsClipEmpty);
