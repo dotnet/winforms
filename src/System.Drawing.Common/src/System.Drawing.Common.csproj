@@ -61,6 +61,8 @@
     </ProjectReference>
 
     <PackageReference Include="Microsoft.Win32.SystemEvents" />
+    <!-- The bundled Core assembly uses NRBF, which is not part of Microsoft.NETCore.App. -->
+    <PackageReference Include="System.Formats.Nrbf" />
     <PackageReference Include="Microsoft.Windows.CsWin32">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
