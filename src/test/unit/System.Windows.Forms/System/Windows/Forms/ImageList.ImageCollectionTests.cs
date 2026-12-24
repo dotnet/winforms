@@ -157,17 +157,17 @@ public class ImageCollectionTests
         }
     }
 
-    public static IEnumerable<object[]> ImageCollection_VisualStyles_on_Item_Get32bppColorDepth_TestData()
+    public static IEnumerable<TheoryDataRow<PixelFormat, Color, Color, Color>> ImageCollection_VisualStyles_on_Item_Get32bppColorDepth_TestData()
     {
         // SetPixel is not supported for images with indexed pixel formats.
-        yield return new object[] { PixelFormat.Format1bppIndexed, Color.Empty, Color.Empty, Color.FromArgb(255, 0, 0, 0) };
+        yield return new(PixelFormat.Format1bppIndexed, Color.Empty, Color.Empty, Color.FromArgb(255, 0, 0, 0));
 
         // The actual colors are visually close to the originals, but no color fidelity.
         // Comment the following data out due to ActiveIssue "https://github.com/dotnet/winforms/issues/11226".
         if (ArchitectureDetection.Is64bit)
         {
-            yield return new object[] { PixelFormat.Format24bppRgb, Color.Red, Color.FromArgb(200, 50, 75, 100), Color.FromArgb(255, 50, 75, 100) };
-            yield return new object[] { PixelFormat.Format32bppRgb, Color.Red, Color.FromArgb(200, 50, 75, 100), Color.FromArgb(255, 50, 75, 100) };
+            yield return new(PixelFormat.Format24bppRgb, Color.Red, Color.FromArgb(200, 50, 75, 100), Color.FromArgb(255, 50, 75, 100));
+            yield return new(PixelFormat.Format32bppRgb, Color.Red, Color.FromArgb(200, 50, 75, 100), Color.FromArgb(255, 50, 75, 100));
             // yield return new object[] { PixelFormat.Format32bppArgb, Color.Red, Color.FromArgb(200, 50, 75, 100), Color.FromArgb(200, 67, 81, 96) };
             // yield return new object[] { PixelFormat.Format32bppPArgb, Color.Red, Color.FromArgb(200, 50, 75, 100), Color.FromArgb(200, 67, 81, 96) };
         }
@@ -237,20 +237,20 @@ public class ImageCollectionTests
         Assert.Throws<ArgumentOutOfRangeException>("index", () => collection[index]);
     }
 
-    public static IEnumerable<object[]> Item_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Image>> Item_Set_TestData()
     {
         foreach (Color transparentColor in new Color[] { Color.Transparent, Color.FromArgb(0x12, 0x34, 0x56, 0x78), Color.Empty, Color.Black })
         {
-            yield return new object[] { transparentColor, new Bitmap(10, 10) };
-            yield return new object[] { transparentColor, new Bitmap(16, 16) };
-            yield return new object[] { transparentColor, new Bitmap(32, 32) };
-            yield return new object[] { transparentColor, new Bitmap(256, 256) };
+            yield return new(transparentColor, new Bitmap(10, 10));
+            yield return new(transparentColor, new Bitmap(16, 16));
+            yield return new(transparentColor, new Bitmap(32, 32));
+            yield return new(transparentColor, new Bitmap(256, 256));
 
             Bitmap bitmap = new(16, 16);
             bitmap.SetPixel(0, 0, Color.FromArgb(0x12, 0x34, 0x56, 0x78));
-            yield return new object[] { transparentColor, bitmap };
+            yield return new(transparentColor, bitmap);
 
-            yield return new object[] { transparentColor, new Bitmap("bitmaps/10x16_one_entry_32bit.ico") };
+            yield return new(transparentColor, new Bitmap("bitmaps/10x16_one_entry_32bit.ico"));
         }
     }
 
@@ -417,18 +417,18 @@ public class ImageCollectionTests
         Assert.NotSame(collection.Keys, collection.Keys);
     }
 
-    public static IEnumerable<object[]> Add_Image_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Image>> Add_Image_TestData()
     {
         foreach (Color transparentColor in new Color[] { Color.Transparent, Color.FromArgb(0x12, 0x34, 0x56, 0x78), Color.Empty, Color.Black })
         {
-            yield return new object[] { transparentColor, new Bitmap(10, 10) };
-            yield return new object[] { transparentColor, new Bitmap(16, 16) };
-            yield return new object[] { transparentColor, new Bitmap(32, 32) };
-            yield return new object[] { transparentColor, new Bitmap(256, 256) };
+            yield return new(transparentColor, new Bitmap(10, 10));
+            yield return new(transparentColor, new Bitmap(16, 16));
+            yield return new(transparentColor, new Bitmap(32, 32));
+            yield return new(transparentColor, new Bitmap(256, 256));
 
             Bitmap bitmap = new(16, 16);
             bitmap.SetPixel(0, 0, Color.FromArgb(0x12, 0x34, 0x56, 0x78));
-            yield return new object[] { transparentColor, bitmap };
+            yield return new(transparentColor, bitmap);
 
             // yield return new object[] { transparentColor, new Bitmap("bitmaps/10x16_one_entry_32bit.ico") };
         }
@@ -572,20 +572,20 @@ public class ImageCollectionTests
         Assert.True(list.HandleCreated);
     }
 
-    public static IEnumerable<object[]> Add_Image_Color_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Image, Color>> Add_Image_Color_TestData()
     {
         foreach (Color listTransparentColor in new Color[] { Color.Transparent, Color.FromArgb(0x12, 0x34, 0x56, 0x78), Color.Empty, Color.Black })
         {
             foreach (Color transparentColor in new Color[] { Color.Transparent, Color.FromArgb(0x12, 0x34, 0x56, 0x78), Color.Empty, Color.Black })
             {
-                yield return new object[] { listTransparentColor, new Bitmap(10, 10), transparentColor };
-                yield return new object[] { listTransparentColor, new Bitmap(16, 16), transparentColor };
-                yield return new object[] { listTransparentColor, new Bitmap(32, 32), transparentColor };
-                yield return new object[] { listTransparentColor, new Bitmap(256, 256), transparentColor };
+                yield return new(listTransparentColor, new Bitmap(10, 10), transparentColor);
+                yield return new(listTransparentColor, new Bitmap(16, 16), transparentColor);
+                yield return new(listTransparentColor, new Bitmap(32, 32), transparentColor);
+                yield return new(listTransparentColor, new Bitmap(256, 256), transparentColor);
 
                 Bitmap bitmap = new(16, 16);
                 bitmap.SetPixel(0, 0, Color.FromArgb(0x12, 0x34, 0x56, 0x78));
-                yield return new object[] { listTransparentColor, bitmap, transparentColor };
+                yield return new(listTransparentColor, bitmap, transparentColor);
 
                 // yield return new object[] { listTransparentColor, new Bitmap("bitmaps/10x16_one_entry_32bit.ico"), transparentColor };
             }
@@ -641,11 +641,11 @@ public class ImageCollectionTests
         Assert.True(list.HandleCreated);
     }
 
-    public static IEnumerable<object[]> Add_Icon_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Icon>> Add_Icon_TestData()
     {
         foreach (Color transparentColor in new Color[] { Color.Transparent, Color.FromArgb(0x12, 0x34, 0x56, 0x78), Color.Empty, Color.Black })
         {
-            yield return new object[] { transparentColor, new Icon("bitmaps/10x16_one_entry_32bit.ico") };
+            yield return new(transparentColor, new Icon("bitmaps/10x16_one_entry_32bit.ico"));
         }
     }
 
@@ -886,17 +886,17 @@ public class ImageCollectionTests
         Assert.Throws<ArgumentException>(() => collection.AddRange([value]));
     }
 
-    public static IEnumerable<object[]> AddStrip_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Image, int>> AddStrip_TestData()
     {
         foreach (Color transparentColor in new Color[] { Color.Transparent, Color.FromArgb(0x12, 0x34, 0x56, 0x78), Color.Empty, Color.Black })
         {
-            yield return new object[] { transparentColor, new Bitmap(16, 16), 1 };
-            yield return new object[] { transparentColor, new Bitmap(32, 16), 2 };
-            yield return new object[] { transparentColor, new Bitmap(256, 16), 16 };
+            yield return new(transparentColor, new Bitmap(16, 16), 1);
+            yield return new(transparentColor, new Bitmap(32, 16), 2);
+            yield return new(transparentColor, new Bitmap(256, 16), 16);
 
             Bitmap bitmap = new(16, 16);
             bitmap.SetPixel(0, 0, Color.FromArgb(0x12, 0x34, 0x56, 0x78));
-            yield return new object[] { transparentColor, bitmap, 1 };
+            yield return new(transparentColor, bitmap, 1);
         }
     }
 
@@ -1053,11 +1053,11 @@ public class ImageCollectionTests
         Assert.True(list.HandleCreated);
     }
 
-    public static IEnumerable<object[]> Contains_TestData()
+    public static IEnumerable<TheoryDataRow<Image>> Contains_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Bitmap(10, 10) };
-        yield return new object[] { new Metafile("bitmaps/telescope_01.wmf") };
+        yield return new(null);
+        yield return new(new Bitmap(10, 10));
+        yield return new(new Metafile("bitmaps/telescope_01.wmf"));
     }
 
     [WinFormsTheory]
@@ -1267,11 +1267,11 @@ public class ImageCollectionTests
         Assert.Equal(-1, collection.IndexOfKey("NoSuchKey"));
     }
 
-    public static IEnumerable<object[]> IndexOf_TestData()
+    public static IEnumerable<TheoryDataRow<Image>> IndexOf_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Bitmap(10, 10) };
-        yield return new object[] { new Metafile("bitmaps/telescope_01.wmf") };
+        yield return new(null);
+        yield return new(new Bitmap(10, 10));
+        yield return new(new Metafile("bitmaps/telescope_01.wmf"));
     }
 
     [WinFormsTheory]
@@ -1283,11 +1283,11 @@ public class ImageCollectionTests
         Assert.Throws<NotSupportedException>(() => collection.IndexOf(image));
     }
 
-    public static IEnumerable<object[]> Remove_TestData()
+    public static IEnumerable<TheoryDataRow<Image>> Remove_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new Bitmap(10, 10) };
-        yield return new object[] { new Metafile("bitmaps/telescope_01.wmf") };
+        yield return new(null);
+        yield return new(new Bitmap(10, 10));
+        yield return new(new Metafile("bitmaps/telescope_01.wmf"));
     }
 
     [WinFormsTheory]
@@ -1526,15 +1526,15 @@ public class ImageCollectionTests
         Assert.Equal(color3, ((Bitmap)collection[2]).GetPixel(0, 0));
     }
 
-    public static IEnumerable<object[]> SetKeyName_TestData()
+    public static IEnumerable<TheoryDataRow<int, string, string[]>> SetKeyName_TestData()
     {
-        yield return new object[] { 0, null, new string[] { string.Empty, string.Empty } };
-        yield return new object[] { 0, string.Empty, new string[] { string.Empty, string.Empty } };
-        yield return new object[] { 0, "name", new string[] { "name", string.Empty } };
+        yield return new(0, null, new string[] { string.Empty, string.Empty });
+        yield return new(0, string.Empty, new string[] { string.Empty, string.Empty });
+        yield return new(0, "name", new string[] { "name", string.Empty });
 
-        yield return new object[] { 1, null, new string[] { "KeyName", string.Empty } };
-        yield return new object[] { 1, string.Empty, new string[] { "KeyName", string.Empty } };
-        yield return new object[] { 1, "name", new string[] { "KeyName", "name" } };
+        yield return new(1, null, new string[] { "KeyName", string.Empty });
+        yield return new(1, string.Empty, new string[] { "KeyName", string.Empty });
+        yield return new(1, "name", new string[] { "KeyName", "name" });
     }
 
     [WinFormsTheory]
@@ -1696,10 +1696,10 @@ public class ImageCollectionTests
         Assert.Throws<ArgumentOutOfRangeException>("index", () => collection[index] = image);
     }
 
-    public static IEnumerable<object[]> IListItem_SetNonImageValue_TestData()
+    public static IEnumerable<TheoryDataRow<object>> IListItem_SetNonImageValue_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new(new());
     }
 
     [WinFormsTheory]
@@ -1726,10 +1726,10 @@ public class ImageCollectionTests
         Assert.Throws<ArgumentException>(() => collection[0] = value);
     }
 
-    public static IEnumerable<object[]> IListContains_Image_TestData()
+    public static IEnumerable<TheoryDataRow<object>> IListContains_Image_TestData()
     {
-        yield return new object[] { new Bitmap(10, 10) };
-        yield return new object[] { new Metafile("bitmaps/telescope_01.wmf") };
+        yield return new(new Bitmap(10, 10));
+        yield return new(new Metafile("bitmaps/telescope_01.wmf"));
     }
 
     [WinFormsTheory]
@@ -1741,11 +1741,11 @@ public class ImageCollectionTests
         Assert.Throws<NotSupportedException>(() => collection.Contains(value));
     }
 
-    public static IEnumerable<object[]> IListContains_NotImage_TestData()
+    public static IEnumerable<TheoryDataRow<object>> IListContains_NotImage_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
-        yield return new object[] { new Icon("bitmaps/10x16_one_entry_32bit.ico") };
+        yield return new(null);
+        yield return new(new());
+        yield return new(new Icon("bitmaps/10x16_one_entry_32bit.ico"));
     }
 
     [WinFormsTheory]
@@ -1757,10 +1757,10 @@ public class ImageCollectionTests
         Assert.False(collection.Contains(value));
     }
 
-    public static IEnumerable<object[]> IListIndexOf_Image_TestData()
+    public static IEnumerable<TheoryDataRow<object>> IListIndexOf_Image_TestData()
     {
-        yield return new object[] { new Bitmap(10, 10) };
-        yield return new object[] { new Metafile("bitmaps/telescope_01.wmf") };
+        yield return new(new Bitmap(10, 10));
+        yield return new(new Metafile("bitmaps/telescope_01.wmf"));
     }
 
     [WinFormsTheory]
@@ -1772,11 +1772,11 @@ public class ImageCollectionTests
         Assert.Throws<NotSupportedException>(() => collection.IndexOf(value));
     }
 
-    public static IEnumerable<object[]> IListIndexOf_NotImage_TestData()
+    public static IEnumerable<TheoryDataRow<object>> IListIndexOf_NotImage_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
-        yield return new object[] { new Icon("bitmaps/10x16_one_entry_32bit.ico") };
+        yield return new(null);
+        yield return new(new());
+        yield return new(new Icon("bitmaps/10x16_one_entry_32bit.ico"));
     }
 
     [WinFormsTheory]
@@ -1788,15 +1788,15 @@ public class ImageCollectionTests
         Assert.Equal(-1, collection.IndexOf(value));
     }
 
-    public static IEnumerable<object[]> IListInsert_TestData()
+    public static IEnumerable<TheoryDataRow<int, object>> IListInsert_TestData()
     {
         foreach (int index in new int[] { -1, 0, 1 })
         {
-            yield return new object[] { index, null };
-            yield return new object[] { index, new() };
-            yield return new object[] { index, new Bitmap(10, 10) };
-            yield return new object[] { index, new Metafile("bitmaps/telescope_01.wmf") };
-            yield return new object[] { index, new Icon("bitmaps/10x16_one_entry_32bit.ico") };
+            yield return new(index, null);
+            yield return new(index, new());
+            yield return new(index, new Bitmap(10, 10));
+            yield return new(index, new Metafile("bitmaps/telescope_01.wmf"));
+            yield return new(index, new Icon("bitmaps/10x16_one_entry_32bit.ico"));
         }
     }
 
@@ -1809,10 +1809,10 @@ public class ImageCollectionTests
         Assert.Throws<NotSupportedException>(() => collection.Insert(index, value));
     }
 
-    public static IEnumerable<object[]> IListRemove_Image_TestData()
+    public static IEnumerable<TheoryDataRow<object>> IListRemove_Image_TestData()
     {
-        yield return new object[] { new Bitmap(10, 10) };
-        yield return new object[] { new Metafile("bitmaps/telescope_01.wmf") };
+        yield return new(new Bitmap(10, 10));
+        yield return new(new Metafile("bitmaps/telescope_01.wmf"));
     }
 
     [WinFormsTheory]
@@ -1824,11 +1824,11 @@ public class ImageCollectionTests
         Assert.Throws<NotSupportedException>(() => collection.Remove(value));
     }
 
-    public static IEnumerable<object[]> IListRemove_NotImage_TestData()
+    public static IEnumerable<TheoryDataRow<object>> IListRemove_NotImage_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
-        yield return new object[] { new Icon("bitmaps/10x16_one_entry_32bit.ico") };
+        yield return new(null);
+        yield return new(new());
+        yield return new(new Icon("bitmaps/10x16_one_entry_32bit.ico"));
     }
 
     [WinFormsTheory]

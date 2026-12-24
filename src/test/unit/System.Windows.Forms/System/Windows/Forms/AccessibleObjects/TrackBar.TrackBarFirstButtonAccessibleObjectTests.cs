@@ -66,7 +66,7 @@ public class TrackBar_TrackBarFirstButtonAccessibleObjectTests
         Assert.Equal(createControl, trackBar.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> TrackBarAccessibleObject_DecreaseButtonName_TestData()
+    public static IEnumerable<TheoryDataRow<Orientation, RightToLeft, bool, bool, int, int, int>> TrackBarAccessibleObject_DecreaseButtonName_TestData()
     {
         foreach (RightToLeft rightToLeft in new RightToLeft[] { RightToLeft.Yes, RightToLeft.No })
         {
@@ -79,10 +79,10 @@ public class TrackBar_TrackBarFirstButtonAccessibleObjectTests
 
                 foreach (bool createControl in new[] { true, false })
                 {
-                    yield return new object[] { Orientation.Horizontal, rightToLeft, rightToLeftLayout, createControl, /*minumim*/ 0, /*maximum*/ 10, /*value*/ 5 };
-                    yield return new object[] { Orientation.Horizontal, rightToLeft, rightToLeftLayout, createControl, /*minumim*/ 0, /*maximum*/ 10, /*value*/ 0 };
-                    yield return new object[] { Orientation.Horizontal, rightToLeft, rightToLeftLayout, createControl, /*minumim*/ 0, /*maximum*/ 10, /*value*/ 10 };
-                    yield return new object[] { Orientation.Horizontal, rightToLeft, rightToLeftLayout, createControl, /*minumim*/ 0, /*maximum*/ 0, /*value*/ 0 };
+                    yield return new(Orientation.Horizontal, rightToLeft, rightToLeftLayout, createControl, /*minumim*/ 0, /*maximum*/ 10, /*value*/ 5);
+                    yield return new(Orientation.Horizontal, rightToLeft, rightToLeftLayout, createControl, /*minumim*/ 0, /*maximum*/ 10, /*value*/ 0);
+                    yield return new(Orientation.Horizontal, rightToLeft, rightToLeftLayout, createControl, /*minumim*/ 0, /*maximum*/ 10, /*value*/ 10);
+                    yield return new(Orientation.Horizontal, rightToLeft, rightToLeftLayout, createControl, /*minumim*/ 0, /*maximum*/ 0, /*value*/ 0);
                 }
             }
         }
@@ -99,7 +99,7 @@ public class TrackBar_TrackBarFirstButtonAccessibleObjectTests
         Assert.Equal(createControl, trackBar.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> TrackBarAccessibleObject_IncreaseButtonName_TestData()
+    public static IEnumerable<TheoryDataRow<Orientation, RightToLeft, bool, bool, int, int, int>> TrackBarAccessibleObject_IncreaseButtonName_TestData()
     {
         foreach (Orientation orientation in Enum.GetValues(typeof(Orientation)))
         {
@@ -111,10 +111,10 @@ public class TrackBar_TrackBarFirstButtonAccessibleObjectTests
                     {
                         foreach (bool createControl in new[] { true, false })
                         {
-                            yield return new object[] { orientation, rightToLeft, rightToLeftLayout, createControl, /*minumim*/ 0, /*maximum*/ 10, /*value*/ 5 };
-                            yield return new object[] { orientation, rightToLeft, rightToLeftLayout, createControl, /*minumim*/ 0, /*maximum*/ 10, /*value*/ 0 };
-                            yield return new object[] { orientation, rightToLeft, rightToLeftLayout, createControl, /*minumim*/ 0, /*maximum*/ 10, /*value*/ 10 };
-                            yield return new object[] { orientation, rightToLeft, rightToLeftLayout, createControl, /*minumim*/ 0, /*maximum*/ 0, /*value*/ 0 };
+                            yield return new(orientation, rightToLeft, rightToLeftLayout, createControl, /*minumim*/ 0, /*maximum*/ 10, /*value*/ 5);
+                            yield return new(orientation, rightToLeft, rightToLeftLayout, createControl, /*minumim*/ 0, /*maximum*/ 10, /*value*/ 0);
+                            yield return new(orientation, rightToLeft, rightToLeftLayout, createControl, /*minumim*/ 0, /*maximum*/ 10, /*value*/ 10);
+                            yield return new(orientation, rightToLeft, rightToLeftLayout, createControl, /*minumim*/ 0, /*maximum*/ 0, /*value*/ 0);
                         }
                     }
                 }

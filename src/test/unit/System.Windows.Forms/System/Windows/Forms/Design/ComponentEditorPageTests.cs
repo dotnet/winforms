@@ -234,13 +234,13 @@ public class ComponentEditorPageTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Component_Set_TestData()
+    public static IEnumerable<TheoryDataRow<IComponent>> Component_Set_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
         Mock<IComponent> mockComponent = new(MockBehavior.Strict);
         mockComponent
             .Setup(c => c.Dispose());
-        yield return new object[] { mockComponent.Object };
+        yield return new(mockComponent.Object);
     }
 
     [WinFormsTheory]
@@ -351,11 +351,11 @@ public class ComponentEditorPageTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> PageSite_Set_TestData()
+    public static IEnumerable<TheoryDataRow<IComponentEditorPageSite>> PageSite_Set_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
         Mock<IComponentEditorPageSite> mockComponentEditorPageSite = new(MockBehavior.Strict);
-        yield return new object[] { mockComponentEditorPageSite.Object };
+        yield return new(mockComponentEditorPageSite.Object);
     }
 
     [WinFormsTheory]
@@ -469,15 +469,28 @@ public class ComponentEditorPageTests
     [InlineData(false, 0)]
     public void ComponentEditorPage_Activate_Invoke_SetsVisible(bool loadRequired, int expectedLoadComponentCallCount)
     {
-        using SubComponentEditorPage control = new()
+        // The first activation loads the selected component while the page is still hidden.
+        using Component component = new();
+        using SubComponentEditorPage control = new();
+        if (loadRequired)
         {
-            LoadRequired = loadRequired
+            control.SetComponent(component);
+        }
+
+        control.LoadComponentCallback = () =>
+        {
+            Assert.Same(component, control.GetSelectedComponent());
+            Assert.False(control.Visible);
+            Assert.True(control.IsFirstActivate());
+            Assert.True(control.IsLoading());
         };
+
         control.Activate();
         Assert.Equal(expectedLoadComponentCallCount, control.LoadComponentCallCount);
         Assert.Equal(0, control.Loading);
         Assert.False(control.LoadRequired);
         Assert.True(control.Visible);
+        Assert.False(control.IsFirstActivate());
         Assert.False(control.IsHandleCreated);
 
         // Call again.
@@ -486,6 +499,7 @@ public class ComponentEditorPageTests
         Assert.Equal(0, control.Loading);
         Assert.False(control.LoadRequired);
         Assert.True(control.Visible);
+        Assert.False(control.IsFirstActivate());
         Assert.False(control.IsHandleCreated);
     }
 
@@ -493,12 +507,14 @@ public class ComponentEditorPageTests
     [BoolData]
     public void ComponentEditorPage_ApplyChanges_Invoke_CallsSaveComponent(bool loadRequired)
     {
+        // Applying changes calls the save hook without consuming a pending load.
         using SubComponentEditorPage control = new()
         {
             LoadRequired = loadRequired
         };
         control.ApplyChanges();
         Assert.Equal(1, control.SaveComponentCallCount);
+        Assert.Equal(0, control.LoadComponentCallCount);
         Assert.Equal(0, control.Loading);
         Assert.Equal(loadRequired, control.LoadRequired);
         Assert.False(control.IsHandleCreated);
@@ -506,6 +522,7 @@ public class ComponentEditorPageTests
         // Call again.
         control.ApplyChanges();
         Assert.Equal(2, control.SaveComponentCallCount);
+        Assert.Equal(0, control.LoadComponentCallCount);
         Assert.Equal(0, control.Loading);
         Assert.Equal(loadRequired, control.LoadRequired);
         Assert.False(control.IsHandleCreated);
@@ -516,9 +533,11 @@ public class ComponentEditorPageTests
     [InlineData(false, 0)]
     public void ComponentEditorPage_Deactivate_InvokeActivated_SetsInvisible(bool loadRequired, int expectedLoadComponentCallCount)
     {
+        // Deactivation hides the page; the commit flag does not make the page save itself.
         using SubComponentEditorPage control = new()
         {
-            LoadRequired = loadRequired
+            LoadRequired = loadRequired,
+            CommitOnDeactivate = true
         };
         control.Activate();
         Assert.Equal(expectedLoadComponentCallCount, control.LoadComponentCallCount);
@@ -529,6 +548,7 @@ public class ComponentEditorPageTests
 
         control.Deactivate();
         Assert.Equal(expectedLoadComponentCallCount, control.LoadComponentCallCount);
+        Assert.Equal(0, control.SaveComponentCallCount);
         Assert.Equal(0, control.Loading);
         Assert.False(control.LoadRequired);
         Assert.False(control.Visible);
@@ -537,6 +557,7 @@ public class ComponentEditorPageTests
         // Call again.
         control.Deactivate();
         Assert.Equal(expectedLoadComponentCallCount, control.LoadComponentCallCount);
+        Assert.Equal(0, control.SaveComponentCallCount);
         Assert.Equal(0, control.Loading);
         Assert.False(control.LoadRequired);
         Assert.False(control.Visible);
@@ -629,13 +650,17 @@ public class ComponentEditorPageTests
         Assert.False(control.IsHandleCreated);
     }
 
-    [WinFormsFact]
-    public void ComponentEditorPage_IsPageMessage_Invoke_ReturnsExpected()
+    [WinFormsTheory]
+    [BoolData]
+    public void ComponentEditorPage_IsPageMessage_Invoke_ReturnsExpected(bool handled)
     {
-        using SubComponentEditorPage control = new();
+        // The page forwards the message by reference and returns the preprocessor's decision.
+        using SubComponentEditorPage control = new() { PreProcessMessageResult = handled };
         Message message = default;
-        Assert.True(control.IsPageMessage(ref message));
+        Assert.Equal(handled, control.IsPageMessage(ref message));
         Assert.Equal(1, control.PreProcessMessageCallCount);
+        Assert.Equal((nint)1, message.Result);
+        Assert.False(control.IsHandleCreated);
     }
 
     [WinFormsFact]
@@ -712,19 +737,41 @@ public class ComponentEditorPageTests
     }
 
     [WinFormsTheory]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public void ComponentEditorPage_OnApplyComplete_Invoke_SetsLoadRequired(bool visible, bool expectedLoadRequired)
+    [InlineData(true, false, false)]
+    [InlineData(false, false, true)]
+    [InlineData(true, true, true)]
+    public void ComponentEditorPage_OnApplyComplete_Invoke_SetsLoadRequired(bool visible, bool pendingLoad, bool expectedLoadRequired)
     {
-        using SubComponentEditorPage control = new()
+        // Apply completion defers reloading a hidden page and preserves a visible page's pending load.
+        using Component component = new();
+        using SubComponentEditorPage control = new();
+        control.SetComponent(component);
+        control.LoadComponentCallback = () => Assert.Same(component, control.GetSelectedComponent());
+        control.Activate();
+        Assert.Equal(1, control.LoadComponentCallCount);
+        Assert.False(control.LoadRequired);
+
+        if (!visible)
         {
-            Visible = visible
-        };
-        Assert.Equal(visible, control.Visible);
+            control.Deactivate();
+        }
+
+        if (pendingLoad)
+        {
+            control.SetComponent(component);
+        }
+
         control.OnApplyComplete();
-        Assert.Equal(0, control.LoadComponentCallCount);
+        Assert.Equal(visible, control.Visible);
+        Assert.Equal(1, control.LoadComponentCallCount);
         Assert.Equal(0, control.Loading);
         Assert.Equal(expectedLoadRequired, control.LoadRequired);
+
+        control.Activate();
+        Assert.Equal(expectedLoadRequired ? 2 : 1, control.LoadComponentCallCount);
+        Assert.False(control.LoadRequired);
+        Assert.True(control.Visible);
+        Assert.False(control.IsHandleCreated);
     }
 
     [WinFormsTheory]
@@ -747,6 +794,7 @@ public class ComponentEditorPageTests
     [MemberData(nameof(Component_Set_TestData))]
     public void ComponentEditorPage_SetComponent_Invoke_SetsComponent(IComponent component)
     {
+        // Assigning even the same component again schedules another load without loading immediately.
         using SubComponentEditorPage control = new();
         control.SetComponent(component);
         Assert.Same(component, control.Component);
@@ -754,12 +802,17 @@ public class ComponentEditorPageTests
         Assert.Equal(0, control.Loading);
         Assert.True(control.LoadRequired);
 
+        control.Activate();
+        Assert.False(control.LoadRequired);
+        Assert.Equal(1, control.LoadComponentCallCount);
+
         // Set same.
         control.SetComponent(component);
         Assert.Same(component, control.Component);
-        Assert.Equal(0, control.LoadComponentCallCount);
+        Assert.Equal(1, control.LoadComponentCallCount);
         Assert.Equal(0, control.Loading);
         Assert.True(control.LoadRequired);
+        Assert.False(control.IsHandleCreated);
     }
 
     [WinFormsTheory]
@@ -802,6 +855,7 @@ public class ComponentEditorPageTests
     [WinFormsFact]
     public void ComponentEditorPage_SetSite_Invoke_SetsPageSite()
     {
+        // The site supplies a parent; clearing the site does not detach the page or create handles.
         using Control result = new();
         Mock<IComponentEditorPageSite> controlSite = new(MockBehavior.Strict);
         controlSite
@@ -817,9 +871,12 @@ public class ComponentEditorPageTests
         control.SetSite(controlSite.Object);
         Assert.Same(controlSite.Object, control.PageSite);
         Assert.Same(control, Assert.Single(result.Controls));
+        Assert.Same(result, control.Parent);
         Assert.Equal(0, control.LoadComponentCallCount);
         Assert.Equal(0, control.Loading);
         Assert.False(control.LoadRequired);
+        Assert.False(control.IsHandleCreated);
+        Assert.False(result.IsHandleCreated);
 
         // Set same.
         control.SetSite(controlSite.Object);
@@ -844,6 +901,8 @@ public class ComponentEditorPageTests
         Assert.Equal(0, control.LoadComponentCallCount);
         Assert.Equal(0, control.Loading);
         Assert.False(control.LoadRequired);
+        Assert.False(control.IsHandleCreated);
+        Assert.False(result.IsHandleCreated);
     }
 
     [WinFormsFact]
@@ -864,6 +923,90 @@ public class ComponentEditorPageTests
 
         // Call again.
         Assert.False(control.SupportsHelp());
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void ComponentEditorPage_SwitchHostedPage_CommitsBeforeDeactivationWhenRequested(bool commitOnDeactivate)
+    {
+        // In a never-shown editor, the active page handles help and messages and can request saving before a switch.
+        using Component component = new();
+        using EditorHostForm host = new(component);
+        Control pageContainer = Assert.Single(host.Controls.OfType<Panel>());
+        var page = Assert.IsType<HostedComponentEditorPage>(pageContainer.Controls[0]);
+        var nextPage = Assert.IsType<HostedComponentEditorPage>(pageContainer.Controls[1]);
+        page.CommitOnDeactivate = !commitOnDeactivate;
+        page.HelpSupported = true;
+
+        host.ActivateFirstPage();
+        Assert.Equal(1, page.LoadComponentCallCount);
+        Assert.Equal(0, nextPage.LoadComponentCallCount);
+
+        Message message = default;
+        Assert.True(host.PreProcessMessage(ref message));
+        Assert.Equal(1, page.PreProcessMessageCallCount);
+        Assert.Equal(0, nextPage.PreProcessMessageCallCount);
+
+        host.RequestPageHelp();
+        Assert.Equal(1, page.ShowHelpCallCount);
+
+        page.SetDirty();
+        page.CommitOnDeactivate = commitOnDeactivate;
+        host.SwitchToNextPage();
+
+        int expectedSaveCount = commitOnDeactivate ? 1 : 0;
+        Assert.Equal(expectedSaveCount, page.SaveCountAtDeactivation);
+        Assert.Equal(expectedSaveCount, page.SaveComponentCallCount);
+        Assert.Equal(0, nextPage.SaveComponentCallCount);
+        Assert.Equal(1, nextPage.LoadComponentCallCount);
+
+        host.RequestPageHelp();
+        Assert.Equal(1, page.ShowHelpCallCount);
+        Assert.Equal(0, nextPage.ShowHelpCallCount);
+    }
+
+    /// <summary>
+    ///  Exposes the editor's lifecycle hooks without showing a dialog or sending input.
+    /// </summary>
+    private sealed class EditorHostForm(Component component)
+        : ComponentEditorForm(component, [typeof(HostedComponentEditorPage), typeof(HostedComponentEditorPage)])
+    {
+        public void ActivateFirstPage() => OnActivated(EventArgs.Empty);
+
+        public void RequestPageHelp() => OnHelpRequested(new HelpEventArgs(Point.Empty));
+
+        public void SwitchToNextPage()
+        {
+            var selector = Assert.Single(Controls.OfType<TreeView>());
+            Assert.False(selector.IsHandleCreated);
+            TreeNode node = selector.Nodes[1];
+            selector.SelectedNode = node;
+
+            // A selector without a handle stores the selection without raising AfterSelect.
+            OnSelChangeSelector(selector, new TreeViewEventArgs(node));
+        }
+    }
+
+    /// <summary>
+    ///  Records help and save ordering for a page instantiated by the editor site.
+    /// </summary>
+    private sealed class HostedComponentEditorPage : SubComponentEditorPage
+    {
+        public bool HelpSupported { get; set; }
+
+        public int ShowHelpCallCount { get; private set; }
+
+        public int SaveCountAtDeactivation { get; private set; } = -1;
+
+        public override bool SupportsHelp() => HelpSupported;
+
+        public override void ShowHelp() => ShowHelpCallCount++;
+
+        public override void Deactivate()
+        {
+            SaveCountAtDeactivation = SaveComponentCallCount;
+            base.Deactivate();
+        }
     }
 
     private class SubComponentEditorPage : ComponentEditorPage
@@ -994,14 +1137,23 @@ public class ComponentEditorPageTests
 
         public int LoadComponentCallCount { get; set; }
 
-        protected override void LoadComponent() => LoadComponentCallCount++;
+        public Action LoadComponentCallback { get; set; }
+
+        protected override void LoadComponent()
+        {
+            LoadComponentCallCount++;
+            LoadComponentCallback?.Invoke();
+        }
 
         public int PreProcessMessageCallCount { get; set; }
+
+        public bool PreProcessMessageResult { get; set; } = true;
 
         public override bool PreProcessMessage(ref Message msg)
         {
             PreProcessMessageCallCount++;
-            return true;
+            msg.Result = (nint)1;
+            return PreProcessMessageResult;
         }
 
         public new void ReloadComponent() => base.ReloadComponent();

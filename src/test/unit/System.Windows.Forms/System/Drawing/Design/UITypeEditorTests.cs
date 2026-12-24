@@ -19,12 +19,12 @@ public class UITypeEditorTests
         Assert.False(editor.IsDropDownResizable);
     }
 
-    public static IEnumerable<object[]> EditValue_ITypeDescriptorContext_IServiceProvider_Object_TestData()
+    public static IEnumerable<TheoryDataRow<ITypeDescriptorContext, IServiceProvider, object>> EditValue_ITypeDescriptorContext_IServiceProvider_Object_TestData()
     {
-        yield return new object[] { null, null, null };
+        yield return new(null, null, null);
         Mock<ITypeDescriptorContext> mockTypeDescriptorContext = new(MockBehavior.Strict);
         Mock<ITypeDescriptorContext> mockServiceProvider = new(MockBehavior.Strict);
-        yield return new object[] { mockTypeDescriptorContext.Object, mockServiceProvider.Object, new() };
+        yield return new(mockTypeDescriptorContext.Object, mockServiceProvider.Object, new());
     }
 
     [Theory]
@@ -35,11 +35,11 @@ public class UITypeEditorTests
         Assert.Same(value, editor.EditValue(context, provider, value));
     }
 
-    public static IEnumerable<object[]> EditValue_IServiceProvider_Object_TestData()
+    public static IEnumerable<TheoryDataRow<IServiceProvider, object>> EditValue_IServiceProvider_Object_TestData()
     {
-        yield return new object[] { null, null };
+        yield return new(null, null);
         Mock<ITypeDescriptorContext> mockServiceProvider = new(MockBehavior.Strict);
-        yield return new object[] { mockServiceProvider.Object, new() };
+        yield return new(mockServiceProvider.Object, new());
     }
 
     [Theory]
@@ -97,12 +97,12 @@ public class UITypeEditorTests
         mockEditor.Verify(e => e.GetPaintValueSupported(null), Times.Once());
     }
 
-    public static IEnumerable<object[]> PaintValue_PaintValueEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<PaintValueEventArgs>> PaintValue_PaintValueEventArgs_TestData()
     {
         Bitmap bitmap = new(10, 10);
         Graphics graphics = Graphics.FromImage(bitmap);
-        yield return new object[] { null };
-        yield return new object[] { new PaintValueEventArgs(null, null, graphics, Rectangle.Empty) };
+        yield return new(null);
+        yield return new(new PaintValueEventArgs(null, null, graphics, Rectangle.Empty));
     }
 
     [Theory]
@@ -115,12 +115,12 @@ public class UITypeEditorTests
         editor.PaintValue(e);
     }
 
-    public static IEnumerable<object[]> PaintValue_Object_Graphics_Rectangle_TestData()
+    public static IEnumerable<TheoryDataRow<object, Graphics, Rectangle>> PaintValue_Object_Graphics_Rectangle_TestData()
     {
         Bitmap bitmap = new(10, 10);
         Graphics graphics = Graphics.FromImage(bitmap);
-        yield return new object[] { null, graphics, Rectangle.Empty };
-        yield return new object[] { new(), graphics, new Rectangle(1, 2, 3, 4) };
+        yield return new(null, graphics, Rectangle.Empty);
+        yield return new(new(), graphics, new Rectangle(1, 2, 3, 4));
     }
 
     [Theory]

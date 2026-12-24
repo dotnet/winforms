@@ -55,6 +55,23 @@ public class PaperSizeTests
         Assert.Equal(width, size.Width);
     }
 
+    [Fact]
+    public void Properties_SetOnNamedCustomSize_PreserveExactValues()
+    {
+        // Resize a named custom sheet to 5.25 by 7.75 inches and give it a new name.
+        PaperSize size = new("Original", width: 400, height: 600)
+        {
+            Width = 525,
+            Height = 775,
+            PaperName = "Resized"
+        };
+
+        Assert.Equal(PaperKind.Custom, size.Kind);
+        Assert.Equal(525, size.Width);
+        Assert.Equal(775, size.Height);
+        Assert.Equal("Resized", size.PaperName);
+    }
+
     public static IEnumerable<object[]> RawKind_TestData()
     {
         yield return new object[] { (int)PaperKind.A4 };
@@ -68,13 +85,13 @@ public class PaperSizeTests
         yield return new object[] { 1 + (int)PaperKind.PrcEnvelopeNumber10Rotated };
     }
 
-    public static IEnumerable<object[]> Height_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int, int>> Height_Set_TestData()
     {
         foreach (object[] testData in RawKind_TestData())
         {
-            yield return new object[] { testData[0], -1 };
-            yield return new object[] { testData[0], 0 };
-            yield return new object[] { testData[0], 100 };
+            yield return new((int)testData[0], -1);
+            yield return new((int)testData[0], 0);
+            yield return new((int)testData[0], 100);
         }
     }
 
@@ -94,41 +111,46 @@ public class PaperSizeTests
         Assert.Equal(value, size.Height);
     }
 
-    public static IEnumerable<object[]> NonCustomRawKind_TestData()
+    public static IEnumerable<TheoryDataRow<int>> NonCustomRawKind_TestData()
     {
-        yield return new object[] { (int)PaperKind.A4 };
-        yield return new object[] { (int)PaperKind.JapaneseEnvelopeKakuNumber3 };
-        yield return new object[] { 999999 };
-        yield return new object[] { int.MaxValue };
-        yield return new object[] { -1 };
-        yield return new object[] { int.MinValue };
-        yield return new object[] { 1 + (int)PaperKind.PrcEnvelopeNumber10Rotated };
+        yield return new((int)PaperKind.A4);
+        yield return new((int)PaperKind.JapaneseEnvelopeKakuNumber3);
+        // Reserved codes report Custom without making a named size editable.
+        yield return new(48);
+        yield return new(49);
+        yield return new(999999);
+        yield return new(int.MaxValue);
+        yield return new(-1);
+        yield return new(int.MinValue);
+        yield return new(1 + (int)PaperKind.PrcEnvelopeNumber10Rotated);
     }
 
     [Theory]
     [MemberData(nameof(NonCustomRawKind_TestData))]
     public void Height_SetNonCustomKindConstructor_ThrowsArgumentException(int rawKind)
     {
+        // A rejected height change leaves the original height intact.
         PaperSize size = new("name", 100, 200)
         {
             RawKind = rawKind
         };
         AssertExtensions.Throws<ArgumentException>("value", null, () => size.Height = 1);
+        Assert.Equal(200, size.Height);
     }
 
-    public static IEnumerable<object[]> PaperName_Set_TestData()
+    public static IEnumerable<TheoryDataRow<int, string?>> PaperName_Set_TestData()
     {
         foreach (object[] testData in RawKind_TestData())
         {
-            yield return new object[] { testData[0], null };
-            yield return new object[] { testData[0], string.Empty };
-            yield return new object[] { testData[0], "name" };
+            yield return new((int)testData[0], null);
+            yield return new((int)testData[0], string.Empty);
+            yield return new((int)testData[0], "name");
         }
     }
 
     [Theory]
     [MemberData(nameof(PaperName_Set_TestData))]
-    public void PaperName_Set_GetReturnsExpected(int rawKind, string value)
+    public void PaperName_Set_GetReturnsExpected(int rawKind, string? value)
     {
         PaperSize size = new()
         {
@@ -146,17 +168,25 @@ public class PaperSizeTests
     [MemberData(nameof(NonCustomRawKind_TestData))]
     public void PaperName_SetNonCustomKindConstructor_ThrowsArgumentException(int rawKind)
     {
+        // A locked size rejects both reassigning the current name and giving it a new one.
         PaperSize size = new("name", 100, 200)
         {
             RawKind = rawKind
         };
         AssertExtensions.Throws<ArgumentException>("value", null, () => size.PaperName = "name");
+        AssertExtensions.Throws<ArgumentException>("value", null, () => size.PaperName = "other");
+        Assert.Equal("name", size.PaperName);
     }
 
     [Theory]
     [InlineData((int)PaperKind.Custom, PaperKind.Custom)]
     [InlineData((int)PaperKind.A4, PaperKind.A4)]
     [InlineData((int)PaperKind.JapaneseEnvelopeKakuNumber3, PaperKind.JapaneseEnvelopeKakuNumber3)]
+    [InlineData((int)PaperKind.InviteEnvelope, PaperKind.InviteEnvelope)]
+    [InlineData(48, PaperKind.Custom)]
+    [InlineData(49, PaperKind.Custom)]
+    [InlineData((int)PaperKind.LetterExtra, PaperKind.LetterExtra)]
+    [InlineData((int)PaperKind.PrcEnvelopeNumber10Rotated, PaperKind.PrcEnvelopeNumber10Rotated)]
     [InlineData(999999, PaperKind.Custom)]
     [InlineData(int.MaxValue, PaperKind.Custom)]
     [InlineData(1 + (int)PaperKind.PrcEnvelopeNumber10Rotated, PaperKind.Custom)]
@@ -164,6 +194,7 @@ public class PaperSizeTests
     [InlineData(int.MinValue, (PaperKind)int.MinValue)]
     public void RawKind_Set_GetReturnsExpected(int value, PaperKind expectedKind)
     {
+        // Keep the raw code even when a reserved or oversized code reports Custom.
         PaperSize size = new()
         {
             RawKind = value
@@ -177,13 +208,38 @@ public class PaperSizeTests
         Assert.Equal(expectedKind, size.Kind);
     }
 
-    public static IEnumerable<object[]> Width_Set_TestData()
+    [Fact]
+    public void RawKind_SetCustomOnStandardSize_PreservesValuesAndAllowsChanges()
+    {
+        // Making Letter paper custom keeps its 8.5-by-11-inch dimensions and unlocks editing.
+        PaperSize size = new(PaperKind.Letter, "Letter", width: 850, height: 1100);
+        Assert.Equal(PaperKind.Letter, size.Kind);
+        Assert.Equal((int)PaperKind.Letter, size.RawKind);
+        AssertExtensions.Throws<ArgumentException>("value", null, () => size.Width = 875);
+
+        size.RawKind = (int)PaperKind.Custom;
+
+        Assert.Equal(PaperKind.Custom, size.Kind);
+        Assert.Equal("Letter", size.PaperName);
+        Assert.Equal(850, size.Width);
+        Assert.Equal(1100, size.Height);
+
+        size.Width = 875;
+        size.Height = 1125;
+        size.PaperName = "Custom Letter";
+
+        Assert.Equal(875, size.Width);
+        Assert.Equal(1125, size.Height);
+        Assert.Equal("Custom Letter", size.PaperName);
+    }
+
+    public static IEnumerable<TheoryDataRow<int, int>> Width_Set_TestData()
     {
         foreach (object[] testData in RawKind_TestData())
         {
-            yield return new object[] { testData[0], -1 };
-            yield return new object[] { testData[0], 0 };
-            yield return new object[] { testData[0], 100 };
+            yield return new((int)testData[0], -1);
+            yield return new((int)testData[0], 0);
+            yield return new((int)testData[0], 100);
         }
     }
 
@@ -207,18 +263,20 @@ public class PaperSizeTests
     [MemberData(nameof(NonCustomRawKind_TestData))]
     public void Width_SetNonCustomKindConstructor_ThrowsArgumentException(int rawKind)
     {
+        // A rejected width change leaves the original width intact.
         PaperSize size = new("name", 100, 200)
         {
             RawKind = rawKind
         };
         AssertExtensions.Throws<ArgumentException>("value", null, () => size.Width = 1);
+        Assert.Equal(100, size.Width);
     }
 
-    public static IEnumerable<object[]> ToString_TestData()
+    public static IEnumerable<TheoryDataRow<PaperSize, string>> ToString_TestData()
     {
-        yield return new object[] { new PaperSize(), "[PaperSize  Kind=Custom Height=0 Width=0]" };
-        yield return new object[] { new PaperSize("name", 1, 2), "[PaperSize name Kind=Custom Height=2 Width=1]" };
-        yield return new object[] { new PaperSize("name", -1, -2), "[PaperSize name Kind=Custom Height=-2 Width=-1]" };
+        yield return new(new PaperSize(), "[PaperSize  Kind=Custom Height=0 Width=0]");
+        yield return new(new PaperSize("name", 1, 2), "[PaperSize name Kind=Custom Height=2 Width=1]");
+        yield return new(new PaperSize("name", -1, -2), "[PaperSize name Kind=Custom Height=-2 Width=-1]");
     }
 
     [Theory]

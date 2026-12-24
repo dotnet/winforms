@@ -13,11 +13,11 @@ namespace System.Windows.Forms.Tests;
 
 public class TabControlTabPageCollectionTests
 {
-    public static IEnumerable<object[]> Add_TestData()
+    public static IEnumerable<TheoryDataRow<TabAppearance>> Add_TestData()
     {
-        yield return new object[] { TabAppearance.Buttons };
-        yield return new object[] { TabAppearance.FlatButtons };
-        yield return new object[] { TabAppearance.Normal };
+        yield return new(TabAppearance.Buttons);
+        yield return new(TabAppearance.FlatButtons);
+        yield return new(TabAppearance.Normal);
     }
 
     [WinFormsTheory]
@@ -134,15 +134,15 @@ public class TabControlTabPageCollectionTests
         }
     }
 
-    public static IEnumerable<object[]> Add_WithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<TabAppearance, Size, int>> Add_WithHandle_TestData()
     {
-        yield return new object[] { TabAppearance.Buttons, Size.Empty, 0 };
-        yield return new object[] { TabAppearance.FlatButtons, Size.Empty, 1 };
-        yield return new object[] { TabAppearance.Normal, Size.Empty, 0 };
+        yield return new(TabAppearance.Buttons, Size.Empty, 0);
+        yield return new(TabAppearance.FlatButtons, Size.Empty, 1);
+        yield return new(TabAppearance.Normal, Size.Empty, 0);
 
-        yield return new object[] { TabAppearance.Buttons, new Size(100, 120), 0 };
-        yield return new object[] { TabAppearance.FlatButtons, new Size(100, 120), 1 };
-        yield return new object[] { TabAppearance.Normal, new Size(100, 120), 0 };
+        yield return new(TabAppearance.Buttons, new Size(100, 120), 0);
+        yield return new(TabAppearance.FlatButtons, new Size(100, 120), 1);
+        yield return new(TabAppearance.Normal, new Size(100, 120), 0);
     }
 
     [WinFormsTheory]
@@ -1079,11 +1079,11 @@ public class TabControlTabPageCollectionTests
         }
     }
 
-    public static IEnumerable<object[]> IListAdd_InvalidValue_TestData()
+    public static IEnumerable<TheoryDataRow<object>> IListAdd_InvalidValue_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
-        yield return new object[] { new Control() };
+        yield return new(null);
+        yield return new(new object());
+        yield return new(new Control());
     }
 
     [WinFormsTheory]
@@ -3128,21 +3128,35 @@ public class TabControlTabPageCollectionTests
         }
     }
 
-    public static IEnumerable<object[]> IListInsert_InvalidValue_TestData()
+    public static IEnumerable<TheoryDataRow<object>> IListInsert_InvalidValue_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
-        yield return new object[] { new Control() };
+        yield return new(null);
+        yield return new(new object());
+        yield return new(new Control());
     }
 
     [WinFormsTheory]
     [MemberData(nameof(IListInsert_InvalidValue_TestData))]
     public void TabPageCollection_IListInsert_NotTabPage_ThrowsArgumentException(object value)
     {
+        // Reject non-pages without changing the existing tab or adopting an invalid control.
         using TabControl owner = new();
-        var collection = new TabControl.TabPageCollection(owner);
-        IList iList = collection;
-        Assert.Throws<ArgumentException>(() => iList.Insert(0, value));
+        using TabPage page = new();
+        using var rejectedControl = value as Control;
+        owner.TabPages.Add(page);
+        IList iList = owner.TabPages;
+
+        Assert.Throws<ArgumentException>("tabPage", () => iList.Insert(0, value));
+
+        Assert.Same(page, Assert.Single(owner.TabPages));
+        Assert.Same(page, Assert.Single(owner.Controls));
+        Assert.Same(owner, page.Parent);
+        if (rejectedControl is not null)
+        {
+            Assert.Null(rejectedControl.Parent);
+        }
+
+        Assert.False(owner.IsHandleCreated);
     }
 
     [WinFormsFact]
@@ -3925,11 +3939,11 @@ public class TabControlTabPageCollectionTests
         Assert.Equal(0, parentCreatedCallCount);
     }
 
-    public static IEnumerable<object[]> IListItem_InvalidValue_TestData()
+    public static IEnumerable<TheoryDataRow<object>> IListItem_InvalidValue_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
-        yield return new object[] { new Control() };
+        yield return new(null);
+        yield return new(new object());
+        yield return new(new Control());
     }
 
     [WinFormsTheory]
@@ -4492,41 +4506,56 @@ public class TabControlTabPageCollectionTests
     [WinFormsFact]
     public void TabPageCollection_Remove_SelectedTabWithHandle_SetsSelectedToZero()
     {
-        using TabControl owner = new();
+        // Insert a page in the middle, then remove pages while preserving the order and ownership of the survivors.
         using TabPage value1 = new();
         using TabPage value2 = new();
         using TabPage value3 = new();
         using TabPage value4 = new();
-        var collection = new TabControl.TabPageCollection(owner)
-        {
-            value1,
-            value2,
-            value3,
-            value4
-        };
+        using TabControl owner = new() { Visible = false };
+        TabControl.TabPageCollection collection = owner.TabPages;
+        collection.AddRange([value1, value3, value4]);
         owner.SelectedTab = value4;
-        Assert.Same(value4, owner.SelectedTab);
         Assert.NotEqual(IntPtr.Zero, owner.Handle);
+
+        collection.Insert(1, value2);
+        AssertPages(value1, value2, value3, value4);
+        Assert.Same(value4, owner.SelectedTab);
+        Assert.Equal(3, owner.SelectedIndex);
 
         // Remove other.
         collection.Remove(value2);
-        Assert.Equal(new Control[] { value1, value3, value4 }, collection.Cast<TabPage>());
+        AssertPages(value1, value3, value4);
+        Assert.Null(value2.Parent);
         Assert.Same(value4, owner.SelectedTab);
+        Assert.Equal(2, owner.SelectedIndex);
 
         // Remove selected.
         collection.Remove(value4);
-        Assert.Equal(new Control[] { value1, value3 }, collection.Cast<TabPage>());
+        AssertPages(value1, value3);
+        Assert.Null(value4.Parent);
         Assert.Same(value1, owner.SelectedTab);
+        Assert.Equal(0, owner.SelectedIndex);
 
         // Remove selected again.
         collection.Remove(value1);
-        Assert.Equal(new Control[] { value3 }, collection.Cast<TabPage>());
+        AssertPages(value3);
+        Assert.Null(value1.Parent);
         Assert.Same(value3, owner.SelectedTab);
+        Assert.Equal(0, owner.SelectedIndex);
 
         // Remove selected again.
         collection.Remove(value3);
-        Assert.Empty(collection);
+        AssertPages();
+        Assert.Null(value3.Parent);
         Assert.Null(owner.SelectedTab);
+        Assert.Equal(-1, owner.SelectedIndex);
+
+        void AssertPages(params TabPage[] expected)
+        {
+            Assert.Equal(expected, collection.Cast<TabPage>());
+            Assert.Equal(expected, owner.Controls.Cast<TabPage>());
+            Assert.All(expected, page => Assert.Same(owner, page.Parent));
+        }
     }
 
     [WinFormsFact]
@@ -4790,11 +4819,11 @@ public class TabControlTabPageCollectionTests
         }
     }
 
-    public static IEnumerable<object[]> IListRemove_InvalidValue_TestData()
+    public static IEnumerable<TheoryDataRow<object>> IListRemove_InvalidValue_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
-        yield return new object[] { new Control() };
+        yield return new(null);
+        yield return new(new object());
+        yield return new(new Control());
     }
 
     [WinFormsTheory]

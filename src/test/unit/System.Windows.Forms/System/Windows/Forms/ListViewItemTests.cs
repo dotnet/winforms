@@ -3,6 +3,7 @@
 
 #nullable disable
 
+using System.Collections;
 using System.Drawing;
 using System.Windows.Forms.TestUtilities;
 
@@ -41,12 +42,12 @@ public class ListViewItemTests
         Assert.True(item.UseItemStyleForSubItems);
     }
 
-    public static IEnumerable<object[]> Ctor_StringArray_String_Color_Color_Font_ListViewGroup_TestData()
+    public static IEnumerable<TheoryDataRow<string[], string, Color, Color, Font, ListViewGroup, string, Color, Color, string>> Ctor_StringArray_String_Color_Color_Font_ListViewGroup_TestData()
     {
-        yield return new object[] { null, null, Color.Empty, Color.Empty, null, null, string.Empty, SystemColors.WindowText, SystemColors.Window, string.Empty };
-        yield return new object[] { Array.Empty<string>(), null, Color.Empty, Color.Empty, null, null, string.Empty, SystemColors.WindowText, SystemColors.Window, string.Empty };
-        yield return new object[] { new string[] { null }, string.Empty, Color.Empty, Color.Empty, null, new ListViewGroup(), string.Empty, SystemColors.WindowText, SystemColors.Window, string.Empty };
-        yield return new object[] { new string[] { "text" }, "imageKey", Color.Blue, Color.Red, SystemFonts.MenuFont, new ListViewGroup(), "imageKey", Color.Blue, Color.Red, "text" };
+        yield return new(null, null, Color.Empty, Color.Empty, null, null, string.Empty, SystemColors.WindowText, SystemColors.Window, string.Empty);
+        yield return new(Array.Empty<string>(), null, Color.Empty, Color.Empty, null, null, string.Empty, SystemColors.WindowText, SystemColors.Window, string.Empty);
+        yield return new(new string[] { null }, string.Empty, Color.Empty, Color.Empty, null, new ListViewGroup(), string.Empty, SystemColors.WindowText, SystemColors.Window, string.Empty);
+        yield return new(new string[] { "text" }, "imageKey", Color.Blue, Color.Red, SystemFonts.MenuFont, new ListViewGroup(), "imageKey", Color.Blue, Color.Red, "text");
     }
 
     [Theory]
@@ -79,12 +80,12 @@ public class ListViewItemTests
         Assert.True(item.UseItemStyleForSubItems);
     }
 
-    public static IEnumerable<object[]> Ctor_StringArray_Int_Color_Color_Font_ListViewGroup_TestData()
+    public static IEnumerable<TheoryDataRow<string[], int, Color, Color, Font, ListViewGroup, Color, Color, string>> Ctor_StringArray_Int_Color_Color_Font_ListViewGroup_TestData()
     {
-        yield return new object[] { null, -1, Color.Empty, Color.Empty, null, null, SystemColors.WindowText, SystemColors.Window, string.Empty };
-        yield return new object[] { Array.Empty<string>(), 0, Color.Empty, Color.Empty, null, null, SystemColors.WindowText, SystemColors.Window, string.Empty };
-        yield return new object[] { new string[] { null }, 1, Color.Empty, Color.Empty, null, new ListViewGroup(), SystemColors.WindowText, SystemColors.Window, string.Empty };
-        yield return new object[] { new string[] { "text" }, 2, Color.Blue, Color.Red, SystemFonts.MenuFont, new ListViewGroup(), Color.Blue, Color.Red, "text" };
+        yield return new(null, -1, Color.Empty, Color.Empty, null, null, SystemColors.WindowText, SystemColors.Window, string.Empty);
+        yield return new(Array.Empty<string>(), 0, Color.Empty, Color.Empty, null, null, SystemColors.WindowText, SystemColors.Window, string.Empty);
+        yield return new(new string[] { null }, 1, Color.Empty, Color.Empty, null, new ListViewGroup(), SystemColors.WindowText, SystemColors.Window, string.Empty);
+        yield return new(new string[] { "text" }, 2, Color.Blue, Color.Red, SystemFonts.MenuFont, new ListViewGroup(), Color.Blue, Color.Red, "text");
     }
 
     [Theory]
@@ -117,12 +118,12 @@ public class ListViewItemTests
         Assert.True(item.UseItemStyleForSubItems);
     }
 
-    public static IEnumerable<object[]> Ctor_StringArray_String_Color_Color_Font_TestData()
+    public static IEnumerable<TheoryDataRow<string[], string, Color, Color, Font, string, Color, Color, string>> Ctor_StringArray_String_Color_Color_Font_TestData()
     {
-        yield return new object[] { null, null, Color.Empty, Color.Empty, null, string.Empty, SystemColors.WindowText, SystemColors.Window, string.Empty };
-        yield return new object[] { Array.Empty<string>(), null, Color.Empty, Color.Empty, null, string.Empty, SystemColors.WindowText, SystemColors.Window, string.Empty };
-        yield return new object[] { new string[] { null }, string.Empty, Color.Empty, Color.Empty, null, string.Empty, SystemColors.WindowText, SystemColors.Window, string.Empty };
-        yield return new object[] { new string[] { "text" }, "imageKey", Color.Blue, Color.Red, SystemFonts.MenuFont, "imageKey", Color.Blue, Color.Red, "text" };
+        yield return new(null, null, Color.Empty, Color.Empty, null, string.Empty, SystemColors.WindowText, SystemColors.Window, string.Empty);
+        yield return new(Array.Empty<string>(), null, Color.Empty, Color.Empty, null, string.Empty, SystemColors.WindowText, SystemColors.Window, string.Empty);
+        yield return new(new string[] { null }, string.Empty, Color.Empty, Color.Empty, null, string.Empty, SystemColors.WindowText, SystemColors.Window, string.Empty);
+        yield return new(new string[] { "text" }, "imageKey", Color.Blue, Color.Red, SystemFonts.MenuFont, "imageKey", Color.Blue, Color.Red, "text");
     }
 
     [Theory]
@@ -155,12 +156,12 @@ public class ListViewItemTests
         Assert.True(item.UseItemStyleForSubItems);
     }
 
-    public static IEnumerable<object[]> Ctor_StringArray_Int_Color_Color_Font_TestData()
+    public static IEnumerable<TheoryDataRow<string[], int, Color, Color, Font, Color, Color, string>> Ctor_StringArray_Int_Color_Color_Font_TestData()
     {
-        yield return new object[] { null, -1, Color.Empty, Color.Empty, null, SystemColors.WindowText, SystemColors.Window, string.Empty };
-        yield return new object[] { Array.Empty<string>(), 0, Color.Empty, Color.Empty, null, SystemColors.WindowText, SystemColors.Window, string.Empty };
-        yield return new object[] { new string[] { null }, 1, Color.Empty, Color.Empty, null, SystemColors.WindowText, SystemColors.Window, string.Empty };
-        yield return new object[] { new string[] { "text" }, 2, Color.Blue, Color.Red, SystemFonts.MenuFont, Color.Blue, Color.Red, "text" };
+        yield return new(null, -1, Color.Empty, Color.Empty, null, SystemColors.WindowText, SystemColors.Window, string.Empty);
+        yield return new(Array.Empty<string>(), 0, Color.Empty, Color.Empty, null, SystemColors.WindowText, SystemColors.Window, string.Empty);
+        yield return new(new string[] { null }, 1, Color.Empty, Color.Empty, null, SystemColors.WindowText, SystemColors.Window, string.Empty);
+        yield return new(new string[] { "text" }, 2, Color.Blue, Color.Red, SystemFonts.MenuFont, Color.Blue, Color.Red, "text");
     }
 
     [Theory]
@@ -193,11 +194,11 @@ public class ListViewItemTests
         Assert.True(item.UseItemStyleForSubItems);
     }
 
-    public static IEnumerable<object[]> Ctor_ListViewSubItemArray_String_ListViewGroup_TestData()
+    public static IEnumerable<TheoryDataRow<ListViewItem.ListViewSubItem[], string, ListViewGroup, string, string>> Ctor_ListViewSubItemArray_String_ListViewGroup_TestData()
     {
-        yield return new object[] { Array.Empty<ListViewItem.ListViewSubItem>(), null, null, string.Empty, string.Empty };
-        yield return new object[] { new ListViewItem.ListViewSubItem[] { new(null, "text") }, string.Empty, null, string.Empty, "text" };
-        yield return new object[] { new ListViewItem.ListViewSubItem[] { new(null, "text") }, "imageKey", new ListViewGroup(), "imageKey", "text" };
+        yield return new(Array.Empty<ListViewItem.ListViewSubItem>(), null, null, string.Empty, string.Empty);
+        yield return new(new ListViewItem.ListViewSubItem[] { new(null, "text") }, string.Empty, null, string.Empty, "text");
+        yield return new(new ListViewItem.ListViewSubItem[] { new(null, "text") }, "imageKey", new ListViewGroup(), "imageKey", "text");
     }
 
     [Theory]
@@ -230,11 +231,11 @@ public class ListViewItemTests
         Assert.True(item.UseItemStyleForSubItems);
     }
 
-    public static IEnumerable<object[]> Ctor_ListViewSubItemArray_Int_ListViewGroup_TestData()
+    public static IEnumerable<TheoryDataRow<ListViewItem.ListViewSubItem[], int, ListViewGroup, string>> Ctor_ListViewSubItemArray_Int_ListViewGroup_TestData()
     {
-        yield return new object[] { Array.Empty<ListViewItem.ListViewSubItem>(), 0, null, string.Empty };
-        yield return new object[] { new ListViewItem.ListViewSubItem[] { new(null, "text") }, 1, null, "text" };
-        yield return new object[] { new ListViewItem.ListViewSubItem[] { new(null, "text") }, -1, new ListViewGroup(), "text" };
+        yield return new(Array.Empty<ListViewItem.ListViewSubItem>(), 0, null, string.Empty);
+        yield return new(new ListViewItem.ListViewSubItem[] { new(null, "text") }, 1, null, "text");
+        yield return new(new ListViewItem.ListViewSubItem[] { new(null, "text") }, -1, new ListViewGroup(), "text");
     }
 
     [Theory]
@@ -267,12 +268,12 @@ public class ListViewItemTests
         Assert.True(item.UseItemStyleForSubItems);
     }
 
-    public static IEnumerable<object[]> Ctor_StringArray_String_ListViewGroup_TestData()
+    public static IEnumerable<TheoryDataRow<string[], string, ListViewGroup, string, string>> Ctor_StringArray_String_ListViewGroup_TestData()
     {
-        yield return new object[] { null, null, null, string.Empty, string.Empty };
-        yield return new object[] { Array.Empty<string>(), null, null, string.Empty, string.Empty };
-        yield return new object[] { new string[] { null }, string.Empty, new ListViewGroup(), string.Empty, string.Empty };
-        yield return new object[] { new string[] { "text" }, "imageKey", new ListViewGroup(), "imageKey", "text" };
+        yield return new(null, null, null, string.Empty, string.Empty);
+        yield return new(Array.Empty<string>(), null, null, string.Empty, string.Empty);
+        yield return new(new string[] { null }, string.Empty, new ListViewGroup(), string.Empty, string.Empty);
+        yield return new(new string[] { "text" }, "imageKey", new ListViewGroup(), "imageKey", "text");
     }
 
     [Theory]
@@ -305,12 +306,12 @@ public class ListViewItemTests
         Assert.True(item.UseItemStyleForSubItems);
     }
 
-    public static IEnumerable<object[]> Ctor_StringArray_Int_ListViewGroup_TestData()
+    public static IEnumerable<TheoryDataRow<string[], int, ListViewGroup, string>> Ctor_StringArray_Int_ListViewGroup_TestData()
     {
-        yield return new object[] { null, -1, null, string.Empty };
-        yield return new object[] { Array.Empty<string>(), 0, null, string.Empty };
-        yield return new object[] { new string[] { null }, 1, new ListViewGroup(), string.Empty };
-        yield return new object[] { new string[] { "text" }, 2, new ListViewGroup(), "text" };
+        yield return new(null, -1, null, string.Empty);
+        yield return new(Array.Empty<string>(), 0, null, string.Empty);
+        yield return new(new string[] { null }, 1, new ListViewGroup(), string.Empty);
+        yield return new(new string[] { "text" }, 2, new ListViewGroup(), "text");
     }
 
     [Theory]
@@ -343,11 +344,11 @@ public class ListViewItemTests
         Assert.True(item.UseItemStyleForSubItems);
     }
 
-    public static IEnumerable<object[]> Ctor_String_String_ListViewGroup_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, ListViewGroup, string, string>> Ctor_String_String_ListViewGroup_TestData()
     {
-        yield return new object[] { null, null, null, string.Empty, string.Empty };
-        yield return new object[] { string.Empty, string.Empty, new ListViewGroup(), string.Empty, string.Empty };
-        yield return new object[] { "text", "imageKey", new ListViewGroup(), "text", "imageKey" };
+        yield return new(null, null, null, string.Empty, string.Empty);
+        yield return new(string.Empty, string.Empty, new ListViewGroup(), string.Empty, string.Empty);
+        yield return new("text", "imageKey", new ListViewGroup(), "text", "imageKey");
     }
 
     [Theory]
@@ -381,11 +382,11 @@ public class ListViewItemTests
         Assert.True(item.UseItemStyleForSubItems);
     }
 
-    public static IEnumerable<object[]> Ctor_String_Int_ListViewGroup_TestData()
+    public static IEnumerable<TheoryDataRow<string, int, ListViewGroup, string>> Ctor_String_Int_ListViewGroup_TestData()
     {
-        yield return new object[] { null, -1, null, string.Empty };
-        yield return new object[] { string.Empty, 0, new ListViewGroup(), string.Empty };
-        yield return new object[] { "text", 1, new ListViewGroup(), "text" };
+        yield return new(null, -1, null, string.Empty);
+        yield return new(string.Empty, 0, new ListViewGroup(), string.Empty);
+        yield return new("text", 1, new ListViewGroup(), "text");
     }
 
     [Theory]
@@ -419,11 +420,11 @@ public class ListViewItemTests
         Assert.True(item.UseItemStyleForSubItems);
     }
 
-    public static IEnumerable<object[]> Ctor_ListViewSubItemArray_String_TestData()
+    public static IEnumerable<TheoryDataRow<ListViewItem.ListViewSubItem[], string, string, string>> Ctor_ListViewSubItemArray_String_TestData()
     {
-        yield return new object[] { Array.Empty<ListViewItem.ListViewSubItem>(), null, string.Empty, string.Empty };
-        yield return new object[] { new ListViewItem.ListViewSubItem[] { new(null, "text") }, string.Empty, string.Empty, "text" };
-        yield return new object[] { new ListViewItem.ListViewSubItem[] { new(null, "text") }, "imageKey", "imageKey", "text" };
+        yield return new(Array.Empty<ListViewItem.ListViewSubItem>(), null, string.Empty, string.Empty);
+        yield return new(new ListViewItem.ListViewSubItem[] { new(null, "text") }, string.Empty, string.Empty, "text");
+        yield return new(new ListViewItem.ListViewSubItem[] { new(null, "text") }, "imageKey", "imageKey", "text");
     }
 
     [Theory]
@@ -456,11 +457,11 @@ public class ListViewItemTests
         Assert.True(item.UseItemStyleForSubItems);
     }
 
-    public static IEnumerable<object[]> Ctor_ListViewSubItemArray_Int_TestData()
+    public static IEnumerable<TheoryDataRow<ListViewItem.ListViewSubItem[], int, string>> Ctor_ListViewSubItemArray_Int_TestData()
     {
-        yield return new object[] { Array.Empty<ListViewItem.ListViewSubItem>(), 0, string.Empty };
-        yield return new object[] { new ListViewItem.ListViewSubItem[] { new(null, "text") }, 1, "text" };
-        yield return new object[] { new ListViewItem.ListViewSubItem[] { new(null, "text") }, -1, "text" };
+        yield return new(Array.Empty<ListViewItem.ListViewSubItem>(), 0, string.Empty);
+        yield return new(new ListViewItem.ListViewSubItem[] { new(null, "text") }, 1, "text");
+        yield return new(new ListViewItem.ListViewSubItem[] { new(null, "text") }, -1, "text");
     }
 
     [Theory]
@@ -493,12 +494,12 @@ public class ListViewItemTests
         Assert.True(item.UseItemStyleForSubItems);
     }
 
-    public static IEnumerable<object[]> Ctor_StringArray_ListViewGroup_TestData()
+    public static IEnumerable<TheoryDataRow<string[], ListViewGroup, string>> Ctor_StringArray_ListViewGroup_TestData()
     {
-        yield return new object[] { null, null, string.Empty };
-        yield return new object[] { Array.Empty<string>(), null, string.Empty };
-        yield return new object[] { new string[] { null }, new ListViewGroup(), string.Empty };
-        yield return new object[] { new string[] { "text" }, new ListViewGroup(), "text" };
+        yield return new(null, null, string.Empty);
+        yield return new(Array.Empty<string>(), null, string.Empty);
+        yield return new(new string[] { null }, new ListViewGroup(), string.Empty);
+        yield return new(new string[] { "text" }, new ListViewGroup(), "text");
     }
 
     [Theory]
@@ -531,12 +532,12 @@ public class ListViewItemTests
         Assert.True(item.UseItemStyleForSubItems);
     }
 
-    public static IEnumerable<object[]> Ctor_StringArray_String_TestData()
+    public static IEnumerable<TheoryDataRow<string[], string, string, string>> Ctor_StringArray_String_TestData()
     {
-        yield return new object[] { null, null, string.Empty, string.Empty };
-        yield return new object[] { Array.Empty<string>(), null, string.Empty, string.Empty };
-        yield return new object[] { new string[] { null }, string.Empty, string.Empty, string.Empty };
-        yield return new object[] { new string[] { "text" }, "imageKey", "imageKey", "text" };
+        yield return new(null, null, string.Empty, string.Empty);
+        yield return new(Array.Empty<string>(), null, string.Empty, string.Empty);
+        yield return new(new string[] { null }, string.Empty, string.Empty, string.Empty);
+        yield return new(new string[] { "text" }, "imageKey", "imageKey", "text");
     }
 
     [Theory]
@@ -569,12 +570,12 @@ public class ListViewItemTests
         Assert.True(item.UseItemStyleForSubItems);
     }
 
-    public static IEnumerable<object[]> Ctor_StringArray_Int_TestData()
+    public static IEnumerable<TheoryDataRow<string[], int, string>> Ctor_StringArray_Int_TestData()
     {
-        yield return new object[] { null, -1, string.Empty };
-        yield return new object[] { Array.Empty<string>(), 0, string.Empty };
-        yield return new object[] { new string[] { null }, 1, string.Empty };
-        yield return new object[] { new string[] { "text" }, 2, "text" };
+        yield return new(null, -1, string.Empty);
+        yield return new(Array.Empty<string>(), 0, string.Empty);
+        yield return new(new string[] { null }, 1, string.Empty);
+        yield return new(new string[] { "text" }, 2, "text");
     }
 
     [Theory]
@@ -607,11 +608,11 @@ public class ListViewItemTests
         Assert.True(item.UseItemStyleForSubItems);
     }
 
-    public static IEnumerable<object[]> Ctor_String_ListViewGroup_TestData()
+    public static IEnumerable<TheoryDataRow<string, ListViewGroup, string>> Ctor_String_ListViewGroup_TestData()
     {
-        yield return new object[] { null, null, string.Empty };
-        yield return new object[] { string.Empty, null, string.Empty };
-        yield return new object[] { "text", new ListViewGroup(), "text" };
+        yield return new(null, null, string.Empty);
+        yield return new(string.Empty, null, string.Empty);
+        yield return new("text", new ListViewGroup(), "text");
     }
 
     [Theory]
@@ -645,11 +646,11 @@ public class ListViewItemTests
         Assert.True(item.UseItemStyleForSubItems);
     }
 
-    public static IEnumerable<object[]> Ctor_String_String_TestData()
+    public static IEnumerable<TheoryDataRow<string, string, string, string>> Ctor_String_String_TestData()
     {
-        yield return new object[] { null, null, string.Empty, string.Empty };
-        yield return new object[] { string.Empty, string.Empty, string.Empty, string.Empty };
-        yield return new object[] { "text", "imageKey", "text", "imageKey" };
+        yield return new(null, null, string.Empty, string.Empty);
+        yield return new(string.Empty, string.Empty, string.Empty, string.Empty);
+        yield return new("text", "imageKey", "text", "imageKey");
     }
 
     [Theory]
@@ -683,11 +684,11 @@ public class ListViewItemTests
         Assert.True(item.UseItemStyleForSubItems);
     }
 
-    public static IEnumerable<object[]> Ctor_String_Int_TestData()
+    public static IEnumerable<TheoryDataRow<string, int, string>> Ctor_String_Int_TestData()
     {
-        yield return new object[] { null, -1, string.Empty };
-        yield return new object[] { string.Empty, 0, string.Empty };
-        yield return new object[] { "text", 1, "text" };
+        yield return new(null, -1, string.Empty);
+        yield return new(string.Empty, 0, string.Empty);
+        yield return new("text", 1, "text");
     }
 
     [Theory]
@@ -721,10 +722,10 @@ public class ListViewItemTests
         Assert.True(item.UseItemStyleForSubItems);
     }
 
-    public static IEnumerable<object[]> Ctor_ListViewGroup_TestData()
+    public static IEnumerable<TheoryDataRow<ListViewGroup>> Ctor_ListViewGroup_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new ListViewGroup() };
+        yield return new(null);
+        yield return new(new ListViewGroup());
     }
 
     [Theory]
@@ -758,12 +759,12 @@ public class ListViewItemTests
         Assert.True(item.UseItemStyleForSubItems);
     }
 
-    public static IEnumerable<object[]> Ctor_StringArray_TestData()
+    public static IEnumerable<TheoryDataRow<string[], string>> Ctor_StringArray_TestData()
     {
-        yield return new object[] { null, string.Empty };
-        yield return new object[] { Array.Empty<string>(), string.Empty };
-        yield return new object[] { new string[] { null }, string.Empty };
-        yield return new object[] { new string[] { "text" }, "text" };
+        yield return new(null, string.Empty);
+        yield return new(Array.Empty<string>(), string.Empty);
+        yield return new(new string[] { null }, string.Empty);
+        yield return new(new string[] { "text" }, "text");
     }
 
     [Theory]
@@ -846,10 +847,10 @@ public class ListViewItemTests
         Assert.Throws<ArgumentNullException>("subItems", () => new ListViewItem(subItems, 1, new ListViewGroup()));
     }
 
-    public static IEnumerable<object[]> BackColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> BackColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.Window };
-        yield return new object[] { Color.Red, Color.Red };
+        yield return new(Color.Empty, SystemColors.Window);
+        yield return new(Color.Red, Color.Red);
     }
 
     [WinFormsTheory]
@@ -901,12 +902,12 @@ public class ListViewItemTests
         Assert.Equal(expected, item.BackColor);
     }
 
-    public static IEnumerable<object[]> ForeColor_Set_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color>> ForeColor_Set_TestData()
     {
-        yield return new object[] { Color.Empty, SystemColors.WindowText };
-        yield return new object[] { Color.White, Color.White };
-        yield return new object[] { Color.Black, Color.Black };
-        yield return new object[] { Color.Red, Color.Red };
+        yield return new(Color.Empty, SystemColors.WindowText);
+        yield return new(Color.White, Color.White);
+        yield return new(Color.Black, Color.Black);
+        yield return new(Color.Red, Color.Red);
     }
 
     [WinFormsTheory]
@@ -1011,6 +1012,105 @@ public class ListViewItemTests
         // Set same.
         item.Font = value;
         Assert.Equal(value ?? SystemFonts.CaptionFont, item.Font);
+    }
+
+    [WinFormsFact]
+    public void ListViewItem_Clone_AttachedItem_CopiesDataWithoutNativeIdentity()
+    {
+        // A clone of a native-backed item retains its data and appearance, but starts detached and can be added separately.
+        using Font font = new(Control.DefaultFont, FontStyle.Bold);
+        using ListView listView = new() { Visible = false };
+        _ = listView.Handle;
+        object itemTag = new();
+        object detailTag = new();
+        ListViewItem original = new("Project")
+        {
+            BackColor = Color.Navy,
+            ForeColor = Color.White,
+            Font = font,
+            ImageKey = "project",
+            Tag = itemTag,
+            UseItemStyleForSubItems = false
+        };
+        ListViewItem.ListViewSubItem detail = original.SubItems.Add("Active", Color.Green, Color.Yellow, font);
+        detail.Tag = detailTag;
+        listView.Items.Add(original);
+        int originalId = original._id;
+        Assert.NotEqual(-1, originalId);
+
+        var clone = Assert.IsType<ListViewItem>(original.Clone());
+
+        Assert.NotSame(original, clone);
+        Assert.Null(clone.ListView);
+        Assert.Equal(-1, clone.Index);
+        Assert.Equal(-1, clone._id);
+        Assert.Equal("Project", clone.Text);
+        Assert.Equal(Color.Navy, clone.BackColor);
+        Assert.Equal(Color.White, clone.ForeColor);
+        Assert.Equal(font, clone.Font);
+        Assert.Equal("project", clone.ImageKey);
+        Assert.Same(itemTag, clone.Tag);
+        Assert.False(clone.UseItemStyleForSubItems);
+        Assert.Equal(2, clone.SubItems.Count);
+        Assert.NotSame(original.SubItems[0], clone.SubItems[0]);
+        ListViewItem.ListViewSubItem clonedDetail = clone.SubItems[1];
+        Assert.NotSame(detail, clonedDetail);
+        Assert.Same(clone, clonedDetail._owner);
+        Assert.Equal("Active", clonedDetail.Text);
+        Assert.Equal(Color.Green, clonedDetail.ForeColor);
+        Assert.Equal(Color.Yellow, clonedDetail.BackColor);
+        Assert.Equal(font, clonedDetail.Font);
+        Assert.Same(detailTag, clonedDetail.Tag);
+
+        listView.Items.Add(clone);
+        clonedDetail.Text = "Complete";
+
+        Assert.Same(listView, clone.ListView);
+        Assert.Equal(0, original.Index);
+        Assert.Equal(1, clone.Index);
+        Assert.Equal(originalId, original._id);
+        Assert.NotEqual(originalId, clone._id);
+        Assert.Same(original, listView.Items[0]);
+        Assert.Same(clone, listView.Items[1]);
+        Assert.Equal("Active", detail.Text);
+        Assert.Equal("Complete", clonedDetail.Text);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ListViewItem_Clone_SubItemCollectionContainsEachClonedSubItemOnce(bool derived)
+    {
+        // Enumeration, copying and later additions on a clone, including a clone of a derived item type,
+        // see exactly the cloned subitems, with no duplicated or missing entries.
+        ListViewItem original = derived ? new DerivedListViewItem() : new ListViewItem();
+        original.Text = "Name";
+        original.SubItems.Add("Size");
+        original.SubItems.Add("Type");
+
+        ListViewItem clone = (ListViewItem)original.Clone();
+        ListViewItem.ListViewSubItemCollection subItems = clone.SubItems;
+
+        Assert.IsType(original.GetType(), clone);
+        Assert.Equal(3, subItems.Count);
+        ListViewItem.ListViewSubItem[] enumerated = subItems.Cast<ListViewItem.ListViewSubItem>().ToArray();
+        Assert.Equal(new[] { "Name", "Size", "Type" }, enumerated.Select(s => s.Text));
+        Assert.Equal(3, enumerated.Distinct().Count());
+
+        ListViewItem.ListViewSubItem[] copied = new ListViewItem.ListViewSubItem[3];
+        ((ICollection)subItems).CopyTo(copied, 0);
+        Assert.Equal(enumerated, copied);
+
+        ListViewItem.ListViewSubItem added = subItems.Add("Modified");
+        Assert.Equal(4, subItems.Count);
+        Assert.Same(added, subItems[3]);
+        Assert.Equal(3, subItems.IndexOf(added));
+        Assert.Equal(new[] { "Name", "Size", "Type", "Modified" }, subItems.Cast<ListViewItem.ListViewSubItem>().Select(s => s.Text));
+        Assert.Equal(3, original.SubItems.Count);
+    }
+
+    private class DerivedListViewItem : ListViewItem
+    {
     }
 
     [WinFormsFact]

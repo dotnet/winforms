@@ -51,5 +51,5 @@ public readonly struct BindingMemberInfo : IEquatable<BindingMemberInfo>
 
     public static bool operator !=(BindingMemberInfo a, BindingMemberInfo b) => !a.Equals(b);
 
-    public override int GetHashCode() => base.GetHashCode();
+    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(BindingMember);
 }

@@ -13,15 +13,15 @@ public partial class ControlTests
     [Collection("Sequential")]
     public class ClipboardTests
     {
-        public static IEnumerable<object[]> DoDragDrop_TestData()
+        public static IEnumerable<TheoryDataRow<object, DragDropEffects>> DoDragDrop_TestData()
         {
             foreach (DragDropEffects allowedEffects in Enum.GetValues(typeof(DragDropEffects)))
             {
-                yield return new object[] { "text", allowedEffects };
-                yield return new object[] { new DataObject(), allowedEffects };
-                yield return new object[] { new DataObject("data"), allowedEffects };
-                yield return new object[] { new Mock<IDataObject>(MockBehavior.Strict).Object, allowedEffects };
-                yield return new object[] { new Mock<IComDataObject>(MockBehavior.Strict).Object, allowedEffects };
+                yield return new("text", allowedEffects);
+                yield return new(new DataObject(), allowedEffects);
+                yield return new(new DataObject("data"), allowedEffects);
+                yield return new(new Mock<IDataObject>(MockBehavior.Strict).Object, allowedEffects);
+                yield return new(new Mock<IComDataObject>(MockBehavior.Strict).Object, allowedEffects);
             }
         }
 

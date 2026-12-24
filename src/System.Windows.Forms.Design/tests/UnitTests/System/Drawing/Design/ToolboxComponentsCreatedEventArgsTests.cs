@@ -9,11 +9,11 @@ namespace System.Drawing.Design.Tests;
 
 public class ToolboxComponentsCreatedEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_IComponentArray_TestData()
+    public static IEnumerable<TheoryDataRow<IComponent[]>> Ctor_IComponentArray_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { Array.Empty<IComponent>() };
-        yield return new object[] { new IComponent[] { null } };
+        yield return new(null);
+        yield return new(Array.Empty<IComponent>());
+        yield return new(new IComponent[] { null });
     }
 
     [Theory]

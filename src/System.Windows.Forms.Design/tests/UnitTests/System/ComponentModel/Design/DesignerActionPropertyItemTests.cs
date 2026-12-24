@@ -69,10 +69,10 @@ public class DesignerActionPropertyItemTests
         Assert.Null(item.RelatedComponent);
     }
 
-    public static IEnumerable<object[]> RelatedComponent_Set_TestData()
+    public static IEnumerable<TheoryDataRow<IComponent>> RelatedComponent_Set_TestData()
     {
-        yield return new object[] { new Component() };
-        yield return new object[] { null };
+        yield return new(new Component());
+        yield return new(null);
     }
 
     [Theory]

@@ -848,7 +848,9 @@ public unsafe partial class Control :
     // non-issue, so we deliberately leave it off rather than introduce a setter behavior change.
     public virtual object? DataContext
     {
-        get => Properties.TryGetValue(s_dataContextProperty, out object? value)
+        // An explicitly stored null is a local value that masks the parent's context, so it must not
+        // fall back to the parent like an unset value does.
+        get => Properties.TryGetValueOrNull(s_dataContextProperty, out object? value)
             ? value
             : ParentInternal?.DataContext;
         set
@@ -876,7 +878,15 @@ public unsafe partial class Control :
         => Properties.ContainsKey(s_dataContextProperty);
 
     private void ResetDataContext()
-        => Properties.RemoveValue(s_dataContextProperty);
+    {
+        object? oldValue = DataContext;
+        Properties.RemoveValue(s_dataContextProperty);
+
+        if (!Equals(oldValue, DataContext))
+        {
+            OnDataContextChanged(EventArgs.Empty);
+        }
+    }
 
     public virtual partial VisualStylesMode VisualStylesMode
     {
@@ -5059,6 +5069,9 @@ public unsafe partial class Control :
                     ChildControls = null;
                 }
 
+                DisposeFontHandle();
+                _scaledFontWrapper?.Dispose();
+                _scaledFontWrapper = null;
                 ClearDpiFonts();
                 base.Dispose(disposing);
             }
@@ -7407,21 +7420,22 @@ public unsafe partial class Control :
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     protected virtual void OnParentDataContextChanged(EventArgs e)
     {
-        if (Properties.ContainsKey(s_dataContextProperty))
+        // A null local value is a valid override, so it must be read without treating null as missing.
+        if (Properties.TryGetValueOrNull(s_dataContextProperty, out object? localValue))
         {
-            if (Equals(Properties.GetValueOrDefault<object>(s_dataContextProperty), Parent?.DataContext))
+            if (Equals(localValue, Parent?.DataContext))
             {
                 // Same as the parent context, make it ambient by removing it.
                 Properties.RemoveValue(s_dataContextProperty);
-
-                // Even though internally we don't store it any longer, and the
-                // value we had stored therefore changed, technically the value
-                // remains the same, so we don't raise the DataContextChanged event.
-                return;
             }
+
+            // Whether the local value is kept or now matches the parent, the effective value of this
+            // control and its inheriting descendants remains the same, so we don't raise the
+            // DataContextChanged event.
+            return;
         }
 
-        // In every other case we're going to raise the event.
+        // The value is inherited from the parent, so it changed along with the parent's.
         OnDataContextChanged(e);
     }
 
@@ -8785,7 +8799,9 @@ public unsafe partial class Control :
     ///  <para>
     ///   The cascade reaches parented controls only. A control created before it is parented can
     ///   miss a transition and should query <see cref="Application.SystemVisualSettings"/> when
-    ///   it creates a handle or is parented.
+    ///   it creates a handle or is parented. Each control captures its children when the cascade
+    ///   reaches it: children added after that point are not notified, and children removed or
+    ///   disposed before the cascade reaches them are skipped.
     ///  </para>
     ///  <para>
     ///   A High Contrast transition also routes each changed effective
@@ -8809,11 +8825,18 @@ public unsafe partial class Control :
             Invalidate();
         }
 
-        if (ChildControls is { } children)
+        if (ChildControls is { Count: > 0 } children)
         {
-            for (int i = 0; i < children.Count; i++)
+            // Snapshot the children because handlers can add, remove, or dispose controls during the cascade.
+            Control[] controlSnapshot = new Control[children.Count];
+            children.CopyTo(controlSnapshot, 0);
+
+            foreach (Control child in controlSnapshot)
             {
-                children[i].OnSystemVisualSettingsChanged(e);
+                if (child.ParentInternal == this)
+                {
+                    child.OnSystemVisualSettingsChanged(e);
+                }
             }
         }
 
@@ -9483,6 +9506,12 @@ public unsafe partial class Control :
         => PreProcessControlMessageInternal(target: null, ref msg);
 
     internal static PreProcessControlState PreProcessControlMessageInternal(Control? target, ref Message message)
+        => PreProcessControlMessageInternal(target, ref message, previewModifiers: null);
+
+    internal static PreProcessControlState PreProcessControlMessageInternal(
+        Control? target,
+        ref Message message,
+        Keys? previewModifiers)
     {
         target ??= FromChildHandle(message.HWnd);
 
@@ -9498,7 +9527,7 @@ public unsafe partial class Control :
 
         try
         {
-            Keys keyData = (Keys)(nint)message.WParamInternal | ModifierKeys;
+            Keys keyData = (Keys)(nint)message.WParamInternal | (previewModifiers ?? ModifierKeys);
 
             // Allow control to preview key down message.
             if (message.Msg is ((int)PInvokeCore.WM_KEYDOWN) or ((int)PInvokeCore.WM_SYSKEYDOWN))
@@ -10492,11 +10521,14 @@ public unsafe partial class Control :
         for (int i = 0; i < children.Count; i++)
         {
             Control child = children[i];
+            bool receivesFontChanged = !child.IsFontSet()
+                || child is ContainerControl { IsDpiChangeScalingRequired: true };
 
-            // ContainerControls get their own OnFontChanged Events and scale.
-            // If this scaling is caused by ResumeLayout instead of OnFontChanged,
-            // We would be scaling all container controls.
-            if (child is ContainerControl && causedByFontChanged)
+            // Skip containers that will scale through OnParentFontChanged. Containers with an explicit
+            // font do not receive that notification unless DPI scaling requires it.
+            if (causedByFontChanged
+                && child is ContainerControl
+                && receivesFontChanged)
             {
                 continue;
             }
@@ -10510,7 +10542,10 @@ public unsafe partial class Control :
                 }
             }
 
-            child.Scale(includedFactor, excludedFactor, requestingControl, causedByFontChanged);
+            // An explicit font also stops notifications at non-container controls (for example, Panel).
+            // Scale their descendants recursively instead of waiting for a font change that will not arrive.
+            bool scaleDescendantsThroughFontChanged = causedByFontChanged && receivesFontChanged;
+            child.Scale(includedFactor, excludedFactor, requestingControl, scaleDescendantsThroughFontChanged);
         }
     }
 
@@ -11871,9 +11906,14 @@ public unsafe partial class Control :
         WINDOW_STYLE currentStyle = WindowStyle;
         WINDOW_EX_STYLE currentExtendedStyle = ExtendedWindowStyle;
 
-        // Resolve the Form's lazy visibility.
-        if ((_state & States.Visible) != 0)
+        if (this is Form { TopLevel: true, ProcessingShowWindow: true })
         {
+            // Let ShowWindow complete the native visibility transition so the shell is notified.
+            cp.Style = (cp.Style & ~(int)WINDOW_STYLE.WS_VISIBLE) | ((int)currentStyle & (int)WINDOW_STYLE.WS_VISIBLE);
+        }
+        else if ((_state & States.Visible) != 0)
+        {
+            // Resolve the Form's lazy visibility.
             cp.Style |= (int)WINDOW_STYLE.WS_VISIBLE;
         }
 

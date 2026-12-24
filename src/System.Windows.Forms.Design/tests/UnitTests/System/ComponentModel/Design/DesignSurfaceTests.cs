@@ -3,9 +3,13 @@
 
 #nullable disable
 
+using System.CodeDom;
+using System.CodeDom.Compiler;
+using System.Collections;
 using System.ComponentModel.Design.Serialization;
 using System.Reflection;
 using System.Windows.Forms.Design;
+using Microsoft.CSharp;
 using Moq;
 
 namespace System.ComponentModel.Design.Tests;
@@ -34,7 +38,7 @@ public class DesignSurfaceTests
         Assert.Throws<InvalidOperationException>(() => surface.View);
     }
 
-    public static IEnumerable<object[]> Ctor_IServiceProvider_TestData()
+    public static IEnumerable<TheoryDataRow<IServiceProvider>> Ctor_IServiceProvider_TestData()
     {
         Mock<IServiceProvider> mockServiceProvider = new(MockBehavior.Strict);
         mockServiceProvider
@@ -46,8 +50,8 @@ public class DesignSurfaceTests
         mockServiceProvider
             .Setup(p => p.GetService(typeof(IHelpService)))
             .Returns(null);
-        yield return new object[] { null };
-        yield return new object[] { mockServiceProvider.Object };
+        yield return new(null);
+        yield return new(mockServiceProvider.Object);
     }
 
     [WinFormsTheory]
@@ -267,12 +271,12 @@ public class DesignSurfaceTests
         Assert.Same(container, container.GetService(container.GetType()));
     }
 
-    public static IEnumerable<object[]> ServiceContainer_FixedService_TestData()
+    public static IEnumerable<TheoryDataRow<Type>> ServiceContainer_FixedService_TestData()
     {
-        yield return new object[] { typeof(IDesignerHost) };
-        yield return new object[] { typeof(IContainer) };
-        yield return new object[] { typeof(IComponentChangeService) };
-        yield return new object[] { typeof(IDesignerLoaderHost2) };
+        yield return new(typeof(IDesignerHost));
+        yield return new(typeof(IContainer));
+        yield return new(typeof(IComponentChangeService));
+        yield return new(typeof(IDesignerLoaderHost2));
     }
 
     [WinFormsTheory]
@@ -334,9 +338,17 @@ public class DesignSurfaceTests
     [InlineData(typeof(EmptySupportedTechnologiesRootDesignerComponent))]
     public void DesignSurface_View_GetWithInvalidSupportedTechnologies_ThrowsNotSupportedException(Type rootComponentType)
     {
+        // The root loads with its root designer, but View reports that no view technology is
+        // available instead of asking the designer for a view.
         using SubDesignSurface surface = new();
         surface.BeginLoad(rootComponentType);
-        Assert.Throws<NotSupportedException>(() => surface.View);
+        Assert.True(surface.IsLoaded);
+        Assert.Empty(surface.LoadErrors);
+        IComponent rootComponent = surface.Host.RootComponent;
+        Assert.IsType(rootComponentType, rootComponent);
+        Assert.IsAssignableFrom<IRootDesigner>(surface.Host.GetDesigner(rootComponent));
+        NotSupportedException exception = Assert.Throws<NotSupportedException>(() => surface.View);
+        Assert.Equal(SR.DesignSurfaceNoSupportedTechnology, exception.Message);
     }
 
     [WinFormsFact]
@@ -361,12 +373,12 @@ public class DesignSurfaceTests
         Assert.Same(exception, Assert.Throws<InvalidOperationException>(() => surface.View).InnerException);
     }
 
-    public static IEnumerable<object[]> View_GetLoadError_TestData()
+    public static IEnumerable<TheoryDataRow<object[]>> View_GetLoadError_TestData()
     {
-        yield return new object[] { Array.Empty<object>() };
-        yield return new object[] { new object[] { new InvalidOperationException() } };
-        yield return new object[] { new object[] { "Error" } };
-        yield return new object[] { new object[] { null } };
+        yield return new(Array.Empty<object>());
+        yield return new(new object[] { new InvalidOperationException() });
+        yield return new(new object[] { "Error" });
+        yield return new(new object[] { null });
     }
 
     [WinFormsTheory]
@@ -383,28 +395,28 @@ public class DesignSurfaceTests
         Assert.Throws<InvalidOperationException>(() => surface.View);
     }
 
-    public static IEnumerable<object[]> BeginLoad_TestData()
+    public static IEnumerable<TheoryDataRow<IServiceProvider>> BeginLoad_TestData()
     {
-        yield return new object[] { null };
+        yield return new(null);
 
         Mock<IServiceProvider> nullMockServiceProvider = new(MockBehavior.Strict);
         nullMockServiceProvider
             .Setup(p => p.GetService(typeof(IDesignerEventService)))
             .Returns(null);
-        yield return new object[] { nullMockServiceProvider.Object };
+        yield return new(nullMockServiceProvider.Object);
 
         Mock<IServiceProvider> invalidMockServiceProvider = new(MockBehavior.Strict);
         invalidMockServiceProvider
             .Setup(p => p.GetService(typeof(IDesignerEventService)))
             .Returns(new object());
-        yield return new object[] { invalidMockServiceProvider.Object };
+        yield return new(invalidMockServiceProvider.Object);
 
         Mock<IDesignerEventService> mockDesignerEventService = new(MockBehavior.Strict);
         Mock<IServiceProvider> mockServiceProvider = new(MockBehavior.Strict);
         mockServiceProvider
             .Setup(p => p.GetService(typeof(IDesignerEventService)))
             .Returns(mockDesignerEventService.Object);
-        yield return new object[] { mockServiceProvider.Object };
+        yield return new(mockServiceProvider.Object);
     }
 
     [WinFormsTheory]
@@ -606,6 +618,68 @@ public class DesignSurfaceTests
         mockLoader.Verify(l => l.BeginLoad(host), Times.Exactly(2));
     }
 
+    [WinFormsTheory]
+    [InlineData(true, null)]
+    [InlineData(true, 0)]
+    [InlineData(true, 2)]
+    [InlineData(false, null)]
+    [InlineData(false, 0)]
+    [InlineData(false, 2)]
+    public void DesignSurface_BeginLoad_ReportsLoaderResultToLoadedHandlers(bool successful, int? errorCount)
+    {
+        // Completing a load delivers the same result to both subscribers, including any loader diagnostics.
+        using DesignSurface surface = new();
+        object[] diagnostics = errorCount == 2
+            ? [new InvalidOperationException("First diagnostic."), new InvalidOperationException("Second diagnostic.")]
+            : [];
+        ICollection errors = errorCount is null ? null : new List<object>(diagnostics);
+        List<(object Sender, LoadedEventArgs Result, bool IsLoaded, ICollection LoadErrors)> first = [];
+        List<(object Sender, LoadedEventArgs Result)> second = [];
+        surface.Loaded += (sender, e) => first.Add((sender, e, surface.IsLoaded, surface.LoadErrors));
+        surface.Loaded += (sender, e) => second.Add((sender, e));
+
+        surface.BeginLoad(new ResultReportingLoader(successful, errors));
+
+        var (firstSender, result, isLoaded, loadErrors) = Assert.Single(first);
+        var (secondSender, secondResult) = Assert.Single(second);
+        Assert.Same(surface, firstSender);
+        Assert.Same(surface, secondSender);
+        Assert.Same(result, secondResult);
+        Assert.Equal(successful, result.HasSucceeded);
+        Assert.Equal(successful, isLoaded);
+        if (errors is null)
+        {
+            Assert.Empty(result.Errors);
+            Assert.Empty(loadErrors);
+        }
+        else
+        {
+            Assert.Same(errors, result.Errors);
+            Assert.Same(errors, loadErrors);
+            Assert.Equal(diagnostics, result.Errors.Cast<object>());
+        }
+    }
+
+    [WinFormsFact]
+    public void DesignSurface_BeginLoad_CodeDomParseFailure_ReportsOriginalException()
+    {
+        // A parsing failure reaches Loaded as the original exception rather than a replacement load error.
+        InvalidOperationException parseError = new("Parsing failed.");
+        using FailingCodeDomProvider provider = new(parseError);
+        using DesignSurface surface = new();
+        List<(object Sender, LoadedEventArgs Result, bool IsLoaded, ICollection LoadErrors)> notifications = [];
+        surface.Loaded += (sender, e) => notifications.Add((sender, e, surface.IsLoaded, surface.LoadErrors));
+
+        surface.BeginLoad(new ParsingDesignerLoader(provider));
+
+        var (sender, result, isLoaded, loadErrors) = Assert.Single(notifications);
+        Assert.Same(surface, sender);
+        Assert.False(result.HasSucceeded);
+        Assert.False(isLoaded);
+        Assert.Same(loadErrors, result.Errors);
+        Assert.Same(parseError, Assert.Single(result.Errors));
+    }
+
     [WinFormsFact]
     public void DesignSurface_BeginLoad_InvokeDefaultIExtenderProvider_Success()
     {
@@ -684,10 +758,10 @@ public class DesignSurfaceTests
         Assert.Empty(defaultProviderService.GetExtenderProviders());
     }
 
-    public static IEnumerable<object[]> BeginLoad_InvalidIExtenderProvider_TestData()
+    public static IEnumerable<TheoryDataRow<object>> BeginLoad_InvalidIExtenderProvider_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
+        yield return new(null);
+        yield return new(new());
     }
 
     [WinFormsTheory]
@@ -1191,8 +1265,14 @@ public class DesignSurfaceTests
         Mock<DesignerLoader> mockLoader = new(MockBehavior.Strict);
         mockLoader
             .Setup(l => l.BeginLoad(host));
+        InvalidOperationException loaderException = new();
+        mockLoader
+            .Setup(l => l.Dispose())
+            .Throws(loaderException);
         surface.BeginLoad(mockLoader.Object);
-        Assert.Throws<InvalidOperationException>(surface.Dispose);
+
+        // The loader's own exception reaches the caller rather than being replaced by a host disposal error.
+        Assert.Same(loaderException, Assert.Throws<InvalidOperationException>(surface.Dispose));
         Assert.True(host.Loading);
 
         // Should not throw again.
@@ -1209,11 +1289,17 @@ public class DesignSurfaceTests
         Mock<DesignerLoader> mockLoader = new(MockBehavior.Strict);
         mockLoader
             .Setup(l => l.BeginLoad(host));
+        InvalidOperationException loaderException = new();
+        mockLoader
+            .Setup(l => l.Dispose())
+            .Throws(loaderException);
         surface.BeginLoad(mockLoader.Object);
         Assert.True(host.Loading);
         Assert.True(host.InTransaction);
         Assert.Equal("Transaction1", host.TransactionDescription);
-        Assert.Throws<InvalidOperationException>(surface.Dispose);
+
+        // The loader's own exception reaches the caller rather than being replaced by a host disposal error.
+        Assert.Same(loaderException, Assert.Throws<InvalidOperationException>(surface.Dispose));
         Assert.True(host.Loading);
         Assert.True(host.InTransaction);
         Assert.Equal("Transaction1", host.TransactionDescription);
@@ -1293,8 +1379,14 @@ public class DesignSurfaceTests
         Mock<DesignerLoader> mockLoader = new(MockBehavior.Strict);
         mockLoader
             .Setup(l => l.BeginLoad(host));
+        InvalidOperationException loaderException = new();
+        mockLoader
+            .Setup(l => l.Dispose())
+            .Throws(loaderException);
         surface.BeginLoad(mockLoader.Object);
-        Assert.Throws<InvalidOperationException>(() => surface.Dispose(true));
+
+        // The loader's own exception reaches the caller rather than being replaced by a host disposal error.
+        Assert.Same(loaderException, Assert.Throws<InvalidOperationException>(() => surface.Dispose(true)));
         Assert.True(host.Loading);
 
         // Should not throw again.
@@ -1328,11 +1420,17 @@ public class DesignSurfaceTests
         Mock<DesignerLoader> mockLoader = new(MockBehavior.Strict);
         mockLoader
             .Setup(l => l.BeginLoad(host));
+        InvalidOperationException loaderException = new();
+        mockLoader
+            .Setup(l => l.Dispose())
+            .Throws(loaderException);
         surface.BeginLoad(mockLoader.Object);
         Assert.True(host.Loading);
         Assert.True(host.InTransaction);
         Assert.Equal("Transaction1", host.TransactionDescription);
-        Assert.Throws<InvalidOperationException>(() => surface.Dispose(true));
+
+        // The loader's own exception reaches the caller rather than being replaced by a host disposal error.
+        Assert.Same(loaderException, Assert.Throws<InvalidOperationException>(() => surface.Dispose(true)));
         Assert.True(host.Loading);
         Assert.True(host.InTransaction);
         Assert.Equal("Transaction1", host.TransactionDescription);
@@ -1594,10 +1692,10 @@ public class DesignSurfaceTests
         Assert.Equal(1, callCount);
     }
 
-    public static IEnumerable<object[]> LoadedEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<LoadedEventArgs>> LoadedEventArgs_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new LoadedEventArgs(false, null) };
+        yield return new(null);
+        yield return new(new LoadedEventArgs(false, null));
     }
 
     [WinFormsTheory]
@@ -1710,6 +1808,59 @@ public class DesignSurfaceTests
         surface.ViewActivated -= handler;
         surface.OnViewActivate(eventArgs);
         Assert.Equal(1, callCount);
+    }
+
+    /// <summary>
+    ///  Completes a load with a supplied outcome and error collection.
+    /// </summary>
+    private sealed class ResultReportingLoader(bool successful, ICollection errors) : DesignerLoader
+    {
+        /// <inheritdoc/>
+        public override void BeginLoad(IDesignerLoaderHost host)
+        {
+            if (successful)
+            {
+                host.CreateComponent(typeof(RootDesignerComponent));
+            }
+
+            host.EndLoad(typeof(RootDesignerComponent).FullName, successful, errors);
+        }
+
+        /// <inheritdoc/>
+        public override void Dispose()
+        {
+        }
+    }
+
+    /// <summary>
+    ///  Delegates parsing to a CodeDOM provider without reading or writing a file.
+    /// </summary>
+    private sealed class ParsingDesignerLoader(CodeDomProvider provider) : CodeDomDesignerLoader
+    {
+        /// <inheritdoc/>
+        protected override CodeDomProvider CodeDomProvider { get; } = provider;
+
+        /// <inheritdoc/>
+        protected override ITypeResolutionService TypeResolutionService { get; } = Mock.Of<ITypeResolutionService>();
+
+        /// <inheritdoc/>
+        protected override CodeCompileUnit Parse()
+        {
+            using StringReader reader = new(string.Empty);
+            return CodeDomProvider.Parse(reader);
+        }
+
+        /// <inheritdoc/>
+        protected override void Write(CodeCompileUnit unit) => throw new InvalidOperationException("Unexpected write.");
+    }
+
+    /// <summary>
+    ///  Reports a deterministic parse error.
+    /// </summary>
+    private sealed class FailingCodeDomProvider(Exception error) : CSharpCodeProvider
+    {
+        /// <inheritdoc/>
+        public override CodeCompileUnit Parse(TextReader codeStream) => throw error;
     }
 
     private class SubDesignSurface : DesignSurface

@@ -3,6 +3,7 @@
 
 using System.ComponentModel;
 using System.Drawing;
+using Moq;
 using UnsupportedTypes;
 
 namespace System.Windows.Forms.Tests;
@@ -88,13 +89,21 @@ public class UnsupportedTypesTests
             .Should().Throw<PlatformNotSupportedException>();
     }
 
-    [Fact]
+    [WinFormsFact]
     public void Control_ContextMenu()
     {
+        // Clearing the legacy context menu does not clear a configured context menu strip.
+        using ContextMenuStrip menuStrip = new();
         using Control control = new();
 
         control.ContextMenu.Should().BeNull();
+        control.ContextMenuStrip = menuStrip;
+        control.ContextMenu.Should().BeNull();
+
         control.ContextMenu = null;
+        control.ContextMenu.Should().BeNull();
+        control.ContextMenuStrip.Should().BeSameAs(menuStrip);
+        control.IsHandleCreated.Should().BeFalse();
     }
 
     [Fact]
@@ -112,20 +121,40 @@ public class UnsupportedTypesTests
         void Control_ContextMenuChanged1(object? sender, EventArgs e) => contextMenuChangedCount++;
     }
 
-    [Fact]
+    [WinFormsFact]
     public void Form_Menu()
     {
+        // Clearing the legacy menu does not clear the form's configured main menu strip.
+        using MenuStrip menuStrip = new();
         using Form form = new();
 
         form.Menu.Should().BeNull();
+        form.MainMenuStrip = menuStrip;
+        form.Menu.Should().BeNull();
+
         form.Menu = null;
+        form.Menu.Should().BeNull();
+        form.MainMenuStrip.Should().BeSameAs(menuStrip);
+        form.IsHandleCreated.Should().BeFalse();
     }
 
-    [Fact]
+    [WinFormsFact]
     public void Form_MergedMenu()
     {
+        // A successful merge into the modern main menu does not populate the legacy merged menu.
+        using MenuStrip source = new();
+        using MenuStrip target = new();
         using Form form = new();
+
         form.MergedMenu.Should().BeNull();
+        form.Controls.Add(target);
+        form.MainMenuStrip = target;
+
+        ToolStripItem item = source.Items.Add("File");
+        ToolStripManager.Merge(source, target).Should().BeTrue();
+        target.Items[0].Should().BeSameAs(item);
+        form.MergedMenu.Should().BeNull();
+        form.IsHandleCreated.Should().BeFalse();
     }
 
     [Fact]
@@ -162,6 +191,31 @@ public class UnsupportedTypesTests
     [Fact]
     public void AccessHitTestInfo_DoesNotThrowMissingField() =>
         ((Action)(() => CreateFrameworkTypes.DataGrid_MouseUp(null, null))).Should().Throw<NullReferenceException>();
+
+    [Fact]
+    public void GridEditingInterfaces_DispatchFromFrameworkConsumer()
+    {
+        // A .NET Framework binary can call custom implementations without a legacy grid or editing control.
+        const int RowNumber = 3;
+        const bool ShouldAbort = true;
+        Mock<IDataGridEditingService> editingService = new(MockBehavior.Strict);
+        Mock<IDataGridColumnStyleEditingNotificationService> notificationService = new(MockBehavior.Strict);
+        editingService.Setup(service => service.BeginEdit(null, RowNumber)).Returns(true);
+        editingService.Setup(service => service.EndEdit(null, RowNumber, ShouldAbort)).Returns(false);
+        notificationService.Setup(service => service.ColumnStartedEditing(null!));
+
+        var (beganEdit, endedEdit) = CreateFrameworkTypes.InvokeGridEditingInterfaces(
+            editingService.Object,
+            notificationService.Object,
+            RowNumber,
+            ShouldAbort);
+
+        Assert.True(beganEdit);
+        Assert.False(endedEdit);
+        editingService.Verify(service => service.BeginEdit(null, RowNumber), Times.Once());
+        editingService.Verify(service => service.EndEdit(null, RowNumber, ShouldAbort), Times.Once());
+        notificationService.Verify(service => service.ColumnStartedEditing(null!), Times.Once());
+    }
 
     [Fact]
     public void CreateToolBar_Throws()
