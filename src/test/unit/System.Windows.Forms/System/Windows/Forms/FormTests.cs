@@ -3087,6 +3087,55 @@ public partial class FormTests
     }
 
     [WinFormsFact]
+    public void Form_MdiChild_ActivatedAgain_FocusesSameControlInContainer()
+    {
+        // Regression test for https://github.com/dotnet/winforms/issues/2799
+        using Form parent = new() { IsMdiContainer = true, Size = new Size(900, 600) };
+        using Form first = new() { MdiParent = parent };
+        using TextBox top = new();
+        using SplitContainer split = new() { Top = 30, Size = new Size(300, 100) };
+        using TextBox left = new();
+        using Button right = new();
+        split.Panel1.Controls.Add(left);
+        split.Panel2.Controls.Add(right);
+        first.Controls.Add(top);
+        first.Controls.Add(split);
+        using Form second = new() { MdiParent = parent };
+        using TextBox other = new();
+        second.Controls.Add(other);
+        parent.Show();
+        first.Show();
+        second.Show();
+
+        foreach (Control control in new Control[] { left, right, top })
+        {
+            first.Activate();
+            control.Focus();
+            Assert.True(control.Focused);
+
+            int enterCount = 0;
+            int leaveCount = 0;
+            EventHandler onEnter = (sender, e) => enterCount++;
+            EventHandler onLeave = (sender, e) => leaveCount++;
+            control.Enter += onEnter;
+            control.Leave += onLeave;
+
+            second.Activate();
+            Assert.True(other.Focused);
+            Assert.Equal(1, leaveCount);
+            Assert.Same(control == top ? top : split, first.ActiveControl);
+
+            first.Activate();
+            Assert.True(control.Focused);
+            Assert.Equal(1, enterCount);
+            Assert.Equal(1, leaveCount);
+
+            control.Enter -= onEnter;
+            control.Leave -= onLeave;
+        }
+    }
+
+    [WinFormsFact]
     public void Form_DoesNot_PreventShutDown()
     {
         using SubForm form = new();
