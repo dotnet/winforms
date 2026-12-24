@@ -266,6 +266,11 @@ public partial class Form : ContainerControl
                 // Check if validation has been canceled to avoid raising Validation event multiple times.
                 if (!ValidationCancelled)
                 {
+                    if (IsMdiChild)
+                    {
+                        ResetUnavailableActiveControl();
+                    }
+
                     if (ActiveControl is null)
                     {
                         // If no control is selected focus will go to form
@@ -4187,6 +4192,14 @@ public partial class Form : ContainerControl
         if (IsMdiChild)
         {
             UpdateFocusedControl();
+
+            // The containers in the child kept their active controls too.
+            ContainerControl container = this;
+            while (container.ActiveControl is ContainerControl { ActiveControl: not null } inner && inner != container)
+            {
+                inner.UpdateFocusedControl();
+                container = inner;
+            }
         }
     }
 

@@ -3087,6 +3087,107 @@ public partial class FormTests
     }
 
     [WinFormsFact]
+    public void Form_MdiChild_ActivatedAgain_FocusesSameControlInContainer()
+    {
+        // Regression test for https://github.com/dotnet/winforms/issues/2799
+        using Form parent = new() { IsMdiContainer = true, Size = new Size(900, 600) };
+        using Form first = new() { MdiParent = parent };
+        using TextBox top = new();
+        using SplitContainer split = new() { Top = 30, Size = new Size(300, 100) };
+        using TextBox left = new();
+        using Button right = new();
+        split.Panel1.Controls.Add(left);
+        split.Panel2.Controls.Add(right);
+        first.Controls.Add(top);
+        first.Controls.Add(split);
+        using Form second = new() { MdiParent = parent };
+        using TextBox other = new();
+        second.Controls.Add(other);
+        parent.Show();
+        first.Show();
+        second.Show();
+
+        foreach (Control control in new Control[] { left, right, top })
+        {
+            first.Activate();
+            control.Focus();
+            Assert.True(control.Focused);
+
+            int enterCount = 0;
+            int leaveCount = 0;
+            EventHandler onEnter = (sender, e) => enterCount++;
+            EventHandler onLeave = (sender, e) => leaveCount++;
+            control.Enter += onEnter;
+            control.Leave += onLeave;
+
+            second.Activate();
+            Assert.True(other.Focused);
+            Assert.Equal(1, leaveCount);
+            Assert.Same(control == top ? top : split, first.ActiveControl);
+
+            first.Activate();
+            Assert.True(control.Focused);
+            Assert.Equal(1, enterCount);
+            Assert.Equal(1, leaveCount);
+
+            control.Enter -= onEnter;
+            control.Leave -= onLeave;
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void Form_MdiChild_ActivatedAgain_LastControlInContainerUnavailable_FocusesFirstControl(bool nested, bool hide)
+    {
+        using Form parent = new() { IsMdiContainer = true, Size = new Size(900, 600) };
+        using Form first = new() { MdiParent = parent };
+        using TextBox top = new();
+        using TextBox inner = new();
+        using SplitContainer split = new() { Dock = DockStyle.Fill };
+        split.Panel1.Controls.Add(inner);
+        using UserControl user = new() { Top = 30, Size = new Size(300, 100) };
+        user.Controls.Add(nested ? split : inner);
+        first.Controls.Add(top);
+        first.Controls.Add(user);
+        using Form second = new() { MdiParent = parent };
+        using TextBox other = new();
+        second.Controls.Add(other);
+        parent.Show();
+        first.Show();
+        second.Show();
+        first.Activate();
+        inner.Focus();
+        Assert.True(inner.Focused);
+        second.Activate();
+        Assert.True(other.Focused);
+
+        if (hide)
+        {
+            inner.Visible = false;
+        }
+        else
+        {
+            inner.Enabled = false;
+        }
+
+        first.Activate();
+
+        Assert.True(top.Focused);
+        Assert.Same(top, first.ActiveControl);
+
+        // The control gets the focus back again once it is available.
+        inner.Visible = true;
+        inner.Enabled = true;
+        inner.Focus();
+        second.Activate();
+        first.Activate();
+        Assert.True(inner.Focused);
+    }
+
+    [WinFormsFact]
     public void Form_DoesNot_PreventShutDown()
     {
         using SubForm form = new();
