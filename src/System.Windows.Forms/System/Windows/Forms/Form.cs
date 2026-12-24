@@ -2085,9 +2085,10 @@ public partial class Form : ContainerControl
         {
             if (IsHandleCreated && TopLevel)
             {
+                // Demoting an owned window also demotes its owner.
                 PInvoke.SetWindowPos(
                     this,
-                    value ? HWND.HWND_TOPMOST : HWND.HWND_NOTOPMOST,
+                    value || (Modal && HasNativeTopMostOwner()) ? HWND.HWND_TOPMOST : HWND.HWND_NOTOPMOST,
                     0, 0, 0, 0,
                     SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE);
             }
@@ -2146,6 +2147,32 @@ public partial class Form : ContainerControl
         }
     }
 
+    private bool HasNativeTopMostOwner()
+    {
+        HWND ownerHandle = (HWND)PInvokeCore.GetWindowLong(this, WINDOW_LONG_PTR_INDEX.GWL_HWNDPARENT);
+
+        return !ownerHandle.IsNull
+            && ((WINDOW_EX_STYLE)PInvokeCore.GetWindowLong(ownerHandle, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE))
+                .HasFlag(WINDOW_EX_STYLE.WS_EX_TOPMOST);
+    }
+
+    private void ApplyModalOwnerTopMost()
+    {
+        if (Modal
+            && !TopMost
+            && IsHandleCreated
+            && _dialogResult == DialogResult.None
+            && HasNativeTopMostOwner())
+        {
+            // Inspect the final owner after the complete OnLoad override has returned.
+            PInvoke.SetWindowPos(
+                this,
+                HWND.HWND_TOPMOST,
+                0, 0, 0, 0,
+                SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE);
+        }
+    }
+
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     protected override void SetVisibleCore(bool value)
     {
@@ -2182,6 +2209,7 @@ public partial class Form : ContainerControl
                 {
                     CalledOnLoad = true;
                     OnLoad(EventArgs.Empty);
+                    ApplyModalOwnerTopMost();
                     if (_dialogResult != DialogResult.None)
                     {
                         // Don't show the dialog if the dialog result was set
@@ -4143,6 +4171,7 @@ public partial class Form : ContainerControl
         {
             CalledOnLoad = true;
             OnLoad(EventArgs.Empty);
+            ApplyModalOwnerTopMost();
         }
     }
 
