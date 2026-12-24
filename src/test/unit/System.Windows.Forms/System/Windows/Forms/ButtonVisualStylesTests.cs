@@ -38,6 +38,111 @@ public class ButtonVisualStylesTests
     }
 
     [WinFormsTheory]
+    [InlineData(FlatStyle.Standard, 23, RightToLeft.No)]
+    [InlineData(FlatStyle.Flat, 23, RightToLeft.No)]
+    [InlineData(FlatStyle.Standard, 23, RightToLeft.Yes)]
+    [InlineData(FlatStyle.Standard, 40, RightToLeft.No)]
+    public void Button_ModernCompatibleTextRendering_AutoEllipsis_RendersLongText(
+        FlatStyle flatStyle,
+        int height,
+        RightToLeft rightToLeft)
+    {
+        using Form form = new() { VisualStylesMode = VisualStylesMode.Net11 };
+        using Button button = new()
+        {
+            VisualStylesMode = VisualStylesMode.Inherit,
+            FlatStyle = flatStyle,
+            Size = new Size(75, height),
+            RightToLeft = rightToLeft,
+            AutoEllipsis = true,
+            UseCompatibleTextRendering = true,
+            Text = "Button1Button1Button1"
+        };
+        form.Controls.Add(button);
+        form.CreateControl();
+        button.CreateControl();
+        using Bitmap withEllipsis = new(button.Width, button.Height);
+        using Bitmap withoutEllipsis = new(button.Width, button.Height);
+        using Bitmap withoutText = new(button.Width, button.Height);
+
+        button.DrawToBitmap(withEllipsis, button.ClientRectangle);
+        button.AutoEllipsis = false;
+        button.DrawToBitmap(withoutEllipsis, button.ClientRectangle);
+        button.Text = string.Empty;
+        button.DrawToBitmap(withoutText, button.ClientRectangle);
+
+        Assert.False(FindDifferenceBounds(withEllipsis, withoutText).IsEmpty);
+        Assert.False(FindDifferenceBounds(withEllipsis, withoutEllipsis).IsEmpty);
+    }
+
+    [WinFormsTheory]
+    [InlineData(FlatStyle.Standard, "Button1Button1Button1")]
+    [InlineData(FlatStyle.Flat, "Button1Button1Button1")]
+    [InlineData(FlatStyle.Popup, "Button1Button1Button1")]
+    [InlineData(FlatStyle.Flat, "Button1\r\nButton1\r\nButton1")]
+    [InlineData(FlatStyle.Popup, "Button1\r\nButton1\r\nButton1")]
+    public void Button_ClassicCompatibleTextRendering_AutoEllipsis_RendersAfterDpiChange(FlatStyle flatStyle, string text)
+    {
+        using IDisposable dpiScope = ScaleHelper.EnterDpiAwarenessScope(DPI_AWARENESS_CONTEXT.DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        float fontSize;
+        using (var screen = GdiCache.GetScreenDCGraphics())
+        {
+            fontSize = 11.25f * 120f / screen.Graphics.DpiY;
+        }
+
+        using Form form = new() { VisualStylesMode = VisualStylesMode.Classic };
+        using Font font = new("Segoe UI", fontSize);
+        using Button button = new()
+        {
+            FlatStyle = flatStyle,
+            Font = font,
+            Size = new Size(110, 31),
+            AutoEllipsis = true,
+            UseCompatibleTextRendering = true,
+            Text = text
+        };
+        form.Controls.Add(button);
+        form.CreateControl();
+        button.CreateControl();
+        button.DeviceDpiInternal = 120;
+        PInvokeCore.SendMessage(button, PInvokeCore.WM_DPICHANGED_BEFOREPARENT, (WPARAM)96);
+        Assert.Equal(96, button.DeviceDpiInternal);
+        button.Size = new Size(88, 25);
+        using Bitmap withText = new(button.Width, button.Height);
+        using Bitmap withoutText = new(button.Width, button.Height);
+
+        button.DrawToBitmap(withText, button.ClientRectangle);
+        Assert.True(button.ShowToolTip);
+        button.Text = string.Empty;
+        button.DrawToBitmap(withoutText, button.ClientRectangle);
+
+        Assert.False(FindDifferenceBounds(withText, withoutText).IsEmpty);
+    }
+
+    [WinFormsFact]
+    public void Button_ClassicCompatibleTextRendering_PartialLineFallback_DoesNotChangePreferredSize()
+    {
+        using Button button = new()
+        {
+            VisualStylesMode = VisualStylesMode.Classic,
+            AutoEllipsis = true,
+            UseCompatibleTextRendering = true,
+            ShowToolTip = true,
+            Text = "Button1Button1Button1"
+        };
+        ButtonInternal.ButtonStandardAdapter adapter = new(button);
+        ButtonInternal.ButtonBaseAdapter.LayoutOptions layout = adapter.CommonLayout();
+        Assert.True(layout.AllowPartialTextLine);
+
+        Size withFallback = layout.GetPreferredSizeCore(new Size(80, 16));
+        Assert.True(layout.AllowPartialTextLine);
+        layout.AllowPartialTextLine = false;
+        Size withoutFallback = layout.GetPreferredSizeCore(new Size(80, 16));
+
+        Assert.Equal(withoutFallback, withFallback);
+    }
+
+    [WinFormsTheory]
     [InlineData(FlatStyle.Standard)]
     [InlineData(FlatStyle.Flat)]
     [InlineData(FlatStyle.Popup)]
