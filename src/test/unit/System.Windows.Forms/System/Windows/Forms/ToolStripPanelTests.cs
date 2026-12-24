@@ -11,6 +11,384 @@ namespace System.Windows.Forms.Tests;
 
 public class ToolStripPanelTests
 {
+    public static IEnumerable<TheoryDataRow<DockStyle, bool, RightToLeft, bool, FormWindowState>> MinimizeRestore_TestData()
+    {
+        foreach (DockStyle dock in new[] { DockStyle.Top, DockStyle.Bottom, DockStyle.Left, DockStyle.Right })
+        {
+            foreach (bool mdiChild in new[] { false, true })
+            {
+                foreach (RightToLeft rightToLeft in new[] { RightToLeft.No, RightToLeft.Yes })
+                {
+                    foreach (bool stretch in new[] { false, true })
+                    {
+                        foreach (FormWindowState restoreState in new[] { FormWindowState.Normal, FormWindowState.Maximized })
+                        {
+                            yield return new(dock, mdiChild, rightToLeft, stretch, restoreState);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    [WinFormsTheory]
+    [MemberData(nameof(MinimizeRestore_TestData))]
+    public void ToolStripPanel_MinimizeRestore_PreservesToolStripBounds(
+        DockStyle dock,
+        bool mdiChild,
+        RightToLeft rightToLeft,
+        bool stretch,
+        FormWindowState restoreState)
+    {
+        using Form parent = new()
+        {
+            IsMdiContainer = mdiChild,
+            ClientSize = new Size(1000, 800),
+            ShowInTaskbar = false
+        };
+        using Form child = new()
+        {
+            ClientSize = new Size(700, 500),
+            ShowInTaskbar = false
+        };
+        Form form = mdiChild ? child : parent;
+        if (mdiChild)
+        {
+            child.MdiParent = parent;
+        }
+
+        form.RightToLeft = rightToLeft;
+        using ToolStripPanel panel = new() { Dock = dock };
+        form.Controls.Add(panel);
+        bool horizontal = dock is DockStyle.Top or DockStyle.Bottom;
+        using ToolStrip first = new() { Stretch = stretch };
+        using ToolStrip second = new() { Stretch = stretch };
+        first.Items.Add("First");
+        second.Items.Add("Second");
+        parent.Show();
+        if (mdiChild)
+        {
+            child.Show();
+            Assert.Same(parent, panel.TopLevelControl);
+            Assert.Same(child, panel.FindForm());
+        }
+
+        form.WindowState = restoreState;
+        panel.Join(first, stretch ? Point.Empty : horizontal ? new Point(80, 0) : new Point(0, 80));
+        if (!stretch)
+        {
+            panel.Join(second, horizontal ? new Point(260, 0) : new Point(0, 260));
+        }
+
+        panel.PerformLayout();
+        Rectangle firstBounds = first.Bounds;
+        Rectangle secondBounds = second.Bounds;
+        Assert.True(first.Visible);
+        Assert.Equal(horizontal ? Orientation.Horizontal : Orientation.Vertical, panel.Orientation);
+        if (!stretch)
+        {
+            Assert.True(second.Visible);
+            Assert.True(horizontal ? first.Left > 0 : first.Top > 0);
+            Assert.True(horizontal ? second.Left > first.Right : second.Top > first.Bottom);
+        }
+
+        for (int cycle = 0; cycle < 3; cycle++)
+        {
+            form.WindowState = FormWindowState.Minimized;
+            Assert.Equal(FormWindowState.Minimized, form.WindowState);
+            panel.PerformLayout();
+            if (mdiChild)
+            {
+                Assert.Equal(FormWindowState.Normal, parent.WindowState);
+            }
+
+            form.WindowState = restoreState;
+            panel.PerformLayout();
+            Assert.Equal(restoreState, form.WindowState);
+            Assert.Equal(firstBounds, first.Bounds);
+            if (!stretch)
+            {
+                Assert.Equal(secondBounds, second.Bounds);
+            }
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(DockStyle.Top, false, RightToLeft.No)]
+    [InlineData(DockStyle.Bottom, false, RightToLeft.No)]
+    [InlineData(DockStyle.Left, false, RightToLeft.No)]
+    [InlineData(DockStyle.Right, false, RightToLeft.No)]
+    [InlineData(DockStyle.Top, true, RightToLeft.No)]
+    [InlineData(DockStyle.Bottom, true, RightToLeft.No)]
+    [InlineData(DockStyle.Left, true, RightToLeft.No)]
+    [InlineData(DockStyle.Right, true, RightToLeft.No)]
+    [InlineData(DockStyle.Top, false, RightToLeft.Yes)]
+    [InlineData(DockStyle.Bottom, false, RightToLeft.Yes)]
+    [InlineData(DockStyle.Left, false, RightToLeft.Yes)]
+    [InlineData(DockStyle.Right, false, RightToLeft.Yes)]
+    [InlineData(DockStyle.Top, true, RightToLeft.Yes)]
+    [InlineData(DockStyle.Bottom, true, RightToLeft.Yes)]
+    [InlineData(DockStyle.Left, true, RightToLeft.Yes)]
+    [InlineData(DockStyle.Right, true, RightToLeft.Yes)]
+    public void ToolStripPanel_Resize_UpdatesToolStripBounds(DockStyle dock, bool stretch, RightToLeft rightToLeft)
+    {
+        using Form form = new()
+        {
+            ClientSize = new Size(700, 700),
+            ShowInTaskbar = false,
+            RightToLeft = rightToLeft
+        };
+        using ToolStripPanel panel = new() { Dock = dock };
+        form.Controls.Add(panel);
+        bool horizontal = dock is DockStyle.Top or DockStyle.Bottom;
+        using ToolStrip toolStrip = new()
+        {
+            AutoSize = false,
+            Size = new Size(100, 100),
+            Stretch = stretch
+        };
+        panel.Join(toolStrip, horizontal ? new Point(260, 0) : new Point(0, 260));
+        form.Show();
+        Rectangle originalBounds = toolStrip.Bounds;
+
+        form.ClientSize = new Size(200, 200);
+        panel.PerformLayout();
+        Assert.Equal(FormWindowState.Normal, form.WindowState);
+        Assert.NotEqual(originalBounds, toolStrip.Bounds);
+        Assert.True(panel.ClientRectangle.Contains(toolStrip.Bounds));
+        if (stretch)
+        {
+            Assert.Equal(
+                horizontal ? panel.DisplayRectangle.Width : panel.DisplayRectangle.Height,
+                horizontal ? toolStrip.Width : toolStrip.Height);
+        }
+
+        form.ClientSize = new Size(700, 700);
+        panel.PerformLayout();
+        Assert.True(panel.ClientRectangle.Contains(toolStrip.Bounds));
+        if (stretch)
+        {
+            Assert.Equal(originalBounds.Size, toolStrip.Size);
+        }
+        else
+        {
+            Assert.Equal(originalBounds, toolStrip.Bounds);
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(DockStyle.Top, false)]
+    [InlineData(DockStyle.Left, false)]
+    [InlineData(DockStyle.Top, true)]
+    [InlineData(DockStyle.Left, true)]
+    public void ToolStripPanel_Layout_RestoresFixedSizeToolStripBounds(DockStyle dock, bool minimize)
+    {
+        Size originalClientSize = new(700, 700);
+        using Form form = new() { ClientSize = originalClientSize, ShowInTaskbar = false };
+        using ToolStripPanel panel = new() { Dock = dock };
+        bool horizontal = dock == DockStyle.Top;
+        Size stripSize = horizontal ? new Size(200, 30) : new Size(30, 200);
+        using ToolStrip first = new() { AutoSize = false, Size = stripSize };
+        using ToolStrip second = new() { AutoSize = false, Size = stripSize };
+        form.Controls.Add(panel);
+        form.Show();
+        panel.Join(first, horizontal ? new Point(20, 0) : new Point(0, 20));
+        panel.Join(second, horizontal ? new Point(350, 0) : new Point(0, 350));
+        Rectangle firstBounds = first.Bounds;
+        Rectangle secondBounds = second.Bounds;
+        Assert.Single(panel.Rows);
+
+        if (minimize)
+        {
+            form.WindowState = FormWindowState.Minimized;
+        }
+        else
+        {
+            form.ClientSize = new Size(200, 200);
+        }
+
+        Assert.True(horizontal ? second.Width < secondBounds.Width : second.Height < secondBounds.Height);
+
+        if (minimize)
+        {
+            form.WindowState = FormWindowState.Normal;
+        }
+        else
+        {
+            form.ClientSize = originalClientSize;
+        }
+
+        Assert.Equal(firstBounds, first.Bounds);
+        Assert.Equal(secondBounds, second.Bounds);
+    }
+
+    [WinFormsFact]
+    public void ToolStripPanel_JoinCompactedFixedSizeStrip_TightVerticalRowUsesAvailableSpace()
+    {
+        using ToolStripPanel source = new() { Dock = DockStyle.Left, Size = new Size(60, 60) };
+        using ToolStripPanel destination = new() { Dock = DockStyle.Left, Size = new Size(400, 410) };
+        Size stripSize = new(30, 200);
+        Size minimumSize = new(30, 50);
+        using ToolStrip incoming = new() { AutoSize = false, Size = stripSize, MinimumSize = minimumSize };
+        using ToolStrip existing = new() { AutoSize = false, Size = stripSize, MinimumSize = minimumSize };
+        source.Join(incoming, Point.Empty);
+        destination.Join(existing, new Point(0, 150));
+        Assert.True(incoming.Height < stripSize.Height);
+        Assert.Equal(150, existing.Top);
+
+        destination.Join(incoming, new Point(0, 80));
+
+        Assert.Empty(source.Controls);
+        Assert.Equal(new Control[] { incoming, existing }, Assert.Single(destination.Rows).Controls);
+        Assert.Equal(stripSize, incoming.Size);
+        Assert.Equal(10, incoming.Top);
+        Assert.Equal(incoming.Bottom, existing.Top);
+        Assert.Equal(destination.Height, existing.Bottom);
+    }
+
+    [WinFormsTheory]
+    [InlineData(DockStyle.Top)]
+    [InlineData(DockStyle.Left)]
+    public void ToolStripPanel_Layout_MaximumSizeChangedWhileCompacted_RepositionsFollowingToolStrip(DockStyle dock)
+    {
+        Size originalSize = new(700, 700);
+        using ToolStripPanel panel = new() { Dock = dock, Size = originalSize };
+        bool horizontal = dock == DockStyle.Top;
+        Size stripSize = horizontal ? new Size(200, 30) : new Size(30, 200);
+        Size minimumSize = horizontal ? new Size(50, 30) : new Size(30, 50);
+        using ToolStrip first = new() { AutoSize = false, Size = stripSize, MinimumSize = minimumSize };
+        using ToolStrip second = new() { AutoSize = false, Size = stripSize, MinimumSize = minimumSize };
+        panel.Join(first, horizontal ? new Point(20, 0) : new Point(0, 20));
+        panel.Join(second, horizontal ? new Point(350, 0) : new Point(0, 350));
+        Assert.Single(panel.Rows);
+        Assert.Equal(stripSize, first.Size);
+        int originalGap = horizontal ? second.Left - first.Right : second.Top - first.Bottom;
+        Assert.True(originalGap > 0);
+
+        const int MaximumLength = 100;
+        panel.Size = new Size(135, 135);
+        Assert.True((horizontal ? first.Width : first.Height) < MaximumLength);
+        first.MaximumSize = horizontal
+            ? new Size(MaximumLength, first.Height)
+            : new Size(first.Width, MaximumLength);
+
+        panel.Size = originalSize;
+
+        Assert.Equal(MaximumLength, horizontal ? first.Width : first.Height);
+        Assert.Equal(originalGap, horizontal ? second.Left - first.Right : second.Top - first.Bottom);
+    }
+
+    [WinFormsTheory]
+    [InlineData(DockStyle.Top, false)]
+    [InlineData(DockStyle.Left, false)]
+    [InlineData(DockStyle.Top, true)]
+    [InlineData(DockStyle.Left, true)]
+    public void ToolStripPanel_LastStripLeavesCompactedRow_RestoresRemainingBounds(DockStyle dock, bool moveToAnotherRow)
+    {
+        Size originalSize = new(600, 600);
+        using ToolStripPanel panel = new() { Dock = dock, Size = originalSize };
+        Size stripSize = new(50, 50);
+        using ToolStrip first = new() { AutoSize = false, Size = stripSize, MinimumSize = stripSize };
+        using ToolStrip second = new() { AutoSize = false, Size = stripSize, MinimumSize = stripSize };
+        using ToolStrip third = new() { AutoSize = false, Size = stripSize, MinimumSize = stripSize };
+        bool horizontal = dock == DockStyle.Top;
+        panel.Join(first, horizontal ? new Point(50, 0) : new Point(0, 50));
+        panel.Join(second, horizontal ? new Point(250, 0) : new Point(0, 250));
+        panel.Join(third, horizontal ? new Point(450, 0) : new Point(0, 450));
+        ToolStripPanelRow row = Assert.Single(panel.Rows);
+        Assert.Equal(new Control[] { first, second, third }, row.Controls);
+        Rectangle firstBounds = first.Bounds;
+        Rectangle secondBounds = second.Bounds;
+
+        panel.Size = new Size(155, 155);
+        Assert.NotEqual(firstBounds.Location, first.Location);
+        Assert.NotEqual(secondBounds.Location, second.Location);
+
+        if (moveToAnotherRow)
+        {
+            panel.Join(third, horizontal ? new Point(0, 100) : new Point(100, 0));
+            ToolStripPanelRow destinationRow = Assert.Single(panel.Rows, candidate => candidate != row);
+            Assert.Same(third, Assert.Single(destinationRow.Controls));
+        }
+        else
+        {
+            panel.Controls.Remove(third);
+        }
+
+        Assert.Equal(new Control[] { first, second }, row.Controls);
+        panel.Size = originalSize;
+
+        Assert.Equal(firstBounds, first.Bounds);
+        Assert.Equal(secondBounds, second.Bounds);
+    }
+
+    [WinFormsTheory]
+    [InlineData(DockStyle.Top)]
+    [InlineData(DockStyle.Left)]
+    public void ToolStripPanel_MoveRejectedInConstrainedRow_PreservesPositions(DockStyle dock)
+    {
+        Size originalClientSize = new(600, 600);
+        using Form form = new() { ClientSize = originalClientSize, ShowInTaskbar = false };
+        using ToolStripPanel panel = new() { Dock = dock };
+        Size stripSize = new(50, 50);
+        using ToolStrip first = new() { AutoSize = false, Size = stripSize, MinimumSize = stripSize };
+        using ToolStrip second = new() { AutoSize = false, Size = stripSize, MinimumSize = stripSize };
+        using ToolStrip third = new() { AutoSize = false, Size = stripSize, MinimumSize = stripSize };
+        bool horizontal = dock == DockStyle.Top;
+        form.Controls.Add(panel);
+        form.Show();
+        panel.Join(first, Point.Empty);
+        panel.Join(second, horizontal ? new Point(300, 0) : new Point(0, 300));
+        panel.Join(third, horizontal ? new Point(500, 0) : new Point(0, 500));
+        Rectangle firstBounds = first.Bounds;
+        Rectangle secondBounds = second.Bounds;
+        Rectangle thirdBounds = third.Bounds;
+
+        form.ClientSize = new Size(155, 155);
+        Assert.Single(panel.Rows);
+        Assert.NotEqual(secondBounds.Location, second.Location);
+        Point currentLocation = first.Location;
+        Point requestedLocation = horizontal
+            ? new Point(currentLocation.X + 10, currentLocation.Y)
+            : new Point(currentLocation.X, currentLocation.Y + 10);
+        first.Location = requestedLocation;
+        Assert.Equal(currentLocation, first.Location);
+
+        form.ClientSize = originalClientSize;
+        Assert.Equal(firstBounds, first.Bounds);
+        Assert.Equal(secondBounds, second.Bounds);
+        Assert.Equal(thirdBounds, third.Bounds);
+    }
+
+    [WinFormsTheory]
+    [InlineData(DockStyle.Top)]
+    [InlineData(DockStyle.Left)]
+    public void ToolStripPanel_MoveAcceptedInConstrainedRow_PreservesNewPosition(DockStyle dock)
+    {
+        Size originalClientSize = new(600, 600);
+        using Form form = new() { ClientSize = originalClientSize, ShowInTaskbar = false };
+        using ToolStripPanel panel = new() { Dock = dock };
+        Size stripSize = new(50, 50);
+        using ToolStrip first = new() { AutoSize = false, Size = stripSize, MinimumSize = stripSize };
+        using ToolStrip second = new() { AutoSize = false, Size = stripSize, MinimumSize = stripSize };
+        bool horizontal = dock == DockStyle.Top;
+        form.Controls.Add(panel);
+        form.Show();
+        panel.Join(first, Point.Empty);
+        panel.Join(second, horizontal ? new Point(300, 0) : new Point(0, 300));
+
+        form.ClientSize = new Size(200, 200);
+        Point currentLocation = second.Location;
+        Point requestedLocation = horizontal
+            ? new Point(currentLocation.X - 30, currentLocation.Y)
+            : new Point(currentLocation.X, currentLocation.Y - 30);
+        second.Location = requestedLocation;
+        Assert.Equal(requestedLocation, second.Location);
+
+        form.ClientSize = originalClientSize;
+        Assert.Equal(requestedLocation, second.Location);
+    }
+
     [WinFormsFact]
     public void ToolStripPanel_Ctor_Default()
     {
