@@ -2962,6 +2962,9 @@ public partial class ComboBox : ListControl
         }
     }
 
+    // Native WM_SIZE processing can replace a typed prefix in an editable ComboBox with a matching list item.
+    // Save the edit text and selection before native processing and restore them if the resize changes them.
+    // See https://github.com/dotnet/winforms/issues/9833.
     internal override unsafe void DefWndProcForSize(ref Message m)
     {
         HWND handle = (HWND)m.HWnd;
@@ -2971,8 +2974,7 @@ public partial class ComboBox : ListControl
             return;
         }
 
-        // Native resize processing can replace a typed prefix and select the whole matching item.
-        // Restore the edit state before returning to any derived DefWndProc override.
+        // Capture and restore the edit state within the base DefWndProc call so derived overrides can still make changes before or after it.
         string text = WindowText;
         int selectedIndex = (int)PInvokeCore.SendMessage(this, PInvoke.CB_GETCURSEL);
         int start, end;
