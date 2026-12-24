@@ -171,12 +171,21 @@ public partial class StatusStrip : ToolStrip
                 HWND rootHwnd = PInvoke.GetAncestor(this, GET_ANCESTOR_FLAGS.GA_ROOT);
                 if (!rootHwnd.IsNull)
                 {
-                    return !PInvoke.IsZoomed(rootHwnd);
+                    return !PInvoke.IsZoomed(rootHwnd) && !IsInKioskFullScreen(this);
                 }
             }
 
             return false;
         }
+    }
+
+    private static bool IsInKioskFullScreen(Control control)
+    {
+#if NET11_0_OR_GREATER
+        return KioskModeManager.IsFormInFullScreen(control.FindForm());
+#else
+        return false;
+#endif
     }
 
     [SRCategory(nameof(SR.CatAppearance))]
@@ -576,9 +585,7 @@ public partial class StatusStrip : ToolStrip
             {
                 HWND rootHwnd = PInvoke.GetAncestor(this, GET_ANCESTOR_FLAGS.GA_ROOT);
 
-                // if the main window isn't maximized - we should paint a resize grip.
-                // double check that we're at the bottom right hand corner of the window.
-                if (!rootHwnd.IsNull && !PInvoke.IsZoomed(rootHwnd))
+                if (!rootHwnd.IsNull && !PInvoke.IsZoomed(rootHwnd) && !IsInKioskFullScreen(this))
                 {
                     // get the client area of the topmost window. If we're next to the edge then
                     // the sizing grip is valid.
@@ -630,13 +637,12 @@ public partial class StatusStrip : ToolStrip
 
         protected override void WndProc(ref Message m)
         {
-            if (m.MsgInternal == PInvokeCore.WM_NCHITTEST)
+            if (m.MsgInternal == PInvokeCore.WM_NCHITTEST
+                && ClientRectangle.Contains(PointToClient(PARAM.ToPoint(m.LParamInternal)))
+                && !IsInKioskFullScreen(this))
             {
-                if (ClientRectangle.Contains(PointToClient(PARAM.ToPoint(m.LParamInternal))))
-                {
-                    m.ResultInternal = (LRESULT)(nint)PInvoke.HTBOTTOMLEFT;
-                    return;
-                }
+                m.ResultInternal = (LRESULT)(nint)PInvoke.HTBOTTOMLEFT;
+                return;
             }
 
             base.WndProc(ref m);
