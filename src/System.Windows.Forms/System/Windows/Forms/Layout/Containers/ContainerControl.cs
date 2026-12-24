@@ -794,11 +794,8 @@ public class ContainerControl : ScrollableControl, IContainerControl
     {
         base.OnChildLayoutResuming(child, performLayout);
 
-        // do not scale children if AutoScaleMode is set to Dpi
-        if (AutoScaleMode == AutoScaleMode.Dpi)
-        {
-            return;
-        }
+        AutoScaleMode autoScaleMode = AutoScaleMode;
+        bool forDpiLayout = autoScaleMode == AutoScaleMode.Dpi;
 
         // We need to scale children before their layout engines get to them.
         // We don't have a lot of opportunity for that because the code
@@ -810,15 +807,18 @@ public class ContainerControl : ScrollableControl, IContainerControl
         // It means the form is designed on the monitor that has same settings as the monitor that
         // it is being run.
         if (!_state[s_stateScalingChild]
-            && !performLayout
-            && AutoScaleMode != AutoScaleMode.None && AutoScaleMode != AutoScaleMode.Inherit
+            && (!performLayout || forDpiLayout)
+            && autoScaleMode is not (AutoScaleMode.None or AutoScaleMode.Inherit)
             && _state[s_stateScalingNeededOnLayout]
             && (AutoScaleFactor.Width != 1.0F || AutoScaleFactor.Height != 1.0F))
         {
             _state[s_stateScalingChild] = true;
             try
             {
-                child.Scale(AutoScaleFactor, SizeF.Empty, this);
+                if (!forDpiLayout || ShouldScaleChildInDpiMode(child))
+                {
+                    child.Scale(AutoScaleFactor, SizeF.Empty, this, forDpiLayout: forDpiLayout);
+                }
             }
             finally
             {
@@ -1069,15 +1069,20 @@ public class ContainerControl : ScrollableControl, IContainerControl
     ///  control's <see cref="AutoScaleFactor"/>. Any changed controls are scaled according to the provided
     ///  scaling factor.
     /// </summary>
-    internal override void Scale(SizeF includedFactor, SizeF excludedFactor, Control requestingControl, bool causedByFontChanged = false)
+    internal override void Scale(
+        SizeF includedFactor,
+        SizeF excludedFactor,
+        Control requestingControl,
+        bool causedByFontChanged = false,
+        bool forDpiLayout = false)
     {
         // If we're inheriting our scaling from our parent, Scale is really easy:  just do the
         // base class implementation.
         if (AutoScaleMode == AutoScaleMode.Inherit)
         {
-            base.Scale(includedFactor, excludedFactor, requestingControl, causedByFontChanged);
+            base.Scale(includedFactor, excludedFactor, requestingControl, causedByFontChanged, forDpiLayout);
         }
-        else
+        else if (!forDpiLayout)
         {
             // We scale our controls based on our own auto scaling
             // factor, not the one provided to us. We only do this for
@@ -2025,6 +2030,51 @@ public class ContainerControl : ScrollableControl, IContainerControl
 
         base.WndProc(ref m);
     }
+
+    private bool ShouldScaleChildInDpiMode(Control child)
+    {
+        // Layout notifications reach ancestors, but scaling must respect each container's policy.
+        Control? initialParent = child.ParentInternal;
+        Control? parent = initialParent;
+        for (; parent is not null && parent != this; parent = parent.ParentInternal)
+        {
+            if (HasIndependentAutoScaleMode(parent))
+            {
+                return false;
+            }
+        }
+
+        // Check the requesting container's opt-out before intermediate parents, and only if there is work to do.
+        return parent == this
+            && child.HasDpiLayoutScalingWork(autoSizeOnly: true)
+            && child.ParentInternal == initialParent
+            && child.HasDpiLayoutScalingWork(autoSizeOnly: false)
+            && child.ParentInternal == initialParent
+            && AllowsChildScaling
+            && child.ParentInternal == initialParent
+            && AllowsEarlyDpiScalingThroughAncestors(child);
+    }
+
+    private bool AllowsEarlyDpiScalingThroughAncestors(Control child)
+    {
+        Control? parent = child.ParentInternal;
+        if (parent == this)
+        {
+            return true;
+        }
+
+        // A ScaleChildren override farther up the path can reparent this child.
+        return parent is not null
+            && !HasIndependentAutoScaleMode(parent)
+            && parent.AllowsChildScaling
+            && child.ParentInternal == parent
+            && AllowsEarlyDpiScalingThroughAncestors(parent)
+            && child.ParentInternal == parent
+            && !HasIndependentAutoScaleMode(parent);
+    }
+
+    private static bool HasIndependentAutoScaleMode(Control control)
+        => control is ContainerControl { AutoScaleMode: not AutoScaleMode.Inherit };
 
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     protected override void WndProc(ref Message m)

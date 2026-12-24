@@ -3187,6 +3187,8 @@ public unsafe partial class Control :
     [EditorBrowsable(EditorBrowsableState.Advanced)]
     protected virtual bool ScaleChildren => true;
 
+    internal bool AllowsChildScaling => !_doNotScaleChildren && ScaleChildren;
+
     /// <summary>
     ///  Stores scaled font from Dpi changed values. This is required to distinguish the Font change from
     ///  Dpi changed events and explicit Font change/assignment. Caching Font values for each Dpi is complex.
@@ -10475,18 +10477,31 @@ public unsafe partial class Control :
     ///  Indicates if it need to update Window font for controls that need it, i.e. controls using default or
     ///  inherited font,that are also not user-painted.
     /// </param>
-    internal virtual void Scale(SizeF includedFactor, SizeF excludedFactor, Control requestingControl, bool causedByFontChanged = false)
+    /// <param name="forDpiLayout">
+    ///  Whether to skip branches with no pending bounds in the requesting container's DPI scaling scope.
+    /// </param>
+    internal virtual void Scale(
+        SizeF includedFactor,
+        SizeF excludedFactor,
+        Control requestingControl,
+        bool causedByFontChanged = false,
+        bool forDpiLayout = false)
     {
+        if (forDpiLayout && !HasDpiLayoutScalingWork(autoSizeOnly: false))
+        {
+            return;
+        }
+
         // When we scale, we are establishing new baselines for the
         // positions of all controls. Therefore, we should resume(false).
         using (new LayoutTransaction(this, this, PropertyNames.Bounds, false))
         {
-            ScaleControl(includedFactor, excludedFactor);
+            ScaleControl(includedFactor, excludedFactor, forDpiLayout);
 
             // Certain controls like 'PropertyGrid' does special scaling. Differing scaling to their own methods.
             if (!_doNotScaleChildren)
             {
-                ScaleChildControls(includedFactor, excludedFactor, requestingControl, causedByFontChanged);
+                ScaleChildControls(includedFactor, excludedFactor, requestingControl, causedByFontChanged, forDpiLayout);
             }
         }
 
@@ -10511,7 +10526,12 @@ public unsafe partial class Control :
     /// <param name="requestingControl">Control that has requested the scaling function.</param>
     /// <param name="causedByFontChanged">Indicates if it need to update Window font for controls
     ///  that need it, i.e. controls using default or inherited font, that are also not user-painted.</param>
-    internal void ScaleChildControls(SizeF includedFactor, SizeF excludedFactor, Control requestingControl, bool causedByFontChanged = false)
+    internal void ScaleChildControls(
+        SizeF includedFactor,
+        SizeF excludedFactor,
+        Control requestingControl,
+        bool causedByFontChanged = false,
+        bool forDpiLayout = false)
     {
         if (!ScaleChildren || ChildControls is not { } children)
         {
@@ -10545,8 +10565,35 @@ public unsafe partial class Control :
             // An explicit font also stops notifications at non-container controls (for example, Panel).
             // Scale their descendants recursively instead of waiting for a font change that will not arrive.
             bool scaleDescendantsThroughFontChanged = causedByFontChanged && receivesFontChanged;
-            child.Scale(includedFactor, excludedFactor, requestingControl, scaleDescendantsThroughFontChanged);
+            child.Scale(includedFactor, excludedFactor, requestingControl, scaleDescendantsThroughFontChanged, forDpiLayout);
         }
+    }
+
+    internal bool HasDpiLayoutScalingWork(bool autoSizeOnly)
+    {
+        if (this is ContainerControl { AutoScaleMode: not AutoScaleMode.Inherit })
+        {
+            return false;
+        }
+
+        if (RequiredScaling != BoundsSpecified.None && (!autoSizeOnly || (this is CheckBox or RadioButton && AutoSize)))
+        {
+            return true;
+        }
+
+        if (!_doNotScaleChildren && ChildControls is { Count: > 0 } children)
+        {
+            for (int i = 0; i < children.Count; i++)
+            {
+                if (children[i].HasDpiLayoutScalingWork(autoSizeOnly))
+                {
+                    // Don't invoke the virtual getter on branches with no candidate for scaling.
+                    return ScaleChildren;
+                }
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -10566,11 +10613,21 @@ public unsafe partial class Control :
     ///  The requestingControl property indicates which control has requested
     ///  the scaling function.
     /// </summary>
-    internal void ScaleControl(SizeF includedFactor, SizeF excludedFactor)
+    internal void ScaleControl(SizeF includedFactor, SizeF excludedFactor, bool forDpiLayout = false)
     {
+        bool wasDpiLayoutScaling = GetExtendedState(ExtendedStates.DpiLayoutScaling);
         try
         {
             ScalingInProgress = true;
+            SetExtendedState(ExtendedStates.DpiLayoutScaling, forDpiLayout);
+
+            if (!forDpiLayout
+                && !includedFactor.IsEmpty
+                && ParentInternal is not null
+                && DefaultLayout.GetAnchorInfo(this) is { IsDpiScalingPending: true })
+            {
+                DefaultLayout.ScaleAnchorInfo(this, includedFactor);
+            }
 
             BoundsSpecified includedSpecified = BoundsSpecified.None;
             BoundsSpecified excludedSpecified = BoundsSpecified.None;
@@ -10602,6 +10659,7 @@ public unsafe partial class Control :
         }
         finally
         {
+            SetExtendedState(ExtendedStates.DpiLayoutScaling, wasDpiLayoutScaling);
             ScalingInProgress = false;
         }
     }
@@ -10698,7 +10756,11 @@ public unsafe partial class Control :
             && (parent.LayoutEngine == DefaultLayout.Instance))
         {
             // We need to scale AnchorInfo to update distances to container edges
-            DefaultLayout.ScaleAnchorInfo(this, factor);
+            DefaultLayout.ScaleAnchorInfo(
+                this,
+                factor,
+                deferScaling: GetExtendedState(ExtendedStates.DpiLayoutScaling)
+                    && (parent.RequiredScaling & BoundsSpecified.Size) != BoundsSpecified.None);
         }
 
         // Set in the scaled bounds as constrained by the newly scaled min/max size.

@@ -68,6 +68,11 @@ public partial class Control
         /// <summary>
         ///  If set, the control is being scaled currently
         /// </summary>
-        CurrentlyBeingScaled = 0x00002000
+        CurrentlyBeingScaled = 0x00002000,
+
+        /// <summary>
+        ///  Bounds are being scaled before the requesting container resumes DPI layout.
+        /// </summary>
+        DpiLayoutScaling = 0x00004000
     }
 }
