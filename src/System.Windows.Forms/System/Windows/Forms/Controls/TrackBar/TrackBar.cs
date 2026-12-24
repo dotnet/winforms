@@ -779,23 +779,28 @@ public partial class TrackBar : Control, ISupportInitialize
             return;
         }
 
-        int drawnTickFrequency = _tickFrequency;
         // Divide by 2 because otherwise the ticks appear as a solid line.
         int maxTickCount = (Orientation == Orientation.Horizontal ? Size.Width : Size.Height) / 2;
-        uint range = (uint)(_maximum - _minimum);
-        if (range > maxTickCount && maxTickCount != 0)
+        PInvokeCore.SendMessage(this, PInvoke.TBM_CLEARTICS, (WPARAM)1, (LPARAM)0);
+        if (maxTickCount == 0)
         {
-            int calculatedTickFrequency = (int)(range / maxTickCount);
+            return;
+        }
+
+        long drawnTickFrequency = Math.Max(1, _tickFrequency);
+        long range = (long)_maximum - _minimum;
+        if (range > maxTickCount)
+        {
+            long calculatedTickFrequency = range / maxTickCount;
             if (calculatedTickFrequency > drawnTickFrequency)
             {
                 drawnTickFrequency = calculatedTickFrequency;
             }
         }
 
-        PInvokeCore.SendMessage(this, PInvoke.TBM_CLEARTICS, (WPARAM)1, (LPARAM)0);
-        for (int i = _minimum + drawnTickFrequency; i < _maximum - drawnTickFrequency; i += drawnTickFrequency)
+        for (long i = (long)_minimum + drawnTickFrequency; i < _maximum; i += drawnTickFrequency)
         {
-            LRESULT lresult = PInvokeCore.SendMessage(this, PInvoke.TBM_SETTIC, lParam: (IntPtr)i);
+            LRESULT lresult = PInvokeCore.SendMessage(this, PInvoke.TBM_SETTIC, lParam: (IntPtr)(int)i);
             Debug.Assert((bool)(BOOL)lresult);
         }
     }
@@ -997,6 +1002,27 @@ public partial class TrackBar : Control, ISupportInitialize
     {
         base.OnSystemColorsChanged(e);
         RedrawControl();
+    }
+
+    protected override void OnSizeChanged(EventArgs e)
+    {
+        base.OnSizeChanged(e);
+
+        if (!IsHandleCreated || (Orientation == Orientation.Horizontal ? Width : Height) < 2)
+        {
+            return;
+        }
+
+        bool recreateHandle = ShouldRecreateHandle();
+        if (recreateHandle)
+        {
+            RecreateHandle();
+        }
+        else if (!_autoDrawTicks)
+        {
+            DrawTicksManually();
+            Invalidate();
+        }
     }
 
     /// <summary>
