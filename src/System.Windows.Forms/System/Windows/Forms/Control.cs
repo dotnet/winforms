@@ -4932,7 +4932,19 @@ public unsafe partial class Control :
     ///  Sends the specified message to the default window procedure.
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Advanced)]
-    protected virtual void DefWndProc(ref Message m) => _window.DefWndProc(ref m);
+    protected virtual void DefWndProc(ref Message m)
+    {
+        if (m.MsgInternal == PInvokeCore.WM_SIZE)
+        {
+            DefWndProcForSize(ref m);
+        }
+        else
+        {
+            _window.DefWndProc(ref m);
+        }
+    }
+
+    internal virtual void DefWndProcForSize(ref Message m) => _window.DefWndProc(ref m);
 
     /// <summary>
     ///  Destroys the handle associated with this control. Inheriting classes should
