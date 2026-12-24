@@ -50,6 +50,7 @@ internal abstract partial class ButtonBaseAdapter
         public bool UseCompatibleTextRendering { get; set; }
         public bool ClipImagesToClient { get; set; }
         public bool EnsureImagePreferredSizeInset { get; set; }
+        public bool AllowPartialTextLine { get; set; }
 
         /// <summary>
         ///  .NET Framework 1.0/1.1 compatibility
@@ -226,14 +227,17 @@ internal abstract partial class ButtonBaseAdapter
                 // carriage return in the text we'll honor that for preferred size, but we won't wrap based
                 // on constraints.
                 bool disableWordWrapping = _disableWordWrapping;
+                bool allowPartialTextLine = AllowPartialTextLine;
                 try
                 {
                     _disableWordWrapping = true;
+                    AllowPartialTextLine = false;
                     textSize = GetTextSize(proposedSize) + textImageInsetSize;
                 }
                 finally
                 {
                     _disableWordWrapping = disableWordWrapping;
+                    AllowPartialTextLine = allowPartialTextLine;
                 }
             }
 
@@ -682,6 +686,12 @@ internal abstract partial class ButtonBaseAdapter
                 // GDI+ text rendering.
                 using var screen = GdiCache.GetScreenDCGraphics();
                 using StringFormat stringFormat = StringFormat;
+                // LineLimit otherwise measures no text when the content area is shorter than one line.
+                if (AllowPartialTextLine && proposedSize.Height > 0 && proposedSize.Height < Font.GetHeight(screen.Graphics))
+                {
+                    stringFormat.FormatFlags &= ~StringFormatFlags.LineLimit;
+                }
+
                 textSize = Size.Ceiling(
                     screen.Graphics.MeasureString(Text, Font, new SizeF(proposedSize.Width, proposedSize.Height),
                     stringFormat));
