@@ -310,6 +310,74 @@ public class DataGridViewComboBoxCellTests : IDisposable
         result.Should().Be(expected);
     }
 
+    [WinFormsFact]
+    public void EndEdit_WithDuplicateDisplayValues_CommitsSelectedItem()
+    {
+        ComboBoxItem firstItem = new("Duplicate");
+        ComboBoxItem secondItem = new("Duplicate");
+        BindingList<ComboBoxItem> items = [firstItem, secondItem];
+        ComboBoxSelection selection = new() { Item = firstItem };
+        BindingList<ComboBoxSelection> selections = [selection];
+        using DataGridView dataGridView = new() { AutoGenerateColumns = false, BindingContext = new() };
+        using DataGridViewComboBoxColumn column = new()
+        {
+            DataPropertyName = nameof(ComboBoxSelection.Item),
+            DataSource = items,
+            DisplayMember = nameof(ComboBoxItem.Label),
+            ValueMember = nameof(ComboBoxItem.Self)
+        };
+        dataGridView.Columns.Add(column);
+        dataGridView.DataSource = selections;
+        DataGridViewCell cell = dataGridView[0, 0];
+        dataGridView.CurrentCell = cell;
+
+        Assert.True(dataGridView.BeginEdit(selectAll: false));
+        var editor = Assert.IsType<DataGridViewComboBoxEditingControl>(dataGridView.EditingControl);
+        editor.SelectedIndex = 0;
+        editor.SelectedIndex = 1;
+        Assert.Same(secondItem, editor.SelectedItem);
+        Assert.True(dataGridView.IsCurrentCellDirty);
+
+        Assert.True(dataGridView.EndEdit());
+
+        Assert.Same(secondItem, cell.Value);
+        Assert.Same(secondItem, selection.Item);
+    }
+
+    [WinFormsTheory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public void ParseFormattedValue_WhenEditorHasNoMatchingSelection_UsesDataSource(int selectedIndex)
+    {
+        ComboBoxItem matchingItem = new("Match");
+        ComboBoxItem otherItem = new("Other");
+        BindingList<ComboBoxItem> items = [matchingItem, otherItem];
+        using DataGridView dataGridView = new() { BindingContext = new() };
+        using DataGridViewComboBoxColumn column = new()
+        {
+            DataSource = items,
+            DisplayMember = nameof(ComboBoxItem.Label),
+            ValueMember = nameof(ComboBoxItem.Self)
+        };
+        dataGridView.Columns.Add(column);
+        dataGridView.Rows.Add(matchingItem);
+        var cell = Assert.IsType<DataGridViewComboBoxCell>(dataGridView[0, 0]);
+        dataGridView.CurrentCell = cell;
+
+        Assert.True(dataGridView.BeginEdit(selectAll: false));
+        var editor = Assert.IsType<DataGridViewComboBoxEditingControl>(dataGridView.EditingControl);
+        editor.SelectedIndex = selectedIndex;
+        Assert.Same(selectedIndex == -1 ? null : otherItem, editor.SelectedItem);
+
+        object? value = cell.ParseFormattedValue(
+            matchingItem.Label,
+            cell.InheritedStyle,
+            formattedValueTypeConverter: null,
+            valueTypeConverter: null);
+
+        Assert.Same(matchingItem, value);
+    }
+
     [Fact]
     public void ParseFormattedValue_UsesValueTypeConverter_WhenValueTypeConverterIsProvided()
     {
@@ -354,5 +422,23 @@ public class DataGridViewComboBoxCellTests : IDisposable
         object? result = _dataGridViewComboBoxCell.ParseFormattedValue("test", style, null, null);
 
         result.Should().Be("test");
+    }
+
+    /// <summary>
+    ///  An item in the combo box data source.
+    /// </summary>
+    private sealed class ComboBoxItem(string label)
+    {
+        public string Label { get; } = label;
+
+        public ComboBoxItem Self => this;
+    }
+
+    /// <summary>
+    ///  A row bound to the grid that stores the selected item.
+    /// </summary>
+    private sealed class ComboBoxSelection
+    {
+        public ComboBoxItem? Item { get; set; }
     }
 }
