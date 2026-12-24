@@ -87,7 +87,22 @@ internal sealed class SuspendPaintingScope : IDisposable
 
             foreach (Control control in layoutControls)
             {
-                control.SuspendLayout();
+                byte initialLayoutCount = control.LayoutSuspendCount;
+                try
+                {
+                    control.SuspendLayout();
+                }
+                catch
+                {
+                    // SuspendLayout increments the count before calling OnLayoutSuspended.
+                    if (control.LayoutSuspendCount > initialLayoutCount)
+                    {
+                        suspendedLayoutCount++;
+                    }
+
+                    throw;
+                }
+
                 suspendedLayoutCount++;
             }
         }

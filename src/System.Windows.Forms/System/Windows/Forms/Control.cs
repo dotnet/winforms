@@ -8801,7 +8801,9 @@ public unsafe partial class Control :
     ///  <para>
     ///   The cascade reaches parented controls only. A control created before it is parented can
     ///   miss a transition and should query <see cref="Application.SystemVisualSettings"/> when
-    ///   it creates a handle or is parented.
+    ///   it creates a handle or is parented. Each control captures its children when the cascade
+    ///   reaches it: children added after that point are not notified, and children removed or
+    ///   disposed before the cascade reaches them are skipped.
     ///  </para>
     ///  <para>
     ///   A High Contrast transition also routes each changed effective
@@ -8825,11 +8827,18 @@ public unsafe partial class Control :
             Invalidate();
         }
 
-        if (ChildControls is { } children)
+        if (ChildControls is { Count: > 0 } children)
         {
-            for (int i = 0; i < children.Count; i++)
+            // Snapshot the children because handlers can add, remove, or dispose controls during the cascade.
+            Control[] controlSnapshot = new Control[children.Count];
+            children.CopyTo(controlSnapshot, 0);
+
+            foreach (Control child in controlSnapshot)
             {
-                children[i].OnSystemVisualSettingsChanged(e);
+                if (child.ParentInternal == this)
+                {
+                    child.OnSystemVisualSettingsChanged(e);
+                }
             }
         }
 
