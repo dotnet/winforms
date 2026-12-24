@@ -1875,6 +1875,14 @@ public abstract partial class DataGridViewCell : DataGridViewElement, ICloneable
             throw new InvalidOperationException(SR.DataGridView_CellNeedsDataGridViewForInheritedStyle);
         }
 
+        if (rowIndex == -1 && this is DataGridViewHeaderCell && this == DataGridView.TopLeftHeaderCell)
+        {
+            // TopLeftHeaderCell accepts any header cell. Return the style that the cell is painted with.
+            inheritedCellStyle ??= new DataGridViewCellStyle();
+            DataGridView.BuildInheritedColumnHeaderCellStyle(inheritedCellStyle, this);
+            return inheritedCellStyle;
+        }
+
         ArgumentOutOfRangeException.ThrowIfNegative(rowIndex);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(rowIndex, DataGridView.Rows.Count);
 
