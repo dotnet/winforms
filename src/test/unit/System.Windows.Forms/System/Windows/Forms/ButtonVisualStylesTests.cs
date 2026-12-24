@@ -103,7 +103,7 @@ public class ButtonVisualStylesTests
         };
         form.Controls.Add(button);
         form.CreateControl();
-        button.CreateControl();
+        _ = button.Handle;
         button.DeviceDpiInternal = 120;
         PInvokeCore.SendMessage(button, PInvokeCore.WM_DPICHANGED_BEFOREPARENT, (WPARAM)96);
         Assert.Equal(96, button.DeviceDpiInternal);
