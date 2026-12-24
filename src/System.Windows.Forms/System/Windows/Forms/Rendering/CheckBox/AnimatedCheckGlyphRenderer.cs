@@ -132,6 +132,8 @@ internal sealed class AnimatedCheckGlyphRenderer : AnimatedControlRenderer
         try
         {
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+
             using GraphicsPath path = CreateBoxPath(bounds, flatStyle);
 
             using (var brush = backColor.GetCachedSolidBrushScope())
@@ -139,13 +141,14 @@ internal sealed class AnimatedCheckGlyphRenderer : AnimatedControlRenderer
                 graphics.FillPath(brush, path);
             }
 
-            int borderThickness = Math.Max(
-                1,
-                Control.LogicalToDeviceUnits(flatStyle == FlatStyle.Popup ? 2 : 1));
+            // Keep the glyph border equally thick across flat styles.
+            int borderThickness = Math.Max(1, Control.LogicalToDeviceUnits(1));
+            float borderInset = borderThickness / 2f;
+            using GraphicsPath borderPath = CreateBoxPath(bounds, flatStyle, borderInset);
 
-            using (var pen = new Pen(borderColor, borderThickness) { Alignment = PenAlignment.Inset })
+            using (var pen = new Pen(borderColor, borderThickness))
             {
-                graphics.DrawPath(pen, path);
+                graphics.DrawPath(pen, borderPath);
             }
 
             Color glyphColor = enabled
@@ -241,18 +244,22 @@ internal sealed class AnimatedCheckGlyphRenderer : AnimatedControlRenderer
     private static float EaseOut(float progress)
         => 1 - ((1 - progress) * (1 - progress));
 
-    private static GraphicsPath CreateBoxPath(Rectangle bounds, FlatStyle flatStyle)
+    private static GraphicsPath CreateBoxPath(RectangleF bounds, FlatStyle flatStyle, float inset = 0)
     {
+        double radiusFactor = flatStyle == FlatStyle.Popup ? 0.3 : 0.2;
+        float radius = Math.Max(1, (int)(Math.Min(bounds.Width, bounds.Height) * radiusFactor));
+        bounds.Inflate(-inset, -inset);
+        // AddRoundedRectangle uses the arc diameter, so both sides of the inset reduce it.
+        radius = Math.Max(0, radius - (2 * inset));
+
         GraphicsPath path = new();
-        if (flatStyle == FlatStyle.Flat)
+        if (flatStyle == FlatStyle.Flat || radius == 0)
         {
             path.AddRectangle(bounds);
             return path;
         }
 
-        double radiusFactor = flatStyle == FlatStyle.Popup ? 0.3 : 0.2;
-        int radius = Math.Max(1, (int)(Math.Min(bounds.Width, bounds.Height) * radiusFactor));
-        path.AddRoundedRectangle(bounds, new Size(radius, radius));
+        path.AddRoundedRectangle(bounds, new SizeF(radius, radius));
         return path;
     }
 
