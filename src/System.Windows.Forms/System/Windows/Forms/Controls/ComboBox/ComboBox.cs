@@ -2780,6 +2780,33 @@ public partial class ComboBox : ListControl
         ((EventHandler?)Events[s_dropDownStyleEvent])?.Invoke(this, e);
     }
 
+    private protected override void OnNativeParentChanged()
+    {
+        if (!ScaleHelper.IsThreadPerMonitorV2Aware
+            || !IsHandleCreated
+            || Disposing
+            || IsDisposed
+            || ParentInternal is not { IsHandleCreated: true } parent
+            || PInvoke.GetParent(this) != parent.HWNDInternal
+            || DrawMode != DrawMode.Normal
+            || DeviceDpi != parent.DeviceDpi
+            || (int)PInvoke.GetDpiForWindow(this) != parent.DeviceDpi)
+        {
+            return;
+        }
+
+        ResetHeightCache();
+        CommonProperties.xClearPreferredSizeCache(this);
+
+        int height = Height;
+        if (height == PreferredHeight)
+        {
+            return;
+        }
+
+        PInvokeCore.SendMessage(this, PInvokeCore.WM_SETFONT, (WPARAM)FontHandle, (LPARAM)(BOOL)false);
+    }
+
     /// <summary>
     ///  This method is called by the parent control when any property
     ///  changes on the parent. This can be overridden by inheriting
