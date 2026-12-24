@@ -447,9 +447,7 @@ public partial class ToolStripPanelRow
                         }
 
                         // since layout is suspended the control may not be set to its preferred size yet
-                        int controlToDragWidth = toolStripToDrag.AutoSize
-                            ? toolStripToDrag.PreferredSize.Width
-                            : ToolStripPanelCell.GetConstrainedSpecifiedSize(toolStripToDrag).Width;
+                        int controlToDragWidth = (toolStripToDrag.AutoSize) ? toolStripToDrag.PreferredSize.Width : toolStripToDrag.Width;
 
                         //
                         // now make it look like it belongs in the row.
