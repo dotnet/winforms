@@ -183,43 +183,117 @@ public partial class ApplicationTests
         Assert.Equal(RemoteExecutor.SuccessExitCode, handle.ExitCode);
     }
 
-    [Fact]
-    public void Application_SetDefaultVisualStylesMode_IsWriteOnce()
+    [Theory]
+    [InlineData(VisualStylesMode.Classic)]
+    [InlineData(VisualStylesMode.Disabled)]
+    [InlineData(VisualStylesMode.Net11)]
+    [InlineData(VisualStylesMode.Latest)]
+    public void Application_SetDefaultVisualStylesMode_IsWriteOnce(VisualStylesMode styleSetting)
     {
-        using RemoteInvokeHandle handle = RemoteExecutor.Invoke(() =>
+        // With visual styles enabled, an application starts in Classic and can pin its renderer only once.
+        RemoteExecutor.Invoke(static modeString =>
         {
-            VisualStylesMode expectedInitialMode = Application.UseVisualStyles
-                ? VisualStylesMode.Classic
-                : VisualStylesMode.Disabled;
-            Assert.Equal(expectedInitialMode, Application.DefaultVisualStylesMode);
+            VisualStylesMode mode = Enum.Parse<VisualStylesMode>(modeString);
+            VisualStylesMode differentMode = mode == VisualStylesMode.Latest ? VisualStylesMode.Net11 : VisualStylesMode.Latest;
 
-            Application.SetDefaultVisualStylesMode(VisualStylesMode.Net11);
-            Assert.Equal(
-                Application.UseVisualStyles ? VisualStylesMode.Net11 : VisualStylesMode.Disabled,
-                Application.DefaultVisualStylesMode);
+            Assert.True(Application.UseVisualStyles);
+            Assert.Equal(VisualStylesMode.Classic, Application.DefaultVisualStylesMode);
 
-            // Setting the same value again is allowed.
-            Application.SetDefaultVisualStylesMode(VisualStylesMode.Net11);
+            Application.SetDefaultVisualStylesMode(mode);
+            Assert.Equal(mode, Application.DefaultVisualStylesMode);
 
-            // Setting a different value after the mode has been established throws.
+            Application.SetDefaultVisualStylesMode(mode);
+            Assert.Equal(mode, Application.DefaultVisualStylesMode);
+
             Assert.Throws<InvalidOperationException>(
-                () => Application.SetDefaultVisualStylesMode(VisualStylesMode.Latest));
-        });
+                () => Application.SetDefaultVisualStylesMode(differentMode));
+            Assert.Equal(mode, Application.DefaultVisualStylesMode);
+        }, styleSetting.ToString()).Dispose();
+    }
 
-        Assert.Equal(RemoteExecutor.SuccessExitCode, handle.ExitCode);
+    [Fact]
+    public void Application_DefaultVisualStylesMode_WithoutVisualStyles_ReturnsDisabled()
+    {
+        // An application without visual styles reports Disabled even after pinning a renderer for later use.
+        RemoteInvokeOptions options = new();
+        options.StartInfo.Environment[ModuleInitializer.DisableVisualStylesEnvironmentVariable] = "1";
+
+        RemoteExecutor.Invoke(static () =>
+        {
+            Assert.False(Application.UseVisualStyles);
+            Assert.Equal(VisualStylesMode.Disabled, Application.DefaultVisualStylesMode);
+
+            Application.SetDefaultVisualStylesMode(VisualStylesMode.Net11);
+            Assert.Equal(VisualStylesMode.Disabled, Application.DefaultVisualStylesMode);
+
+            Application.EnableVisualStyles();
+            Assert.True(Application.UseVisualStyles);
+            Assert.Equal(VisualStylesMode.Net11, Application.DefaultVisualStylesMode);
+        }, options).Dispose();
+    }
+
+    [Fact]
+    public void Application_SetDefaultVisualStylesMode_Inherit_ThrowsArgumentException()
+    {
+        // The application has no parent to inherit from, and rejecting Inherit must not consume its first choice.
+        RemoteExecutor.Invoke(static () =>
+        {
+            Assert.Throws<ArgumentException>(
+                "styleSetting", () => Application.SetDefaultVisualStylesMode(VisualStylesMode.Inherit));
+
+            Application.SetDefaultVisualStylesMode(VisualStylesMode.Net11);
+            Assert.Throws<ArgumentException>(
+                "styleSetting", () => Application.SetDefaultVisualStylesMode(VisualStylesMode.Inherit));
+            Assert.Equal(VisualStylesMode.Net11, Application.DefaultVisualStylesMode);
+        }).Dispose();
+    }
+
+    [Theory]
+    [InlineData((VisualStylesMode)short.MinValue)]
+    [InlineData((VisualStylesMode)3)]
+    [InlineData((VisualStylesMode)(short.MaxValue - 1))]
+    public void Application_SetDefaultVisualStylesMode_Undefined_ThrowsInvalidEnumArgumentException(VisualStylesMode styleSetting)
+    {
+        // Undefined values are rejected both before and after the application pins a valid renderer.
+        RemoteExecutor.Invoke(static modeString =>
+        {
+            VisualStylesMode mode = Enum.Parse<VisualStylesMode>(modeString);
+            Assert.Throws<InvalidEnumArgumentException>(
+                "styleSetting", () => Application.SetDefaultVisualStylesMode(mode));
+
+            Application.SetDefaultVisualStylesMode(VisualStylesMode.Net11);
+            Assert.Throws<InvalidEnumArgumentException>(
+                "styleSetting", () => Application.SetDefaultVisualStylesMode(mode));
+            Assert.Equal(VisualStylesMode.Net11, Application.DefaultVisualStylesMode);
+        }, styleSetting.ToString()).Dispose();
     }
 
 #pragma warning restore SYSLIB5002
 
 #if NET11_0_OR_GREATER
+    // The form reveal default is process-wide state. Every test that reads its initial value or changes it
+    // runs in an isolated child process, so it neither observes nor leaks a mode set by another test in this
+    // shared test process. Color mode changes in these tests are application-level only and never change the
+    // operating system color setting.
+
     [WinFormsFact]
     public void Application_DefaultFormRevealMode_Default_ReturnsInherit()
     {
-        // Run in an isolated child process: DefaultFormRevealMode is process-wide state, and other tests
-        // in this shared-process test binary may have already called SetDefaultFormRevealMode.
+        // A fresh process that never configured a reveal mode reports the unresolved Inherit sentinel. With the
+        // default Classic color mode, it resolves to the non-deferred reveal; opting into dark mode alone, still
+        // without configuring a reveal mode, switches it to deferred reveal (unless high contrast disables dark mode).
         RemoteExecutor.Invoke(() =>
         {
             Assert.Equal(FormRevealMode.Inherit, Application.DefaultFormRevealMode);
+            Assert.Equal(SystemColorMode.Classic, Application.ColorMode);
+            Assert.False(Application.IsDarkModeEnabled);
+            Assert.False(Application.IsFormRevealDeferred);
+
+            Application.SetColorMode(SystemColorMode.Dark);
+            bool darkModeEnabled = !SystemInformation.HighContrast;
+            Assert.Equal(darkModeEnabled, Application.IsDarkModeEnabled);
+            Assert.Equal(FormRevealMode.Inherit, Application.DefaultFormRevealMode);
+            Assert.Equal(darkModeEnabled, Application.IsFormRevealDeferred);
         }).Dispose();
     }
 
@@ -227,39 +301,148 @@ public partial class ApplicationTests
     [InlineData(FormRevealMode.Classic)]
     [InlineData(FormRevealMode.Deferred)]
     [InlineData(FormRevealMode.Inherit)]
-    public void Application_SetDefaultFormRevealMode_GetReturnsExpected(FormRevealMode mode)
+    public void Application_SetDefaultFormRevealMode_GetReturnsExpected(FormRevealMode modeParam)
     {
-        Application.SetDefaultFormRevealMode(mode);
-        Assert.Equal(mode, Application.DefaultFormRevealMode);
+        // Each defined mode, including the Inherit sentinel, is stored and returned unresolved by the getter.
+        // Setting the same value again is allowed and keeps it.
+        RemoteExecutor.Invoke(static (modeString) =>
+        {
+            FormRevealMode mode = Enum.Parse<FormRevealMode>(modeString);
+
+            Application.SetDefaultFormRevealMode(mode);
+            Assert.Equal(mode, Application.DefaultFormRevealMode);
+
+            Application.SetDefaultFormRevealMode(mode);
+            Assert.Equal(mode, Application.DefaultFormRevealMode);
+        }, modeParam.ToString()).Dispose();
     }
 
     [WinFormsFact]
-    public void Application_SetDefaultFormRevealMode_Invalid_ThrowsInvalidEnumArgumentException()
+    public void Application_SetDefaultFormRevealMode_Reassign_ResetToInheritRestoresAmbientResolution()
     {
-        Assert.Throws<InvalidEnumArgumentException>(
-            "mode",
-            () => Application.SetDefaultFormRevealMode((FormRevealMode)int.MaxValue));
+        // The default is not write-once: an application can switch between explicit modes in any order and
+        // later reset to Inherit, after which the resolved answer follows dark mode again. Dark color mode is
+        // used so Inherit is distinguishable from Classic when dark mode is available.
+        RemoteExecutor.Invoke(() =>
+        {
+            Application.SetColorMode(SystemColorMode.Dark);
+            bool darkModeEnabled = !SystemInformation.HighContrast;
+            Assert.Equal(darkModeEnabled, Application.IsDarkModeEnabled);
+
+            Application.SetDefaultFormRevealMode(FormRevealMode.Classic);
+            Assert.Equal(FormRevealMode.Classic, Application.DefaultFormRevealMode);
+            Assert.False(Application.IsFormRevealDeferred);
+
+            Application.SetDefaultFormRevealMode(FormRevealMode.Deferred);
+            Assert.Equal(FormRevealMode.Deferred, Application.DefaultFormRevealMode);
+            Assert.True(Application.IsFormRevealDeferred);
+
+            Application.SetDefaultFormRevealMode(FormRevealMode.Classic);
+            Assert.Equal(FormRevealMode.Classic, Application.DefaultFormRevealMode);
+            Assert.False(Application.IsFormRevealDeferred);
+
+            Application.SetDefaultFormRevealMode(FormRevealMode.Inherit);
+            Assert.Equal(FormRevealMode.Inherit, Application.DefaultFormRevealMode);
+            Assert.Equal(darkModeEnabled, Application.IsFormRevealDeferred);
+
+            Application.SetDefaultFormRevealMode(FormRevealMode.Deferred);
+            Assert.Equal(FormRevealMode.Deferred, Application.DefaultFormRevealMode);
+            Assert.True(Application.IsFormRevealDeferred);
+
+            Application.SetDefaultFormRevealMode(FormRevealMode.Inherit);
+            Assert.Equal(FormRevealMode.Inherit, Application.DefaultFormRevealMode);
+            Assert.Equal(darkModeEnabled, Application.IsFormRevealDeferred);
+        }).Dispose();
+    }
+
+    [WinFormsTheory]
+    [InlineData(int.MinValue)]
+    [InlineData(-2)]
+    [InlineData(2)]
+    [InlineData(int.MaxValue)]
+    public void Application_SetDefaultFormRevealMode_Invalid_ThrowsAndKeepsPreviousValue(int valueParam)
+    {
+        // Values outside the defined range, including the nearest neighbors of Inherit (-1) and Deferred (1),
+        // are rejected with the parameter name, and a rejected call leaves the previously configured default
+        // in place. This is checked both before and after an explicit mode has been configured.
+        RemoteExecutor.Invoke(static (valueString) =>
+        {
+            FormRevealMode invalid = (FormRevealMode)int.Parse(valueString, CultureInfo.InvariantCulture);
+
+            Assert.Throws<InvalidEnumArgumentException>(
+                "mode",
+                () => Application.SetDefaultFormRevealMode(invalid));
+            Assert.Equal(FormRevealMode.Inherit, Application.DefaultFormRevealMode);
+
+            Application.SetDefaultFormRevealMode(FormRevealMode.Deferred);
+
+            Assert.Throws<InvalidEnumArgumentException>(
+                "mode",
+                () => Application.SetDefaultFormRevealMode(invalid));
+            Assert.Equal(FormRevealMode.Deferred, Application.DefaultFormRevealMode);
+            Assert.True(Application.IsFormRevealDeferred);
+        }, valueParam.ToString(CultureInfo.InvariantCulture)).Dispose();
     }
 
     [WinFormsFact]
-    public void Application_IsFormRevealDeferred_Classic_ReturnsFalse()
+    public void Application_IsFormRevealDeferred_Classic_ReturnsFalseRegardlessOfColorMode()
     {
-        Application.SetDefaultFormRevealMode(FormRevealMode.Classic);
-        Assert.False(Application.IsFormRevealDeferred);
+        // An explicit Classic default keeps the non-deferred reveal even when the application uses dark mode,
+        // which would otherwise opt it into deferred reveal.
+        RemoteExecutor.Invoke(() =>
+        {
+            Application.SetDefaultFormRevealMode(FormRevealMode.Classic);
+            Assert.False(Application.IsFormRevealDeferred);
+
+            Application.SetColorMode(SystemColorMode.Dark);
+            Assert.Equal(!SystemInformation.HighContrast, Application.IsDarkModeEnabled);
+            Assert.False(Application.IsFormRevealDeferred);
+            Assert.Equal(FormRevealMode.Classic, Application.DefaultFormRevealMode);
+        }).Dispose();
     }
 
     [WinFormsFact]
-    public void Application_IsFormRevealDeferred_Deferred_ReturnsTrue()
+    public void Application_IsFormRevealDeferred_Deferred_ReturnsTrueRegardlessOfColorMode()
     {
-        Application.SetDefaultFormRevealMode(FormRevealMode.Deferred);
-        Assert.True(Application.IsFormRevealDeferred);
+        // An explicit Deferred default uses deferred reveal even when the application uses the classic
+        // (non-dark) color mode.
+        RemoteExecutor.Invoke(() =>
+        {
+            Application.SetColorMode(SystemColorMode.Classic);
+            Assert.False(Application.IsDarkModeEnabled);
+
+            Application.SetDefaultFormRevealMode(FormRevealMode.Deferred);
+            Assert.True(Application.IsFormRevealDeferred);
+            Assert.Equal(FormRevealMode.Deferred, Application.DefaultFormRevealMode);
+        }).Dispose();
     }
 
     [WinFormsFact]
-    public void Application_IsFormRevealDeferred_Inherit_MatchesIsDarkModeEnabled()
+    public void Application_IsFormRevealDeferred_Inherit_FollowsIsDarkModeEnabled()
     {
-        Application.SetDefaultFormRevealMode(FormRevealMode.Inherit);
-        Assert.Equal(Application.IsDarkModeEnabled, Application.IsFormRevealDeferred);
+        // With the Inherit default, the resolved answer is recomputed from the current dark-mode state on
+        // every read, so a later color mode change is reflected rather than a stale value. Under high
+        // contrast, dark mode is never enabled, so Inherit resolves to the non-deferred reveal throughout.
+        RemoteExecutor.Invoke(() =>
+        {
+            bool darkModeAvailable = !SystemInformation.HighContrast;
+            Application.SetDefaultFormRevealMode(FormRevealMode.Inherit);
+
+            Application.SetColorMode(SystemColorMode.Classic);
+            Assert.False(Application.IsDarkModeEnabled);
+            Assert.False(Application.IsFormRevealDeferred);
+
+            Application.SetColorMode(SystemColorMode.Dark);
+            Assert.Equal(darkModeAvailable, Application.IsDarkModeEnabled);
+            Assert.Equal(darkModeAvailable, Application.IsFormRevealDeferred);
+
+            Application.SetColorMode(SystemColorMode.System);
+            Assert.Equal(Application.IsDarkModeEnabled, Application.IsFormRevealDeferred);
+
+            Application.SetColorMode(SystemColorMode.Classic);
+            Assert.False(Application.IsFormRevealDeferred);
+            Assert.Equal(FormRevealMode.Inherit, Application.DefaultFormRevealMode);
+        }).Dispose();
     }
 #endif
 
@@ -719,6 +902,338 @@ public partial class ApplicationTests
                 add.Show(mainForm);
             }
         }, childFormCountParam.ToString(), removedFormCountParam.ToString(), addFormCountParam.ToString(), cancelParam.ToString()).Dispose();
+    }
+
+    [WinFormsFact]
+    public void Application_Run_Form_ShowsFormAndDispatchesPostedWorkUntilMainFormCloses()
+    {
+        // Running a message loop for a main form shows that form, dispatches work posted to the thread in order,
+        // keeps running when a secondary form closes, and ends only when the main form itself closes.
+        RemoteExecutor.Invoke(() =>
+        {
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+            using Form mainForm = new();
+            using Form secondaryForm = new();
+
+            // Work posted after a close goes through a different control, so it is queued behind any quit request
+            // that closing the form might wrongly post instead of being drained in the same callback batch.
+            using Control continuationMarshaler = new();
+            _ = continuationMarshaler.Handle;
+            List<string> dispatched = [];
+            bool visibleInLoop = false;
+            bool loopRunningInLoop = false;
+            bool openFormsContainedMainForm = false;
+            bool loopRunningAfterSecondaryClosed = false;
+
+            mainForm.Shown += (sender, e) =>
+            {
+                dispatched.Add("Shown");
+                visibleInLoop = mainForm.Visible;
+                loopRunningInLoop = Application.MessageLoop;
+                openFormsContainedMainForm = Application.OpenForms.Cast<Form>().Contains(mainForm);
+
+                mainForm.BeginInvoke(() =>
+                {
+                    dispatched.Add("First");
+                    secondaryForm.Show();
+                    mainForm.BeginInvoke(() =>
+                    {
+                        dispatched.Add("Second");
+                        secondaryForm.Close();
+                        continuationMarshaler.BeginInvoke(() =>
+                        {
+                            dispatched.Add("AfterSecondaryClosed");
+                            loopRunningAfterSecondaryClosed = Application.MessageLoop;
+                            mainForm.Close();
+                        });
+                    });
+                });
+            };
+
+            Application.Run(mainForm);
+
+            Assert.Equal(["Shown", "First", "Second", "AfterSecondaryClosed"], dispatched);
+            Assert.True(visibleInLoop);
+            Assert.True(loopRunningInLoop);
+            Assert.True(openFormsContainedMainForm);
+            Assert.True(loopRunningAfterSecondaryClosed);
+            Assert.True(secondaryForm.IsDisposed);
+            Assert.True(mainForm.IsDisposed);
+            Assert.False(Application.MessageLoop);
+            Assert.Empty(Application.OpenForms);
+        }).Dispose();
+    }
+
+    [WinFormsFact]
+    public void Application_Run_NoForm_KeepsRunningAfterFormsCloseUntilExitThread()
+    {
+        // A message loop started without a main form is not tied to any form: closing a form leaves the loop
+        // dispatching posted work, and only Application.ExitThread ends it.
+        RemoteExecutor.Invoke(() =>
+        {
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+            using Control marshaler = new();
+            _ = marshaler.Handle;
+
+            // Work posted after the close goes through a different control, so it is queued behind any quit request
+            // that closing the form might wrongly post instead of being drained in the same callback batch.
+            using Control continuationMarshaler = new();
+            _ = continuationMarshaler.Handle;
+            using Form form = new();
+            form.Show();
+            List<string> dispatched = [];
+            bool loopRunningInLoop = false;
+            bool formDisposedInLoop = false;
+            bool loopRunningAfterFormClosed = false;
+
+            marshaler.BeginInvoke(() =>
+            {
+                dispatched.Add("First");
+                loopRunningInLoop = Application.MessageLoop;
+                form.Close();
+                continuationMarshaler.BeginInvoke(() =>
+                {
+                    dispatched.Add("AfterFormClosed");
+                    formDisposedInLoop = form.IsDisposed;
+                    loopRunningAfterFormClosed = Application.MessageLoop;
+                    Application.ExitThread();
+                });
+            });
+
+            Application.Run();
+
+            Assert.Equal(["First", "AfterFormClosed"], dispatched);
+            Assert.True(loopRunningInLoop);
+            Assert.True(formDisposedInLoop);
+            Assert.True(loopRunningAfterFormClosed);
+            Assert.False(Application.MessageLoop);
+        }).Dispose();
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void Application_Run_ApplicationContext_ShowsMainFormAndRunsUntilContextExits(bool exitThroughApplication)
+    {
+        // A message loop driven by a caller-supplied context shows the context's main form and ends when that
+        // context exits, even though the main form was never closed. Afterwards the loop disposes the context,
+        // which in turn disposes its main form.
+        RemoteExecutor.Invoke((exitThroughApplicationString) =>
+        {
+            bool exitThroughApplication = bool.Parse(exitThroughApplicationString);
+
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+            using Form mainForm = new();
+            using TrackingApplicationContext context = new(mainForm);
+            List<object> threadExitSenders = [];
+            context.ThreadExit += (sender, e) => threadExitSenders.Add(sender);
+            bool visibleInLoop = false;
+            bool loopRunningInLoop = false;
+            int disposeCountInLoop = -1;
+            int threadExitCountAfterExit = -1;
+
+            mainForm.Shown += (sender, e) =>
+            {
+                visibleInLoop = mainForm.Visible;
+                loopRunningInLoop = Application.MessageLoop;
+                mainForm.BeginInvoke(() =>
+                {
+                    disposeCountInLoop = context.DisposingCount;
+                    if (exitThroughApplication)
+                    {
+                        Application.ExitThread();
+                    }
+                    else
+                    {
+                        context.ExitThread();
+                    }
+
+                    threadExitCountAfterExit = threadExitSenders.Count;
+                });
+            };
+
+            Application.Run(context);
+
+            Assert.True(visibleInLoop);
+            Assert.True(loopRunningInLoop);
+            Assert.Equal(0, disposeCountInLoop);
+            Assert.Equal(1, threadExitCountAfterExit);
+            Assert.All(threadExitSenders, sender => Assert.Same(context, sender));
+            Assert.Equal(1, context.DisposingCount);
+            Assert.Null(context.MainForm);
+            Assert.True(mainForm.IsDisposed);
+            Assert.False(Application.MessageLoop);
+        }, exitThroughApplication.ToString()).Dispose();
+    }
+
+    [WinFormsTheory]
+    [InlineData("Run")]
+    [InlineData("RunForm")]
+    [InlineData("RunContext")]
+    public void Application_Run_NestedMainLoop_ThrowsInvalidOperationExceptionAndLeavesThreadUsable(string nestedOverload)
+    {
+        // Starting a second main message loop on a thread that is already running one is rejected without showing
+        // the nested form; the original loop keeps dispatching work and ends normally, and the thread can run a
+        // new main loop afterwards.
+        RemoteExecutor.Invoke((nestedOverload) =>
+        {
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+            using Form mainForm = new();
+            using Form nestedForm = new();
+            using ApplicationContext nestedContext = new();
+            using Control failSafeMarshaler = new();
+            _ = failSafeMarshaler.Handle;
+            Exception nestedException = null;
+            bool dispatchedAfterRejection = false;
+            bool allowQuitAfterRejection = false;
+            bool nestedFormEverVisible = false;
+            bool nestedCallActive = false;
+            bool nestedLoopDispatched = false;
+            nestedForm.VisibleChanged += (sender, e) => nestedFormEverVisible |= nestedForm.Visible;
+
+            mainForm.Shown += (sender, e) =>
+            {
+                Action nestedRun = nestedOverload switch
+                {
+                    "Run" => Application.Run,
+                    "RunForm" => () => Application.Run(nestedForm),
+                    _ => () => Application.Run(nestedContext)
+                };
+
+                // If the nested loop were wrongly accepted, this work would be dispatched while the nested call is
+                // still active; end the thread's loops so the test fails on its assertions instead of hanging.
+                failSafeMarshaler.BeginInvoke(() =>
+                {
+                    if (nestedCallActive)
+                    {
+                        nestedLoopDispatched = true;
+                        Application.ExitThread();
+                    }
+                });
+
+                nestedCallActive = true;
+                nestedException = Record.Exception(nestedRun);
+                nestedCallActive = false;
+                if (nestedLoopDispatched)
+                {
+                    return;
+                }
+
+                mainForm.BeginInvoke(() =>
+                {
+                    dispatchedAfterRejection = Application.MessageLoop;
+                    allowQuitAfterRejection = Application.AllowQuit;
+                    mainForm.Close();
+                });
+            };
+
+            Application.Run(mainForm);
+
+            Assert.False(nestedLoopDispatched);
+            Assert.IsType<InvalidOperationException>(nestedException);
+            Assert.False(nestedFormEverVisible);
+            Assert.True(dispatchedAfterRejection);
+            Assert.True(allowQuitAfterRejection);
+            Assert.True(mainForm.IsDisposed);
+            Assert.False(Application.MessageLoop);
+            Assert.False(Application.AllowQuit);
+
+            AssertCanRunMainLoop();
+        }, nestedOverload).Dispose();
+    }
+
+    [WinFormsFact]
+    public void Application_Run_InsideModalDialog_ThrowsInvalidOperationExceptionAndLeavesThreadUsable()
+    {
+        // A modal dialog shown before any main message loop already owns the thread's message loop, so starting a
+        // main loop from inside it is rejected; the dialog still closes normally and the thread can run a main
+        // loop afterwards.
+        RemoteExecutor.Invoke(() =>
+        {
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+            using Form dialog = new();
+            using Control failSafeMarshaler = new();
+            _ = failSafeMarshaler.Handle;
+            Exception nestedException = null;
+            bool loopRunningAfterRejection = false;
+            bool nestedCallActive = false;
+            bool nestedLoopDispatched = false;
+
+            dialog.Shown += (sender, e) =>
+            {
+                // If the nested main loop were wrongly accepted, this work would be dispatched while the nested call
+                // is still active; end the thread's loops so the test fails on its assertions instead of hanging.
+                failSafeMarshaler.BeginInvoke(() =>
+                {
+                    if (nestedCallActive)
+                    {
+                        nestedLoopDispatched = true;
+                        Application.ExitThread();
+                    }
+                });
+
+                nestedCallActive = true;
+                nestedException = Record.Exception(Application.Run);
+                nestedCallActive = false;
+                if (nestedLoopDispatched)
+                {
+                    return;
+                }
+
+                dialog.BeginInvoke(() =>
+                {
+                    loopRunningAfterRejection = Application.MessageLoop;
+                    dialog.DialogResult = DialogResult.OK;
+                });
+            };
+
+            DialogResult result = dialog.ShowDialog();
+
+            Assert.False(nestedLoopDispatched);
+            Assert.Equal(DialogResult.OK, result);
+            Assert.IsType<InvalidOperationException>(nestedException);
+            Assert.True(loopRunningAfterRejection);
+            Assert.False(Application.MessageLoop);
+            Assert.False(Application.AllowQuit);
+
+            AssertCanRunMainLoop();
+        }).Dispose();
+    }
+
+    private static void AssertCanRunMainLoop()
+    {
+        using Form form = new();
+        bool shown = false;
+        form.Shown += (sender, e) =>
+        {
+            shown = true;
+            form.BeginInvoke(form.Close);
+        };
+
+        Application.Run(form);
+
+        Assert.True(shown);
+        Assert.True(form.IsDisposed);
+        Assert.False(Application.MessageLoop);
+        Assert.False(Application.AllowQuit);
+    }
+
+    private class TrackingApplicationContext : ApplicationContext
+    {
+        public TrackingApplicationContext(Form mainForm) : base(mainForm)
+        {
+        }
+
+        public int DisposingCount { get; private set; }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                DisposingCount++;
+            }
+
+            base.Dispose(disposing);
+        }
     }
 
     private static void AreFontEqual(Font expected, Font actual)

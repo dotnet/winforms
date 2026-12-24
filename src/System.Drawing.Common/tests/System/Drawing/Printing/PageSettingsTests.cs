@@ -31,6 +31,91 @@ namespace System.Drawing.Printing.Tests;
 
 public class PageSettingsTests
 {
+    [Fact]
+    public void Constructor_DefaultPrinterSettings_AreOwnedByEachPage()
+    {
+        // Each page retains its own settings when no printer settings are supplied.
+        PageSettings page = new();
+        PageSettings other = new();
+
+        PrinterSettings settings = page.PrinterSettings;
+        PrinterSettings otherSettings = other.PrinterSettings;
+
+        // Pass only types and booleans to assertions: formatting either settings object can query the printer.
+        Assert.Equal(typeof(PrinterSettings), settings?.GetType());
+        Assert.Equal(typeof(PrinterSettings), otherSettings?.GetType());
+        Assert.True(ReferenceEquals(settings, page.PrinterSettings), "Expected the page to retain its printer settings.");
+        Assert.False(ReferenceEquals(settings, otherSettings), "Expected different pages to own different printer settings.");
+    }
+
+    [Fact]
+    public void PrinterSettings_SetNull_CreatesFreshSettings()
+    {
+        // Clearing the printer binding twice creates a fresh managed settings object each time.
+        PrinterSettings original = new();
+        PageSettings page = new(original) { PrinterSettings = null! };
+
+        PrinterSettings firstReset = page.PrinterSettings;
+        Assert.True(ReferenceEquals(firstReset, page.PrinterSettings), "Expected the page to retain the first reset's settings.");
+
+        page.PrinterSettings = null!;
+        PrinterSettings secondReset = page.PrinterSettings;
+        Assert.True(ReferenceEquals(secondReset, page.PrinterSettings), "Expected the page to retain the second reset's settings.");
+
+        Assert.Equal(typeof(PrinterSettings), firstReset?.GetType());
+        Assert.Equal(typeof(PrinterSettings), secondReset?.GetType());
+        Assert.False(ReferenceEquals(original, firstReset), "Expected the first reset to replace the supplied settings.");
+        Assert.False(ReferenceEquals(original, secondReset), "Expected the second reset not to restore the supplied settings.");
+        Assert.False(ReferenceEquals(firstReset, secondReset), "Expected the second reset to replace the first reset's settings.");
+    }
+
+    [Fact]
+    public void Clone_PrinterSettings_CanRebindWithoutChangingOriginal()
+    {
+        // The clone initially uses the supplied printer settings but can be rebound independently.
+        PrinterSettings original = new();
+        PrinterSettings replacement = new();
+        PageSettings page = new(original);
+        Assert.True(ReferenceEquals(original, page.PrinterSettings), "Expected the page to use the supplied settings.");
+
+        object result = page.Clone();
+        Assert.Equal(typeof(PageSettings), result?.GetType());
+        var clone = (PageSettings)result!;
+        Assert.False(ReferenceEquals(page, clone), "Expected a different page instance.");
+        Assert.True(ReferenceEquals(original, clone.PrinterSettings), "Expected the clone to start with the same settings.");
+
+        clone.PrinterSettings = replacement;
+
+        Assert.True(ReferenceEquals(replacement, clone.PrinterSettings), "Expected the clone to use the replacement settings.");
+        Assert.True(ReferenceEquals(original, page.PrinterSettings), "Expected the original page to keep its settings.");
+    }
+
+    [Fact]
+    public void Clone_Margins_CopiesValuesAndCanChangeIndependently()
+    {
+        // Cloning preserves fractional margins; changing either page leaves the other page's margins intact.
+        Margins original = new(left: 1201, right: 1302, top: 1403, bottom: 1504);
+        PageSettings page = new()
+        {
+            Margins = PrinterUnitConvert.Convert(original, PrinterUnit.ThousandthsOfAnInch, PrinterUnit.Display)
+        };
+
+        object result = page.Clone();
+        Assert.Equal(typeof(PageSettings), result?.GetType());
+        var clone = (PageSettings)result!;
+        Assert.NotSame(page.Margins, clone.Margins);
+        Assert.Equal(original, ToThousandths(clone.Margins));
+
+        clone.Margins.Left = 200;
+        page.Margins.Right = 210;
+
+        Assert.Equal(new Margins(left: 1201, right: 2100, top: 1403, bottom: 1504), ToThousandths(page.Margins));
+        Assert.Equal(new Margins(left: 2000, right: 1302, top: 1403, bottom: 1504), ToThousandths(clone.Margins));
+
+        static Margins ToThousandths(Margins margins)
+            => PrinterUnitConvert.Convert(margins, PrinterUnit.Display, PrinterUnit.ThousandthsOfAnInch);
+    }
+
     [Fact(Skip = "Condition not met", SkipType = typeof(Helpers), SkipUnless = nameof(Helpers.AnyInstalledPrinters))]
     public void Clone_Success()
     {

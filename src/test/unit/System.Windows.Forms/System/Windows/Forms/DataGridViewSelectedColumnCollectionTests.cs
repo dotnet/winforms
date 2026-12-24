@@ -133,10 +133,10 @@ public class DataGridViewSelectedColumnCollectionTests
         Assert.False(collection.Contains(null));
     }
 
-    public static IEnumerable<object[]> Contains_TestData()
+    public static IEnumerable<TheoryDataRow<DataGridViewColumn>> Contains_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new DataGridViewColumn() };
+        yield return new((DataGridViewColumn)null);
+        yield return new(new DataGridViewColumn());
     }
 
     [WinFormsTheory]
@@ -181,12 +181,12 @@ public class DataGridViewSelectedColumnCollectionTests
         Assert.Equal([1, control.Columns[2], control.Columns[0]], array);
     }
 
-    public static IEnumerable<object[]> Insert_TestData()
+    public static IEnumerable<TheoryDataRow<int, DataGridViewColumn>> Insert_TestData()
     {
         foreach (int index in new int[] { -1, 0, 1 })
         {
-            yield return new object[] { index, null };
-            yield return new object[] { index, new DataGridViewColumn() };
+            yield return new(index, null);
+            yield return new(index, new DataGridViewColumn());
         }
     }
 
@@ -297,11 +297,11 @@ public class DataGridViewSelectedColumnCollectionTests
         Assert.Throws<ArgumentOutOfRangeException>("index", () => iList[index]);
     }
 
-    public static IEnumerable<object[]> IListItem_SetTestData()
+    public static IEnumerable<TheoryDataRow<int, object>> IListItem_SetTestData()
     {
-        yield return new object[] { 0, null };
-        yield return new object[] { -1, new() };
-        yield return new object[] { 1, new DataGridViewColumn() };
+        yield return new(0, null);
+        yield return new(-1, new object());
+        yield return new(1, new DataGridViewColumn());
     }
 
     [WinFormsTheory]
@@ -314,11 +314,11 @@ public class DataGridViewSelectedColumnCollectionTests
         Assert.Throws<NotSupportedException>(() => iList[index] = value);
     }
 
-    public static IEnumerable<object[]> IListAdd_TestData()
+    public static IEnumerable<TheoryDataRow<object>> IListAdd_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
-        yield return new object[] { new DataGridViewColumn() };
+        yield return new((object)null);
+        yield return new(new object());
+        yield return new(new DataGridViewColumn());
     }
 
     [WinFormsTheory]
@@ -375,11 +375,11 @@ public class DataGridViewSelectedColumnCollectionTests
         Assert.Equal([1, control.Columns[2], control.Columns[0]], array);
     }
 
-    public static IEnumerable<object[]> IListContains_TestData()
+    public static IEnumerable<TheoryDataRow<object>> IListContains_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
-        yield return new object[] { new DataGridViewColumn() };
+        yield return new((object)null);
+        yield return new(new object());
+        yield return new(new DataGridViewColumn());
     }
 
     [WinFormsTheory]
@@ -475,11 +475,11 @@ public class DataGridViewSelectedColumnCollectionTests
         }
     }
 
-    public static IEnumerable<object[]> IListIndexOf_TestData()
+    public static IEnumerable<TheoryDataRow<object>> IListIndexOf_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
-        yield return new object[] { new DataGridViewColumn() };
+        yield return new((object)null);
+        yield return new(new object());
+        yield return new(new DataGridViewColumn());
     }
 
     [WinFormsTheory]
@@ -518,13 +518,13 @@ public class DataGridViewSelectedColumnCollectionTests
         Assert.Equal(-1, iList.IndexOf(null));
     }
 
-    public static IEnumerable<object[]> IListInsert_TestData()
+    public static IEnumerable<TheoryDataRow<int, object>> IListInsert_TestData()
     {
         foreach (int index in new int[] { -1, 0, 1 })
         {
-            yield return new object[] { index, null };
-            yield return new object[] { index, new() };
-            yield return new object[] { index, new DataGridViewColumn() };
+            yield return new(index, null);
+            yield return new(index, new object());
+            yield return new(index, new DataGridViewColumn());
         }
     }
 
@@ -538,11 +538,11 @@ public class DataGridViewSelectedColumnCollectionTests
         Assert.Throws<NotSupportedException>(() => iList.Insert(index, value));
     }
 
-    public static IEnumerable<object[]> IListRemove_TestData()
+    public static IEnumerable<TheoryDataRow<object>> IListRemove_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { new() };
-        yield return new object[] { new DataGridViewColumn() };
+        yield return new((object)null);
+        yield return new(new object());
+        yield return new(new DataGridViewColumn());
     }
 
     [WinFormsTheory]

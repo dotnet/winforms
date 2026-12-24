@@ -3,6 +3,7 @@
 
 using System.Collections.Immutable;
 using System.ComponentModel;
+using System.Windows.Forms.Analyzers;
 using System.Windows.Forms.CSharp.Analyzers.Diagnostics;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -71,28 +72,13 @@ public class MissingPropertySerializationConfigurationAnalyzer : DiagnosticAnaly
         }
 
         // Is the property attributed with DesignerSerializationVisibility or DefaultValue?
-        if (propertySymbol.GetAttributes()
-            .Any(a => a?.AttributeClass?.Name is (nameof(DesignerSerializationVisibilityAttribute))
-                or (nameof(DefaultValueAttribute))))
+        if (SerializationIntentFacts.HasSerializationAttribute(propertySymbol, context.Compilation))
         {
             return;
         }
 
-        // Now, it get's a bit more tedious:
-        // If the Serialization is managed via ShouldSerialize and Reset methods, we are also fine,
-        // so let's check for that. First, let's get the class of the property:
-        INamedTypeSymbol classSymbol = propertySymbol.ContainingType;
-
-        // Now, let's check if the class has a method ShouldSerialize method:
-        IMethodSymbol? shouldSerializeMethod = classSymbol
-            .GetMembers()
-            .OfType<IMethodSymbol>()
-            .FirstOrDefault(m => m.Name == $"ShouldSerialize{propertySymbol.Name}");
-
-        // Let's make sure the method returns a bool and has no parameters:
-        if (shouldSerializeMethod is null
-            || shouldSerializeMethod.ReturnType.SpecialType != SpecialType.System_Boolean
-            || shouldSerializeMethod.Parameters.Length > 0)
+        // ShouldSerialize expresses serialization intent without requiring a Reset method.
+        if (!SerializationIntentFacts.HasShouldSerializeMethod(propertySymbol))
         {
             // For ALL such other symbols, produce a diagnostic.
             var diagnostic = Diagnostic.Create(

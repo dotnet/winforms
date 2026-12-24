@@ -10,12 +10,12 @@ namespace System.Windows.Forms.Tests;
 // NB: doesn't require thread affinity
 public class TableLayoutCellPaintEventArgsTests
 {
-    public static IEnumerable<object[]> Ctor_Rectangle_Rectangle_Int_Int_TestData()
+    public static IEnumerable<TheoryDataRow<Rectangle, Rectangle, int, int>> Ctor_Rectangle_Rectangle_Int_Int_TestData()
     {
-        yield return new object[] { Rectangle.Empty, Rectangle.Empty, -2, -2 };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Rectangle(2, 3, 4, 5), -1, -1 };
-        yield return new object[] { new Rectangle(-1, -2, -3, -4), new Rectangle(-1, -2, -3, -4), 0, 0 };
-        yield return new object[] { new Rectangle(1, 2, 3, 4), new Rectangle(2, 3, 4, 5), 1, 2 };
+        yield return new(Rectangle.Empty, Rectangle.Empty, -2, -2);
+        yield return new(new Rectangle(1, 2, 3, 4), new Rectangle(2, 3, 4, 5), -1, -1);
+        yield return new(new Rectangle(-1, -2, -3, -4), new Rectangle(-1, -2, -3, -4), 0, 0);
+        yield return new(new Rectangle(1, 2, 3, 4), new Rectangle(2, 3, 4, 5), 1, 2);
     }
 
     [Theory]

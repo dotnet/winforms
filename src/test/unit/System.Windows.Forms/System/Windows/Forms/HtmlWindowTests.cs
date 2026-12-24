@@ -93,6 +93,57 @@ public partial class HtmlWindowTests
     }
 
     [WinFormsFact]
+    public async Task HtmlWindow_EqualWrappers_HaveEqualHashCodes()
+    {
+        using Control parent = new();
+        using WebBrowser control = new()
+        {
+            Parent = parent,
+        };
+
+        HtmlDocument document = await GetDocument(control, "<html><body>test</body></html>");
+        HtmlWindow window = document.Window;
+        Dictionary<HtmlWindow, int> windows = new() { [window] = 0 };
+        List<HtmlElement> allocations = [];
+
+        for (int i = 0; i < 50; i++)
+        {
+            // MSHTML allocates a transient IUnknown tear-off for the window. Native allocations between
+            // wrapper creations move it, which previously changed the hash of an equal wrapper.
+            for (int j = 0; j < i % 13; j++)
+            {
+                allocations.Add(document.CreateElement("div"));
+            }
+
+            HtmlWindow other = document.Window;
+            other.Should().NotBeSameAs(window);
+            other.Equals(window).Should().BeTrue();
+            other.GetHashCode().Should().Be(window.GetHashCode());
+            windows.ContainsKey(other).Should().BeTrue();
+        }
+    }
+
+    [WinFormsFact]
+    public async Task HtmlWindow_Equals_DisposedRegistration_ReturnsFalseWithoutQuerying()
+    {
+        using Control parent = new();
+        using WebBrowser control = new()
+        {
+            Parent = parent,
+        };
+
+        HtmlDocument document = await GetDocument(control, "<html><body>test</body></html>");
+        HtmlWindow window = document.Window;
+        HtmlWindow disposed = document.Window;
+        disposed.NativeHtmlWindow.Dispose();
+
+        (disposed == window).Should().BeFalse();
+        window.Equals(disposed).Should().BeFalse();
+        disposed.Equals(disposed).Should().BeTrue();
+        window.Equals("window").Should().BeFalse();
+    }
+
+    [WinFormsFact]
     public async Task HtmlWindow_Unload_NavigateToLocalPage_Ownership_DomEvents_Navigation()
     {
         using Control parent = new();

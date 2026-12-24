@@ -371,12 +371,12 @@ public class SplitterTests
         Assert.Throws<InvalidEnumArgumentException>("value", () => control.BorderStyle = value);
     }
 
-    public static IEnumerable<object[]> DefaultCursor_TestData()
+    public static IEnumerable<TheoryDataRow<DockStyle, Cursor>> DefaultCursor_TestData()
     {
-        yield return new object[] { DockStyle.Top, Cursors.HSplit };
-        yield return new object[] { DockStyle.Bottom, Cursors.HSplit };
-        yield return new object[] { DockStyle.Left, Cursors.VSplit };
-        yield return new object[] { DockStyle.Right, Cursors.VSplit };
+        yield return new(DockStyle.Top, Cursors.HSplit);
+        yield return new(DockStyle.Bottom, Cursors.HSplit);
+        yield return new(DockStyle.Left, Cursors.VSplit);
+        yield return new(DockStyle.Right, Cursors.VSplit);
     }
 
     [WinFormsTheory]
@@ -519,12 +519,12 @@ public class SplitterTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> Dock_SetWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<DockStyle, int>> Dock_SetWithParent_TestData()
     {
-        yield return new object[] { DockStyle.Bottom, 1 };
-        yield return new object[] { DockStyle.Left, 0 };
-        yield return new object[] { DockStyle.Right, 1 };
-        yield return new object[] { DockStyle.Top, 1 };
+        yield return new(DockStyle.Bottom, 1);
+        yield return new(DockStyle.Left, 0);
+        yield return new(DockStyle.Right, 1);
+        yield return new(DockStyle.Top, 1);
     }
 
     [WinFormsTheory]
@@ -572,27 +572,27 @@ public class SplitterTests
         }
     }
 
-    public static IEnumerable<object[]> Splitter_Dock_SetWithOldValueWithParent_TestData()
+    public static IEnumerable<TheoryDataRow<DockStyle, DockStyle, int>> Splitter_Dock_SetWithOldValueWithParent_TestData()
     {
-        yield return new object[] { DockStyle.Bottom, DockStyle.Bottom, 0 };
-        yield return new object[] { DockStyle.Left, DockStyle.Bottom, 1 };
-        yield return new object[] { DockStyle.Right, DockStyle.Bottom, 1 };
-        yield return new object[] { DockStyle.Top, DockStyle.Bottom, 1 };
+        yield return new(DockStyle.Bottom, DockStyle.Bottom, 0);
+        yield return new(DockStyle.Left, DockStyle.Bottom, 1);
+        yield return new(DockStyle.Right, DockStyle.Bottom, 1);
+        yield return new(DockStyle.Top, DockStyle.Bottom, 1);
 
-        yield return new object[] { DockStyle.Bottom, DockStyle.Left, 1 };
-        yield return new object[] { DockStyle.Left, DockStyle.Left, 0 };
-        yield return new object[] { DockStyle.Right, DockStyle.Left, 1 };
-        yield return new object[] { DockStyle.Top, DockStyle.Left, 1 };
+        yield return new(DockStyle.Bottom, DockStyle.Left, 1);
+        yield return new(DockStyle.Left, DockStyle.Left, 0);
+        yield return new(DockStyle.Right, DockStyle.Left, 1);
+        yield return new(DockStyle.Top, DockStyle.Left, 1);
 
-        yield return new object[] { DockStyle.Bottom, DockStyle.Right, 1 };
-        yield return new object[] { DockStyle.Left, DockStyle.Right, 1 };
-        yield return new object[] { DockStyle.Right, DockStyle.Right, 0 };
-        yield return new object[] { DockStyle.Top, DockStyle.Right, 1 };
+        yield return new(DockStyle.Bottom, DockStyle.Right, 1);
+        yield return new(DockStyle.Left, DockStyle.Right, 1);
+        yield return new(DockStyle.Right, DockStyle.Right, 0);
+        yield return new(DockStyle.Top, DockStyle.Right, 1);
 
-        yield return new object[] { DockStyle.Bottom, DockStyle.Top, 1 };
-        yield return new object[] { DockStyle.Left, DockStyle.Top, 1 };
-        yield return new object[] { DockStyle.Right, DockStyle.Top, 1 };
-        yield return new object[] { DockStyle.Top, DockStyle.Top, 0 };
+        yield return new(DockStyle.Bottom, DockStyle.Top, 1);
+        yield return new(DockStyle.Left, DockStyle.Top, 1);
+        yield return new(DockStyle.Right, DockStyle.Top, 1);
+        yield return new(DockStyle.Top, DockStyle.Top, 0);
     }
 
     [WinFormsTheory]
@@ -809,11 +809,11 @@ public class SplitterTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> ForeColor_SetWithHandle_TestData()
+    public static IEnumerable<TheoryDataRow<Color, Color, int>> ForeColor_SetWithHandle_TestData()
     {
-        yield return new object[] { Color.Red, Color.Red, 1 };
-        yield return new object[] { Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1 };
-        yield return new object[] { Color.Empty, Control.DefaultForeColor, 0 };
+        yield return new(Color.Red, Color.Red, 1);
+        yield return new(Color.FromArgb(254, 1, 2, 3), Color.FromArgb(254, 1, 2, 3), 1);
+        yield return new(Color.Empty, Control.DefaultForeColor, 0);
     }
 
     [WinFormsTheory]
@@ -880,22 +880,22 @@ public class SplitterTests
         Assert.Equal(2, callCount);
     }
 
-    public static IEnumerable<object[]> ImeMode_Set_TestData()
+    public static IEnumerable<TheoryDataRow<ImeMode, ImeMode>> ImeMode_Set_TestData()
     {
-        yield return new object[] { ImeMode.Inherit, ImeMode.NoControl };
-        yield return new object[] { ImeMode.NoControl, ImeMode.NoControl };
-        yield return new object[] { ImeMode.On, ImeMode.On };
-        yield return new object[] { ImeMode.Off, ImeMode.Off };
-        yield return new object[] { ImeMode.Disable, ImeMode.Disable };
-        yield return new object[] { ImeMode.Hiragana, ImeMode.Hiragana };
-        yield return new object[] { ImeMode.Katakana, ImeMode.Katakana };
-        yield return new object[] { ImeMode.KatakanaHalf, ImeMode.KatakanaHalf };
-        yield return new object[] { ImeMode.AlphaFull, ImeMode.AlphaFull };
-        yield return new object[] { ImeMode.Alpha, ImeMode.Alpha };
-        yield return new object[] { ImeMode.HangulFull, ImeMode.HangulFull };
-        yield return new object[] { ImeMode.Hangul, ImeMode.Hangul };
-        yield return new object[] { ImeMode.Close, ImeMode.Close };
-        yield return new object[] { ImeMode.OnHalf, ImeMode.On };
+        yield return new(ImeMode.Inherit, ImeMode.NoControl);
+        yield return new(ImeMode.NoControl, ImeMode.NoControl);
+        yield return new(ImeMode.On, ImeMode.On);
+        yield return new(ImeMode.Off, ImeMode.Off);
+        yield return new(ImeMode.Disable, ImeMode.Disable);
+        yield return new(ImeMode.Hiragana, ImeMode.Hiragana);
+        yield return new(ImeMode.Katakana, ImeMode.Katakana);
+        yield return new(ImeMode.KatakanaHalf, ImeMode.KatakanaHalf);
+        yield return new(ImeMode.AlphaFull, ImeMode.AlphaFull);
+        yield return new(ImeMode.Alpha, ImeMode.Alpha);
+        yield return new(ImeMode.HangulFull, ImeMode.HangulFull);
+        yield return new(ImeMode.Hangul, ImeMode.Hangul);
+        yield return new(ImeMode.Close, ImeMode.Close);
+        yield return new(ImeMode.OnHalf, ImeMode.On);
     }
 
     [WinFormsTheory]
@@ -1091,27 +1091,27 @@ public class SplitterTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> SplitPosition_Set_TestData()
+    public static IEnumerable<TheoryDataRow<DockStyle, int>> SplitPosition_Set_TestData()
     {
-        yield return new object[] { DockStyle.Right, -2 };
-        yield return new object[] { DockStyle.Right, 1 };
-        yield return new object[] { DockStyle.Right, 0 };
-        yield return new object[] { DockStyle.Right, 25 };
+        yield return new(DockStyle.Right, -2);
+        yield return new(DockStyle.Right, 1);
+        yield return new(DockStyle.Right, 0);
+        yield return new(DockStyle.Right, 25);
 
-        yield return new object[] { DockStyle.Left, -2 };
-        yield return new object[] { DockStyle.Left, 1 };
-        yield return new object[] { DockStyle.Left, 0 };
-        yield return new object[] { DockStyle.Left, 25 };
+        yield return new(DockStyle.Left, -2);
+        yield return new(DockStyle.Left, 1);
+        yield return new(DockStyle.Left, 0);
+        yield return new(DockStyle.Left, 25);
 
-        yield return new object[] { DockStyle.Top, -2 };
-        yield return new object[] { DockStyle.Top, 1 };
-        yield return new object[] { DockStyle.Top, 0 };
-        yield return new object[] { DockStyle.Top, 25 };
+        yield return new(DockStyle.Top, -2);
+        yield return new(DockStyle.Top, 1);
+        yield return new(DockStyle.Top, 0);
+        yield return new(DockStyle.Top, 25);
 
-        yield return new object[] { DockStyle.Bottom, -2 };
-        yield return new object[] { DockStyle.Bottom, 1 };
-        yield return new object[] { DockStyle.Bottom, 0 };
-        yield return new object[] { DockStyle.Bottom, 25 };
+        yield return new(DockStyle.Bottom, -2);
+        yield return new(DockStyle.Bottom, 1);
+        yield return new(DockStyle.Bottom, 0);
+        yield return new(DockStyle.Bottom, 25);
     }
 
     [WinFormsTheory]
@@ -1164,29 +1164,29 @@ public class SplitterTests
         Assert.False(parent.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> SplitPosition_SetWithParentNoChild_TestData()
+    public static IEnumerable<TheoryDataRow<DockStyle, DockStyle, int>> SplitPosition_SetWithParentNoChild_TestData()
     {
         foreach (DockStyle childDock in Enum.GetValues(typeof(DockStyle)))
         {
-            yield return new object[] { childDock, DockStyle.Right, -2 };
-            yield return new object[] { childDock, DockStyle.Right, 1 };
-            yield return new object[] { childDock, DockStyle.Right, 0 };
-            yield return new object[] { childDock, DockStyle.Right, 25 };
+            yield return new(childDock, DockStyle.Right, -2);
+            yield return new(childDock, DockStyle.Right, 1);
+            yield return new(childDock, DockStyle.Right, 0);
+            yield return new(childDock, DockStyle.Right, 25);
 
-            yield return new object[] { childDock, DockStyle.Left, -2 };
-            yield return new object[] { childDock, DockStyle.Left, 1 };
-            yield return new object[] { childDock, DockStyle.Left, 0 };
-            yield return new object[] { childDock, DockStyle.Left, 25 };
+            yield return new(childDock, DockStyle.Left, -2);
+            yield return new(childDock, DockStyle.Left, 1);
+            yield return new(childDock, DockStyle.Left, 0);
+            yield return new(childDock, DockStyle.Left, 25);
 
-            yield return new object[] { childDock, DockStyle.Top, -2 };
-            yield return new object[] { childDock, DockStyle.Top, 1 };
-            yield return new object[] { childDock, DockStyle.Top, 0 };
-            yield return new object[] { childDock, DockStyle.Top, 25 };
+            yield return new(childDock, DockStyle.Top, -2);
+            yield return new(childDock, DockStyle.Top, 1);
+            yield return new(childDock, DockStyle.Top, 0);
+            yield return new(childDock, DockStyle.Top, 25);
 
-            yield return new object[] { childDock, DockStyle.Bottom, -2 };
-            yield return new object[] { childDock, DockStyle.Bottom, 1 };
-            yield return new object[] { childDock, DockStyle.Bottom, 0 };
-            yield return new object[] { childDock, DockStyle.Bottom, 25 };
+            yield return new(childDock, DockStyle.Bottom, -2);
+            yield return new(childDock, DockStyle.Bottom, 1);
+            yield return new(childDock, DockStyle.Bottom, 0);
+            yield return new(childDock, DockStyle.Bottom, 25);
         }
     }
 
@@ -1239,6 +1239,7 @@ public class SplitterTests
     [InlineData(110, 72)]
     public void Splitter_SplitPosition_SetWithParentLeftChild_GetReturnsExpected(int value, int expected)
     {
+        // Setting the position resizes the adjacent control and reports the resulting bounds.
         using Control parent = new()
         {
             Width = 100,
@@ -1258,9 +1259,21 @@ public class SplitterTests
         Assert.Equal(child.Right, control.Left);
         int layoutCallCount = 0;
         control.Layout += (sender, e) => layoutCallCount++;
+        int movedCallCount = 0;
+        control.SplitterMoved += (sender, e) =>
+        {
+            Assert.Same(control, sender);
+            Assert.Equal(control.Location, new Point(e.X, e.Y));
+            Assert.Equal(
+                control.Location + new Size(child.Width / 2, child.Height / 2),
+                new Point(e.SplitX, e.SplitY));
+            movedCallCount++;
+        };
 
         control.SplitPosition = value;
         Assert.Equal(expected, control.SplitPosition);
+        Assert.Equal(control.SplitPosition, child.Width);
+        Assert.Equal(1, movedCallCount);
         Assert.False(control.IsHandleCreated);
         Assert.False(child.IsHandleCreated);
         Assert.False(parent.IsHandleCreated);
@@ -1268,9 +1281,34 @@ public class SplitterTests
         // Set same.
         control.SplitPosition = value;
         Assert.Equal(-1, control.SplitPosition);
+        Assert.Equal(1, movedCallCount);
         Assert.False(control.IsHandleCreated);
         Assert.False(child.IsHandleCreated);
         Assert.False(parent.IsHandleCreated);
+    }
+
+    [WinFormsFact]
+    public void Splitter_SplitPosition_SetWithConflictingMinimums_PrefersMinSize()
+    {
+        // When the docked target and remaining space cannot both meet their minimums, the target wins.
+        using Control parent = new() { ClientSize = new Size(140, 100) };
+        using Control fill = new() { Dock = DockStyle.Fill };
+        using Splitter control = new() { Dock = DockStyle.Top, MinSize = 30, MinExtra = parent.ClientSize.Height };
+        using Control target = new() { Dock = DockStyle.Top, Height = 50 };
+        parent.Controls.AddRange([fill, control, target]);
+
+        Assert.Equal(target.Bottom, control.Top);
+        control.SplitPosition = target.Height;
+
+        Assert.Equal(control.MinSize, control.SplitPosition);
+        Assert.Equal(control.MinSize, target.Height);
+        Assert.Equal(target.Bottom, control.Top);
+        Assert.Equal(control.Bottom, fill.Top);
+        Assert.Equal(parent.ClientSize.Height - control.Bottom, fill.Height);
+        Assert.False(parent.IsHandleCreated);
+        Assert.False(control.IsHandleCreated);
+        Assert.False(target.IsHandleCreated);
+        Assert.False(fill.IsHandleCreated);
     }
 
     [WinFormsTheory]
@@ -1817,11 +1855,11 @@ public class SplitterTests
         Assert.Equal(0, createdCallCount);
     }
 
-    public static IEnumerable<object[]> KeyEventArgs_TestData()
+    public static IEnumerable<TheoryDataRow<KeyEventArgs>> KeyEventArgs_TestData()
     {
-        yield return new object[] { new KeyEventArgs(Keys.None) };
-        yield return new object[] { new KeyEventArgs(Keys.Cancel) };
-        yield return new object[] { new KeyEventArgs(Keys.Escape) };
+        yield return new(new KeyEventArgs(Keys.None));
+        yield return new(new KeyEventArgs(Keys.Cancel));
+        yield return new(new KeyEventArgs(Keys.Escape));
     }
 
     [WinFormsTheory]
@@ -1952,12 +1990,12 @@ public class SplitterTests
         Assert.Equal(0, splitterMovedCallCount);
     }
 
-    public static IEnumerable<object[]> OnMouseDown_TestData()
+    public static IEnumerable<TheoryDataRow<MouseEventArgs>> OnMouseDown_TestData()
     {
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 0, 2, 3, 4) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 1, 2, 3, 4) };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4) };
-        yield return new object[] { new HandledMouseEventArgs(MouseButtons.Left, 1, 2, 3, 4) };
+        yield return new(new MouseEventArgs(MouseButtons.Left, 0, 2, 3, 4));
+        yield return new(new MouseEventArgs(MouseButtons.Left, 1, 2, 3, 4));
+        yield return new(new MouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4));
+        yield return new(new HandledMouseEventArgs(MouseButtons.Left, 1, 2, 3, 4));
     }
 
     [WinFormsTheory]
@@ -1994,12 +2032,12 @@ public class SplitterTests
         Assert.False(control.IsHandleCreated);
     }
 
-    public static IEnumerable<object[]> OnMouseDown_WithTarget_TestData()
+    public static IEnumerable<TheoryDataRow<MouseEventArgs, bool>> OnMouseDown_WithTarget_TestData()
     {
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 0, 2, 3, 4), false };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Left, 1, 2, 3, 4), true };
-        yield return new object[] { new MouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4), false };
-        yield return new object[] { new HandledMouseEventArgs(MouseButtons.Left, 1, 2, 3, 4), true };
+        yield return new(new MouseEventArgs(MouseButtons.Left, 0, 2, 3, 4), false);
+        yield return new(new MouseEventArgs(MouseButtons.Left, 1, 2, 3, 4), true);
+        yield return new(new MouseEventArgs(MouseButtons.Middle, 1, 2, 3, 4), false);
+        yield return new(new HandledMouseEventArgs(MouseButtons.Left, 1, 2, 3, 4), true);
     }
 
     [WinFormsTheory]
@@ -2241,10 +2279,128 @@ public class SplitterTests
         Assert.Equal(0, splitterMovedCallCount);
     }
 
-    public static IEnumerable<object[]> SplitterEventArgs_TestData()
+    [WinFormsTheory]
+    [InlineData(DockStyle.Left, -100, null, false)]
+    [InlineData(DockStyle.Left, 100, null, true)]
+    [InlineData(DockStyle.Right, 20, -10, true)]
+    [InlineData(DockStyle.Right, 20, -100, true)]
+    [InlineData(DockStyle.Top, -100, null, true)]
+    [InlineData(DockStyle.Top, 20, 100, true)]
+    [InlineData(DockStyle.Bottom, 20, 0, true)]
+    public void Splitter_MouseDrag_ClampsAndAppliesMovingEventPosition(
+        DockStyle dock, int proposedDelta, int? adjustedDelta, bool subscribeToMoving)
     {
-        yield return new object[] { null };
-        yield return new object[] { new SplitterEventArgs(0, 0, 0, 0) };
+        // Drag past either limit, or let a moving handler redirect the split or keep it at its original position.
+        using Control parent = new() { Visible = false, ClientSize = new Size(160, 140) };
+        using Control fill = new() { Dock = DockStyle.Fill };
+        using SubSplitter control = new() { Dock = dock, MinSize = 20, MinExtra = 30 };
+        using Control target = new() { Dock = dock, Size = new Size(60, 60) };
+        using Control reserved = new()
+        {
+            Size = new Size(15, 15),
+            Dock = dock switch
+            {
+                DockStyle.Left => DockStyle.Right,
+                DockStyle.Right => DockStyle.Left,
+                DockStyle.Top => DockStyle.Bottom,
+                _ => DockStyle.Top
+            }
+        };
+        parent.Controls.AddRange([fill, control, target, reserved]);
+
+        bool horizontal = dock is DockStyle.Left or DockStyle.Right;
+        int direction = dock is DockStyle.Right or DockStyle.Bottom ? -1 : 1;
+        int Extent(Size size) => horizontal ? size.Width : size.Height;
+        Size Offset(int delta) => horizontal ? new Size(direction * delta, 0) : new Size(0, direction * delta);
+
+        int initialPosition = Extent(target.Size);
+        Point initialLocation = control.Location;
+        int maxPosition = Extent(parent.ClientSize) - Extent(control.Size) - Extent(reserved.Size) - control.MinExtra;
+        int proposedPosition = Math.Clamp(initialPosition + proposedDelta, control.MinSize, maxPosition);
+        int finalPosition = adjustedDelta is int delta
+            ? Math.Clamp(initialPosition + delta, control.MinSize, maxPosition)
+            : proposedPosition;
+        Assert.Equal(initialPosition, control.SplitPosition);
+        Assert.NotEqual(IntPtr.Zero, parent.Handle);
+
+        List<(object Sender, Point Mouse, Point Split)> moving = [];
+        List<(object Sender, SplitterEventArgs Args, int SplitPosition, Rectangle TargetBounds)> moved = [];
+        void RecordMoving(object sender, SplitterEventArgs e)
+        {
+            moving.Add((sender, new Point(e.X, e.Y), new Point(e.SplitX, e.SplitY)));
+            if (adjustedDelta is int adjustment)
+            {
+                Point adjustedLocation = initialLocation + Offset(adjustment);
+                if (horizontal)
+                {
+                    e.SplitX = adjustedLocation.X;
+                }
+                else
+                {
+                    e.SplitY = adjustedLocation.Y;
+                }
+            }
+        }
+
+        control.SplitterMoved += (sender, e) => moved.Add((sender, e, control.SplitPosition, target.Bounds));
+
+        Point anchor = new(1, 2);
+        Point mouse = anchor + Offset(proposedDelta);
+        try
+        {
+            control.OnMouseDown(new MouseEventArgs(MouseButtons.Left, clicks: 1, x: anchor.X, y: anchor.Y, delta: 0));
+            if (adjustedDelta == 0)
+            {
+                const int PreviewDelta = 10;
+                Point firstMove = anchor + Offset(PreviewDelta);
+                control.OnMouseMove(new MouseEventArgs(MouseButtons.Left, clicks: 0, x: firstMove.X, y: firstMove.Y, delta: 0));
+                Assert.Equal(initialPosition + PreviewDelta, control.SplitPosition);
+                Assert.Equal(initialPosition, Extent(target.Size));
+                Assert.Empty(moved);
+            }
+
+            if (subscribeToMoving)
+            {
+                control.SplitterMoving += RecordMoving;
+            }
+
+            control.OnMouseMove(new MouseEventArgs(MouseButtons.Left, clicks: 0, x: mouse.X, y: mouse.Y, delta: 0));
+            if (subscribeToMoving)
+            {
+                var preview = Assert.Single(moving);
+                Assert.Same(control, preview.Sender);
+                Assert.Equal(initialLocation + new Size(mouse.X, mouse.Y), preview.Mouse);
+                Assert.Equal(initialLocation + Offset(proposedPosition - initialPosition), preview.Split);
+            }
+
+            Assert.Equal(finalPosition, control.SplitPosition);
+            Assert.Equal(initialPosition, Extent(target.Size));
+            Assert.Empty(moved);
+        }
+        finally
+        {
+            control.OnMouseUp(new MouseEventArgs(MouseButtons.Left, clicks: 1, x: mouse.X, y: mouse.Y, delta: 0));
+        }
+
+        var completed = Assert.Single(moved);
+        Assert.Same(control, completed.Sender);
+        Assert.Equal(finalPosition, completed.SplitPosition);
+        Assert.Equal(finalPosition, control.SplitPosition);
+        Assert.Equal(finalPosition, Extent(target.Size));
+        Assert.Equal(target.Bounds, completed.TargetBounds);
+        Assert.Equal(initialLocation + Offset(finalPosition - initialPosition), control.Location);
+        Assert.Equal(maxPosition + control.MinExtra - finalPosition, Extent(fill.Size));
+        Assert.True(Extent(fill.Size) >= control.MinExtra);
+        Assert.Equal(control.Location, new Point(completed.Args.X, completed.Args.Y));
+        Assert.Equal(
+            control.Location + new Size(target.Width / 2, target.Height / 2),
+            new Point(completed.Args.SplitX, completed.Args.SplitY));
+    }
+
+    public static IEnumerable<TheoryDataRow<SplitterEventArgs>> SplitterEventArgs_TestData()
+    {
+        yield return new(null);
+        yield return new(new SplitterEventArgs(0, 0, 0, 0));
     }
 
     [WinFormsTheory]

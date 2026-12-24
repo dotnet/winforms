@@ -19,6 +19,7 @@ internal sealed class DesignerEventService : IDesignerEventService
     private List<IDesignerHost>? _designerList;          // read write list used as data for the collection
     private DesignerCollection? _designerCollection;     // public read only view of the above list
     private IDesignerHost? _activeDesigner;              // the currently active designer. Can be null
+    private IDesignerHost? _disposedActiveDesigner;      // the active designer that was disposed, until the next activation change
     private EventHandlerList? _events;                   // list of events. Can be null
     private bool _inTransaction;                        // true if we are in a transaction
     private bool _deferredSelChange;                    // true if we have a deferred selection change notification pending
@@ -50,15 +51,19 @@ internal sealed class DesignerEventService : IDesignerEventService
             }
         }
 
-        if (_activeDesigner == host)
+        if (_activeDesigner == host && _disposedActiveDesigner is null)
         {
             return;
         }
 
-        IDesignerHost? oldDesigner = _activeDesigner;
+        // A disposed active designer is no longer reported as active, but the next activation change still
+        // reports it as the old designer so listeners can release it. Its change events were already detached.
+        IDesignerHost? oldDesigner = _activeDesigner ?? _disposedActiveDesigner;
+        bool oldDesignerDisposed = _disposedActiveDesigner is not null;
+        _disposedActiveDesigner = null;
         _activeDesigner = host;
 
-        if (oldDesigner is not null)
+        if (oldDesigner is not null && !oldDesignerDisposed)
         {
             SinkChangeEvents(oldDesigner, false);
         }
@@ -156,6 +161,14 @@ internal sealed class DesignerEventService : IDesignerEventService
         }
 
         _designerList?.Remove(host);
+
+        // Don't keep a disposed designer as the active one. No activation change is raised here because the host
+        // would flush and deactivate while it is being torn down; the next activation change reports it instead.
+        if (_activeDesigner == host)
+        {
+            _activeDesigner = null;
+            _disposedActiveDesigner = host;
+        }
     }
 
     /// <summary>

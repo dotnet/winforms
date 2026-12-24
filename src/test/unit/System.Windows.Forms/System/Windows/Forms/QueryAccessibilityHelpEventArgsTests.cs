@@ -29,11 +29,11 @@ public class QueryAccessibilityHelpEventArgsTests
         Assert.Equal(helpKeyword, e.HelpKeyword);
     }
 
-    public static IEnumerable<object[]> String_TestData()
+    public static IEnumerable<TheoryDataRow<string>> String_TestData()
     {
-        yield return new object[] { null };
-        yield return new object[] { "" };
-        yield return new object[] { "value" };
+        yield return new(null);
+        yield return new("");
+        yield return new("value");
     }
 
     [Theory]
