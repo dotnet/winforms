@@ -265,6 +265,12 @@ internal sealed class ToolStripPanelCell : ArrangedElement
         return ArrangedElementCollection.Empty;
     }
 
+    internal static Size GetConstrainedSpecifiedSize(ToolStrip toolStrip)
+    {
+        // Layout can compact the current bounds without changing the requested size.
+        return toolStrip.ApplySizeConstraints(CommonProperties.GetSpecifiedBounds(toolStrip).Size);
+    }
+
     public override Size GetPreferredSize(Size constrainingSize)
     {
         ISupportToolStripPanel draggedControl = DraggedControl;
@@ -287,11 +293,9 @@ internal sealed class ToolStripPanelCell : ArrangedElement
         }
         else
         {
-            // Layout can compact the current bounds without changing the requested size.
-            // Apply the current constraints because they may have changed while the strip was compacted.
             preferredSize = _wrappedToolStrip.AutoSize
                 ? _wrappedToolStrip.GetPreferredSize(constrainingSize)
-                : _wrappedToolStrip.ApplySizeConstraints(CommonProperties.GetSpecifiedBounds(_wrappedToolStrip).Size);
+                : GetConstrainedSpecifiedSize(_wrappedToolStrip);
         }
 
         // return LayoutUtils.IntersectSizes(constrainingSize, preferredSize);

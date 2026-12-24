@@ -225,6 +225,34 @@ public class ToolStripPanelTests
     [WinFormsTheory]
     [InlineData(DockStyle.Top)]
     [InlineData(DockStyle.Left)]
+    public void ToolStripPanel_JoinCompactedFixedSizeStrip_PreservesFollowingStripBounds(DockStyle dock)
+    {
+        using ToolStripPanel source = new() { Dock = dock, Size = new Size(700, 700) };
+        using ToolStripPanel destination = new() { Dock = dock, Size = source.Size };
+        bool horizontal = dock == DockStyle.Top;
+        Size stripSize = horizontal ? new Size(200, 30) : new Size(30, 200);
+        Size minimumSize = horizontal ? new Size(50, 30) : new Size(30, 50);
+        using ToolStrip incoming = new() { AutoSize = false, Size = stripSize, MinimumSize = minimumSize };
+        using ToolStrip existing = new() { AutoSize = false, Size = stripSize, MinimumSize = minimumSize };
+        source.Join(incoming, Point.Empty);
+        destination.Join(existing, horizontal ? new Point(350, 0) : new Point(0, 350));
+        Assert.Equal(stripSize, incoming.Size);
+        Rectangle existingBounds = existing.Bounds;
+
+        source.Size = new Size(60, 60);
+        Assert.True(horizontal ? incoming.Width < stripSize.Width : incoming.Height < stripSize.Height);
+
+        destination.Join(incoming, horizontal ? new Point(50, 0) : new Point(0, 50));
+
+        Assert.Empty(source.Controls);
+        Assert.Equal(new Control[] { incoming, existing }, Assert.Single(destination.Rows).Controls);
+        Assert.Equal(stripSize, incoming.Size);
+        Assert.Equal(existingBounds, existing.Bounds);
+    }
+
+    [WinFormsTheory]
+    [InlineData(DockStyle.Top)]
+    [InlineData(DockStyle.Left)]
     public void ToolStripPanel_Layout_MaximumSizeChangedWhileCompacted_RepositionsFollowingToolStrip(DockStyle dock)
     {
         Size originalSize = new(700, 700);
