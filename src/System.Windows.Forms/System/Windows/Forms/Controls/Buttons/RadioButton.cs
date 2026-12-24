@@ -114,6 +114,7 @@ public partial class RadioButton : ButtonBase
                     else
                     {
                         UpdateStyles();
+                        ApplyDarkModeTheme();
                     }
 
                     OnAppearanceChanged(EventArgs.Empty);
@@ -235,6 +236,12 @@ public partial class RadioButton : ButtonBase
                 || Appearance != Appearance.Button
                 || FlatStyle != FlatStyle.Standard)
                 && base.OwnerDraw);
+
+    // The push button part has light text in the Explorer theme, which also matches the other buttons.
+    private protected override string DarkModeThemeName =>
+        FlatStyle == FlatStyle.System && Appearance != Appearance.Button
+            ? DarkModeButtonTextThemeName
+            : base.DarkModeThemeName;
 
     private bool IsToggleSwitchAppearance
         => Appearance == Appearance.ToggleSwitch
