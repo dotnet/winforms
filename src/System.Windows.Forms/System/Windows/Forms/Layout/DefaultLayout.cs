@@ -170,7 +170,10 @@ internal partial class DefaultLayout : LayoutEngine
 
         int width = bounds.Width;
         int height = bounds.Height;
-        anchorInfo.DisplayRectangle = displayRectangle;
+        if (!anchorInfo.IsDpiScalingPending)
+        {
+            anchorInfo.DisplayRectangle = displayRectangle;
+        }
 
         Debug.WriteLineIf(width < 0 || height < 0, $"\t\t'{element}' destination bounds resulted in negative");
 
@@ -892,6 +895,7 @@ internal partial class DefaultLayout : LayoutEngine
 
         anchorInfo.Right = displayRectangle.Width - (x + elementBounds.Width);
         anchorInfo.Bottom = displayRectangle.Height - (y + elementBounds.Height);
+        anchorInfo.IsDpiScalingPending = false;
     }
 
     public static AnchorStyles GetAnchor(IArrangedElement element) => CommonProperties.xGetAnchor(element);
@@ -977,7 +981,7 @@ internal partial class DefaultLayout : LayoutEngine
         Debug.Assert(GetDock(element) == value, "Error setting Dock value.");
     }
 
-    public static void ScaleAnchorInfo(IArrangedElement element, SizeF factor)
+    public static void ScaleAnchorInfo(IArrangedElement element, SizeF factor, bool deferScaling = false)
     {
         AnchorInfo? anchorInfo = GetAnchorInfo(element);
 
@@ -989,6 +993,13 @@ internal partial class DefaultLayout : LayoutEngine
 
             if (UseAnchorLayoutV2(element))
             {
+                if (deferScaling)
+                {
+                    // Keep the original parent rectangle until the parent has scaled.
+                    anchorInfo.IsDpiScalingPending = true;
+                    return;
+                }
+
                 // AutoScaleFactor is not aligned with Window's SuggestedRectangle applied on top-level window/Form.
                 // So, compute factor with respect to the change in DisplayRectangle and apply it to scale anchors.
                 // See https://github.com/dotnet/winforms/issues/8266 for more information.
@@ -998,6 +1009,7 @@ internal partial class DefaultLayout : LayoutEngine
                 anchorInfo.DisplayRectangle = displayRect;
             }
 
+            anchorInfo.IsDpiScalingPending = false;
             anchorInfo.Left = (int)Math.Round(anchorInfo.Left * widthFactor);
             anchorInfo.Top = (int)Math.Round(anchorInfo.Top * heightFactor);
             anchorInfo.Right = (int)Math.Round(anchorInfo.Right * widthFactor);

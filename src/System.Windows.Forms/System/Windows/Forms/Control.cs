@@ -10487,7 +10487,7 @@ public unsafe partial class Control :
         // positions of all controls. Therefore, we should resume(false).
         using (new LayoutTransaction(this, this, PropertyNames.Bounds, false))
         {
-            ScaleControl(includedFactor, excludedFactor);
+            ScaleControl(includedFactor, excludedFactor, forDpiLayout);
 
             // Certain controls like 'PropertyGrid' does special scaling. Differing scaling to their own methods.
             if (!_doNotScaleChildren)
@@ -10604,11 +10604,21 @@ public unsafe partial class Control :
     ///  The requestingControl property indicates which control has requested
     ///  the scaling function.
     /// </summary>
-    internal void ScaleControl(SizeF includedFactor, SizeF excludedFactor)
+    internal void ScaleControl(SizeF includedFactor, SizeF excludedFactor, bool forDpiLayout = false)
     {
+        bool wasDpiLayoutScaling = GetExtendedState(ExtendedStates.DpiLayoutScaling);
         try
         {
             ScalingInProgress = true;
+            SetExtendedState(ExtendedStates.DpiLayoutScaling, forDpiLayout);
+
+            if (!forDpiLayout
+                && !includedFactor.IsEmpty
+                && ParentInternal is not null
+                && DefaultLayout.GetAnchorInfo(this) is { IsDpiScalingPending: true })
+            {
+                DefaultLayout.ScaleAnchorInfo(this, includedFactor);
+            }
 
             BoundsSpecified includedSpecified = BoundsSpecified.None;
             BoundsSpecified excludedSpecified = BoundsSpecified.None;
@@ -10640,6 +10650,7 @@ public unsafe partial class Control :
         }
         finally
         {
+            SetExtendedState(ExtendedStates.DpiLayoutScaling, wasDpiLayoutScaling);
             ScalingInProgress = false;
         }
     }
@@ -10736,7 +10747,11 @@ public unsafe partial class Control :
             && (parent.LayoutEngine == DefaultLayout.Instance))
         {
             // We need to scale AnchorInfo to update distances to container edges
-            DefaultLayout.ScaleAnchorInfo(this, factor);
+            DefaultLayout.ScaleAnchorInfo(
+                this,
+                factor,
+                deferScaling: GetExtendedState(ExtendedStates.DpiLayoutScaling)
+                    && (parent.RequiredScaling & BoundsSpecified.Size) != BoundsSpecified.None);
         }
 
         // Set in the scaled bounds as constrained by the newly scaled min/max size.

@@ -23,5 +23,7 @@ internal partial class DefaultLayout
         // computing anchor scale factor with respect to change in display rectangle instead of change in the
         // bounds (a.k.a: scale factor computed with respect to new DPI).
         public Rectangle DisplayRectangle;
+
+        public bool IsDpiScalingPending;
     }
 }

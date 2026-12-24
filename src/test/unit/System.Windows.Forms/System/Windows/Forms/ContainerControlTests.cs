@@ -1093,6 +1093,196 @@ public class ContainerControlTests
     }
 
     [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ContainerControl_DpiScaling_EarlyGroupBoxResumePreservesScaledAnchors(bool performLayout, bool radioButton)
+    {
+        RemoteExecutor.Invoke(static (layout, radio) =>
+        {
+            using AnchorLayoutV2Scope scope = new(true);
+            Assert.True(Application.SetHighDpiMode(HighDpiMode.PerMonitorV2));
+            Assert.True(ScaleHelper.IsThreadPerMonitorV2Aware);
+
+            using Form form = new() { AutoScaleMode = AutoScaleMode.Dpi, ClientSize = new(500, 400) };
+            using Panel panel = new() { Size = new(400, 300) };
+            using GroupBox group = new()
+            {
+                Bounds = new(240, 180, 120, 80),
+                Anchor = AnchorStyles.Right | AnchorStyles.Bottom
+            };
+            using ButtonBase button = bool.Parse(radio) ? new RadioButton() : new CheckBox();
+            button.AutoSize = true;
+            button.Text = "Option";
+            button.Location = new(8, 20);
+
+            form.Controls.Add(panel);
+            panel.Controls.Add(group);
+            group.Controls.Add(button);
+            form.PerformLayout();
+            panel.PerformLayout();
+            group.PerformLayout();
+            int scaledButtonLeft = button.Left * 2;
+
+            form.SuspendLayout();
+            panel.SuspendLayout();
+            group.SuspendLayout();
+            SizeF dpi = form.CurrentAutoScaleDimensions;
+            form.AutoScaleDimensions = new(dpi.Width / 2, dpi.Height / 2);
+
+            group.ResumeLayout(bool.Parse(layout));
+            Assert.Equal(scaledButtonLeft, button.Left);
+            Assert.Equal(new Size(400, 300), panel.Size);
+
+            form.ResumeLayout(true);
+            panel.ResumeLayout(true);
+            panel.PerformLayout();
+
+            Assert.Equal(new Size(800, 600), panel.Size);
+            Assert.Equal(new Rectangle(480, 360, 240, 160), group.Bounds);
+            Assert.Equal(scaledButtonLeft, button.Left);
+        }, performLayout.ToString(), radioButton.ToString()).Dispose();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ContainerControl_DpiScaling_EarlyScaledContainerCanBeDetachedOrReparented(bool reparent)
+    {
+        RemoteExecutor.Invoke(static moveToNewParent =>
+        {
+            using AnchorLayoutV2Scope scope = new(true);
+            Assert.True(Application.SetHighDpiMode(HighDpiMode.PerMonitorV2));
+            using Form form = new() { AutoScaleMode = AutoScaleMode.Dpi };
+            using Panel panel = new() { Size = new(400, 300) };
+            using UserControl container = new()
+            {
+                AutoScaleMode = AutoScaleMode.Inherit,
+                Bounds = new(240, 180, 120, 80),
+                Anchor = AnchorStyles.Right | AnchorStyles.Bottom
+            };
+            using CheckBox button = new() { AutoSize = true, Text = "Option", Location = new(24, 30) };
+            form.Controls.Add(panel);
+            panel.Controls.Add(container);
+            container.Controls.Add(button);
+            form.PerformLayout();
+            panel.PerformLayout();
+            container.PerformLayout();
+            form.SuspendLayout();
+            panel.SuspendLayout();
+            container.SuspendLayout();
+            SizeF dpi = form.CurrentAutoScaleDimensions;
+            form.AutoScaleDimensions = new(dpi.Width / 2, dpi.Height / 2);
+            container.ResumeLayout(false);
+            Assert.Equal(new Size(240, 160), container.Size);
+
+            panel.Controls.Remove(container);
+            using Panel newParent = new() { Size = new(700, 500) };
+            if (bool.Parse(moveToNewParent))
+            {
+                newParent.Controls.Add(container);
+                Rectangle bounds = container.Bounds;
+                newParent.Size = new(740, 540);
+                Assert.Equal(new Rectangle(bounds.X + 40, bounds.Y + 40, bounds.Width, bounds.Height), container.Bounds);
+            }
+            else
+            {
+                container.AutoScaleMode = AutoScaleMode.Dpi;
+                dpi = container.CurrentAutoScaleDimensions;
+                container.AutoScaleDimensions = new(dpi.Width / 2, dpi.Height / 2);
+                container.PerformAutoScale();
+                Assert.Equal(new Size(240, 160), container.Size);
+            }
+        }, reparent.ToString()).Dispose();
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ContainerControl_DpiScaling_EarlyResumeMatchesParentFirstAnchoring(bool useV2, bool performLayout)
+    {
+        RemoteExecutor.Invoke(static (v2, layout) =>
+        {
+            using AnchorLayoutV2Scope scope = new(bool.Parse(v2));
+            Assert.True(Application.SetHighDpiMode(HighDpiMode.PerMonitorV2));
+            Assert.True(ScaleHelper.IsThreadPerMonitorV2Aware);
+
+            foreach (float factor in new[] { 0.5F, 2F })
+            {
+                foreach (AnchorStyles anchors in new[]
+                {
+                    AnchorStyles.Right | AnchorStyles.Bottom,
+                    AnchorStyles.Left | AnchorStyles.Top,
+                    AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top | AnchorStyles.Bottom,
+                    AnchorStyles.None
+                })
+                {
+                    foreach (bool directParent in new[] { false, true })
+                    {
+                        Assert.Equal(Run(earlyResume: false, directParent), Run(earlyResume: true, directParent));
+                    }
+
+                    (Rectangle GroupBounds, Rectangle ButtonBounds, Rectangle ResizedBounds) Run(bool earlyResume, bool directParent)
+                    {
+                        using Form form = new() { AutoScaleMode = AutoScaleMode.Dpi, ClientSize = new(500, 400) };
+                        using Panel panel = new() { Size = new(400, 300), MaximumSize = new(700, 500) };
+                        using GroupBox group = new() { Bounds = new(240, 180, 120, 80), Anchor = anchors };
+                        using CheckBox button = new()
+                        {
+                            AutoSize = true,
+                            Text = "Option",
+                            Location = new(24, 30),
+                            Anchor = anchors
+                        };
+                        Control parent = directParent ? form : panel;
+                        if (!directParent)
+                        {
+                            form.Controls.Add(panel);
+                        }
+
+                        parent.Controls.Add(group);
+                        group.Controls.Add(button);
+                        form.PerformLayout();
+                        parent.PerformLayout();
+                        group.PerformLayout();
+                        form.SuspendLayout();
+                        panel.SuspendLayout();
+                        group.SuspendLayout();
+                        SizeF dpi = form.CurrentAutoScaleDimensions;
+                        form.AutoScaleDimensions = new(dpi.Width / factor, dpi.Height / factor);
+                        if (earlyResume)
+                        {
+                            group.ResumeLayout(bool.Parse(layout));
+                            group.SuspendLayout();
+                            group.ResumeLayout(bool.Parse(layout));
+                        }
+
+                        form.ResumeLayout(true);
+                        if (!earlyResume)
+                        {
+                            group.ResumeLayout(bool.Parse(layout));
+                        }
+
+                        panel.ResumeLayout(true);
+                        parent.PerformLayout();
+                        Rectangle groupBounds = group.Bounds;
+                        Rectangle buttonBounds = button.Bounds;
+                        Size parentSize = parent.ClientSize;
+                        parent.ClientSize = new(parentSize.Width + 40, parentSize.Height + 40);
+                        Rectangle resizedBounds = group.Bounds;
+                        parent.ClientSize = parentSize;
+                        Assert.Equal(groupBounds, group.Bounds);
+                        return (groupBounds, buttonBounds, resizedBounds);
+                    }
+                }
+            }
+        }, useV2.ToString(), performLayout.ToString()).Dispose();
+    }
+
+    [WinFormsTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void ContainerControl_DpiScaling_AlreadyScaledButtonDoesNotTriggerEarlyScalingOfSibling(bool radioButton)
