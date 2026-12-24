@@ -84,7 +84,7 @@ internal sealed class CheckBoxModernAdapter : CheckBoxBaseAdapter
 
         LayoutData layout = Layout(e).Layout();
         AdjustFocusRectangle(layout);
-        PaintBackgroundImage(e);
+        PaintBackgroundImage(e, Control.ClientRectangle);
 
         Color? customBorderColor = Control.FlatAppearance.BorderColor.IsEmpty
             ? null
