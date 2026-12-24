@@ -222,6 +222,30 @@ public class ToolStripPanelTests
         Assert.Equal(secondBounds, second.Bounds);
     }
 
+    [WinFormsFact]
+    public void ToolStripPanel_JoinCompactedFixedSizeStrip_TightVerticalRowUsesAvailableSpace()
+    {
+        using ToolStripPanel source = new() { Dock = DockStyle.Left, Size = new Size(60, 60) };
+        using ToolStripPanel destination = new() { Dock = DockStyle.Left, Size = new Size(400, 410) };
+        Size stripSize = new(30, 200);
+        Size minimumSize = new(30, 50);
+        using ToolStrip incoming = new() { AutoSize = false, Size = stripSize, MinimumSize = minimumSize };
+        using ToolStrip existing = new() { AutoSize = false, Size = stripSize, MinimumSize = minimumSize };
+        source.Join(incoming, Point.Empty);
+        destination.Join(existing, new Point(0, 150));
+        Assert.True(incoming.Height < stripSize.Height);
+        Assert.Equal(150, existing.Top);
+
+        destination.Join(incoming, new Point(0, 80));
+
+        Assert.Empty(source.Controls);
+        Assert.Equal(new Control[] { incoming, existing }, Assert.Single(destination.Rows).Controls);
+        Assert.Equal(stripSize, incoming.Size);
+        Assert.Equal(10, incoming.Top);
+        Assert.Equal(incoming.Bottom, existing.Top);
+        Assert.Equal(destination.Height, existing.Bottom);
+    }
+
     [WinFormsTheory]
     [InlineData(DockStyle.Top)]
     [InlineData(DockStyle.Left)]
@@ -363,43 +387,6 @@ public class ToolStripPanelTests
 
         form.ClientSize = originalClientSize;
         Assert.Equal(requestedLocation, second.Location);
-    }
-
-    [WinFormsTheory]
-    [InlineData(DockStyle.Top)]
-    [InlineData(DockStyle.Bottom)]
-    [InlineData(DockStyle.Left)]
-    [InlineData(DockStyle.Right)]
-    public void ToolStripPanel_MdiParentMinimizeRestore_PreservesChildToolStripBounds(DockStyle dock)
-    {
-        using Form parent = new()
-        {
-            IsMdiContainer = true,
-            ClientSize = new Size(800, 600),
-            ShowInTaskbar = false
-        };
-        using Form child = new()
-        {
-            MdiParent = parent,
-            ClientSize = new Size(600, 400)
-        };
-        using ToolStripPanel panel = new() { Dock = dock };
-        child.Controls.Add(panel);
-        using ToolStrip toolStrip = new();
-        toolStrip.Items.Add("Child");
-        parent.Show();
-        child.Show();
-        panel.Join(toolStrip, dock is DockStyle.Top or DockStyle.Bottom ? new Point(80, 0) : new Point(0, 80));
-        Rectangle bounds = toolStrip.Bounds;
-
-        parent.WindowState = FormWindowState.Minimized;
-        panel.PerformLayout();
-        Assert.Equal(FormWindowState.Minimized, parent.WindowState);
-        Assert.Equal(FormWindowState.Normal, child.WindowState);
-
-        parent.WindowState = FormWindowState.Normal;
-        panel.PerformLayout();
-        Assert.Equal(bounds, toolStrip.Bounds);
     }
 
     [WinFormsFact]

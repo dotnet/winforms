@@ -299,19 +299,20 @@ public partial class ToolStripPanelRow
                 }
 
                 // set the margin of the control that's moving.
-                if (spaceToFree <= freedSpace)
+                if (!commitMove || spaceToFree <= freedSpace)
                 {
+                    int spaceToMove = Math.Clamp(freedSpace, 0, spaceToFree);
                     // add the space we freed to the first guy.
                     cell = (ToolStripPanelCell)Row.Cells[index];
                     cellMargin = cell.Margin;
-                    cellMargin.Top += spaceToFree;
+                    cellMargin.Top += spaceToMove;
                     cell.Margin = cellMargin;
                     if (commitMove)
                     {
                         Row.ClearUnconstrainedMargins();
                     }
 
-                    return spaceToFree;
+                    return spaceToMove;
                 }
 
                 // Now start shrinking.
@@ -453,7 +454,9 @@ public partial class ToolStripPanelRow
                         }
 
                         // since layout is suspended the control may not be set to its preferred size yet
-                        int controlToDragWidth = (toolStripToDrag.AutoSize) ? toolStripToDrag.PreferredSize.Height : toolStripToDrag.Height;
+                        int controlToDragWidth = toolStripToDrag.AutoSize
+                            ? toolStripToDrag.PreferredSize.Height
+                            : ToolStripPanelCell.GetConstrainedSpecifiedSize(toolStripToDrag).Height;
 
                         //
                         // now make it look like it belongs in the row.
@@ -477,32 +480,16 @@ public partial class ToolStripPanelRow
                             {
                                 Padding nextCellMargin = nextCell.Margin;
 
-                                // if we've already got the empty space
-                                // (available to us via the margin) use that.
-                                if (nextCellMargin.Top > requiredSpace)
+                                // Use the existing gap before asking the following strip to move.
+                                freedSpace = Math.Min(nextCellMargin.Top, requiredSpace);
+                                if (freedSpace < requiredSpace)
                                 {
-                                    nextCellMargin.Top -= requiredSpace;
-                                    nextCell.Margin = nextCellMargin;
-                                    freedSpace = requiredSpace;
+                                    freedSpace += MoveDown(index + 1, requiredSpace - freedSpace);
+                                    nextCellMargin = nextCell.Margin;
                                 }
-                                else
-                                {
-                                    // otherwise we've got to
-                                    // push all controls after this point to the right
-                                    // this dumps the extra stuff into the margin of index+1
-                                    freedSpace = MoveDown(index + 1, requiredSpace - freedSpace);
 
-                                    // refetch the margin for "index+1" and remove the freed space
-                                    // from it - we want to actually put this to use on the control
-                                    // before this one - we're making room for the control at
-                                    // position "index"
-                                    if (freedSpace > 0)
-                                    {
-                                        nextCellMargin = nextCell.Margin;
-                                        nextCellMargin.Top -= freedSpace;
-                                        nextCell.Margin = nextCellMargin;
-                                    }
-                                }
+                                nextCellMargin.Top -= freedSpace;
+                                nextCell.Margin = nextCellMargin;
                             }
                         }
                         else
