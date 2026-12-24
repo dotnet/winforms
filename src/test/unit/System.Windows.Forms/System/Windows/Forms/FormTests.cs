@@ -3135,6 +3135,58 @@ public partial class FormTests
         }
     }
 
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void Form_MdiChild_ActivatedAgain_LastControlInContainerUnavailable_FocusesFirstControl(bool nested, bool hide)
+    {
+        using Form parent = new() { IsMdiContainer = true, Size = new Size(900, 600) };
+        using Form first = new() { MdiParent = parent };
+        using TextBox top = new();
+        using TextBox inner = new();
+        using SplitContainer split = new() { Dock = DockStyle.Fill };
+        split.Panel1.Controls.Add(inner);
+        using UserControl user = new() { Top = 30, Size = new Size(300, 100) };
+        user.Controls.Add(nested ? split : inner);
+        first.Controls.Add(top);
+        first.Controls.Add(user);
+        using Form second = new() { MdiParent = parent };
+        using TextBox other = new();
+        second.Controls.Add(other);
+        parent.Show();
+        first.Show();
+        second.Show();
+        first.Activate();
+        inner.Focus();
+        Assert.True(inner.Focused);
+        second.Activate();
+        Assert.True(other.Focused);
+
+        if (hide)
+        {
+            inner.Visible = false;
+        }
+        else
+        {
+            inner.Enabled = false;
+        }
+
+        first.Activate();
+
+        Assert.True(top.Focused);
+        Assert.Same(top, first.ActiveControl);
+
+        // The control gets the focus back again once it is available.
+        inner.Visible = true;
+        inner.Enabled = true;
+        inner.Focus();
+        second.Activate();
+        first.Activate();
+        Assert.True(inner.Focused);
+    }
+
     [WinFormsFact]
     public void Form_DoesNot_PreventShutDown()
     {

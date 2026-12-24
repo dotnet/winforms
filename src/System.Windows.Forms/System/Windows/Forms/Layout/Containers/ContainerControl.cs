@@ -1571,6 +1571,33 @@ public class ContainerControl : ScrollableControl, IContainerControl
     }
 
     /// <summary>
+    ///  Forgets the active control that a container inside this MDI child kept, if it was hidden or disabled since, so
+    ///  that the first control gets the focus when the child is activated again.
+    /// </summary>
+    private protected void ResetUnavailableActiveControl()
+    {
+        ContainerControl container = InnerMostActiveContainerControl;
+        if (container == this)
+        {
+            return;
+        }
+
+        Control control = container.ActiveControl ?? container;
+        if ((control.Visible || !Visible) && (control.Enabled || !Enabled))
+        {
+            return;
+        }
+
+        while (container != this && container.ParentInternal?.GetContainerControl() is ContainerControl parent)
+        {
+            container._activeControl = null;
+            container = parent;
+        }
+
+        _activeControl = null;
+    }
+
+    /// <summary>
     ///  Updates the focusedControl variable by walking towards the activeControl variable, firing
     ///  enter and leave events and validation as necessary.
     /// </summary>

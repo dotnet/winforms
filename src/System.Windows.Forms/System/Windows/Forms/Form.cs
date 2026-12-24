@@ -266,6 +266,11 @@ public partial class Form : ContainerControl
                 // Check if validation has been canceled to avoid raising Validation event multiple times.
                 if (!ValidationCancelled)
                 {
+                    if (IsMdiChild)
+                    {
+                        ResetUnavailableActiveControl();
+                    }
+
                     if (ActiveControl is null)
                     {
                         // If no control is selected focus will go to form
