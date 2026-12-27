@@ -18,6 +18,8 @@ namespace System.Windows.Forms;
 [Designer($"System.Windows.Forms.Design.ButtonBaseDesigner, {Assemblies.SystemDesign}")]
 public abstract partial class ButtonBase : Control, ICommandBindingTargetProvider
 {
+    private protected override bool SupportsModernDarkTheme => true;
+
     private FlatStyle _flatStyle = FlatStyle.Standard;
     private ContentAlignment _imageAlign = ContentAlignment.MiddleCenter;
     private ContentAlignment _textAlign = ContentAlignment.MiddleCenter;

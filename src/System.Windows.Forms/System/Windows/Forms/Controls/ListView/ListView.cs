@@ -4725,7 +4725,7 @@ public partial class ListView : Control
             // Apply dark mode theme to the ColumnHeader
             PInvoke.SetWindowTheme(
                 columnHeaderHandle,
-                $"{DarkModeIdentifier}_{ItemsViewThemeIdentifier}",
+                ModernDarkThemeAvailable ? ModernDarkThemeName : $"{DarkModeIdentifier}_{ItemsViewThemeIdentifier}",
                 null);
         }
     }

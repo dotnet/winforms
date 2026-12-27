@@ -24,6 +24,8 @@ namespace System.Windows.Forms;
 [SRDescription(nameof(SR.DescriptionListBox))]
 public partial class ListBox : ListControl
 {
+    private protected override bool SupportsModernDarkTheme => true;
+
     /// <summary>
     ///  while doing a search, if no matches are found, this is returned
     /// </summary>

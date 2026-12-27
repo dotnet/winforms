@@ -15,6 +15,8 @@ namespace System.Windows.Forms;
 [DefaultEvent(nameof(Scroll))]
 public abstract partial class ScrollBar : Control
 {
+    private protected override bool SupportsModernDarkTheme => true;
+
     private static readonly object s_scrollEvent = new();
     private static readonly object s_valueChangedEvent = new();
 
