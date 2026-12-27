@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.Drawing;
 using System.Globalization;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms.VisualStyles;
 using Microsoft.Office;
@@ -395,6 +396,8 @@ public sealed partial class Application
 #pragma warning restore SYSLIB5002 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
                 NotifySystemEventsOfColorChange();
             }
+
+            SetNativeMenuColorMode(darkModeEnabled);
         }
 
         static void NotifySystemEventsOfColorChange()
@@ -503,6 +506,24 @@ public sealed partial class Application
 
         return systemColorMode;
     }
+
+    private static void SetNativeMenuColorMode(bool darkMode)
+    {
+        if (OsVersion.IsWindows11_OrGreater())
+        {
+            SetPreferredAppMode(darkMode ? PreferredAppModeForceDark : PreferredAppModeDefault);
+            FlushMenuThemes();
+        }
+    }
+
+    private const int PreferredAppModeDefault = 0;
+    private const int PreferredAppModeForceDark = 2;
+
+    [LibraryImport(Libraries.UxTheme, EntryPoint = "#135")]
+    private static partial int SetPreferredAppMode(int preferredAppMode);
+
+    [LibraryImport(Libraries.UxTheme, EntryPoint = "#136")]
+    private static partial void FlushMenuThemes();
 
     private static bool IsSystemDarkModeAvailable
         => !SystemInformation.HighContrast && OsVersion.IsWindows11_OrGreater();
