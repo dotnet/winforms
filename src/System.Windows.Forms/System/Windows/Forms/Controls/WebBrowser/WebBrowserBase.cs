@@ -403,7 +403,10 @@ public unsafe partial class WebBrowserBase : Control
             case PInvokeCore.WM_MOUSEACTIVATE:
                 if (!DesignMode)
                 {
-                    if (_containingControl is not null && _containingControl.ActiveControl != this)
+                    // Only take focus when we aren't already the active control. Refocusing on every click
+                    // pulls focus away from the hosted document mid-click, which breaks double-click
+                    // text selection (https://github.com/dotnet/winforms/issues/2910).
+                    if (_containingControl is not null && !IsActiveControlOf(_containingControl))
                     {
                         Focus();
                     }
@@ -699,6 +702,28 @@ public unsafe partial class WebBrowserBase : Control
 
             return _containingControl;
         }
+    }
+
+    /// <summary>
+    ///  Determines whether this control is the active control of <paramref name="containerControl"/>.
+    /// </summary>
+    /// <remarks>
+    ///  <para>
+    ///   When this control is hosted in a nested <see cref="ContainerControl"/> (for example a
+    ///   <see cref="SplitContainer"/> or a <see cref="UserControl"/>), the outer container's
+    ///   <see cref="ContainerControl.ActiveControl"/> is the nested container rather than this control,
+    ///   so the chain of active controls is followed down through any nested containers.
+    ///  </para>
+    /// </remarks>
+    private bool IsActiveControlOf(ContainerControl containerControl)
+    {
+        Control? activeControl = containerControl.ActiveControl;
+        while (activeControl != this && activeControl is ContainerControl nestedContainer)
+        {
+            activeControl = nestedContainer.ActiveControl;
+        }
+
+        return activeControl == this;
     }
 
     internal WebBrowserContainer CreateWebBrowserContainer() =>
