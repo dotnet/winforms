@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Drawing.Internal;
+using Microsoft.DotNet.RemoteExecutor;
 using Microsoft.Win32;
 using Windows.Win32;
 using Windows.Win32.Graphics.GdiPlus;
@@ -151,6 +152,94 @@ public class SystemBrushesTests
         Assert.Same(brush, SystemBrushes.FromSystemColor(SystemColors.Highlight));
         Assert.Equal(SystemColors.Highlight, brush.Color);
         Assert.Equal(SystemColors.Highlight.ToArgb(), FillPixel(brush));
+    }
+
+    [Fact]
+    public void FromSystemColor_AlternativeColorSetChange_RebuildsPerThreadCache()
+    {
+        using RemoteInvokeHandle handle = RemoteExecutor.Invoke(() =>
+        {
+#pragma warning disable SYSLIB5002 // SystemColors.UseAlternativeColorSet is experimental.
+            bool original = SystemColors.UseAlternativeColorSet;
+            using ManualResetEventSlim workerCacheInitialized = new();
+            using ManualResetEventSlim resumeWorker = new();
+            SolidBrush? workerBrushBefore = null;
+            SolidBrush? workerBrushAfter = null;
+            SolidBrush? workerBrushRepeated = null;
+            int workerPixel = 0;
+            Exception? workerException = null;
+            Thread? worker = null;
+            bool workerStarted = false;
+
+            try
+            {
+                SystemColors.UseAlternativeColorSet = false;
+                SolidBrush currentThreadBrushBefore = Assert.IsType<SolidBrush>(SystemBrushes.Control);
+
+                worker = new Thread(() =>
+                {
+                    try
+                    {
+                        workerBrushBefore = Assert.IsType<SolidBrush>(SystemBrushes.Control);
+                    }
+                    catch (Exception exception)
+                    {
+                        workerException = exception;
+                    }
+                    finally
+                    {
+                        workerCacheInitialized.Set();
+                    }
+
+                    if (workerException is null)
+                    {
+                        resumeWorker.Wait();
+
+                        try
+                        {
+                            workerBrushAfter = Assert.IsType<SolidBrush>(SystemBrushes.Control);
+                            workerBrushRepeated = Assert.IsType<SolidBrush>(SystemBrushes.Control);
+                            workerPixel = FillPixel(workerBrushAfter);
+                        }
+                        catch (Exception exception)
+                        {
+                            workerException = exception;
+                        }
+                    }
+                });
+                worker.Start();
+                workerStarted = true;
+                workerCacheInitialized.Wait();
+
+                SystemColors.UseAlternativeColorSet = true;
+                SolidBrush currentThreadBrushAfter = Assert.IsType<SolidBrush>(SystemBrushes.Control);
+                resumeWorker.Set();
+                worker.Join();
+
+                Assert.Null(workerException);
+                Assert.NotNull(workerBrushBefore);
+                Assert.NotNull(workerBrushAfter);
+                Assert.Equal(SystemColors.Control.ToArgb(), FillPixel(currentThreadBrushAfter));
+                Assert.Equal(SystemColors.Control.ToArgb(), workerPixel);
+                Assert.NotSame(currentThreadBrushBefore, currentThreadBrushAfter);
+                Assert.NotSame(workerBrushBefore, workerBrushAfter);
+                Assert.Same(currentThreadBrushAfter, SystemBrushes.Control);
+                Assert.Same(workerBrushAfter, workerBrushRepeated);
+            }
+            finally
+            {
+                resumeWorker.Set();
+                if (workerStarted)
+                {
+                    worker!.Join();
+                }
+
+                SystemColors.UseAlternativeColorSet = original;
+            }
+#pragma warning restore SYSLIB5002
+        });
+
+        Assert.Equal(RemoteExecutor.SuccessExitCode, handle.ExitCode);
     }
 
     // The shared brushes are cached per thread so that threads never use the same GDI+ brush at once.

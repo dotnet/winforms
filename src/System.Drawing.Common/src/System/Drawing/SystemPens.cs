@@ -6,6 +6,8 @@ namespace System.Drawing;
 public static class SystemPens
 {
     private static readonly object s_systemPensKey = new();
+    [ThreadStatic]
+    private static bool s_useAlternativeColorSet;
 
     public static Pen ActiveBorder => FromSystemColor(SystemColors.ActiveBorder);
     public static Pen ActiveCaption => FromSystemColor(SystemColors.ActiveCaption);
@@ -51,17 +53,20 @@ public static class SystemPens
     public static Pen WindowFrame => FromSystemColor(SystemColors.WindowFrame);
     public static Pen WindowText => FromSystemColor(SystemColors.WindowText);
 
-    /// <summary>
-    /// Drops the thread-local system pen cache so the next FromSystemColor
-    /// rebuilds pens against the current SystemColors table.
-    /// </summary>
-    public static void Reset() => Gdip.ThreadData.Remove(s_systemPensKey);
-
     public static Pen FromSystemColor(Color c)
     {
         if (!c.IsSystemColor)
         {
             throw new ArgumentException(SR.Format(SR.ColorNotSystemColor, c.ToString()));
+        }
+
+#pragma warning disable SYSLIB5002 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
+        bool useAlternativeColorSet = SystemColors.UseAlternativeColorSet;
+#pragma warning restore SYSLIB5002 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
+        if (s_useAlternativeColorSet != useAlternativeColorSet)
+        {
+            Gdip.ThreadData.Remove(s_systemPensKey);
+            s_useAlternativeColorSet = useAlternativeColorSet;
         }
 
         if (!Gdip.ThreadData.TryGetValue(s_systemPensKey, out object? tempSystemPens) || tempSystemPens is not Pen[] systemPens)

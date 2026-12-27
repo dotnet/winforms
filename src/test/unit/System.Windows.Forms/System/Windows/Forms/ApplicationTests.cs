@@ -183,6 +183,57 @@ public partial class ApplicationTests
         Assert.Equal(RemoteExecutor.SuccessExitCode, handle.ExitCode);
     }
 
+    [Fact]
+    public void Application_SetColorMode_RebuildsSystemBrushAndPenCaches()
+    {
+        using RemoteInvokeHandle handle = RemoteExecutor.Invoke(() =>
+        {
+            if (SystemInformation.HighContrast)
+            {
+                return;
+            }
+
+            Application.SetColorMode(SystemColorMode.Classic);
+            Brush classicBrush = SystemBrushes.Control;
+            Pen classicPen = SystemPens.Control;
+
+            Application.SetColorMode(SystemColorMode.Dark);
+            Brush darkBrush = SystemBrushes.Control;
+            Pen darkPen = SystemPens.Control;
+
+            AssertRenderedColor(darkBrush, darkPen);
+            Assert.NotSame(classicBrush, darkBrush);
+            Assert.NotSame(classicPen, darkPen);
+
+            Application.SetColorMode(SystemColorMode.Dark);
+            Assert.Same(darkBrush, SystemBrushes.Control);
+            Assert.Same(darkPen, SystemPens.Control);
+
+            Application.SetColorMode(SystemColorMode.Classic);
+            Brush restoredBrush = SystemBrushes.Control;
+            Pen restoredPen = SystemPens.Control;
+            AssertRenderedColor(restoredBrush, restoredPen);
+            Assert.NotSame(darkBrush, restoredBrush);
+            Assert.NotSame(darkPen, restoredPen);
+
+            static void AssertRenderedColor(Brush brush, Pen pen)
+            {
+                using Bitmap bitmap = new(5, 5);
+                using (Graphics graphics = Graphics.FromImage(bitmap))
+                {
+                    graphics.FillRectangle(brush, 0, 0, 1, 1);
+                    graphics.DrawLine(pen, 0, 2, 4, 2);
+                }
+
+                int expected = SystemColors.Control.ToArgb();
+                Assert.Equal(expected, bitmap.GetPixel(0, 0).ToArgb());
+                Assert.Equal(expected, bitmap.GetPixel(2, 2).ToArgb());
+            }
+        });
+
+        Assert.Equal(RemoteExecutor.SuccessExitCode, handle.ExitCode);
+    }
+
     [Theory]
     [InlineData(VisualStylesMode.Classic)]
     [InlineData(VisualStylesMode.Disabled)]

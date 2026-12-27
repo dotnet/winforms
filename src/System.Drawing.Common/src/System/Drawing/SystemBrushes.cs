@@ -6,6 +6,8 @@ namespace System.Drawing;
 public static class SystemBrushes
 {
     private static readonly object s_systemBrushesKey = new();
+    [ThreadStatic]
+    private static bool s_useAlternativeColorSet;
 
     public static Brush ActiveBorder => FromSystemColor(SystemColors.ActiveBorder);
     public static Brush ActiveCaption => FromSystemColor(SystemColors.ActiveCaption);
@@ -50,17 +52,20 @@ public static class SystemBrushes
     public static Brush WindowFrame => FromSystemColor(SystemColors.WindowFrame);
     public static Brush WindowText => FromSystemColor(SystemColors.WindowText);
 
-    /// <summary>
-    /// Drops the thread-local system brush cache so the next FromSystemColor
-    /// rebuilds brushes against the current SystemColors table.
-    /// </summary>
-    public static void Reset() => Gdip.ThreadData.Remove(s_systemBrushesKey);
-
     public static Brush FromSystemColor(Color c)
     {
         if (!c.IsSystemColor)
         {
             throw new ArgumentException(SR.Format(SR.ColorNotSystemColor, c.ToString()));
+        }
+
+#pragma warning disable SYSLIB5002 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
+        bool useAlternativeColorSet = SystemColors.UseAlternativeColorSet;
+#pragma warning restore SYSLIB5002 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
+        if (s_useAlternativeColorSet != useAlternativeColorSet)
+        {
+            Gdip.ThreadData.Remove(s_systemBrushesKey);
+            s_useAlternativeColorSet = useAlternativeColorSet;
         }
 
         if (!Gdip.ThreadData.TryGetValue(s_systemBrushesKey, out object? tempSystemBrushes) || tempSystemBrushes is not Brush[] systemBrushes)
