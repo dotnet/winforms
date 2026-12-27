@@ -1306,6 +1306,7 @@ public partial class TabControl : Control
             {
                 PInvoke.SetWindowTheme(HWND, null, $"{DarkModeIdentifier}::{BannerContainerThemeIdentifier}");
             }
+
             PInvokeCore.EnumChildWindows(this, StyleChildren);
         }
 

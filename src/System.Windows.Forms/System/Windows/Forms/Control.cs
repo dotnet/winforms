@@ -10,7 +10,6 @@ using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Windows.Forms.Automation;
 using System.Windows.Forms.Layout;
-using System.Windows.Forms.VisualStyles;
 using Windows.Win32.Graphics.Dwm;
 using Windows.Win32.Graphics.GdiPlus;
 using Windows.Win32.System.Ole;
@@ -186,8 +185,8 @@ public unsafe partial class Control :
         return !theme.IsNull
             && PInvoke.GetThemeColor(
                 theme,
-                VisualStyleElement.Button.PushButton.Normal.Part,
-                VisualStyleElement.Button.PushButton.Normal.State,
+                VisualStyles.VisualStyleElement.Button.PushButton.Normal.Part,
+                VisualStyles.VisualStyleElement.Button.PushButton.Normal.State,
                 THEME_PROPERTY_SYMBOL_ID.TMT_TEXTCOLOR,
                 out COLORREF textColor).Succeeded
             && ColorTranslator.FromWin32((int)textColor.Value).GetBrightness() > 0.5f;
