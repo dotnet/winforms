@@ -82,6 +82,79 @@ public class WebBrowserTests
         }
     }
 
+    // Regression test for https://github.com/dotnet/winforms/issues/2910: a click inside an already active
+    // browser hosted in a nested ContainerControl must not pull focus away from the hosted document window.
+    [WinFormsTheory]
+    [InlineData(PInvokeCore.WM_MOUSEACTIVATE)]
+    [InlineData(PInvokeCore.WM_LBUTTONDOWN)]
+    public void WebBrowser_MouseDown_InNestedContainerWhenActive_DoesNotStealFocusFromDocument(uint message)
+    {
+        using Form form = new();
+        using SplitContainer splitContainer = new() { Dock = DockStyle.Fill };
+        using WebBrowser browser = new() { Dock = DockStyle.Fill };
+        splitContainer.Panel1.Controls.Add(browser);
+        form.Controls.Add(splitContainer);
+        form.Show();
+        browser.Focus();
+
+        // The form's active control is the nested container, not the browser itself.
+        Assert.Same(splitContainer, form.ActiveControl);
+        Assert.Same(browser, splitContainer.ActiveControl);
+
+        // Stand-in for the hosted document window, which owns focus while the user interacts with the page.
+        NativeWindow documentWindow = new();
+        documentWindow.CreateHandle(new CreateParams
+        {
+            Style = (int)(WINDOW_STYLE.WS_CHILD | WINDOW_STYLE.WS_VISIBLE),
+            Parent = browser.Handle
+        });
+
+        try
+        {
+            PInvoke.SetFocus(documentWindow);
+            Assert.Equal((HWND)documentWindow.Handle, PInvoke.GetFocus());
+
+            PInvokeCore.SendMessage(
+                browser,
+                message,
+                form,
+                LPARAM.MAKELPARAM((int)PInvoke.HTCLIENT, (int)PInvokeCore.WM_LBUTTONDOWN));
+
+            Assert.Equal((HWND)documentWindow.Handle, PInvoke.GetFocus());
+            Assert.Same(browser, splitContainer.ActiveControl);
+        }
+        finally
+        {
+            documentWindow.DestroyHandle();
+        }
+    }
+
+    [WinFormsFact]
+    public void WebBrowser_MouseActivate_InNestedContainerWhenNotActive_FocusesBrowser()
+    {
+        using Form form = new();
+        using SplitContainer splitContainer = new() { Dock = DockStyle.Fill };
+        using WebBrowser browser = new() { Dock = DockStyle.Fill };
+        using TextBox textBox = new();
+        splitContainer.Panel1.Controls.Add(browser);
+        splitContainer.Panel2.Controls.Add(textBox);
+        form.Controls.Add(splitContainer);
+        form.Show();
+        browser.Focus();
+        textBox.Focus();
+
+        Assert.Same(textBox, splitContainer.ActiveControl);
+
+        PInvokeCore.SendMessage(
+            browser,
+            PInvokeCore.WM_MOUSEACTIVATE,
+            form,
+            LPARAM.MAKELPARAM((int)PInvoke.HTCLIENT, (int)PInvokeCore.WM_LBUTTONDOWN));
+
+        Assert.True(browser.ContainsFocus);
+        Assert.Same(browser, splitContainer.ActiveControl);
+    }
+
     [WinFormsFact]
     public void WebBrowser_Ctor_Default()
     {
