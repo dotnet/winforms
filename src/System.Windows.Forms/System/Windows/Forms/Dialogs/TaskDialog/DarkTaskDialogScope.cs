@@ -16,6 +16,11 @@ internal sealed unsafe partial class DarkTaskDialogScope : IDisposable
     private const uint PageReadWrite = 4;
     private const int PrimaryPanelPart = 1;
     private const int MainInstructionPart = 2;
+    private const int ContentPart = 4;
+    private const int SecondaryPanelPart = 8;
+    private const int FootnotePanelPart = 15;
+    private const int FootnoteSeparatorPart = 17;
+    private const uint TextColorOption = 1;
     private const int DisabledState = 4;
     private const int CommandLinkPart = 6;
 
@@ -31,6 +36,12 @@ internal sealed unsafe partial class DarkTaskDialogScope : IDisposable
 
     [ThreadStatic]
     private static HTHEME s_darkButtonTheme;
+
+    [ThreadStatic]
+    private static HTHEME s_darkProgressTheme;
+
+    [ThreadStatic]
+    private static List<SysLinkHost>? s_linkHosts;
 
     private DarkTaskDialogScope()
     {
@@ -64,6 +75,11 @@ internal sealed unsafe partial class DarkTaskDialogScope : IDisposable
                 Control.ModernDarkThemeAvailable
                     ? $"{Control.ModernDarkThemeName}::Button"
                     : $"{Control.DarkModeIdentifier}_{Control.ExplorerThemeIdentifier}::Button");
+            s_darkProgressTheme = PInvoke.OpenThemeData(
+                HWND.Null,
+                Control.ModernDarkThemeAvailable
+                    ? $"{Control.ModernDarkThemeName}::Progress"
+                    : $"{Control.DarkModeIdentifier}_CopyEngine::Progress");
         }
 
         s_depth++;
@@ -83,6 +99,22 @@ internal sealed unsafe partial class DarkTaskDialogScope : IDisposable
         if (s_depth > 0)
         {
             DarkMessageBoxScope.ApplyDarkFrame(hwnd);
+            PInvokeCore.EnumChildWindows(hwnd, child =>
+            {
+                char* name = stackalloc char[16];
+                if (new string(name, 0, PInvoke.GetClassName(child, name, 16)) == "SysLink")
+                {
+                    HWND parent = PInvoke.GetParent(child);
+                    if (NativeWindow.FromHandle(parent) is not SysLinkHost)
+                    {
+                        SysLinkHost host = new();
+                        host.AssignHandle(parent);
+                        (s_linkHosts ??= []).Add(host);
+                    }
+                }
+
+                return true;
+            });
         }
     }
 
@@ -100,6 +132,9 @@ internal sealed unsafe partial class DarkTaskDialogScope : IDisposable
         {
             PInvoke.CloseThemeData(s_darkTheme);
             PInvoke.CloseThemeData(s_darkButtonTheme);
+            PInvoke.CloseThemeData(s_darkProgressTheme);
+            s_darkProgressTheme = default;
+            s_linkHosts = null;
             s_darkTheme = default;
             s_darkButtonTheme = default;
         }
@@ -225,7 +260,17 @@ internal sealed unsafe partial class DarkTaskDialogScope : IDisposable
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     private static int DrawThemeBackgroundExHook(nint theme, nint hdc, int part, int state, RECT* bounds, void* options)
-        => DrawThemeBackgroundEx(Redirect(theme, part), hdc, part, state, bounds, options);
+    {
+        if (s_depth > 0
+            && part is SecondaryPanelPart or FootnotePanelPart or FootnoteSeparatorPart
+            && GetClass((HTHEME)theme) == "TaskDialog")
+        {
+            FillPanel((HDC)hdc, part, *bounds);
+            return 0;
+        }
+
+        return DrawThemeBackgroundEx(Redirect(theme, part), hdc, part, state, bounds, options);
+    }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     private static int DrawThemeBackgroundHook(nint theme, nint hdc, int part, int state, RECT* bounds, RECT* clip)
@@ -233,11 +278,30 @@ internal sealed unsafe partial class DarkTaskDialogScope : IDisposable
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     private static int DrawThemeTextHook(nint theme, nint hdc, int part, int state, char* text, int length, uint flags, uint flags2, RECT* bounds)
-        => DrawThemeText(Redirect(theme, part), hdc, part, state, text, length, flags, flags2, bounds);
+    {
+        if (IsCommandLinkText((HTHEME)theme, part, state))
+        {
+            DrawTextOptions options = new() { Size = (uint)sizeof(DrawTextOptions), Flags = TextColorOption, TextColor = GetDarkColor(MainInstructionPart) };
+            RECT area = *bounds;
+            return DrawThemeTextEx(theme, hdc, part, state, text, length, flags, &area, &options);
+        }
+
+        return DrawThemeText(Redirect(theme, part), hdc, part, state, text, length, flags, flags2, bounds);
+    }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     private static int DrawThemeTextExHook(nint theme, nint hdc, int part, int state, char* text, int length, uint flags, RECT* bounds, void* options)
-        => DrawThemeTextEx(Redirect(theme, part), hdc, part, state, text, length, flags, bounds, options);
+    {
+        if (IsCommandLinkText((HTHEME)theme, part, state))
+        {
+            DrawTextOptions colored = options is null ? new() { Size = (uint)sizeof(DrawTextOptions) } : *(DrawTextOptions*)options;
+            colored.Flags |= TextColorOption;
+            colored.TextColor = GetDarkColor(MainInstructionPart);
+            return DrawThemeTextEx(theme, hdc, part, state, text, length, flags, bounds, &colored);
+        }
+
+        return DrawThemeTextEx(Redirect(theme, part), hdc, part, state, text, length, flags, bounds, options);
+    }
 #pragma warning restore CS3016
 
     private static nint Redirect(nint theme, int part)
@@ -251,8 +315,35 @@ internal sealed unsafe partial class DarkTaskDialogScope : IDisposable
         {
             "TaskDialog" => s_darkTheme,
             "Button" when part != CommandLinkPart => s_darkButtonTheme,
+            "Progress" => s_darkProgressTheme,
             _ => (HTHEME)theme
         };
+    }
+
+    private static bool IsCommandLinkText(HTHEME theme, int part, int state)
+        => s_depth > 0 && part == CommandLinkPart && state != DisabledState && GetClass(theme) == "Button";
+
+    private static COLORREF GetDarkColor(int part, THEME_PROPERTY_SYMBOL_ID property = THEME_PROPERTY_SYMBOL_ID.TMT_TEXTCOLOR)
+    {
+        PInvoke.GetThemeColor(s_darkTheme, part, 0, property, out COLORREF color);
+        return color;
+    }
+
+    private static void FillPanel(HDC hdc, int part, RECT bounds)
+    {
+        Fill(hdc, bounds, GetDarkColor(SecondaryPanelPart, THEME_PROPERTY_SYMBOL_ID.TMT_FILLCOLOR));
+        if (part != FootnotePanelPart)
+        {
+            bounds.bottom = bounds.top + 1;
+            Fill(hdc, bounds, GetDarkColor(FootnoteSeparatorPart, THEME_PROPERTY_SYMBOL_ID.TMT_FILLCOLOR));
+        }
+    }
+
+    private static void Fill(HDC hdc, RECT bounds, COLORREF color)
+    {
+        HBRUSH brush = PInvokeCore.CreateSolidBrush(color);
+        FillRect((nint)hdc.Value, &bounds, (nint)brush.Value);
+        PInvokeCore.DeleteObject(brush);
     }
 
     private static string GetClass(HTHEME theme)
@@ -276,7 +367,65 @@ internal sealed unsafe partial class DarkTaskDialogScope : IDisposable
     [LibraryImport(Libraries.UxTheme)]
     private static partial int DrawThemeTextEx(nint theme, nint hdc, int part, int state, char* text, int length, uint flags, RECT* bounds, void* options);
 
+    [LibraryImport(Libraries.User32)]
+    private static partial int FillRect(nint hdc, RECT* bounds, nint brush);
+
     [LibraryImport(Libraries.Kernel32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool VirtualProtect(void* address, nint size, uint protection, out uint previous);
+
+    private struct DrawTextOptions
+    {
+        public uint Size;
+        public uint Flags;
+        public COLORREF TextColor;
+        public COLORREF BorderColor;
+        public COLORREF ShadowColor;
+        public int ShadowType;
+        public int ShadowOffsetX;
+        public int ShadowOffsetY;
+        public int BorderSize;
+        public int FontProperty;
+        public int ColorProperty;
+        public int State;
+        public int ApplyOverlay;
+        public int GlowSize;
+        public nint Callback;
+        public nint Parameter;
+    }
+
+    private sealed class SysLinkHost : NativeWindow
+    {
+        protected override void WndProc(ref Message m)
+        {
+            if (m.MsgInternal == PInvokeCore.WM_CTLCOLORSTATIC)
+            {
+                base.WndProc(ref m);
+                PInvokeCore.SetTextColor((HDC)(nint)m.WParamInternal, GetDarkColor(ContentPart));
+                return;
+            }
+
+            if (m.MsgInternal == PInvokeCore.WM_NOTIFY)
+            {
+                NMCUSTOMDRAW* draw = (NMCUSTOMDRAW*)(nint)m.LParamInternal;
+                if (draw->hdr.code == PInvoke.NM_CUSTOMDRAW)
+                {
+                    if (draw->dwDrawStage == NMCUSTOMDRAW_DRAW_STAGE.CDDS_PREPAINT)
+                    {
+                        m.ResultInternal = (LRESULT)(nint)PInvoke.CDRF_NOTIFYITEMDRAW;
+                        return;
+                    }
+
+                    if (draw->dwDrawStage == NMCUSTOMDRAW_DRAW_STAGE.CDDS_ITEMPREPAINT)
+                    {
+                        PInvokeCore.SetTextColor(draw->hdc, GetDarkColor(MainInstructionPart));
+                        m.ResultInternal = (LRESULT)(nint)PInvoke.CDRF_DODEFAULT;
+                        return;
+                    }
+                }
+            }
+
+            base.WndProc(ref m);
+        }
+    }
 }
