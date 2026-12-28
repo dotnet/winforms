@@ -176,7 +176,22 @@ public unsafe partial class Control :
 
     private protected virtual bool HasDarkClientEdge => false;
 
-    private void PaintDarkClientEdge()
+    private void WmNcPaintDarkClientEdge(ref Message m)
+    {
+        int edge = SystemInformation.Border3DSize.Width;
+        PInvokeCore.GetWindowRect(this, out RECT window);
+        using RegionScope inside = new(window.left + edge, window.top + edge, window.right - edge, window.bottom - edge);
+
+        if ((nint)m.WParamInternal > 1)
+        {
+            PInvokeCore.CombineRgn(inside.Region, inside.Region, (HRGN)(nint)m.WParamInternal, RGN_COMBINE_MODE.RGN_AND);
+        }
+
+        m.ResultInternal = PInvokeCore.DefWindowProc(HWND, m.MsgInternal, (WPARAM)(nuint)(nint)inside.Region, m.LParamInternal);
+        PaintDarkClientEdge(edge);
+    }
+
+    private void PaintDarkClientEdge(int edge)
     {
         using GetDcScope hdc = new(HWND, HRGN.Null, GET_DCX_FLAGS.DCX_WINDOW | GET_DCX_FLAGS.DCX_CACHE);
         using Graphics graphics = Graphics.FromHdc((HDC)hdc);
@@ -184,8 +199,12 @@ public unsafe partial class Control :
         using Pen inner = new(BackColor);
         Rectangle bounds = new(0, 0, Width - 1, Height - 1);
         graphics.DrawRectangle(border, bounds);
-        bounds.Inflate(-1, -1);
-        graphics.DrawRectangle(inner, bounds);
+
+        for (int i = 1; i < edge; i++)
+        {
+            bounds.Inflate(-1, -1);
+            graphics.DrawRectangle(inner, bounds);
+        }
     }
 
     private string DarkModeSubAppName => SupportsModernDarkTheme && ModernDarkThemeAvailable
@@ -13163,10 +13182,13 @@ public unsafe partial class Control :
         switch (m.MsgInternal)
         {
             case PInvokeCore.WM_NCPAINT:
-                DefWndProc(ref m);
                 if (HasDarkClientEdge)
                 {
-                    PaintDarkClientEdge();
+                    WmNcPaintDarkClientEdge(ref m);
+                }
+                else
+                {
+                    DefWndProc(ref m);
                 }
 
                 break;
