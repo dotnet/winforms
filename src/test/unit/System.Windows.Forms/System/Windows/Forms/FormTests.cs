@@ -279,6 +279,12 @@ public partial class FormTests
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => child.ShowAsync(owner)).WaitAsync(TimeSpan.FromSeconds(30));
 
+        Task retry = child.ShowAsync();
+        await DrainShowAsyncCallbacksAsync();
+        Assert.True(child.Visible);
+        child.Close();
+        await retry.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
         owner.Close();
         mdiParent.Close();
     }
@@ -308,6 +314,595 @@ public partial class FormTests
         }
 
         await first.WaitAsync(TimeSpan.FromSeconds(30));
+    }
+
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task Form_ShowAsync_DisposedBeforeCallback_DoesNotShowOrThrow(bool createHandle, bool redisplay)
+    {
+        using ShowAsyncThreadTrackingForm form = new();
+        if (createHandle)
+        {
+            _ = form.Handle;
+        }
+
+        Exception callbackException = null;
+        Application.ThreadException += OnThreadException;
+        try
+        {
+            Task showTask = form.ShowAsync();
+            if (redisplay)
+            {
+                await DrainShowAsyncCallbacksAsync();
+                form.Hide();
+                Assert.Same(showTask, form.ShowAsync());
+            }
+
+            int showCount = form.ShowCount;
+            form.Dispose();
+            Assert.True(showTask.IsCompletedSuccessfully);
+            await DrainShowAsyncCallbacksAsync();
+
+            Assert.Null(callbackException);
+            Assert.Equal(showCount, form.ShowCount);
+            Assert.False(form.Visible);
+            Assert.False(form.IsHandleCreated);
+            await showTask.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            Application.ThreadException -= OnThreadException;
+        }
+
+        void OnThreadException(object sender, ThreadExceptionEventArgs e) => callbackException = e.Exception;
+    }
+
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Form_ShowAsync_HiddenForm_RepeatedCallsRedisplayAndSharePendingTask(bool hasOwner, bool isMdiChild)
+    {
+        using Form host = new();
+        host.IsMdiContainer = isMdiChild;
+        using Form form = new();
+        if (isMdiChild)
+        {
+            form.MdiParent = host;
+        }
+
+        host.Show();
+        Task first = form.ShowAsync(hasOwner ? host : null);
+        await DrainShowAsyncCallbacksAsync();
+        Assert.True(form.Visible);
+        Assert.Same(first, form.ShowAsync());
+        await DrainShowAsyncCallbacksAsync();
+        Assert.False(first.IsCompleted);
+
+        for (int i = 0; i < 2; i++)
+        {
+            form.Hide();
+            Assert.False(form.Visible);
+
+            Task second = form.ShowAsync();
+            Task third = form.ShowAsync();
+            Assert.Same(first, second);
+            Assert.Same(first, third);
+
+            await DrainShowAsyncCallbacksAsync();
+
+            Assert.True(form.Visible);
+            Assert.False(first.IsCompleted);
+            Assert.Same(hasOwner ? host : null, form.Owner);
+            Assert.Same(isMdiChild ? host : null, form.MdiParent);
+            if (hasOwner)
+            {
+                Assert.Equal((HWND)host.Handle, PInvoke.GetWindow(form, GET_WINDOW_CMD.GW_OWNER));
+            }
+        }
+
+        form.Close();
+        await first.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public async Task Form_ShowAsync_HiddenForm_PreservesChangedOwner(bool clearOwner)
+    {
+        using Form originalOwner = new();
+        using Form replacementOwner = new();
+        using Form form = new();
+        originalOwner.Show();
+        replacementOwner.Show();
+        Task first = form.ShowAsync(originalOwner);
+        await DrainShowAsyncCallbacksAsync();
+
+        form.Hide();
+        Form expectedOwner = clearOwner ? null : replacementOwner;
+        form.Owner = expectedOwner;
+        HWND expectedOwnerHandle = expectedOwner is null ? HWND.Null : (HWND)expectedOwner.Handle;
+        Assert.Equal(expectedOwnerHandle, PInvoke.GetWindow(form, GET_WINDOW_CMD.GW_OWNER));
+
+        Task second = form.ShowAsync();
+        await DrainShowAsyncCallbacksAsync();
+
+        Assert.Same(first, second);
+        Assert.True(form.Visible);
+        Assert.False(first.IsCompleted);
+        Assert.Same(expectedOwner, form.Owner);
+        Assert.Equal(expectedOwnerHandle, PInvoke.GetWindow(form, GET_WINDOW_CMD.GW_OWNER));
+
+        form.Close();
+        await first.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public async Task Form_ShowAsync_VisibleRepeat_DoesNotUndoLaterHide(bool isMdiChild)
+    {
+        using Form host = new() { IsMdiContainer = isMdiChild };
+        using Form form = new();
+        if (isMdiChild)
+        {
+            form.MdiParent = host;
+        }
+
+        host.Show();
+        Task first = form.ShowAsync(isMdiChild ? null : host);
+        await DrainShowAsyncCallbacksAsync();
+        Assert.True(form.Visible);
+
+        Assert.Same(first, form.ShowAsync());
+        form.Hide();
+        await DrainShowAsyncCallbacksAsync();
+        Assert.False(form.Visible);
+        Assert.False(first.IsCompleted);
+
+        Assert.Same(first, form.ShowAsync());
+        await DrainShowAsyncCallbacksAsync();
+        Assert.True(form.Visible);
+        Assert.False(first.IsCompleted);
+        form.Close();
+        await first.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public async Task Form_ShowAsync_HiddenForm_WithExplicitOwner_PreservesCurrentOwner(bool initiallyOwned)
+    {
+        using Form originalOwner = new();
+        using Form replacementOwner = new();
+        using Form form = new();
+        originalOwner.Show();
+        replacementOwner.Show();
+        Task first = form.ShowAsync(initiallyOwned ? originalOwner : null);
+        await DrainShowAsyncCallbacksAsync();
+        form.Hide();
+
+        Task second = form.ShowAsync(replacementOwner);
+        Task third = form.ShowAsync(replacementOwner);
+        await DrainShowAsyncCallbacksAsync();
+
+        Assert.Same(first, second);
+        Assert.Same(first, third);
+        Assert.True(form.Visible);
+        Assert.False(first.IsCompleted);
+        Assert.Same(initiallyOwned ? originalOwner : null, form.Owner);
+        Assert.Equal(initiallyOwned ? (HWND)originalOwner.Handle : HWND.Null, PInvoke.GetWindow(form, GET_WINDOW_CMD.GW_OWNER));
+
+        form.Close();
+        await first.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Form_ShowAsync_HiddenFormFromOtherUiThread_RedisplaysOnOriginalThread(bool hasOwner, bool isMdiChild)
+    {
+        TaskCompletionSource ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource exited = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Form host = null;
+        ShowAsyncThreadTrackingForm form = null;
+        Task first = null;
+        int owningThreadId = 0;
+        Thread thread = new(() =>
+        {
+            try
+            {
+                using Form uiHost = new() { IsMdiContainer = isMdiChild };
+                using ShowAsyncThreadTrackingForm uiForm = new();
+                if (isMdiChild)
+                {
+                    uiForm.MdiParent = uiHost;
+                }
+
+                host = uiHost;
+                form = uiForm;
+                owningThreadId = Environment.CurrentManagedThreadId;
+                uiHost.Shown += async (sender, e) =>
+                {
+                    try
+                    {
+                        first = uiForm.ShowAsync(hasOwner ? uiHost : null);
+                        await DrainShowAsyncCallbacksAsync();
+                        Assert.True(uiForm.Visible);
+                        uiForm.Hide();
+                        ready.SetResult();
+                    }
+                    catch (Exception ex)
+                    {
+                        ready.TrySetException(ex);
+                        uiHost.Close();
+                    }
+                };
+
+                Application.Run(uiHost);
+            }
+            catch (Exception ex)
+            {
+                ready.TrySetException(ex);
+                exited.TrySetException(ex);
+            }
+            finally
+            {
+                exited.TrySetResult();
+            }
+        })
+        {
+            IsBackground = true
+        };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+
+        try
+        {
+            await ready.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            Assert.NotEqual(owningThreadId, Environment.CurrentManagedThreadId);
+
+            Task second = form.ShowAsync();
+            Task third = form.ShowAsync();
+            Assert.Same(first, second);
+            Assert.Same(first, third);
+            await DrainShowAsyncCallbacksAsync();
+            await host.InvokeAsync(() =>
+            {
+                Assert.Equal(owningThreadId, form.LastShowThreadId);
+                Assert.True(form.Visible);
+                Assert.False(first.IsCompleted);
+                Assert.Same(hasOwner ? host : null, form.Owner);
+                Assert.Same(isMdiChild ? host : null, form.MdiParent);
+                form.Close();
+            }, TestContext.Current.CancellationToken);
+
+            await first.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            if (host is not null && !host.IsDisposed)
+            {
+                await host.InvokeAsync(() => host.Close()).WaitAsync(TimeSpan.FromSeconds(30));
+            }
+
+            await exited.Task.WaitAsync(TimeSpan.FromSeconds(30));
+            Assert.True(thread.Join(TimeSpan.FromSeconds(30)));
+        }
+    }
+
+    [WinFormsFact]
+    public async Task Form_ShowAsync_HiddenFormShownBeforeCallback_DoesNotFaultTask()
+    {
+        using Form owner = new();
+        using Form form = new();
+        owner.Show();
+        Task first = form.ShowAsync(owner);
+        await DrainShowAsyncCallbacksAsync();
+        form.Hide();
+
+        Task second = form.ShowAsync();
+        form.Show();
+        await DrainShowAsyncCallbacksAsync();
+
+        Assert.Same(first, second);
+        Assert.True(form.Visible);
+        Assert.False(first.IsCompleted);
+
+        form.Close();
+        await first.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public async Task Form_ShowAsync_PostThrows_AllowsRetry(bool redisplay)
+    {
+        using Form form = new();
+        Mock<SynchronizationContext> context = new();
+        InvalidOperationException expected = new("Cannot post.");
+        SynchronizationContext previous = SynchronizationContext.Current;
+        bool rejectPosts = !redisplay;
+        context.Setup(c => c.Post(It.IsAny<SendOrPostCallback>(), It.IsAny<object>()))
+            .Callback<SendOrPostCallback, object>((action, state) =>
+            {
+                if (rejectPosts)
+                {
+                    throw expected;
+                }
+
+                previous.Post(action, state);
+            });
+
+        Task first = null;
+        try
+        {
+            SynchronizationContext.SetSynchronizationContext(context.Object);
+            if (redisplay)
+            {
+                first = form.ShowAsync();
+            }
+            else
+            {
+                Assert.Same(expected, Assert.Throws<InvalidOperationException>(() => { _ = form.ShowAsync(); }));
+            }
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+
+        if (redisplay)
+        {
+            await DrainShowAsyncCallbacksAsync();
+            form.Hide();
+            rejectPosts = true;
+            Assert.Same(expected, Assert.Throws<InvalidOperationException>(() => { _ = form.ShowAsync(); }));
+            Assert.Same(expected, await Assert.ThrowsAsync<InvalidOperationException>(() => first));
+        }
+
+        Task retry = form.ShowAsync();
+        await DrainShowAsyncCallbacksAsync();
+        Assert.True(form.Visible);
+        Assert.False(retry.IsCompleted);
+        form.Close();
+        await retry.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+    }
+
+    [WinFormsFact]
+    public async Task Form_ShowAsync_NoSynchronizationContext_AllowsRetry()
+    {
+        using Form form = new();
+        SynchronizationContext previous = SynchronizationContext.Current;
+        bool autoInstall = WindowsFormsSynchronizationContext.AutoInstall;
+        try
+        {
+            WindowsFormsSynchronizationContext.AutoInstall = false;
+            SynchronizationContext.SetSynchronizationContext(null);
+            Assert.Throws<InvalidOperationException>(() => { _ = form.ShowAsync(); });
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+            WindowsFormsSynchronizationContext.AutoInstall = autoInstall;
+        }
+
+        Task retry = form.ShowAsync();
+        await DrainShowAsyncCallbacksAsync();
+        Assert.True(form.Visible);
+        Assert.False(retry.IsCompleted);
+        form.Close();
+        await retry.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+    }
+
+    [WinFormsFact]
+    public async Task Form_ShowAsync_DisposedDuringLoad_CompletesSuccessfully()
+    {
+        using Form form = new();
+        form.Load += (sender, e) => form.Dispose();
+
+        Task showTask = form.ShowAsync();
+        await DrainShowAsyncCallbacksAsync();
+
+        Assert.True(form.IsDisposed);
+        await showTask.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+    }
+
+    [WinFormsFact]
+    public async Task Form_ShowAsync_ReentrantHideAndOwnerChange_RedisplaysWithCurrentOwner()
+    {
+        using Form originalOwner = new();
+        using Form replacementOwner = new();
+        using Form form = new();
+        originalOwner.Show();
+        replacementOwner.Show();
+        Task redisplay = null;
+        bool redisplayRequested = false;
+        form.VisibleChanged += (sender, e) =>
+        {
+            if (form.Visible && !redisplayRequested)
+            {
+                redisplayRequested = true;
+                form.Hide();
+                form.Owner = replacementOwner;
+                redisplay = form.ShowAsync();
+            }
+        };
+
+        Task first = form.ShowAsync(originalOwner);
+        await DrainShowAsyncCallbacksAsync();
+        await DrainShowAsyncCallbacksAsync();
+
+        Assert.Same(first, redisplay);
+        Assert.True(form.Visible);
+        Assert.False(first.IsCompleted);
+        Assert.Same(replacementOwner, form.Owner);
+        Assert.Equal((HWND)replacementOwner.Handle, PInvoke.GetWindow(form, GET_WINDOW_CMD.GW_OWNER));
+        form.Close();
+        await first.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+    }
+
+    [WinFormsFact]
+    public async Task Form_ShowAsync_CancelledClose_PreservesOperationAndAllowsRedisplay()
+    {
+        using Form form = new();
+        bool cancel = true;
+        form.FormClosing += (sender, e) => e.Cancel = cancel;
+        Task first = form.ShowAsync();
+        await DrainShowAsyncCallbacksAsync();
+
+        form.Close();
+        Assert.False(form.IsDisposed);
+        Assert.False(first.IsCompleted);
+        form.Hide();
+        Assert.Same(first, form.ShowAsync());
+        await DrainShowAsyncCallbacksAsync();
+        Assert.True(form.Visible);
+        Assert.False(first.IsCompleted);
+
+        cancel = false;
+        form.Close();
+        await first.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+    }
+
+    [WinFormsFact]
+    public async Task Form_ShowAsync_FormClosedThrows_FaultsTask()
+    {
+        using Form form = new();
+        InvalidOperationException expected = new("FormClosed failed.");
+        form.FormClosed += (sender, e) => throw expected;
+        Task showTask = form.ShowAsync();
+        await DrainShowAsyncCallbacksAsync();
+
+        form.Close();
+
+        Assert.Same(expected, await Assert.ThrowsAsync<InvalidOperationException>(() => showTask));
+        Assert.True(form.IsDisposed);
+    }
+
+    [WinFormsTheory]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, true, true)]
+    [InlineData(false, false, false)]
+    public async Task Form_FormClosedDisposesThenThrows_PreservesExceptionRouting(bool showAsync, bool closeHost, bool isMdiChild)
+    {
+        using Form host = new() { IsMdiContainer = isMdiChild };
+        using Form form = new();
+        if (isMdiChild)
+        {
+            form.MdiParent = host;
+        }
+
+        host.Show();
+        InvalidOperationException expected = new("FormClosed failed after disposal.");
+        form.FormClosed += (sender, e) =>
+        {
+            form.Dispose();
+            throw expected;
+        };
+
+        Task showTask = showAsync
+            ? form.ShowAsync(closeHost && !isMdiChild ? host : null)
+            : Task.CompletedTask;
+        if (!showAsync)
+        {
+            form.Show();
+        }
+
+        await DrainShowAsyncCallbacksAsync();
+        Exception callbackException = null;
+        Application.ThreadException += OnThreadException;
+        try
+        {
+            Form closingForm = closeHost ? host : form;
+            TaskCompletionSource closeProcessed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            closingForm.BeginInvoke(() =>
+            {
+                try
+                {
+                    closingForm.Close();
+                }
+                finally
+                {
+                    closeProcessed.SetResult();
+                }
+            });
+            await closeProcessed.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+            await DrainShowAsyncCallbacksAsync();
+
+            Assert.Same(showAsync ? null : expected, callbackException);
+            Assert.True(form.IsDisposed);
+            Assert.True(showTask.IsCompletedSuccessfully);
+            if (closeHost)
+            {
+                Assert.True(host.IsDisposed);
+            }
+
+            await showTask.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            Application.ThreadException -= OnThreadException;
+        }
+
+        void OnThreadException(object sender, ThreadExceptionEventArgs e) => callbackException = e.Exception;
+    }
+
+    [WinFormsFact]
+    public async Task Form_ShowAsync_PendingShowDialogAsync_Throws()
+    {
+        using Form form = new();
+        form.Shown += (sender, e) => form.BeginInvoke(() => form.Close());
+        Task<DialogResult> modalTask = form.ShowDialogAsync();
+        Assert.Throws<InvalidOperationException>(() => { _ = form.ShowAsync(); });
+        await modalTask.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+    }
+
+    [WinFormsFact]
+    public async Task Form_ShowAsync_ShowDialogAsyncWhilePending_Throws()
+    {
+        using Form form = new();
+        Task showTask = form.ShowAsync();
+        Assert.Throws<InvalidOperationException>(() => { _ = form.ShowDialogAsync(); });
+        await DrainShowAsyncCallbacksAsync();
+        Assert.True(form.Visible);
+        Assert.False(showTask.IsCompleted);
+        form.Close();
+        await showTask.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+    }
+
+    private static Task DrainShowAsyncCallbacksAsync()
+    {
+        TaskCompletionSource drained = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        SynchronizationContext.Current.Post(state => drained.SetResult(), null);
+        return drained.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>
+    ///  Records the managed thread that attempts to show a form.
+    /// </summary>
+    private sealed class ShowAsyncThreadTrackingForm : Form
+    {
+        private readonly int _owningThreadId = Environment.CurrentManagedThreadId;
+
+        public int LastShowThreadId { get; private set; }
+
+        public int ShowCount { get; private set; }
+
+        protected override void SetVisibleCore(bool value)
+        {
+            if (value)
+            {
+                ShowCount++;
+                LastShowThreadId = Environment.CurrentManagedThreadId;
+                if (LastShowThreadId != _owningThreadId)
+                {
+                    throw new InvalidOperationException("The form must be shown on its owning thread.");
+                }
+            }
+
+            base.SetVisibleCore(value);
+        }
     }
 
     [WinFormsFact]
