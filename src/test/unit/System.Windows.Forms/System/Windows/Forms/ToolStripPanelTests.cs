@@ -247,6 +247,38 @@ public class ToolStripPanelTests
     }
 
     [WinFormsTheory]
+    [InlineData(500, 80)]
+    [InlineData(430, 30)]
+    public void ToolStripPanel_JoinCompactedFixedSizeStrip_HorizontalRowUsesAvailableSpace(
+        int destinationWidth, int expectedLeft)
+    {
+        using ToolStripPanel source = new() { Dock = DockStyle.Top, Size = new Size(60, 60) };
+        using ToolStripPanel destination = new()
+        {
+            Dock = DockStyle.Top,
+            RowMargin = Padding.Empty,
+            Size = new Size(destinationWidth, 400)
+        };
+        Size stripSize = new(200, 30);
+        Size minimumSize = new(50, 30);
+        using ToolStrip incoming = new() { AutoSize = false, Size = stripSize, MinimumSize = minimumSize };
+        using ToolStrip existing = new() { AutoSize = false, Size = stripSize, MinimumSize = minimumSize };
+        source.Join(incoming, Point.Empty);
+        destination.Join(existing, new Point(150, 0));
+        Assert.True(incoming.Width < stripSize.Width);
+        Assert.Equal(150, existing.Left);
+
+        destination.Join(incoming, new Point(80, 0));
+
+        Assert.Empty(source.Controls);
+        Assert.Equal(new Control[] { incoming, existing }, Assert.Single(destination.Rows).Controls);
+        Assert.Equal(stripSize, incoming.Size);
+        Assert.Equal(stripSize, existing.Size);
+        Assert.Equal(expectedLeft, incoming.Left);
+        Assert.Equal(incoming.Right, existing.Left);
+    }
+
+    [WinFormsTheory]
     [InlineData(DockStyle.Top)]
     [InlineData(DockStyle.Left)]
     public void ToolStripPanel_Layout_MaximumSizeChangedWhileCompacted_RepositionsFollowingToolStrip(DockStyle dock)

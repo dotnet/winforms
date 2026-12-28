@@ -297,8 +297,9 @@ public partial class ToolStripPanelRow
                 }
 
                 // set the margin of the control that's moving.
-                if (spaceToFree <= freedSpace)
+                if (!commitMove || spaceToFree <= freedSpace)
                 {
+                    int spaceToMove = Math.Clamp(freedSpace, 0, spaceToFree);
                     // add the space we freed to the first guy.
                     cell = GetNextVisibleCell(index, forward: true);
                     cell ??= Row.Cells[index] as ToolStripPanelCell;
@@ -308,7 +309,7 @@ public partial class ToolStripPanelRow
                     if (cell is not null)
                     {
                         cellMargin = cell.Margin;
-                        cellMargin.Left += spaceToFree;
+                        cellMargin.Left += spaceToMove;
                         cell.Margin = cellMargin;
                         if (commitMove)
                         {
@@ -316,7 +317,7 @@ public partial class ToolStripPanelRow
                         }
                     }
 
-                    return spaceToFree;
+                    return spaceToMove;
                 }
 
                 // Now start shrinking.
@@ -470,32 +471,16 @@ public partial class ToolStripPanelRow
                             ToolStripPanelCell nextCell = (ToolStripPanelCell)Row.Cells[index + 1];
                             Padding nextCellMargin = nextCell.Margin;
 
-                            // if we've already got the empty space
-                            // (available to us via the margin) use that.
-                            if (nextCellMargin.Left > requiredSpace)
+                            // Use the existing gap before asking the following strip to move.
+                            freedSpace = Math.Min(nextCellMargin.Left, requiredSpace);
+                            if (freedSpace < requiredSpace)
                             {
-                                nextCellMargin.Left -= requiredSpace;
-                                nextCell.Margin = nextCellMargin;
-                                freedSpace = requiredSpace;
+                                freedSpace += MoveRight(index + 1, requiredSpace - freedSpace);
+                                nextCellMargin = nextCell.Margin;
                             }
-                            else
-                            {
-                                // otherwise we've got to
-                                // push all controls after this point to the right
-                                // this dumps the extra stuff into the margin of index+1
-                                freedSpace = MoveRight(index + 1, requiredSpace - freedSpace);
 
-                                // refetch the margin for "index+1" and remove the freed space
-                                // from it - we want to actually put this to use on the control
-                                // before this one - we're making room for the control at
-                                // position "index"
-                                if (freedSpace > 0)
-                                {
-                                    nextCellMargin = nextCell.Margin;
-                                    nextCellMargin.Left = Math.Max(0, nextCellMargin.Left - freedSpace);
-                                    nextCell.Margin = nextCellMargin;
-                                }
-                            }
+                            nextCellMargin.Left -= freedSpace;
+                            nextCell.Margin = nextCellMargin;
                         }
                         else
                         {
