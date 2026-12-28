@@ -174,6 +174,20 @@ public unsafe partial class Control :
 
     private protected virtual bool SupportsModernDarkTheme => false;
 
+    private protected virtual bool HasDarkClientEdge => false;
+
+    private void PaintDarkClientEdge()
+    {
+        using GetDcScope hdc = new(HWND, HRGN.Null, GET_DCX_FLAGS.DCX_WINDOW | GET_DCX_FLAGS.DCX_CACHE);
+        using Graphics graphics = Graphics.FromHdc((HDC)hdc);
+        using Pen border = new(Color.FromArgb(67, 67, 67));
+        using Pen inner = new(BackColor);
+        Rectangle bounds = new(0, 0, Width - 1, Height - 1);
+        graphics.DrawRectangle(border, bounds);
+        bounds.Inflate(-1, -1);
+        graphics.DrawRectangle(inner, bounds);
+    }
+
     private string DarkModeSubAppName => SupportsModernDarkTheme && ModernDarkThemeAvailable
         ? ModernDarkThemeName
         : $"{DarkModeIdentifier}_{ExplorerThemeIdentifier}";
@@ -13148,6 +13162,15 @@ public unsafe partial class Control :
         // messages which the Ocx would own before passing them onto Control.WndProc.
         switch (m.MsgInternal)
         {
+            case PInvokeCore.WM_NCPAINT:
+                DefWndProc(ref m);
+                if (HasDarkClientEdge)
+                {
+                    PaintDarkClientEdge();
+                }
+
+                break;
+
             case PInvokeCore.WM_CAPTURECHANGED:
                 WmCaptureChanged(ref m);
                 break;
