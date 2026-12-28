@@ -1,0 +1,282 @@
+﻿// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the MIT license.
+
+using System.Drawing;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Windows.Forms.Primitives;
+
+namespace System.Windows.Forms;
+
+internal sealed unsafe partial class DarkTaskDialogScope : IDisposable
+{
+    private const string DarkThemeClass = "DarkMode_Explorer::TaskDialog";
+    private const int DelayImportDirectory = 13;
+    private const int DrawThemeBackgroundExOrdinal = 47;
+    private const uint PageReadWrite = 4;
+    private const int PrimaryPanelPart = 1;
+    private const int MainInstructionPart = 2;
+    private const int DisabledState = 4;
+    private const int CommandLinkPart = 6;
+
+    private static readonly Lock s_lock = new();
+    private static readonly List<(nint Slot, nint Original, nint Replacement)> s_patches = [];
+    private static int s_count;
+
+    [ThreadStatic]
+    private static int s_depth;
+
+    [ThreadStatic]
+    private static HTHEME s_darkTheme;
+
+    [ThreadStatic]
+    private static HTHEME s_darkButtonTheme;
+
+    private DarkTaskDialogScope()
+    {
+    }
+
+    internal static DarkTaskDialogScope? TryCreate()
+    {
+        if (!LocalAppContextSwitches.EnableDarkTaskDialog || !Application.IsDarkModeEnabled)
+        {
+            return null;
+        }
+
+        if (s_depth == 0)
+        {
+            HTHEME theme = PInvoke.OpenThemeData(HWND.Null, DarkThemeClass);
+            if (theme.IsNull)
+            {
+                return null;
+            }
+
+            if (PInvoke.GetThemeColor(theme, PrimaryPanelPart, 0, THEME_PROPERTY_SYMBOL_ID.TMT_FILLCOLOR, out COLORREF fill).Failed
+                || ColorTranslator.FromWin32((int)fill.Value).GetBrightness() >= 0.5f)
+            {
+                PInvoke.CloseThemeData(theme);
+                return null;
+            }
+
+            s_darkTheme = theme;
+            s_darkButtonTheme = PInvoke.OpenThemeData(
+                HWND.Null,
+                Control.ModernDarkThemeAvailable
+                    ? $"{Control.ModernDarkThemeName}::Button"
+                    : $"{Control.DarkModeIdentifier}_{Control.ExplorerThemeIdentifier}::Button");
+        }
+
+        s_depth++;
+        lock (s_lock)
+        {
+            if (s_count++ == 0)
+            {
+                Patch();
+            }
+        }
+
+        return new();
+    }
+
+    internal static void ApplyToWindow(HWND hwnd)
+    {
+        if (s_depth > 0)
+        {
+            DarkMessageBoxScope.ApplyDarkFrame(hwnd);
+        }
+    }
+
+    public void Dispose()
+    {
+        lock (s_lock)
+        {
+            if (--s_count == 0)
+            {
+                Restore();
+            }
+        }
+
+        if (--s_depth == 0)
+        {
+            PInvoke.CloseThemeData(s_darkTheme);
+            PInvoke.CloseThemeData(s_darkButtonTheme);
+            s_darkTheme = default;
+            s_darkButtonTheme = default;
+        }
+    }
+
+    private static void Patch()
+    {
+        byte* module = (byte*)(nint)PInvoke.GetModuleHandle("comctl32.dll").Value;
+        if (module is null)
+        {
+            return;
+        }
+
+        byte* optionalHeader = module + *(int*)(module + 0x3C) + 24;
+        uint* directories = (uint*)(optionalHeader + (sizeof(nint) == 8 ? 112 : 96));
+        uint rva = directories[DelayImportDirectory * 2];
+        if (rva == 0)
+        {
+            return;
+        }
+
+        for (uint* descriptor = (uint*)(module + rva); descriptor[1] != 0; descriptor += 8)
+        {
+            if (!string.Equals(Marshal.PtrToStringAnsi((nint)(module + descriptor[1])), Libraries.UxTheme, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            nint* slot = (nint*)(module + descriptor[3]);
+            for (nint* entry = (nint*)(module + descriptor[4]); *entry != 0; entry++, slot++)
+            {
+                string? name = *entry < 0 ? null : Marshal.PtrToStringAnsi((nint)(module + *entry + 2));
+                int ordinal = *entry < 0 ? (ushort)*entry : 0;
+
+                if (name == "GetThemeColor")
+                {
+                    delegate* unmanaged[Stdcall]<HTHEME, int, int, int, COLORREF*, HRESULT> replacement = &GetThemeColorHook;
+                    Replace(slot, (nint)replacement);
+                }
+                else if (name == "DrawThemeBackgroundEx" || ordinal == DrawThemeBackgroundExOrdinal)
+                {
+                    delegate* unmanaged[Stdcall]<nint, nint, int, int, RECT*, void*, int> replacement = &DrawThemeBackgroundExHook;
+                    Replace(slot, (nint)replacement);
+                }
+                else if (name == "DrawThemeBackground")
+                {
+                    delegate* unmanaged[Stdcall]<nint, nint, int, int, RECT*, RECT*, int> replacement = &DrawThemeBackgroundHook;
+                    Replace(slot, (nint)replacement);
+                }
+                else if (name == "DrawThemeText")
+                {
+                    delegate* unmanaged[Stdcall]<nint, nint, int, int, char*, int, uint, uint, RECT*, int> replacement = &DrawThemeTextHook;
+                    Replace(slot, (nint)replacement);
+                }
+                else if (name == "DrawThemeTextEx")
+                {
+                    delegate* unmanaged[Stdcall]<nint, nint, int, int, char*, int, uint, RECT*, void*, int> replacement = &DrawThemeTextExHook;
+                    Replace(slot, (nint)replacement);
+                }
+            }
+        }
+    }
+
+    private static void Replace(nint* slot, nint replacement)
+    {
+        nint original = *slot;
+        if (Write(slot, replacement))
+        {
+            s_patches.Add(((nint)slot, original, replacement));
+        }
+    }
+
+    private static void Restore()
+    {
+        foreach ((nint slot, nint original, nint replacement) in s_patches)
+        {
+            if (*(nint*)slot == replacement)
+            {
+                Write((nint*)slot, original);
+            }
+        }
+
+        s_patches.Clear();
+    }
+
+    private static bool Write(nint* slot, nint value)
+    {
+        if (!VirtualProtect(slot, sizeof(nint), PageReadWrite, out uint protection))
+        {
+            return false;
+        }
+
+        *slot = value;
+        VirtualProtect(slot, sizeof(nint), protection, out _);
+        return true;
+    }
+
+#pragma warning disable CS3016 // Arrays as attribute arguments is not CLS-compliant
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static HRESULT GetThemeColorHook(HTHEME theme, int part, int state, int property, COLORREF* color)
+    {
+        if (s_depth > 0 && property == (int)THEME_PROPERTY_SYMBOL_ID.TMT_TEXTCOLOR && state != DisabledState)
+        {
+            int darkPart = GetClass(theme) switch
+            {
+                "TaskDialogStyle" => part,
+                "TextStyle" or "ControlPanelStyle" => MainInstructionPart,
+                _ => 0
+            };
+
+            if (darkPart != 0
+                && PInvoke.GetThemeColor(s_darkTheme, darkPart, 0, THEME_PROPERTY_SYMBOL_ID.TMT_TEXTCOLOR, out COLORREF dark).Succeeded)
+            {
+                *color = dark;
+                return HRESULT.S_OK;
+            }
+        }
+
+        HRESULT result = PInvoke.GetThemeColor(theme, part, state, (THEME_PROPERTY_SYMBOL_ID)property, out COLORREF original);
+        *color = original;
+        return result;
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static int DrawThemeBackgroundExHook(nint theme, nint hdc, int part, int state, RECT* bounds, void* options)
+        => DrawThemeBackgroundEx(Redirect(theme, part), hdc, part, state, bounds, options);
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static int DrawThemeBackgroundHook(nint theme, nint hdc, int part, int state, RECT* bounds, RECT* clip)
+        => DrawThemeBackground(Redirect(theme, part), hdc, part, state, bounds, clip);
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static int DrawThemeTextHook(nint theme, nint hdc, int part, int state, char* text, int length, uint flags, uint flags2, RECT* bounds)
+        => DrawThemeText(Redirect(theme, part), hdc, part, state, text, length, flags, flags2, bounds);
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+    private static int DrawThemeTextExHook(nint theme, nint hdc, int part, int state, char* text, int length, uint flags, RECT* bounds, void* options)
+        => DrawThemeTextEx(Redirect(theme, part), hdc, part, state, text, length, flags, bounds, options);
+#pragma warning restore CS3016
+
+    private static nint Redirect(nint theme, int part)
+    {
+        if (s_depth == 0)
+        {
+            return theme;
+        }
+
+        return GetClass((HTHEME)theme) switch
+        {
+            "TaskDialog" => s_darkTheme,
+            "Button" when part != CommandLinkPart => s_darkButtonTheme,
+            _ => (HTHEME)theme
+        };
+    }
+
+    private static string GetClass(HTHEME theme)
+    {
+        char* name = stackalloc char[64];
+        return GetThemeClass((nint)theme.Value, name, 64) >= 0 ? new(name) : string.Empty;
+    }
+
+    [LibraryImport(Libraries.UxTheme, EntryPoint = "#74")]
+    private static partial int GetThemeClass(nint theme, char* name, int count);
+
+    [LibraryImport(Libraries.UxTheme)]
+    private static partial int DrawThemeBackgroundEx(nint theme, nint hdc, int part, int state, RECT* bounds, void* options);
+
+    [LibraryImport(Libraries.UxTheme)]
+    private static partial int DrawThemeBackground(nint theme, nint hdc, int part, int state, RECT* bounds, RECT* clip);
+
+    [LibraryImport(Libraries.UxTheme)]
+    private static partial int DrawThemeText(nint theme, nint hdc, int part, int state, char* text, int length, uint flags, uint flags2, RECT* bounds);
+
+    [LibraryImport(Libraries.UxTheme)]
+    private static partial int DrawThemeTextEx(nint theme, nint hdc, int part, int state, char* text, int length, uint flags, RECT* bounds, void* options);
+
+    [LibraryImport(Libraries.Kernel32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool VirtualProtect(void* address, nint size, uint protection, out uint previous);
+}
