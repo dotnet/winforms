@@ -1093,6 +1093,167 @@ public class ContainerControlTests
     }
 
     [WinFormsTheory]
+    [InlineData(false, 2F)]
+    [InlineData(true, 2F)]
+    [InlineData(false, 1F / 3F)]
+    [InlineData(true, 1F / 3F)]
+    public void ContainerControl_DpiScaling_PerformAutoScaleAfterEarlyResumeScalesBoundsOnce(bool radioButton, float factor)
+    {
+        using Form form = new();
+        using GroupBox group = new() { Bounds = new Rectangle(72, 96, 300, 240) };
+        using ButtonBase button = radioButton ? new RadioButton() : new CheckBox();
+        form.SuspendLayout();
+        group.SuspendLayout();
+        form.Controls.Add(group);
+        group.Controls.Add(button);
+        button.AutoSize = true;
+        button.Text = "Option";
+        button.Location = new Point(72, 96);
+        form.AutoScaleMode = AutoScaleMode.Dpi;
+        SizeF dpi = form.CurrentAutoScaleDimensions;
+        form.AutoScaleDimensions = new SizeF(dpi.Width / factor, dpi.Height / factor);
+        group.ResumeLayout(true);
+        Rectangle scaledGroup = group.Bounds;
+        int scaledButtonLeft = button.Left;
+        Assert.Equal((int)Math.Round(72 * factor), scaledButtonLeft);
+
+        form.PerformAutoScale();
+        Assert.Equal(scaledGroup, group.Bounds);
+        Assert.Equal(scaledButtonLeft, button.Left);
+        form.ResumeLayout(true);
+        Assert.Equal(scaledGroup, group.Bounds);
+        Assert.Equal(scaledButtonLeft, button.Left);
+
+        form.SuspendLayout();
+        form.AutoScaleDimensions = new SizeF(dpi.Width / 2F, dpi.Height / 2F);
+        form.PerformAutoScale();
+        Assert.Equal(scaledButtonLeft * 2, button.Left);
+        form.ResumeLayout(true);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ContainerControl_DpiScaling_PerformAutoScalePreservesNewAndUnconsumedBounds(bool changeAfterEarlyScaling)
+    {
+        using Form form = new();
+        using GroupBox group = new() { Bounds = new Rectangle(72, 96, 300, 240) };
+        using CheckBox button = new() { AutoSize = true, Text = "Option", Location = new Point(72, 96) };
+        form.SuspendLayout();
+        group.SuspendLayout();
+        form.Controls.Add(group);
+        group.Controls.Add(button);
+        form.AutoScaleMode = AutoScaleMode.Dpi;
+        SizeF dpi = form.CurrentAutoScaleDimensions;
+        form.AutoScaleDimensions = new SizeF(dpi.Width / 2F, dpi.Height / 2F);
+        if (!changeAfterEarlyScaling)
+        {
+            group.RequiredScaling = BoundsSpecified.Location;
+        }
+
+        group.ResumeLayout(true);
+        if (changeAfterEarlyScaling)
+        {
+            group.Left = 72;
+        }
+
+        form.PerformAutoScale();
+        Assert.Equal(new Rectangle(144, 192, 600, 480), group.Bounds);
+        Assert.Equal(144, button.Left);
+        form.ResumeLayout(true);
+    }
+
+    [WinFormsFact]
+    public void ContainerControl_DpiScaling_EarlyScaledBoundsCanScaleForAnotherForm()
+    {
+        using Form form = new();
+        using Form replacement = new();
+        using GroupBox group = new() { Bounds = new Rectangle(72, 96, 300, 240) };
+        using CheckBox button = new() { AutoSize = true, Text = "Option", Location = new Point(72, 96) };
+        form.SuspendLayout();
+        replacement.SuspendLayout();
+        group.SuspendLayout();
+        form.Controls.Add(group);
+        group.Controls.Add(button);
+        form.AutoScaleMode = AutoScaleMode.Dpi;
+        SizeF dpi = form.CurrentAutoScaleDimensions;
+        form.AutoScaleDimensions = new SizeF(dpi.Width / 2F, dpi.Height / 2F);
+        group.ResumeLayout(true);
+        Assert.Equal(144, button.Left);
+
+        replacement.Controls.Add(group);
+        replacement.AutoScaleMode = AutoScaleMode.Dpi;
+        replacement.AutoScaleDimensions = new SizeF(dpi.Width / 2F, dpi.Height / 2F);
+        replacement.PerformAutoScale();
+        Assert.Equal(288, button.Left);
+        replacement.ResumeLayout(true);
+        form.ResumeLayout(true);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false, null)]
+    [InlineData(true, null)]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void ContainerControl_DpiScaling_PolicyCallbackUsesOnlyReachableButtons(bool fromForm, bool? scaleSecondButton)
+    {
+        using ScaleChildrenForm form = new();
+        using ScaleChildrenPanel panel = new() { Bounds = new Rectangle(72, 96, 300, 240) };
+        using UserControl independent = new() { AutoScaleMode = AutoScaleMode.Dpi };
+        using CheckBox button = new() { AutoSize = true, Text = "Option", Location = new Point(72, 96) };
+        using Label label = new() { Text = "Label", Location = new Point(72, 96) };
+        using Panel nested = scaleSecondButton is true ? new Panel() : new NonScalingPanel();
+        using CheckBox second = new() { AutoSize = true, Text = "Second", Location = new Point(72, 96) };
+        form.SuspendLayout();
+        panel.SuspendLayout();
+        independent.SuspendLayout();
+        nested.SuspendLayout();
+        form.Controls.Add(panel);
+        form.Controls.Add(independent);
+        panel.Controls.Add(button);
+        panel.Controls.Add(label);
+        if (scaleSecondButton is not null)
+        {
+            panel.Controls.Add(nested);
+            nested.Controls.Add(second);
+        }
+
+        form.AutoScaleMode = AutoScaleMode.Dpi;
+        SizeF dpi = form.CurrentAutoScaleDimensions;
+        form.AutoScaleDimensions = new SizeF(dpi.Width * 3F, dpi.Height * 3F);
+
+        void MoveButton()
+        {
+            form.QueryScaleChildren = null;
+            panel.QueryScaleChildren = null;
+            independent.Controls.Add(button);
+        }
+
+        if (fromForm)
+        {
+            form.QueryScaleChildren = MoveButton;
+        }
+        else
+        {
+            panel.QueryScaleChildren = MoveButton;
+        }
+
+        panel.ResumeLayout(false);
+        Assert.Same(independent, button.Parent);
+        Point expectedLocation = scaleSecondButton is true ? new(24, 32) : new(72, 96);
+        Rectangle expectedBounds = scaleSecondButton is true ? new(24, 32, 100, 80) : new(72, 96, 300, 240);
+        Assert.Equal(expectedLocation, label.Location);
+        Assert.Equal(expectedBounds, panel.Bounds);
+        Assert.Equal(expectedLocation, second.Location);
+        form.ResumeLayout(false);
+        Assert.Equal(new Point(24, 32), label.Location);
+        Assert.Equal(new Rectangle(24, 32, 100, 80), panel.Bounds);
+        Assert.Equal(expectedLocation, second.Location);
+    }
+
+    [WinFormsTheory]
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, false)]

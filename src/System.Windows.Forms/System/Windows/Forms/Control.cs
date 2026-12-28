@@ -173,6 +173,17 @@ public unsafe partial class Control :
     private const byte RequiredScalingEnabledMask = 0x10;
     private const byte RequiredScalingMask = 0x0F;
 
+    private static readonly int s_earlyDpiScalingProperty = PropertyStore.CreateKey();
+
+    /// <summary>
+    ///  Identifies bounds already scaled for a pending DPI autoscaling operation.
+    /// </summary>
+    private sealed record EarlyDpiScalingInfo(WeakReference<Control> Requester, SizeF Factor, BoundsSpecified Bounds)
+    {
+        public bool Matches(Control? requester, SizeF factor)
+            => Factor == factor && Requester.TryGetTarget(out Control? target) && target == requester;
+    }
+
     private const byte HighOrderBitMask = 0x80;
 
     private static Font? s_defaultFont;
@@ -3101,6 +3112,10 @@ public unsafe partial class Control :
             if (value)
             {
                 _requiredScaling |= RequiredScalingEnabledMask;
+            }
+            else
+            {
+                Properties.RemoveValue(s_earlyDpiScalingProperty);
             }
         }
     }
@@ -10496,7 +10511,7 @@ public unsafe partial class Control :
         // positions of all controls. Therefore, we should resume(false).
         using (new LayoutTransaction(this, this, PropertyNames.Bounds, false))
         {
-            ScaleControl(includedFactor, excludedFactor, forDpiLayout);
+            ScaleControl(includedFactor, excludedFactor, forDpiLayout, requestingControl);
 
             // Certain controls like 'PropertyGrid' does special scaling. Differing scaling to their own methods.
             if (!_doNotScaleChildren)
@@ -10569,7 +10584,10 @@ public unsafe partial class Control :
         }
     }
 
-    internal bool HasDpiLayoutScalingWork(bool autoSizeOnly)
+    internal bool HasDpiLayoutScalingWork(
+        bool autoSizeOnly,
+        bool checkScaleChildren = true,
+        HashSet<Control>? scalingParents = null)
     {
         if (this is ContainerControl { AutoScaleMode: not AutoScaleMode.Inherit })
         {
@@ -10583,13 +10601,24 @@ public unsafe partial class Control :
 
         if (!_doNotScaleChildren && ChildControls is { Count: > 0 } children)
         {
+            bool hasCandidate = false;
             for (int i = 0; i < children.Count; i++)
             {
-                if (children[i].HasDpiLayoutScalingWork(autoSizeOnly))
+                if (children[i].HasDpiLayoutScalingWork(autoSizeOnly, checkScaleChildren, scalingParents))
                 {
-                    // Don't invoke the virtual getter on branches with no candidate for scaling.
-                    return ScaleChildren;
+                    hasCandidate = true;
+                    if (scalingParents is null || !checkScaleChildren)
+                    {
+                        break;
+                    }
                 }
+            }
+
+            // Remember approved branches so the final scan respects opt-outs without more callbacks.
+            if (hasCandidate && (checkScaleChildren ? ScaleChildren : scalingParents?.Contains(this) == true))
+            {
+                scalingParents?.Add(this);
+                return true;
             }
         }
 
@@ -10613,7 +10642,11 @@ public unsafe partial class Control :
     ///  The requestingControl property indicates which control has requested
     ///  the scaling function.
     /// </summary>
-    internal void ScaleControl(SizeF includedFactor, SizeF excludedFactor, bool forDpiLayout = false)
+    internal void ScaleControl(
+        SizeF includedFactor,
+        SizeF excludedFactor,
+        bool forDpiLayout = false,
+        Control? requestingControl = null)
     {
         bool wasDpiLayoutScaling = GetExtendedState(ExtendedStates.DpiLayoutScaling);
         try
@@ -10640,11 +10673,31 @@ public unsafe partial class Control :
             if (!excludedFactor.IsEmpty)
             {
                 excludedSpecified |= (~RequiredScaling & BoundsSpecified.All);
+                if (!includedFactor.IsEmpty
+                    && includedFactor == excludedFactor
+                    && Properties.GetValueOrDefault<EarlyDpiScalingInfo>(s_earlyDpiScalingProperty) is { } earlyScaling
+                    && earlyScaling.Matches(requestingControl, includedFactor))
+                {
+                    excludedSpecified &= ~earlyScaling.Bounds;
+                }
             }
 
             if (includedSpecified != BoundsSpecified.None)
             {
                 ScaleControl(includedFactor, includedSpecified);
+                if (forDpiLayout && requestingControl is not null)
+                {
+                    EarlyDpiScalingInfo? previous = Properties.GetValueOrDefault<EarlyDpiScalingInfo>(s_earlyDpiScalingProperty);
+                    BoundsSpecified consumed = includedSpecified;
+                    if (previous?.Matches(requestingControl, includedFactor) == true)
+                    {
+                        consumed |= previous.Bounds;
+                    }
+
+                    Properties.AddValue(
+                        s_earlyDpiScalingProperty,
+                        new EarlyDpiScalingInfo(new WeakReference<Control>(requestingControl), includedFactor, consumed));
+                }
             }
 
             if (excludedSpecified != BoundsSpecified.None)
