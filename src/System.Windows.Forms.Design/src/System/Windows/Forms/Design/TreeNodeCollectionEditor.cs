@@ -63,8 +63,16 @@ internal class TreeNodeCollectionEditor : CollectionEditor
             _initialNextNode = NextNode;
             SetButtonsState();
 
-            // Enable explorer tree view style.
-            DesignerUtils.ApplyTreeViewThemeStyles(_treeView1);
+            // Copying the edited tree's image settings can recreate the preview handle.
+            _treeView1.HandleCreated += static (sender, _) => DesignerUtils.ApplyTreeViewThemeStyles((TreeView)sender);
+            if (_treeView1.IsHandleCreated)
+            {
+                DesignerUtils.ApplyTreeViewThemeStyles(_treeView1);
+            }
+            else
+            {
+                _ = _treeView1.Handle;
+            }
 
             if (_moveDownButton.Image is Bitmap moveDown)
             {
