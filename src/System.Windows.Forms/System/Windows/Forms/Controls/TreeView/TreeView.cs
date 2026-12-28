@@ -240,8 +240,6 @@ public partial class TreeView : Control
         remove => base.BackgroundImageLayoutChanged -= value;
     }
 
-    private protected override bool SupportsModernDarkTheme => true;
-
     private protected override bool HasDarkClientEdge => Application.IsDarkModeEnabled
         && DarkModeRequestState is true
         && BorderStyle == BorderStyle.Fixed3D;
