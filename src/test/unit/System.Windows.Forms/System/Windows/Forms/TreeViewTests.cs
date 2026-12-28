@@ -7,6 +7,8 @@ using System.Collections;
 using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms.TestUtilities;
+using System.Windows.Forms.VisualStyles;
+using Microsoft.DotNet.RemoteExecutor;
 using Moq;
 
 namespace System.Windows.Forms.Tests;
@@ -186,19 +188,107 @@ public class TreeViewTests
     [WinFormsFact]
     public void TreeView_CreateParams_DoesNotOptIntoImplicitDarkModeTheming()
     {
-        // Regression test for https://github.com/dotnet/winforms/issues/11932:
-        // TreeView must not participate in automatic "DarkMode_Explorer" visual style application
-        // (ControlStyles.ApplyThemingImplicitly), because comctl32 renders the expand/collapse glyph
-        // as a chevron instead of the classic boxed +/- whenever any visual style theme is associated
-        // with the native tree-view window. Accessing CreateParams must not flip this style on, and
-        // Control's internal DarkModeRequestState gate (which governs the automatic SetWindowTheme
-        // calls in Control.OnHandleCreated/OnParentHandleRecreated) must remain unset for TreeView.
         using SubTreeView control = new();
 
         _ = control.CreateParams;
 
         Assert.False(control.GetStyle(ControlStyles.ApplyThemingImplicitly));
         Assert.Null(control.DarkModeRequestState);
+    }
+
+    [Fact]
+    public void TreeView_DarkMode_PreservesDefaultGlyphsAndThemesNodeToolTips()
+    {
+        using RemoteInvokeHandle child = RemoteExecutor.Invoke(static () =>
+        {
+            TaskCompletionSource completion = new();
+            Thread thread = new(() =>
+            {
+                try
+                {
+                    VerifyDarkModeGlyphsAndToolTips();
+                    completion.SetResult();
+                }
+                catch (Exception ex)
+                {
+                    completion.SetException(ex);
+                }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            completion.Task.GetAwaiter().GetResult();
+        });
+    }
+
+    private static void VerifyDarkModeGlyphsAndToolTips()
+    {
+        Application.EnableVisualStyles();
+        Application.SetColorMode(SystemColorMode.Dark);
+        if (!Application.IsDarkModeEnabled || !VisualStyleRenderer.IsSupported)
+        {
+            return;
+        }
+
+        using TreeView control = new() { BorderStyle = BorderStyle.None, ShowNodeToolTips = true };
+        TreeNode parent = control.Nodes.Add("Parent");
+        parent.ToolTipText = "Parent tooltip";
+        parent.Nodes.Add("Child");
+
+        var treeHandle = (HWND)control.Handle;
+        int[] collapsed = CaptureGlyph(expanded: false);
+        int[] expanded = CaptureGlyph(expanded: true);
+
+        var toolTipHandle = (HWND)PInvokeCore.SendMessage(control, PInvoke.TVM_GETTOOLTIPS);
+        Assert.False(toolTipHandle.IsNull);
+        COLORREF actual = GetToolTipTextColor(toolTipHandle);
+
+        // Use the same window and colors as the reference to avoid depending on Windows theme assets or DPI.
+        Assert.True(PInvoke.SetWindowTheme(treeHandle, null, null).Succeeded);
+        int[] defaultCollapsed = CaptureGlyph(expanded: false);
+        int[] defaultExpanded = CaptureGlyph(expanded: true);
+        Assert.False(defaultCollapsed.SequenceEqual(defaultExpanded));
+        Assert.Equal(defaultCollapsed, collapsed);
+        Assert.Equal(defaultExpanded, expanded);
+
+        Assert.True(PInvoke.SetWindowTheme(toolTipHandle, $"{Control.DarkModeIdentifier}_{Control.ExplorerThemeIdentifier}", null).Succeeded);
+        Assert.Equal(GetToolTipTextColor(toolTipHandle), actual);
+
+        int[] CaptureGlyph(bool expanded)
+        {
+            if (expanded)
+            {
+                parent.Expand();
+            }
+            else
+            {
+                parent.Collapse();
+            }
+
+            Assert.Equal(expanded, parent.IsExpanded);
+            Rectangle bounds = parent.Bounds;
+            Assert.True(bounds.Left > 0 && bounds.Height > 0);
+            using Bitmap bitmap = new(control.Width, control.Height);
+            control.DrawToBitmap(bitmap, control.ClientRectangle);
+            int[] pixels = new int[bounds.Left * bounds.Height];
+            for (int y = 0; y < bounds.Height; y++)
+            {
+                for (int x = 0; x < bounds.Left; x++)
+                {
+                    pixels[y * bounds.Left + x] = bitmap.GetPixel(x, bounds.Top + y).ToArgb();
+                }
+            }
+
+            return pixels;
+        }
+
+        static COLORREF GetToolTipTextColor(HWND handle)
+        {
+            VisualStyleElement element = VisualStyleElement.ToolTip.Standard.Normal;
+            using var theme = new PInvoke.OpenThemeDataScope(handle, element.ClassName);
+            Assert.False(theme.IsNull);
+            Assert.True(PInvoke.GetThemeColor(theme, element.Part, element.State, THEME_PROPERTY_SYMBOL_ID.TMT_TEXTCOLOR, out COLORREF color).Succeeded);
+            return color;
+        }
     }
 
     [WinFormsTheory]

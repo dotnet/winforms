@@ -304,13 +304,8 @@ public partial class TreeView : Control
     {
         get
         {
-            // Intentionally not calling SetStyle(ControlStyles.ApplyThemingImplicitly, true) here.
-            // Applying the "DarkMode_Explorer" visual style to the native tree-view window (which is what
-            // ApplyThemingImplicitly triggers, see Control.OnHandleCreated/OnParentHandleRecreated) makes
-            // comctl32 render the expand/collapse glyph as a chevron instead of the classic boxed +/-.
-            // TreeView still gets fully functional dark colors independently, since the background and
-            // text colors below are applied unconditionally whenever Application.IsDarkModeEnabled is true,
-            // regardless of this control style. See https://github.com/dotnet/winforms/issues/11932.
+            // DarkMode_Explorer changes the native expand/collapse glyphs to chevrons. Keep the default
+            // theme on the tree window; OnHandleCreated applies dark colors and themes its tooltip separately.
             CreateParams cp = base.CreateParams;
             cp.ClassName = PInvoke.WC_TREEVIEW;
 
@@ -1889,7 +1884,9 @@ public partial class TreeView : Control
             PInvokeCore.SetWindowLong(this, WINDOW_LONG_PTR_INDEX.GWL_STYLE, style);
         }
 
-        if (Application.IsDarkModeEnabled && DarkModeRequestState is true)
+        // The tooltip is a separate native window. Theme it even when the tree leaves implicit theming unset,
+        // but honor an explicit opt-out from a derived control.
+        if (Application.IsDarkModeEnabled && DarkModeRequestState is not false)
         {
             HWND toolTipHandle = (HWND)PInvokeCore.SendMessage(
                 this,
