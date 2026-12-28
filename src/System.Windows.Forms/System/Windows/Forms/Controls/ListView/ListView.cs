@@ -408,6 +408,10 @@ public partial class ListView : Control
         }
     }
 
+    private protected override bool HasDarkClientEdge => Application.IsDarkModeEnabled
+        && DarkModeRequestState is true
+        && BorderStyle == BorderStyle.Fixed3D;
+
     /// <summary>
     ///  Describes the border style of the window.
     /// </summary>
