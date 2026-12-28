@@ -3383,6 +3383,8 @@ public partial class ListView : Control
                 (WPARAM)PInvoke.LVS_EX_CHECKBOXES,
                 (LPARAM)PInvoke.LVS_EX_CHECKBOXES);
 
+            UpdateDarkCheckBoxes();
+
             // Comctl should handle auto-arrange for us, but doesn't.
             if (AutoArrange)
             {
@@ -4731,6 +4733,8 @@ public partial class ListView : Control
                 columnHeaderHandle,
                 ModernDarkThemeAvailable ? ModernDarkThemeName : $"{DarkModeIdentifier}_{ItemsViewThemeIdentifier}",
                 null);
+
+            UpdateDarkCheckBoxes();
         }
     }
 
@@ -5763,7 +5767,20 @@ public partial class ListView : Control
                 (WPARAM)exMask,
                 (LPARAM)exStyle);
 
+            UpdateDarkCheckBoxes();
             Invalidate();
+        }
+    }
+
+    private void UpdateDarkCheckBoxes()
+    {
+        if (Application.IsDarkModeEnabled
+            && DarkModeRequestState is true
+            && CheckBoxes
+            && StateImageList is null)
+        {
+            nint images = PInvokeCore.SendMessage(this, PInvoke.LVM_GETIMAGELIST, (WPARAM)PInvoke.LVSIL_STATE);
+            DarkCheckBoxImages.Apply(this, (HIMAGELIST)images, 0);
         }
     }
 

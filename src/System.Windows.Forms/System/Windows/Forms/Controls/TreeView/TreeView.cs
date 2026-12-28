@@ -288,6 +288,7 @@ public partial class TreeView : Control
                     if (CheckBoxes)
                     {
                         UpdateStyles();
+                        UpdateDarkCheckBoxes();
                     }
                     else
                     {
@@ -1987,6 +1988,20 @@ public partial class TreeView : Control
         }
 
         SelectedNode = savedSelectedNode;
+
+        BeginInvoke(UpdateDarkCheckBoxes);
+    }
+
+    private void UpdateDarkCheckBoxes()
+    {
+        if (Application.IsDarkModeEnabled
+            && DarkModeRequestState is true
+            && CheckBoxes
+            && _stateImageList is null)
+        {
+            nint images = PInvokeCore.SendMessage(this, PInvoke.TVM_GETIMAGELIST, (WPARAM)PInvoke.TVSIL_STATE);
+            DarkCheckBoxImages.Apply(this, (HIMAGELIST)images, 1);
+        }
     }
 
     // Replace the native control's ImageList with our current stateImageList
