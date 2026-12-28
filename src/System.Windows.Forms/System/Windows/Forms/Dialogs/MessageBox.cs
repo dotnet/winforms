@@ -479,6 +479,7 @@ public class MessageBox
         Application.BeginModalMessageLoop();
         try
         {
+            using DarkMessageBoxScope? darkScope = Application.IsDarkModeEnabled ? new() : null;
             return (DialogResult)PInvoke.MessageBox(handle.Handle, text, caption, style);
         }
         finally
