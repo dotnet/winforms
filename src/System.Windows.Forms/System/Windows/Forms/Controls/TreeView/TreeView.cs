@@ -240,6 +240,12 @@ public partial class TreeView : Control
         remove => base.BackgroundImageLayoutChanged -= value;
     }
 
+    private protected override bool SupportsModernDarkTheme => true;
+
+    private protected override bool HasDarkClientEdge => Application.IsDarkModeEnabled
+        && DarkModeRequestState is true
+        && BorderStyle == BorderStyle.Fixed3D;
+
     /// <summary>
     ///  The border style of the window.
     /// </summary>
@@ -3165,7 +3171,7 @@ public partial class TreeView : Control
         base.WndProc(ref m);
 
         if (((nint)m.LParamInternal & PInvoke.PRF_NONCLIENT) != 0
-            && Application.RenderWithVisualStyles && BorderStyle == BorderStyle.Fixed3D)
+            && Application.RenderWithVisualStyles && BorderStyle == BorderStyle.Fixed3D && !HasDarkClientEdge)
         {
             using Graphics g = Graphics.FromHdc((HDC)m.WParamInternal);
             Rectangle rect = new(0, 0, Size.Width - 1, Size.Height - 1);
