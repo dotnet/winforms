@@ -81,11 +81,7 @@ internal sealed unsafe class DarkMessageBoxScope : NativeWindow, IDisposable
     private void Attach(HWND hwnd)
     {
         AssignHandle(hwnd);
-        ApplyDarkFrame(hwnd);
-    }
 
-    internal static void ApplyDarkFrame(HWND hwnd)
-    {
         BOOL dark = true;
         PInvoke.DwmSetWindowAttribute(hwnd, DWMWINDOWATTRIBUTE.DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, (uint)sizeof(BOOL));
 

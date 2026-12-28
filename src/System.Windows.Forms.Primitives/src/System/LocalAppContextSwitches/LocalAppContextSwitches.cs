@@ -30,9 +30,6 @@ internal static partial class LocalAppContextSwitches
     internal const string ToolStripModernRenderingSwitchName = "System.Windows.Forms.ToolStripModernRendering";
     internal const string DataGridViewModernRenderingSwitchName = "System.Windows.Forms.DataGridViewModernRendering";
 
-    internal const string EnableDarkTaskDialogSwitchName = "System.Windows.Forms.EnableDarkTaskDialog";
-
-    private static int s_enableDarkTaskDialog;
     private static int s_scaleTopLevelFormMinMaxSizeForDpi;
     private static int s_anchorLayoutV2;
     private static int s_applyParentFontToMenus;
@@ -280,15 +277,5 @@ internal static partial class LocalAppContextSwitches
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get => GetCachedSwitchValue(DataGridViewModernRenderingSwitchName, ref s_dataGridViewModernRendering);
-    }
-
-    /// <summary>
-    ///  Indicates whether task dialogs are darkened in dark mode by hooking the theme imports of comctl32.
-    ///  Defaults to <see langword="false"/>.
-    /// </summary>
-    public static bool EnableDarkTaskDialog
-    {
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        get => GetCachedSwitchValue(EnableDarkTaskDialogSwitchName, ref s_enableDarkTaskDialog);
     }
 }
