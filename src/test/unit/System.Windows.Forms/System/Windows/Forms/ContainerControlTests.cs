@@ -1429,6 +1429,8 @@ public class ContainerControlTests
 
                         panel.ResumeLayout(true);
                         parent.PerformLayout();
+                        // Compare the AutoSize child after layout in both paths; ResumeLayout(false) can leave it unmeasured.
+                        group.PerformLayout();
                         Rectangle groupBounds = group.Bounds;
                         Rectangle buttonBounds = button.Bounds;
                         Size parentSize = parent.ClientSize;
