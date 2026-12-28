@@ -1879,7 +1879,7 @@ public abstract partial class DataGridViewCell : DataGridViewElement, ICloneable
         {
             // TopLeftHeaderCell accepts any header cell. Return the style that the cell is painted with.
             inheritedCellStyle ??= new DataGridViewCellStyle();
-            DataGridView.BuildInheritedColumnHeaderCellStyle(inheritedCellStyle, this);
+            DataGridView.BuildInheritedColumnHeaderCellStyle(inheritedCellStyle, this, includeColors);
             return inheritedCellStyle;
         }
 

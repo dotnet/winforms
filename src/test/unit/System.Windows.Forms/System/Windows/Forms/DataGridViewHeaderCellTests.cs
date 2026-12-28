@@ -2543,6 +2543,41 @@ public class DataGridViewHeaderCellTests
         Assert.False(control.IsHandleCreated);
     }
 
+    [WinFormsTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DataGridViewHeaderCell_GetInheritedStyle_InvokeTopLeftHeaderCellWithoutColors_KeepsColors(bool useExistingStyle)
+    {
+        using DataGridViewHeaderCell cell = new();
+        using DataGridView control = new()
+        {
+            TopLeftHeaderCell = cell
+        };
+        control.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.BottomRight;
+        cell.Style.ForeColor = Color.Blue;
+
+        Color color = useExistingStyle ? Color.Red : Color.Empty;
+        DataGridViewCellStyle existingStyle = useExistingStyle
+            ? new()
+            {
+                BackColor = color,
+                ForeColor = color,
+                SelectionBackColor = color,
+                SelectionForeColor = color,
+                SortGlyphColor = color
+            }
+            : null;
+        DataGridViewCellStyle style = cell.GetInheritedStyle(existingStyle, -1, includeColors: false);
+
+        Assert.Equal(color, style.BackColor);
+        Assert.Equal(color, style.ForeColor);
+        Assert.Equal(color, style.SelectionBackColor);
+        Assert.Equal(color, style.SelectionForeColor);
+        Assert.Equal(color, style.SortGlyphColor);
+        Assert.Equal(DataGridViewContentAlignment.BottomRight, style.Alignment);
+        Assert.Equal(control.ColumnHeadersDefaultCellStyle.Font, style.Font);
+    }
+
     [WinFormsFact]
     public void DataGridViewHeaderCell_GetInheritedStyle_InvokeNotTopLeftHeaderCell_ThrowsArgumentOutOfRangeException()
     {

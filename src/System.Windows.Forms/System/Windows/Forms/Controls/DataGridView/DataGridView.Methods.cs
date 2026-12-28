@@ -2829,7 +2829,7 @@ public partial class DataGridView
         Invalidate(CalcRowResizeFeedbackRect(_currentRowSplitBar));
     }
 
-    internal void BuildInheritedColumnHeaderCellStyle(DataGridViewCellStyle inheritedCellStyle, DataGridViewCell cell)
+    internal void BuildInheritedColumnHeaderCellStyle(DataGridViewCellStyle inheritedCellStyle, DataGridViewCell cell, bool includeColors)
     {
         Debug.Assert(inheritedCellStyle is not null);
 
@@ -2846,71 +2846,74 @@ public partial class DataGridView
         DataGridViewCellStyle dataGridViewStyle = DefaultCellStyle;
         Debug.Assert(dataGridViewStyle is not null);
 
-        if (cellStyle is not null && !cellStyle.BackColor.IsEmpty)
+        if (includeColors)
         {
-            inheritedCellStyle.BackColor = cellStyle.BackColor;
-        }
-        else if (!columnHeadersStyle.BackColor.IsEmpty)
-        {
-            inheritedCellStyle.BackColor = columnHeadersStyle.BackColor;
-        }
-        else
-        {
-            inheritedCellStyle.BackColor = dataGridViewStyle.BackColor;
-        }
+            if (cellStyle is not null && !cellStyle.BackColor.IsEmpty)
+            {
+                inheritedCellStyle.BackColor = cellStyle.BackColor;
+            }
+            else if (!columnHeadersStyle.BackColor.IsEmpty)
+            {
+                inheritedCellStyle.BackColor = columnHeadersStyle.BackColor;
+            }
+            else
+            {
+                inheritedCellStyle.BackColor = dataGridViewStyle.BackColor;
+            }
 
-        if (cellStyle is not null && !cellStyle.ForeColor.IsEmpty)
-        {
-            inheritedCellStyle.ForeColor = cellStyle.ForeColor;
-        }
-        else if (!columnHeadersStyle.ForeColor.IsEmpty)
-        {
-            inheritedCellStyle.ForeColor = columnHeadersStyle.ForeColor;
-        }
-        else
-        {
-            inheritedCellStyle.ForeColor = dataGridViewStyle.ForeColor;
-        }
+            if (cellStyle is not null && !cellStyle.ForeColor.IsEmpty)
+            {
+                inheritedCellStyle.ForeColor = cellStyle.ForeColor;
+            }
+            else if (!columnHeadersStyle.ForeColor.IsEmpty)
+            {
+                inheritedCellStyle.ForeColor = columnHeadersStyle.ForeColor;
+            }
+            else
+            {
+                inheritedCellStyle.ForeColor = dataGridViewStyle.ForeColor;
+            }
 
-        if (cellStyle is not null && !cellStyle.SelectionBackColor.IsEmpty)
-        {
-            inheritedCellStyle.SelectionBackColor = cellStyle.SelectionBackColor;
-        }
-        else if (!columnHeadersStyle.SelectionBackColor.IsEmpty)
-        {
-            inheritedCellStyle.SelectionBackColor = columnHeadersStyle.SelectionBackColor;
-        }
-        else
-        {
-            inheritedCellStyle.SelectionBackColor = dataGridViewStyle.SelectionBackColor;
-        }
+            if (cellStyle is not null && !cellStyle.SelectionBackColor.IsEmpty)
+            {
+                inheritedCellStyle.SelectionBackColor = cellStyle.SelectionBackColor;
+            }
+            else if (!columnHeadersStyle.SelectionBackColor.IsEmpty)
+            {
+                inheritedCellStyle.SelectionBackColor = columnHeadersStyle.SelectionBackColor;
+            }
+            else
+            {
+                inheritedCellStyle.SelectionBackColor = dataGridViewStyle.SelectionBackColor;
+            }
 
-        if (cellStyle is not null && !cellStyle.SelectionForeColor.IsEmpty)
-        {
-            inheritedCellStyle.SelectionForeColor = cellStyle.SelectionForeColor;
-        }
-        else if (!columnHeadersStyle.SelectionForeColor.IsEmpty)
-        {
-            inheritedCellStyle.SelectionForeColor = columnHeadersStyle.SelectionForeColor;
-        }
-        else
-        {
-            inheritedCellStyle.SelectionForeColor = dataGridViewStyle.SelectionForeColor;
-        }
+            if (cellStyle is not null && !cellStyle.SelectionForeColor.IsEmpty)
+            {
+                inheritedCellStyle.SelectionForeColor = cellStyle.SelectionForeColor;
+            }
+            else if (!columnHeadersStyle.SelectionForeColor.IsEmpty)
+            {
+                inheritedCellStyle.SelectionForeColor = columnHeadersStyle.SelectionForeColor;
+            }
+            else
+            {
+                inheritedCellStyle.SelectionForeColor = dataGridViewStyle.SelectionForeColor;
+            }
 
-        // Inherit SortGlyphColor for column header sort arrow
-        if (cellStyle is not null && !cellStyle.SortGlyphColor.IsEmpty)
-        {
-            inheritedCellStyle.SortGlyphColor = cellStyle.SortGlyphColor;
-        }
-        else if (!columnHeadersStyle.SortGlyphColor.IsEmpty)
-        {
-            inheritedCellStyle.SortGlyphColor = columnHeadersStyle.SortGlyphColor;
-        }
-        else
-        {
-            // Clear the previous header's color when the reused style has no override.
-            inheritedCellStyle.SortGlyphColor = dataGridViewStyle.SortGlyphColor;
+            // Inherit SortGlyphColor for column header sort arrow
+            if (cellStyle is not null && !cellStyle.SortGlyphColor.IsEmpty)
+            {
+                inheritedCellStyle.SortGlyphColor = cellStyle.SortGlyphColor;
+            }
+            else if (!columnHeadersStyle.SortGlyphColor.IsEmpty)
+            {
+                inheritedCellStyle.SortGlyphColor = columnHeadersStyle.SortGlyphColor;
+            }
+            else
+            {
+                // Clear the previous header's color when the reused style has no override.
+                inheritedCellStyle.SortGlyphColor = dataGridViewStyle.SortGlyphColor;
+            }
         }
 
         inheritedCellStyle.Font = cellStyle?.Font ?? columnHeadersStyle.Font ?? dataGridViewStyle.Font;
@@ -19415,7 +19418,7 @@ public partial class DataGridView
                 Debug.Assert(cellBounds.Width > 0);
                 cellBounds.X = RightToLeftInternal ? bandBounds.Right - cx - cellBounds.Width : bandBounds.X + cx;
 
-                BuildInheritedColumnHeaderCellStyle(inheritedCellStyle, cell);
+                BuildInheritedColumnHeaderCellStyle(inheritedCellStyle, cell, includeColors: true);
 
                 dataGridViewColumnNext = Columns.GetNextColumn(
                     dataGridViewColumn,
@@ -19495,7 +19498,7 @@ public partial class DataGridView
                         ? scrollingBounds.Right - cx - cellBounds.Width
                         : scrollingBounds.X + cx;
 
-                    BuildInheritedColumnHeaderCellStyle(inheritedCellStyle, cell);
+                    BuildInheritedColumnHeaderCellStyle(inheritedCellStyle, cell, includeColors: true);
 
                     dataGridViewColumnNext = Columns.GetNextColumn(dataGridViewColumn,
                         DataGridViewElementStates.Visible,
@@ -19730,7 +19733,7 @@ public partial class DataGridView
         {
             DataGridViewCell cell = TopLeftHeaderCell;
             DataGridViewCellStyle inheritedCellStyle = new();
-            BuildInheritedColumnHeaderCellStyle(inheritedCellStyle, cell);
+            BuildInheritedColumnHeaderCellStyle(inheritedCellStyle, cell, includeColors: true);
             Rectangle cellBounds = _layout.TopLeftHeader;
             cellBounds.Width = RowHeadersWidth;
             cellBounds.Height = _columnHeadersHeight;
