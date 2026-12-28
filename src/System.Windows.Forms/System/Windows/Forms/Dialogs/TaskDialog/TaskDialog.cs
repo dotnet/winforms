@@ -604,6 +604,7 @@ public partial class TaskDialog : IWin32Window
                     // dll.
 
                     using ThemingScope scope = new(Application.UseVisualStyles);
+                    using DarkTaskDialogScope? darkScope = DarkTaskDialogScope.TryCreate();
                     returnValue = PInvoke.TaskDialogIndirect(
                         ptrTaskDialogConfig,
                         &resultButtonID,
@@ -929,6 +930,7 @@ public partial class TaskDialog : IWin32Window
             switch (notification)
             {
                 case TASKDIALOG_NOTIFICATIONS.TDN_CREATED:
+                    DarkTaskDialogScope.ApplyToWindow(hWnd);
                     _boundPage.ApplyInitialization();
 
                     // Don't raise the Created event of the bound page if we are
@@ -946,6 +948,7 @@ public partial class TaskDialog : IWin32Window
                     break;
 
                 case TASKDIALOG_NOTIFICATIONS.TDN_NAVIGATED:
+                    DarkTaskDialogScope.ApplyToWindow(hWnd);
                     // Indicate to the ButtonClicked handlers currently on the stack
                     // that we received the TDN_NAVIGATED notification.
                     _buttonClickNavigationCounter.navigationIndex = _buttonClickNavigationCounter.stackCount;
