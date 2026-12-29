@@ -32,20 +32,33 @@ internal sealed unsafe partial class DarkTaskDialogScope : IDisposable
     private static int s_depth;
 
     [ThreadStatic]
-    private static HTHEME s_darkTheme;
+    private static Dictionary<(string Class, uint Dpi), HTHEME>? s_themes;
 
     [ThreadStatic]
-    private static HTHEME s_darkButtonTheme;
+    private static List<DialogHost>? s_hosts;
 
     [ThreadStatic]
-    private static HTHEME s_darkProgressTheme;
+    private static HWND s_paintingWindow;
 
-    [ThreadStatic]
-    private static List<SysLinkHost>? s_linkHosts;
+    private static nint s_module;
 
     private DarkTaskDialogScope()
     {
     }
+
+    private static bool IsActive => s_depth > 0 && Application.IsDarkModeEnabled;
+
+    private static uint CurrentDpi => s_paintingWindow.IsNull
+        ? PInvoke.GetDpiForSystem()
+        : PInvoke.GetDpiForWindow(s_paintingWindow);
+
+    private static string ButtonThemeClass => Control.ModernDarkThemeAvailable
+        ? $"{Control.ModernDarkThemeName}::Button"
+        : $"{Control.DarkModeIdentifier}_{Control.ExplorerThemeIdentifier}::Button";
+
+    private static string ProgressThemeClass => Control.ModernDarkThemeAvailable
+        ? $"{Control.ModernDarkThemeName}::Progress"
+        : $"{Control.DarkModeIdentifier}_CopyEngine::Progress";
 
     internal static DarkTaskDialogScope? TryCreate()
     {
@@ -54,68 +67,47 @@ internal sealed unsafe partial class DarkTaskDialogScope : IDisposable
             return null;
         }
 
-        if (s_depth == 0)
+        if (GetTheme(DarkThemeClass, PInvoke.GetDpiForSystem()).IsNull)
         {
-            HTHEME theme = PInvoke.OpenThemeData(HWND.Null, DarkThemeClass);
-            if (theme.IsNull)
+            CloseThemesIfUnused();
+            return null;
+        }
+
+        lock (s_lock)
+        {
+            if (s_count == 0 && !Patch())
             {
+                CloseThemesIfUnused();
                 return null;
             }
 
-            if (PInvoke.GetThemeColor(theme, PrimaryPanelPart, 0, THEME_PROPERTY_SYMBOL_ID.TMT_FILLCOLOR, out COLORREF fill).Failed
-                || ColorTranslator.FromWin32((int)fill.Value).GetBrightness() >= 0.5f)
-            {
-                PInvoke.CloseThemeData(theme);
-                return null;
-            }
-
-            s_darkTheme = theme;
-            s_darkButtonTheme = PInvoke.OpenThemeData(
-                HWND.Null,
-                Control.ModernDarkThemeAvailable
-                    ? $"{Control.ModernDarkThemeName}::Button"
-                    : $"{Control.DarkModeIdentifier}_{Control.ExplorerThemeIdentifier}::Button");
-            s_darkProgressTheme = PInvoke.OpenThemeData(
-                HWND.Null,
-                Control.ModernDarkThemeAvailable
-                    ? $"{Control.ModernDarkThemeName}::Progress"
-                    : $"{Control.DarkModeIdentifier}_CopyEngine::Progress");
+            s_count++;
         }
 
         s_depth++;
-        lock (s_lock)
-        {
-            if (s_count++ == 0)
-            {
-                Patch();
-            }
-        }
-
         return new();
     }
 
     internal static void ApplyToWindow(HWND hwnd)
     {
-        if (s_depth > 0)
+        if (!IsActive)
         {
-            DarkMessageBoxScope.ApplyDarkFrame(hwnd);
-            PInvokeCore.EnumChildWindows(hwnd, child =>
-            {
-                char* name = stackalloc char[16];
-                if (new string(name, 0, PInvoke.GetClassName(child, name, 16)) == "SysLink")
-                {
-                    HWND parent = PInvoke.GetParent(child);
-                    if (NativeWindow.FromHandle(parent) is not SysLinkHost)
-                    {
-                        SysLinkHost host = new();
-                        host.AssignHandle(parent);
-                        (s_linkHosts ??= []).Add(host);
-                    }
-                }
-
-                return true;
-            });
+            return;
         }
+
+        DarkMessageBoxScope.ApplyDarkFrame(hwnd);
+        PInvokeCore.EnumChildWindows(hwnd, child =>
+        {
+            s_hosts ??= [];
+            if (!s_hosts.Exists(host => host.HWND == child))
+            {
+                DialogHost host = new();
+                host.AssignHandle(child);
+                s_hosts.Add(host);
+            }
+
+            return true;
+        });
     }
 
     public void Dispose()
@@ -128,26 +120,79 @@ internal sealed unsafe partial class DarkTaskDialogScope : IDisposable
             }
         }
 
-        if (--s_depth == 0)
+        s_depth--;
+        CloseThemesIfUnused();
+    }
+
+    private static void CloseThemesIfUnused()
+    {
+        if (s_depth == 0)
         {
-            PInvoke.CloseThemeData(s_darkTheme);
-            PInvoke.CloseThemeData(s_darkButtonTheme);
-            PInvoke.CloseThemeData(s_darkProgressTheme);
-            s_darkProgressTheme = default;
-            s_linkHosts = null;
-            s_darkTheme = default;
-            s_darkButtonTheme = default;
+            CloseThemes();
+            s_hosts = null;
         }
     }
 
-    private static void Patch()
+    private static void CloseThemes()
     {
-        byte* module = (byte*)(nint)PInvoke.GetModuleHandle("comctl32.dll").Value;
-        if (module is null)
+        if (s_themes is not null)
         {
-            return;
+            foreach (HTHEME theme in s_themes.Values)
+            {
+                if (!theme.IsNull)
+                {
+                    PInvoke.CloseThemeData(theme);
+                }
+            }
+
+            s_themes = null;
+        }
+    }
+
+    private static HTHEME GetTheme(string themeClass, uint dpi)
+    {
+        s_themes ??= [];
+        if (s_themes.TryGetValue((themeClass, dpi), out HTHEME theme))
+        {
+            return theme;
         }
 
+        theme = PInvoke.OpenThemeDataForDpi(HWND.Null, themeClass, dpi);
+        if (themeClass == DarkThemeClass && !theme.IsNull
+            && (PInvoke.GetThemeColor(theme, PrimaryPanelPart, 0, THEME_PROPERTY_SYMBOL_ID.TMT_FILLCOLOR, out COLORREF fill).Failed
+                || ColorTranslator.FromWin32((int)fill.Value).GetBrightness() >= 0.5f))
+        {
+            PInvoke.CloseThemeData(theme);
+            theme = default;
+        }
+
+        s_themes.Add((themeClass, dpi), theme);
+        return theme;
+    }
+
+    private static bool Patch()
+    {
+        if (!NativeLibrary.TryLoad("comctl32.dll", typeof(DarkTaskDialogScope).Assembly, DllImportSearchPath.System32, out s_module))
+        {
+            return false;
+        }
+
+        if (NativeLibrary.TryGetExport(s_module, "TaskDialogIndirect", out _))
+        {
+            PatchImports((byte*)s_module);
+        }
+
+        if (s_patches.Count > 0)
+        {
+            return true;
+        }
+
+        NativeLibrary.Free(s_module);
+        return false;
+    }
+
+    private static void PatchImports(byte* module)
+    {
         byte* optionalHeader = module + *(int*)(module + 0x3C) + 24;
         uint* directories = (uint*)(optionalHeader + (sizeof(nint) == 8 ? 112 : 96));
         uint rva = directories[DelayImportDirectory * 2];
@@ -218,6 +263,7 @@ internal sealed unsafe partial class DarkTaskDialogScope : IDisposable
         }
 
         s_patches.Clear();
+        NativeLibrary.Free(s_module);
     }
 
     private static bool Write(nint* slot, nint value)
@@ -236,7 +282,7 @@ internal sealed unsafe partial class DarkTaskDialogScope : IDisposable
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     private static HRESULT GetThemeColorHook(HTHEME theme, int part, int state, int property, COLORREF* color)
     {
-        if (s_depth > 0 && property == (int)THEME_PROPERTY_SYMBOL_ID.TMT_TEXTCOLOR && state != DisabledState)
+        if (IsActive && property == (int)THEME_PROPERTY_SYMBOL_ID.TMT_TEXTCOLOR && state != DisabledState)
         {
             int darkPart = GetClass(theme) switch
             {
@@ -245,8 +291,7 @@ internal sealed unsafe partial class DarkTaskDialogScope : IDisposable
                 _ => 0
             };
 
-            if (darkPart != 0
-                && PInvoke.GetThemeColor(s_darkTheme, darkPart, 0, THEME_PROPERTY_SYMBOL_ID.TMT_TEXTCOLOR, out COLORREF dark).Succeeded)
+            if (darkPart != 0 && TryGetDarkColor(darkPart, THEME_PROPERTY_SYMBOL_ID.TMT_TEXTCOLOR, out COLORREF dark))
             {
                 *color = dark;
                 return HRESULT.S_OK;
@@ -261,9 +306,10 @@ internal sealed unsafe partial class DarkTaskDialogScope : IDisposable
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
     private static int DrawThemeBackgroundExHook(nint theme, nint hdc, int part, int state, RECT* bounds, void* options)
     {
-        if (s_depth > 0
+        if (IsActive
             && part is SecondaryPanelPart or FootnotePanelPart or FootnoteSeparatorPart
-            && GetClass((HTHEME)theme) == "TaskDialog")
+            && GetClass((HTHEME)theme) == "TaskDialog"
+            && !GetTheme(DarkThemeClass, CurrentDpi).IsNull)
         {
             FillPanel((HDC)hdc, part, *bounds);
             return 0;
@@ -306,26 +352,41 @@ internal sealed unsafe partial class DarkTaskDialogScope : IDisposable
 
     private static nint Redirect(nint theme, int part)
     {
-        if (s_depth == 0)
+        if (!IsActive)
         {
             return theme;
         }
 
-        return GetClass((HTHEME)theme) switch
+        string? darkClass = GetClass((HTHEME)theme) switch
         {
-            "TaskDialog" => s_darkTheme,
-            "Button" when part != CommandLinkPart => s_darkButtonTheme,
-            "Progress" => s_darkProgressTheme,
-            _ => (HTHEME)theme
+            "TaskDialog" => DarkThemeClass,
+            "Button" when !s_paintingWindow.IsNull && part != CommandLinkPart => ButtonThemeClass,
+            "Progress" when !s_paintingWindow.IsNull => ProgressThemeClass,
+            _ => null
         };
+
+        if (darkClass is null)
+        {
+            return theme;
+        }
+
+        HTHEME dark = GetTheme(darkClass, CurrentDpi);
+        return dark.IsNull ? theme : dark;
     }
 
     private static bool IsCommandLinkText(HTHEME theme, int part, int state)
-        => s_depth > 0 && part == CommandLinkPart && state != DisabledState && GetClass(theme) == "Button";
+        => IsActive && !s_paintingWindow.IsNull && part == CommandLinkPart && state != DisabledState && GetClass(theme) == "Button";
+
+    private static bool TryGetDarkColor(int part, THEME_PROPERTY_SYMBOL_ID property, out COLORREF color)
+    {
+        color = default;
+        HTHEME theme = GetTheme(DarkThemeClass, CurrentDpi);
+        return !theme.IsNull && PInvoke.GetThemeColor(theme, part, 0, property, out color).Succeeded;
+    }
 
     private static COLORREF GetDarkColor(int part, THEME_PROPERTY_SYMBOL_ID property = THEME_PROPERTY_SYMBOL_ID.TMT_TEXTCOLOR)
     {
-        PInvoke.GetThemeColor(s_darkTheme, part, 0, property, out COLORREF color);
+        TryGetDarkColor(part, property, out COLORREF color);
         return color;
     }
 
@@ -394,21 +455,50 @@ internal sealed unsafe partial class DarkTaskDialogScope : IDisposable
         public nint Parameter;
     }
 
-    private sealed class SysLinkHost : NativeWindow
+    private sealed class DialogHost : NativeWindow
     {
         protected override void WndProc(ref Message m)
         {
-            if (m.MsgInternal == PInvokeCore.WM_CTLCOLORSTATIC)
+            MessageId message = m.MsgInternal;
+            if (message == PInvokeCore.WM_PAINT
+                || message == PInvokeCore.WM_PRINT
+                || message == PInvokeCore.WM_PRINTCLIENT
+                || message == PInvokeCore.WM_ERASEBKGND
+                || message == PInvokeCore.WM_NCPAINT
+                || message == PInvokeCore.WM_TIMER)
             {
-                base.WndProc(ref m);
-                PInvokeCore.SetTextColor((HDC)(nint)m.WParamInternal, GetDarkColor(ContentPart));
+                HWND previous = s_paintingWindow;
+                s_paintingWindow = HWND;
+                try
+                {
+                    base.WndProc(ref m);
+                }
+                finally
+                {
+                    s_paintingWindow = previous;
+                }
+
                 return;
             }
 
-            if (m.MsgInternal == PInvokeCore.WM_NOTIFY)
+            if (message == PInvokeCore.WM_THEMECHANGED)
+            {
+                CloseThemes();
+            }
+            else if (message == PInvokeCore.WM_CTLCOLORSTATIC && IsActive && IsSysLink((HWND)(nint)m.LParamInternal))
+            {
+                base.WndProc(ref m);
+                if (TryGetDarkColor(ContentPart, THEME_PROPERTY_SYMBOL_ID.TMT_TEXTCOLOR, out COLORREF text))
+                {
+                    PInvokeCore.SetTextColor((HDC)(nint)m.WParamInternal, text);
+                }
+
+                return;
+            }
+            else if (message == PInvokeCore.WM_NOTIFY && IsActive)
             {
                 NMCUSTOMDRAW* draw = (NMCUSTOMDRAW*)(nint)m.LParamInternal;
-                if (draw->hdr.code == PInvoke.NM_CUSTOMDRAW)
+                if (draw->hdr.code == PInvoke.NM_CUSTOMDRAW && IsSysLink(draw->hdr.hwndFrom))
                 {
                     if (draw->dwDrawStage == NMCUSTOMDRAW_DRAW_STAGE.CDDS_PREPAINT)
                     {
@@ -416,9 +506,10 @@ internal sealed unsafe partial class DarkTaskDialogScope : IDisposable
                         return;
                     }
 
-                    if (draw->dwDrawStage == NMCUSTOMDRAW_DRAW_STAGE.CDDS_ITEMPREPAINT)
+                    if (draw->dwDrawStage == NMCUSTOMDRAW_DRAW_STAGE.CDDS_ITEMPREPAINT
+                        && TryGetDarkColor(MainInstructionPart, THEME_PROPERTY_SYMBOL_ID.TMT_TEXTCOLOR, out COLORREF link))
                     {
-                        PInvokeCore.SetTextColor(draw->hdc, GetDarkColor(MainInstructionPart));
+                        PInvokeCore.SetTextColor(draw->hdc, link);
                         m.ResultInternal = (LRESULT)(nint)PInvoke.CDRF_DODEFAULT;
                         return;
                     }
@@ -426,6 +517,12 @@ internal sealed unsafe partial class DarkTaskDialogScope : IDisposable
             }
 
             base.WndProc(ref m);
+        }
+
+        private static bool IsSysLink(HWND hwnd)
+        {
+            char* name = stackalloc char[16];
+            return new string(name, 0, PInvoke.GetClassName(hwnd, name, 16)) == "SysLink";
         }
     }
 }
