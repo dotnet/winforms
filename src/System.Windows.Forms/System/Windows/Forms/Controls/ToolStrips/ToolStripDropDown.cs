@@ -20,6 +20,7 @@ public partial class ToolStripDropDown : ToolStrip
     private BitVector32 _state;
     private Point _displayLocation = new(0, 0);
     private bool _saveSourceControl;
+    private (Point Anchor, ToolStripDropDownDirection Direction)? _directionalShow;
 
     private ToolStripDropDownDirection _childDropDownDirection = ToolStripDropDownDirection.Default;
     private ToolStripDropDownCloseReason _closeReason = ToolStripDropDownCloseReason.AppFocusChange;
@@ -1780,6 +1781,30 @@ public partial class ToolStripDropDown : ToolStrip
             _state[s_stateInSetVisibleCore] = false;
             _saveSourceControl = false;
         }
+
+        // Drop-downs are top-level windows and do not receive WM_DPICHANGED_BEFOREPARENT.
+        // When hidden, their owner can be a parking window on a different-DPI monitor.
+        // Recreate the handle after showing so it is initialized for the current monitor.
+        if (visible
+            && Visible
+            && IsHandleCreated
+            && ScaleHelper.IsThreadPerMonitorV2Aware
+            && DeviceDpi != (int)PInvoke.GetDpiForWindow(this))
+        {
+            bool atRequestedLocation = Location == _displayLocation;
+            RecreateHandle();
+            if (atRequestedLocation && OwnerItem is null && _directionalShow is { } show
+                && Visible && IsHandleCreated && !IsDisposed && !Disposing)
+            {
+                _displayLocation = CalculateDropDownLocation(show.Anchor, show.Direction).Location;
+                Location = _displayLocation;
+            }
+
+            if (TopLevel)
+            {
+                ApplyTopMost(true);
+            }
+        }
     }
 
     private bool ShouldSerializeDefaultDropDownDirection()
@@ -1813,25 +1838,32 @@ public partial class ToolStripDropDown : ToolStrip
     public void Show(Control control, Point position)
     {
         SourceControlInternal = control.OrThrowIfNull();
+        (Point Anchor, ToolStripDropDownDirection Direction)? directionalShow = null;
         // When we have no owner item and we're set to RTL.Inherit, translate the coordinates
         // so that the menu looks like it's swooping from the other side
         if (OwnerItem is null && control.RightToLeft == RightToLeft.Yes)
         {
             AdjustSize();
+            if (!control.IsMirrored)
+            {
+                directionalShow = (control.PointToScreen(position), ToolStripDropDownDirection.BelowLeft);
+            }
+
             position.Offset(control.IsMirrored ? Width : -Width, 0);
         }
 
         _displayLocation = control.PointToScreen(position);
         Location = _displayLocation;
-        ShowCore();
+        ShowCore(directionalShow);
     }
 
     public void Show(Control control, Point position, ToolStripDropDownDirection direction)
     {
         SourceControlInternal = control.OrThrowIfNull();
-        _displayLocation = CalculateDropDownLocation(control.PointToScreen(position), direction).Location;
+        Point anchor = control.PointToScreen(position);
+        _displayLocation = CalculateDropDownLocation(anchor, direction).Location;
         Location = _displayLocation;
-        ShowCore();
+        ShowCore((anchor, direction));
     }
 
     /// <summary> show relative to control coordinates </summary>
@@ -1853,7 +1885,7 @@ public partial class ToolStripDropDown : ToolStrip
     {
         _displayLocation = CalculateDropDownLocation(position, direction).Location;
         Location = _displayLocation;
-        ShowCore();
+        ShowCore((position, direction));
     }
 
     /// <summary> show relative to screen coordinates </summary>
@@ -1864,9 +1896,18 @@ public partial class ToolStripDropDown : ToolStrip
         ShowCore();
     }
 
-    private void ShowCore()
+    private void ShowCore((Point Anchor, ToolStripDropDownDirection Direction)? directionalShow = null)
     {
-        Show();
+        var previousShow = _directionalShow;
+        _directionalShow = directionalShow;
+        try
+        {
+            Show();
+        }
+        finally
+        {
+            _directionalShow = previousShow;
+        }
     }
 
     private bool ShouldSerializeDropShadowEnabled()
