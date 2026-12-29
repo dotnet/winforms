@@ -24,6 +24,8 @@ namespace System.Windows.Forms;
 [Designer($"System.Windows.Forms.Design.TextBoxBaseDesigner, {Assemblies.SystemDesign}")]
 public abstract partial class TextBoxBase : Control
 {
+    private protected override bool SupportsModernDarkTheme => true;
+
     // The boolean properties for this control are contained in the textBoxFlags bit
     // vector. We can store up to 32 boolean values in this one vector. Here we
     // create the bitmasks for each bit in the vector.

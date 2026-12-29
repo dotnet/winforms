@@ -13,6 +13,8 @@ namespace System.Windows.Forms;
 [Designer($"System.Windows.Forms.Design.ScrollableControlDesigner, {Assemblies.SystemDesign}")]
 public partial class ScrollableControl : Control, IArrangedElement
 {
+    private protected override bool SupportsModernDarkTheme => true;
+
     protected const int ScrollStateAutoScrolling = 0x0001;
     protected const int ScrollStateHScrollVisible = 0x0002;
     protected const int ScrollStateVScrollVisible = 0x0004;

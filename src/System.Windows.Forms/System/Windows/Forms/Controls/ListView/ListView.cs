@@ -408,6 +408,10 @@ public partial class ListView : Control
         }
     }
 
+    private protected override bool HasDarkClientEdge => Application.IsDarkModeEnabled
+        && DarkModeRequestState is true
+        && BorderStyle == BorderStyle.Fixed3D;
+
     /// <summary>
     ///  Describes the border style of the window.
     /// </summary>
@@ -3379,6 +3383,8 @@ public partial class ListView : Control
                 (WPARAM)PInvoke.LVS_EX_CHECKBOXES,
                 (LPARAM)PInvoke.LVS_EX_CHECKBOXES);
 
+            UpdateDarkCheckBoxes();
+
             // Comctl should handle auto-arrange for us, but doesn't.
             if (AutoArrange)
             {
@@ -4725,8 +4731,10 @@ public partial class ListView : Control
             // Apply dark mode theme to the ColumnHeader
             PInvoke.SetWindowTheme(
                 columnHeaderHandle,
-                $"{DarkModeIdentifier}_{ItemsViewThemeIdentifier}",
+                ModernDarkThemeAvailable ? ModernDarkThemeName : $"{DarkModeIdentifier}_{ItemsViewThemeIdentifier}",
                 null);
+
+            UpdateDarkCheckBoxes();
         }
     }
 
@@ -5759,7 +5767,20 @@ public partial class ListView : Control
                 (WPARAM)exMask,
                 (LPARAM)exStyle);
 
+            UpdateDarkCheckBoxes();
             Invalidate();
+        }
+    }
+
+    private void UpdateDarkCheckBoxes()
+    {
+        if (Application.IsDarkModeEnabled
+            && DarkModeRequestState is true
+            && CheckBoxes
+            && StateImageList is null)
+        {
+            nint images = PInvokeCore.SendMessage(this, PInvoke.LVM_GETIMAGELIST, (WPARAM)PInvoke.LVSIL_STATE);
+            DarkCheckBoxImages.Apply(this, (HIMAGELIST)images, 0);
         }
     }
 
@@ -6978,7 +6999,7 @@ public partial class ListView : Control
     private void WmPrint(ref Message m)
     {
         base.WndProc(ref m);
-        if (((nint)m.LParamInternal & PInvoke.PRF_NONCLIENT) != 0 && Application.RenderWithVisualStyles && BorderStyle == BorderStyle.Fixed3D)
+        if (((nint)m.LParamInternal & PInvoke.PRF_NONCLIENT) != 0 && Application.RenderWithVisualStyles && BorderStyle == BorderStyle.Fixed3D && !HasDarkClientEdge)
         {
             using Graphics g = Graphics.FromHdc((HDC)m.WParamInternal);
             Rectangle rect = new(0, 0, Size.Width - 1, Size.Height - 1);

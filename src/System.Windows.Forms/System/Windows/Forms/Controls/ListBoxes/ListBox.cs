@@ -24,6 +24,12 @@ namespace System.Windows.Forms;
 [SRDescription(nameof(SR.DescriptionListBox))]
 public partial class ListBox : ListControl
 {
+    private protected override bool SupportsModernDarkTheme => true;
+
+    private protected override bool HasDarkClientEdge => Application.IsDarkModeEnabled
+        && DarkModeRequestState is true
+        && BorderStyle == BorderStyle.Fixed3D;
+
     /// <summary>
     ///  while doing a search, if no matches are found, this is returned
     /// </summary>
@@ -2330,7 +2336,7 @@ public partial class ListBox : ListControl
     private void WmPrint(ref Message m)
     {
         base.WndProc(ref m);
-        if (((nint)m.LParamInternal & PInvoke.PRF_NONCLIENT) != 0 && Application.RenderWithVisualStyles && BorderStyle == BorderStyle.Fixed3D)
+        if (((nint)m.LParamInternal & PInvoke.PRF_NONCLIENT) != 0 && Application.RenderWithVisualStyles && BorderStyle == BorderStyle.Fixed3D && !HasDarkClientEdge)
         {
             using Graphics g = Graphics.FromHdc((HDC)m.WParamInternal);
             Rectangle rect = new(0, 0, Size.Width - 1, Size.Height - 1);

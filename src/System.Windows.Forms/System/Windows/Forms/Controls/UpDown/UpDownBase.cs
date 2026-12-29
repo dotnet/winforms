@@ -18,6 +18,8 @@ namespace System.Windows.Forms;
 [Designer($"System.Windows.Forms.Design.UpDownBaseDesigner, {Assemblies.SystemDesign}")]
 public abstract partial class UpDownBase : ContainerControl
 {
+    private protected override bool SupportsModernDarkTheme => false;
+
     private const int DefaultWheelScrollLinesPerPage = 1;
     private const int DefaultButtonsWidth = 16;
     private const int DefaultControlWidth = 120;
