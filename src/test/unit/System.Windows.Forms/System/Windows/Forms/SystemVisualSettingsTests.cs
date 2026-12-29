@@ -296,6 +296,220 @@ public class SystemVisualSettingsTests
     }
 
     [WinFormsFact]
+    public void Control_SystemVisualSettingsChanged_CascadesSamePayloadDepthFirstWithEachControlAsSender()
+    {
+        // One transition reaches every control in a nested tree exactly once, children before their parent,
+        // and each control raises its event with itself as the sender and the original payload.
+        SystemVisualSettingsChangedEventArgs eventArgs = CreateAccentTransition();
+        using SubSystemVisualSettingsControl parent = new();
+        using SubSystemVisualSettingsControl first = new();
+        using SubSystemVisualSettingsControl second = new();
+        using SubSystemVisualSettingsControl grandchild = new();
+        parent.Controls.Add(first);
+        parent.Controls.Add(second);
+        first.Controls.Add(grandchild);
+        List<(Control Sender, SystemVisualSettingsChangedEventArgs Args)> log =
+            RecordSystemVisualSettingsChanges(parent, first, second, grandchild);
+
+        parent.RaiseSystemVisualSettingsChanged(eventArgs);
+
+        Control[] expectedSenders = [grandchild, first, second, parent];
+
+        Assert.Equal(expectedSenders, log.Select(entry => entry.Sender));
+        Assert.All(log, entry => Assert.Same(eventArgs, entry.Args));
+    }
+
+    [WinFormsFact]
+    public void Control_SystemVisualSettingsChanged_RaisedOnNestedControlNotifiesOnlyItsSubtree()
+    {
+        // A transition raised on a nested control reaches that control and its descendants, not its parent or siblings.
+        SystemVisualSettingsChangedEventArgs eventArgs = CreateAccentTransition();
+        using SubSystemVisualSettingsControl parent = new();
+        using SubSystemVisualSettingsControl first = new();
+        using SubSystemVisualSettingsControl second = new();
+        using SubSystemVisualSettingsControl grandchild = new();
+        parent.Controls.Add(first);
+        parent.Controls.Add(second);
+        first.Controls.Add(grandchild);
+        List<(Control Sender, SystemVisualSettingsChangedEventArgs Args)> log =
+            RecordSystemVisualSettingsChanges(parent, first, second, grandchild);
+
+        first.RaiseSystemVisualSettingsChanged(eventArgs);
+
+        Control[] expectedSenders = [grandchild, first];
+
+        Assert.Equal(expectedSenders, log.Select(entry => entry.Sender));
+        Assert.All(log, entry => Assert.Same(eventArgs, entry.Args));
+    }
+
+    [WinFormsFact]
+    public void Control_SystemVisualSettingsChanged_RemovedChildAndItsSubtreeAreNotNotified()
+    {
+        // A child removed before the transition no longer belongs to the tree, so neither it nor its own
+        // children are notified, while the remaining child still is.
+        SystemVisualSettingsChangedEventArgs eventArgs = CreateAccentTransition();
+        using SubSystemVisualSettingsControl parent = new();
+        using SubSystemVisualSettingsControl removed = new();
+        using SubSystemVisualSettingsControl remaining = new();
+        using SubSystemVisualSettingsControl removedGrandchild = new();
+        parent.Controls.Add(removed);
+        parent.Controls.Add(remaining);
+        removed.Controls.Add(removedGrandchild);
+        List<(Control Sender, SystemVisualSettingsChangedEventArgs Args)> log =
+            RecordSystemVisualSettingsChanges(parent, removed, remaining, removedGrandchild);
+        parent.Controls.Remove(removed);
+
+        parent.RaiseSystemVisualSettingsChanged(eventArgs);
+
+        Control[] expectedSenders = [remaining, parent];
+
+        Assert.Equal(expectedSenders, log.Select(entry => entry.Sender));
+        Assert.All(log, entry => Assert.Same(eventArgs, entry.Args));
+    }
+
+    [WinFormsFact]
+    public void Control_SystemVisualSettingsChanged_DisposedChildIsNotNotified()
+    {
+        // Disposing a child detaches it from its parent, so a later transition skips it and still reaches its sibling.
+        SystemVisualSettingsChangedEventArgs eventArgs = CreateAccentTransition();
+        using SubSystemVisualSettingsControl parent = new();
+        using SubSystemVisualSettingsControl disposed = new();
+        using SubSystemVisualSettingsControl remaining = new();
+        parent.Controls.Add(disposed);
+        parent.Controls.Add(remaining);
+        List<(Control Sender, SystemVisualSettingsChangedEventArgs Args)> log =
+            RecordSystemVisualSettingsChanges(parent, disposed, remaining);
+        disposed.Dispose();
+
+        parent.RaiseSystemVisualSettingsChanged(eventArgs);
+
+        Assert.True(disposed.IsDisposed);
+        Control[] expectedSenders = [remaining, parent];
+        Assert.Equal(expectedSenders, log.Select(entry => entry.Sender));
+    }
+
+    [WinFormsFact]
+    public void Control_SystemVisualSettingsChanged_ChildRemovingItselfDuringCascadeDoesNotSkipNextSibling()
+    {
+        // A child that removes itself from its parent while handling the transition must not cause the
+        // cascade to skip the sibling that followed it.
+        SystemVisualSettingsChangedEventArgs eventArgs = CreateAccentTransition();
+        using SubSystemVisualSettingsControl parent = new();
+        using SubSystemVisualSettingsControl first = new();
+        using SubSystemVisualSettingsControl second = new();
+        using SubSystemVisualSettingsControl third = new();
+        parent.Controls.Add(first);
+        parent.Controls.Add(second);
+        parent.Controls.Add(third);
+        List<(Control Sender, SystemVisualSettingsChangedEventArgs Args)> log =
+            RecordSystemVisualSettingsChanges(parent, first, second, third);
+        first.SystemVisualSettingsChanged += (sender, e) => parent.Controls.Remove(first);
+
+        parent.RaiseSystemVisualSettingsChanged(eventArgs);
+
+        Assert.Null(first.Parent);
+        Control[] expectedSenders = [first, second, third, parent];
+        Assert.Equal(expectedSenders, log.Select(entry => entry.Sender));
+        Assert.All(log, entry => Assert.Same(eventArgs, entry.Args));
+    }
+
+    [WinFormsFact]
+    public void Control_SystemVisualSettingsChanged_ChildDisposingLaterSiblingDuringCascadeSkipsOnlyThatSibling()
+    {
+        // A handler that disposes a sibling the cascade has not reached yet prevents that sibling from being
+        // notified, while every other control still receives the transition exactly once.
+        SystemVisualSettingsChangedEventArgs eventArgs = CreateAccentTransition();
+        using SubSystemVisualSettingsControl parent = new();
+        using SubSystemVisualSettingsControl first = new();
+        using SubSystemVisualSettingsControl second = new();
+        using SubSystemVisualSettingsControl third = new();
+        parent.Controls.Add(first);
+        parent.Controls.Add(second);
+        parent.Controls.Add(third);
+        List<(Control Sender, SystemVisualSettingsChangedEventArgs Args)> log =
+            RecordSystemVisualSettingsChanges(parent, first, second, third);
+        first.SystemVisualSettingsChanged += (sender, e) => second.Dispose();
+
+        parent.RaiseSystemVisualSettingsChanged(eventArgs);
+
+        Assert.True(second.IsDisposed);
+        Control[] expectedSenders = [first, third, parent];
+        Assert.Equal(expectedSenders, log.Select(entry => entry.Sender));
+        Assert.All(log, entry => Assert.Same(eventArgs, entry.Args));
+    }
+
+    [WinFormsFact]
+    public void Control_SystemVisualSettingsChanged_ChildAddedDuringCascadeIsNotNotified()
+    {
+        // A control added to a parent whose children the cascade is already visiting is not part of that
+        // transition; the controls present when the cascade reached the parent are each notified exactly once.
+        SystemVisualSettingsChangedEventArgs eventArgs = CreateAccentTransition();
+        using SubSystemVisualSettingsControl parent = new();
+        using SubSystemVisualSettingsControl first = new();
+        using SubSystemVisualSettingsControl second = new();
+        using SubSystemVisualSettingsControl added = new();
+        parent.Controls.Add(first);
+        parent.Controls.Add(second);
+        List<(Control Sender, SystemVisualSettingsChangedEventArgs Args)> log =
+            RecordSystemVisualSettingsChanges(parent, first, second, added);
+        first.SystemVisualSettingsChanged += (sender, e) => parent.Controls.Add(added);
+
+        parent.RaiseSystemVisualSettingsChanged(eventArgs);
+
+        Assert.Same(parent, added.Parent);
+        Control[] expectedSenders = [first, second, parent];
+        Assert.Equal(expectedSenders, log.Select(entry => entry.Sender));
+        Assert.All(log, entry => Assert.Same(eventArgs, entry.Args));
+    }
+
+    [WinFormsFact]
+    public void Control_SystemVisualSettingsChanged_ChildAddedUnderLaterSiblingDuringCascadeIsNotified()
+    {
+        // Each control captures its children when the cascade reaches it, so a control added under a sibling
+        // the cascade has not reached yet is notified together with that sibling.
+        SystemVisualSettingsChangedEventArgs eventArgs = CreateAccentTransition();
+        using SubSystemVisualSettingsControl parent = new();
+        using SubSystemVisualSettingsControl first = new();
+        using SubSystemVisualSettingsControl second = new();
+        using SubSystemVisualSettingsControl added = new();
+        parent.Controls.Add(first);
+        parent.Controls.Add(second);
+        List<(Control Sender, SystemVisualSettingsChangedEventArgs Args)> log =
+            RecordSystemVisualSettingsChanges(parent, first, second, added);
+        first.SystemVisualSettingsChanged += (sender, e) => second.Controls.Add(added);
+
+        parent.RaiseSystemVisualSettingsChanged(eventArgs);
+
+        Assert.Same(second, added.Parent);
+        Control[] expectedSenders = [first, added, second, parent];
+        Assert.Equal(expectedSenders, log.Select(entry => entry.Sender));
+        Assert.All(log, entry => Assert.Same(eventArgs, entry.Args));
+    }
+
+    [WinFormsFact]
+    public void Control_SystemVisualSettingsChanged_ParentDisposedDuringCascadeDoesNotNotifyDisposedChildren()
+    {
+        // When a child's handler disposes the parent mid-cascade, the parent's remaining children are disposed
+        // with it and must not receive the transition afterwards.
+        SystemVisualSettingsChangedEventArgs eventArgs = CreateAccentTransition();
+        using SubSystemVisualSettingsControl parent = new();
+        using SubSystemVisualSettingsControl first = new();
+        using SubSystemVisualSettingsControl second = new();
+        parent.Controls.Add(first);
+        parent.Controls.Add(second);
+        List<(Control Sender, SystemVisualSettingsChangedEventArgs Args)> log =
+            RecordSystemVisualSettingsChanges(first, second);
+        first.SystemVisualSettingsChanged += (sender, e) => parent.Dispose();
+
+        parent.RaiseSystemVisualSettingsChanged(eventArgs);
+
+        Assert.True(parent.IsDisposed);
+        Assert.True(second.IsDisposed);
+        Control[] expectedSenders = [first];
+        Assert.Equal(expectedSenders, log.Select(entry => entry.Sender));
+    }
+
+    [WinFormsFact]
     public void AnimatedControlRenderer_SystemVisualSettingsAccentChange_InvalidatesCachedAccentAndRepaints()
     {
         SystemVisualSettings initial = CreateSettings(accentColor: Color.Crimson);
@@ -862,6 +1076,24 @@ public class SystemVisualSettingsTests
             clientAreaAnimationEnabled,
             keyboardCuesVisible,
             focusBorderMetrics ?? new Size(1, 1));
+
+    private static SystemVisualSettingsChangedEventArgs CreateAccentTransition()
+        => new(
+            CreateSettings(),
+            CreateSettings(accentColor: Color.MediumOrchid, keyboardCuesVisible: true),
+            SystemVisualSettingsCategories.AccentColor | SystemVisualSettingsCategories.KeyboardCues);
+
+    private static List<(Control Sender, SystemVisualSettingsChangedEventArgs Args)> RecordSystemVisualSettingsChanges(
+        params Control[] controls)
+    {
+        List<(Control Sender, SystemVisualSettingsChangedEventArgs Args)> log = [];
+        foreach (Control control in controls)
+        {
+            control.SystemVisualSettingsChanged += (sender, e) => log.Add(((Control)sender!, e));
+        }
+
+        return log;
+    }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference CreateDisposedFormWithInstanceSubscription()
