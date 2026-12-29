@@ -17,11 +17,12 @@ internal static unsafe class DarkCheckBoxImages
             return;
         }
 
-        using PInvoke.OpenThemeDataScope theme = new(
+        HTHEME theme = PInvoke.OpenThemeDataForDpi(
             HWND.Null,
             Control.ModernDarkThemeAvailable
                 ? $"{Control.ModernDarkThemeName}::Button"
-                : $"{Control.DarkModeIdentifier}_{Control.ExplorerThemeIdentifier}::Button");
+                : $"{Control.DarkModeIdentifier}_{Control.ExplorerThemeIdentifier}::Button",
+            (uint)control.DeviceDpi);
 
         if (theme.IsNull)
         {
@@ -31,6 +32,7 @@ internal static unsafe class DarkCheckBoxImages
         using CreateDcScope dc = new(default);
         Replace(list, firstIndex, theme, dc, UncheckedState, width, height);
         Replace(list, firstIndex + 1, theme, dc, CheckedState, width, height);
+        PInvoke.CloseThemeData(theme);
         control.Invalidate();
     }
 
