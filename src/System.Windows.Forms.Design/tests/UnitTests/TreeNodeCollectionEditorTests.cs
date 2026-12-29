@@ -4,6 +4,8 @@
 #nullable disable
 
 using System.Drawing;
+using System.Runtime.ExceptionServices;
+using Microsoft.DotNet.RemoteExecutor;
 using Windows.Win32;
 
 namespace System.Windows.Forms.Design.Editors.Tests;
@@ -41,8 +43,32 @@ public class TreeNodeCollectionEditorTests
         colletionForm.Should().NotBeNull();
     }
 
-    [WinFormsFact]
+    [Fact]
     public void TreeNodeCollectionEditor_PreviewRetainsExplorerStylesWhenImageIndexRecreatesHandle()
+    {
+        using RemoteInvokeHandle child = RemoteExecutor.Invoke(static () =>
+        {
+            ExceptionDispatchInfo failure = null;
+            Thread thread = new(() =>
+            {
+                try
+                {
+                    VerifyPreviewStylesAfterHandleRecreation();
+                }
+                catch (Exception ex)
+                {
+                    failure = ExceptionDispatchInfo.Capture(ex);
+                }
+            });
+
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+            failure?.Throw();
+        });
+    }
+
+    private static void VerifyPreviewStylesAfterHandleRecreation()
     {
         Application.EnableVisualStyles();
         using ThemingScope theming = new(Application.UseVisualStyles);
