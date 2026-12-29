@@ -4734,6 +4734,223 @@ public class TreeNodeTests
     }
 
     [WinFormsTheory]
+    [InlineData("\\")]
+    [InlineData("/")]
+    [InlineData("::")]
+    [InlineData("")]
+    public void TreeNode_FullPath_GetWithTreeView_UsesPathSeparator(string pathSeparator)
+    {
+        // FullPath joins the text of every node from the root down, using the TreeView's current PathSeparator.
+        using TreeView treeView = new() { PathSeparator = pathSeparator };
+        TreeNode grandchild = new("grandchild");
+        TreeNode child = new("child", [grandchild]);
+        TreeNode root = new("root", [child]);
+        treeView.Nodes.Add(root);
+
+        root.FullPath.Should().Be("root");
+        child.FullPath.Should().Be($"root{pathSeparator}child");
+        grandchild.FullPath.Should().Be($"root{pathSeparator}child{pathSeparator}grandchild");
+
+        treeView.PathSeparator = "|";
+        grandchild.FullPath.Should().Be("root|child|grandchild");
+
+        child.Text = "renamed";
+        grandchild.FullPath.Should().Be("root|renamed|grandchild");
+    }
+
+    [WinFormsTheory]
+    [BoolData]
+    public void TreeNode_Remove_WithTreeView_DetachesSubtreeAndAllowsReattach(bool createHandle)
+    {
+        // Removing a node from its TreeView detaches it and its descendants from that view, releases
+        // their native items and lets the same subtree be added to a different TreeView.
+        using TreeView source = new();
+        TreeNode grandchild = new("grandchild");
+        TreeNode child = new("child", [grandchild]);
+        TreeNode root = new("root", [child]);
+        source.Nodes.Add(root);
+        if (createHandle)
+        {
+            source.Handle.Should().NotBe(IntPtr.Zero);
+            grandchild.Handle.Should().NotBe(IntPtr.Zero);
+        }
+
+        child.Remove();
+
+        child.Parent.Should().BeNull();
+        child.TreeView.Should().BeNull();
+        child.Handle.Should().Be(IntPtr.Zero);
+        grandchild.Parent.Should().BeSameAs(child);
+        grandchild.TreeView.Should().BeNull();
+        grandchild.Handle.Should().Be(IntPtr.Zero);
+        root.Nodes.Count.Should().Be(0);
+        Action fullPath = () => _ = grandchild.FullPath;
+        fullPath.Should().Throw<InvalidOperationException>();
+        source._nodesByHandle.Should().HaveCount(createHandle ? 1 : 0);
+
+        using TreeView target = new() { PathSeparator = "/" };
+        target.Nodes.Add(child);
+
+        child.TreeView.Should().BeSameAs(target);
+        grandchild.TreeView.Should().BeSameAs(target);
+        grandchild.FullPath.Should().Be("child/grandchild");
+        target.IsHandleCreated.Should().BeFalse();
+    }
+
+    [WinFormsFact]
+    public void TreeNode_Clone_WithTreeViewWithHandle_ReturnsDetachedDeepCopy()
+    {
+        // Cloning a node that lives in a TreeView copies its declared state and subtree into new,
+        // unattached nodes, so the copy can be added next to the original without conflicts.
+        using TreeView treeView = new();
+        TreeNode grandchild = new("grandchild") { Name = "grandchildKey" };
+        TreeNode child = new("child", [grandchild]) { Name = "childKey", Checked = true, Tag = "childTag" };
+        TreeNode source = new("source", [child]) { Name = "sourceKey", ToolTipText = "tip" };
+        treeView.Nodes.Add(source);
+        treeView.Handle.Should().NotBe(IntPtr.Zero);
+        source.Handle.Should().NotBe(IntPtr.Zero);
+
+        TreeNode clone = (TreeNode)source.Clone();
+
+        clone.Should().NotBeSameAs(source);
+        clone.Parent.Should().BeNull();
+        clone.TreeView.Should().BeNull();
+        clone.Handle.Should().Be(IntPtr.Zero);
+        clone.Text.Should().Be("source");
+        clone.Name.Should().Be("sourceKey");
+        clone.ToolTipText.Should().Be("tip");
+
+        TreeNode clonedChild = clone.Nodes["CHILDKEY"];
+        clonedChild.Should().NotBeNull().And.NotBeSameAs(child);
+        clonedChild.Parent.Should().BeSameAs(clone);
+        clonedChild.Index.Should().Be(0);
+        clonedChild.Checked.Should().BeTrue();
+        clonedChild.Tag.Should().Be("childTag");
+        clonedChild.Handle.Should().Be(IntPtr.Zero);
+
+        TreeNode clonedGrandchild = clonedChild.Nodes["grandchildKey"];
+        clonedGrandchild.Should().NotBeNull().And.NotBeSameAs(grandchild);
+        clonedGrandchild.Parent.Should().BeSameAs(clonedChild);
+
+        child.Parent.Should().BeSameAs(source);
+        grandchild.Parent.Should().BeSameAs(child);
+        source.TreeView.Should().BeSameAs(treeView);
+
+        treeView.Nodes.Add(clone);
+
+        treeView.Nodes.Count.Should().Be(2);
+        clonedGrandchild.TreeView.Should().BeSameAs(treeView);
+        clonedGrandchild.Handle.Should().NotBe(IntPtr.Zero).And.NotBe(grandchild.Handle);
+        clonedGrandchild.FullPath.Should().Be(grandchild.FullPath);
+    }
+
+    [WinFormsFact]
+    public void TreeNode_Serialize_WithTreeViewWithHandle_WritesOnlyDeclaredState()
+    {
+        // Serializing a node that is shown in a TreeView records its declared properties and children,
+        // never its native item handle, owning TreeView or parent.
+        using ImageList stateImages = new();
+        using TreeView treeView = new() { StateImageList = stateImages };
+        TreeNode child = new("child");
+        TreeNode node = new("node", [child])
+        {
+            Name = "nodeKey",
+            ToolTipText = "tip",
+            ImageKey = "image",
+            SelectedImageIndex = 2,
+            StateImageIndex = 1,
+            Tag = "tag"
+        };
+        TreeNode root = new("root", [node]);
+        treeView.Nodes.Add(root);
+        treeView.Handle.Should().NotBe(IntPtr.Zero);
+        node.Handle.Should().NotBe(IntPtr.Zero);
+
+        SerializationInfo info = new(typeof(TreeNode), new FormatterConverter());
+        ((ISerializable)node).GetObjectData(info, default);
+
+        Dictionary<string, object> entries = [];
+        foreach (SerializationEntry entry in info)
+        {
+            entries.Add(entry.Name, entry.Value);
+        }
+
+        entries.Keys.Should().BeEquivalentTo(new[]
+        {
+            "Text", "ToolTipText", "Name", "IsChecked", "ImageIndex", "ImageKey", "SelectedImageIndex",
+            "SelectedImageKey", "StateImageIndex", "StateImageKey", "ChildCount", "children0", "UserData"
+        });
+        entries["Text"].Should().Be("node");
+        entries["ChildCount"].Should().Be(1);
+        entries["children0"].Should().BeSameAs(child);
+        entries["UserData"].Should().Be("tag");
+        entries.Values.Should().NotContain(value =>
+            value is IntPtr || value is HTREEITEM || value is HWND || value is Control || value == (object)root);
+    }
+
+    [WinFormsFact]
+    public void TreeNode_SerializeRoundTrip_WithTreeViewWithHandle_RestoresDetachedState()
+    {
+        // A node serialized while shown in a TreeView comes back as a detached node with the same
+        // declared state and children, and can then be shown in a new TreeView.
+        using ImageList stateImages = new();
+        using TreeView treeView = new() { StateImageList = stateImages };
+        TreeNode grandchild = new("grandchild") { Name = "grandchildKey" };
+        TreeNode child = new("child", [grandchild]) { Name = "childKey" };
+        TreeNode node = new("node", [child, new TreeNode("sibling")])
+        {
+            Name = "nodeKey",
+            ToolTipText = "tip",
+            ImageKey = "image",
+            SelectedImageKey = "selected",
+            StateImageKey = "state",
+            Tag = "tag"
+        };
+        treeView.Nodes.Add(new TreeNode("root", [node]));
+        treeView.Handle.Should().NotBe(IntPtr.Zero);
+        node.Checked = true;
+        node.Handle.Should().NotBe(IntPtr.Zero);
+
+        using MemoryStream stream = new();
+        stream.WriteBinaryFormat(node);
+        stream.Position = 0;
+        TreeNode result = BinarySerialization.DeserializeFromStream(stream).Should().BeOfType<TreeNode>().Subject;
+
+        result.Parent.Should().BeNull();
+        result.TreeView.Should().BeNull();
+        result.Handle.Should().Be(IntPtr.Zero);
+        result.Text.Should().Be("node");
+        result.Name.Should().Be("nodeKey");
+        result.ToolTipText.Should().Be("tip");
+        result.ImageKey.Should().Be("image");
+        result.SelectedImageKey.Should().Be("selected");
+        result.StateImageKey.Should().Be("state");
+        result.Checked.Should().BeTrue();
+        result.Tag.Should().Be("tag");
+        result.Nodes.Cast<TreeNode>().Select(n => n.Text).Should().Equal("child", "sibling");
+
+        TreeNode restoredChild = result.Nodes["childKey"];
+        restoredChild.Should().NotBeSameAs(child);
+        restoredChild.Parent.Should().BeSameAs(result);
+        restoredChild.Index.Should().Be(0);
+        result.Nodes[1].Index.Should().Be(1);
+        TreeNode restoredGrandchild = restoredChild.Nodes["grandchildKey"];
+        restoredGrandchild.Parent.Should().BeSameAs(restoredChild);
+        restoredGrandchild.Handle.Should().Be(IntPtr.Zero);
+
+        node.TreeView.Should().BeSameAs(treeView);
+        node.Nodes[0].Should().BeSameAs(child);
+
+        using TreeView target = new() { PathSeparator = "/" };
+        target.Nodes.Add(result);
+        target.Handle.Should().NotBe(IntPtr.Zero);
+
+        restoredGrandchild.TreeView.Should().BeSameAs(target);
+        restoredGrandchild.Handle.Should().NotBe(IntPtr.Zero).And.NotBe(grandchild.Handle);
+        restoredGrandchild.FullPath.Should().Be("node/child/grandchild");
+    }
+
+    [WinFormsTheory]
     [BoolData]
     public void TreeNode_EnsureVisible_InvokeWithTreeView_CallsExpected(bool initiallyVisible)
     {

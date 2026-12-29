@@ -42,8 +42,14 @@ public class TreeNodeCollection : IList
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, _owner._childCount);
             ArgumentNullException.ThrowIfNull(value);
 
-            TreeView tv = _owner._treeView!;
+            TreeView? tv = _owner.TreeView;
             TreeNode actual = _owner._children[index];
+
+            if (tv is null)
+            {
+                SetDetached(index, value, actual);
+                return;
+            }
 
             if (value._treeView is not null && value._treeView.Handle != tv.Handle)
             {
@@ -65,6 +71,38 @@ public class TreeNodeCollection : IList
             Remove(actual);
             Insert(index, value);
         }
+    }
+
+    /// <summary>
+    ///  Replaces the node at <paramref name="index"/> when the owner is not part of a <see cref="TreeView"/>.
+    /// </summary>
+    /// <remarks>
+    ///  <para>
+    ///   There is no native state to keep in sync, so the slot is replaced directly. This matches the
+    ///   behavior before .NET 6 and keeps swap-based reordering (<c>nodes[i] = nodes[j]</c>) working.
+    ///  </para>
+    /// </remarks>
+    private void SetDetached(int index, TreeNode value, TreeNode actual)
+    {
+        if (value.TreeView is not null)
+        {
+            throw new ArgumentException(SR.TreeNodeBoundToAnotherTreeView, nameof(value));
+        }
+
+        _owner.CheckParentingCycle(value);
+
+        // Detach the replaced node, unless a swap has already moved it to another slot.
+        if (!ReferenceEquals(actual, value) && actual._parent == _owner && actual._index == index)
+        {
+            actual._parent = null;
+        }
+
+        value._parent = _owner;
+        value._index = index;
+        _owner._children[index] = value;
+
+        // The replacement may change which node is the first match for a cached key.
+        _lastAccessedIndex = -1;
     }
 
     object? IList.this[int index]
@@ -213,12 +251,48 @@ public class TreeNodeCollection : IList
             return;
         }
 
+        // Validate every node before any is added, so a rejected node cannot leave the collection
+        // partially populated or with a stale fixed insertion index.
         foreach (TreeNode node in nodes)
         {
             ArgumentNullException.ThrowIfNull(node);
+
+            if (node.HTREEITEMInternal != IntPtr.Zero)
+            {
+                ThrowOnlyOneControl(node);
+            }
+
+            _owner.CheckParentingCycle(node);
         }
 
         TreeView? tv = _owner.TreeView;
+
+        if (tv is not null && tv.IsHandleCreated)
+        {
+            // Adding a node to a tree with a handle creates native items for its whole subtree. A node listed
+            // twice, or listed together with one of its ancestors, would be realized twice: either failing after
+            // earlier nodes were added or leaving an orphaned native item. Reject such ranges up front.
+            HashSet<TreeNode> rangeNodes = new(nodes.Length, ReferenceEqualityComparer.Instance);
+            foreach (TreeNode node in nodes)
+            {
+                if (!rangeNodes.Add(node))
+                {
+                    ThrowOnlyOneControl(node);
+                }
+            }
+
+            foreach (TreeNode node in nodes)
+            {
+                for (TreeNode? ancestor = node._parent; ancestor is not null; ancestor = ancestor._parent)
+                {
+                    if (rangeNodes.Contains(ancestor))
+                    {
+                        ThrowOnlyOneControl(node);
+                    }
+                }
+            }
+        }
+
         if (tv is not null && nodes.Length > TreeNode.MAX_TREENODES_OPS)
         {
             tv.BeginUpdate();
@@ -297,6 +371,10 @@ public class TreeNodeCollection : IList
     ///  Adds a new child node to this node. Child node is positioned after siblings.
     /// </summary>
     public virtual int Add(TreeNode node) => AddInternal(node, delta: 0);
+
+    [DoesNotReturn]
+    private static void ThrowOnlyOneControl(TreeNode node) =>
+        throw new ArgumentException(string.Format(SR.OnlyOneControl, node.Text), nameof(node));
 
     private int AddInternal(TreeNode node, int delta)
     {
