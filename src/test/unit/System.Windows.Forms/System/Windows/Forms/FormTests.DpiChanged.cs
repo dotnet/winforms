@@ -234,6 +234,299 @@ public partial class FormTests
         handle.ExitCode.Should().Be(RemoteExecutor.SuccessExitCode);
     }
 
+    [WinFormsTheory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public void Form_WmDpiChanged_TabPagesPreserveAnchoredLayout(bool mdi, bool verifyNested)
+    {
+        using RemoteInvokeHandle handle = RemoteExecutor.Invoke((mdiArgument, nestedArgument) =>
+        {
+            Application.SetHighDpiMode(HighDpiMode.PerMonitorV2).Should().BeTrue();
+
+            bool isMdi = bool.Parse(mdiArgument);
+            // Check outer and nested pages separately so one failure cannot mask the other.
+            bool checkNested = bool.Parse(nestedArgument);
+            TabDpiLayout firstActive = CaptureTabDpiLayout(isMdi, selectedIndex: 0, nestedSelectedIndex: 0, checkNested: checkNested);
+            TabDpiLayout groupActive = CaptureTabDpiLayout(isMdi, selectedIndex: 1, nestedSelectedIndex: 0, checkNested: checkNested);
+            TabDpiLayout nestedFirstActive = CaptureTabDpiLayout(isMdi, selectedIndex: 2, nestedSelectedIndex: 0, checkNested: checkNested);
+            TabDpiLayout nestedSecondActive = CaptureTabDpiLayout(isMdi, selectedIndex: 2, nestedSelectedIndex: 1, checkNested: checkNested);
+
+            groupActive.Should().Be(firstActive);
+            nestedFirstActive.Should().Be(firstActive);
+            nestedSecondActive.Should().Be(firstActive);
+        }, mdi.ToString(), verifyNested.ToString());
+
+        handle.ExitCode.Should().Be(RemoteExecutor.SuccessExitCode);
+    }
+
+    private static TabDpiLayout CaptureTabDpiLayout(bool isMdi, int selectedIndex, int nestedSelectedIndex, bool checkNested)
+    {
+        using DpiTestForm mdiParent = new()
+        {
+            AutoScaleMode = AutoScaleMode.Font,
+            ClientSize = new Size(600, 450),
+            IsMdiContainer = isMdi,
+            StartPosition = FormStartPosition.Manual,
+            Location = Point.Empty
+        };
+        using DpiTestForm form = new()
+        {
+            AutoScaleMode = AutoScaleMode.Font,
+            ClientSize = new Size(400, 300),
+            StartPosition = FormStartPosition.Manual,
+            Location = Point.Empty
+        };
+
+        if (isMdi)
+        {
+            form.MdiParent = mdiParent;
+            _ = mdiParent.Handle;
+            _ = mdiParent.MdiClient!.Handle;
+            form.WindowState = FormWindowState.Maximized;
+        }
+
+        using DpiTestTabControl tabs = new()
+        {
+            Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
+            Bounds = new Rectangle(10, 10, 300, 180)
+        };
+        using TabPage firstPage = new();
+        using TabPage groupPage = new();
+        using TabPage nestedPage = new();
+        using ListView firstList = new()
+        {
+            Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
+            Bounds = new Rectangle(6, 8, 180, 82)
+        };
+        using GroupBox leftGroup = new()
+        {
+            Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
+            Bounds = new Rectangle(6, 20, 90, 70)
+        };
+        using GroupBox rightGroup = new()
+        {
+            Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right,
+            Bounds = new Rectangle(104, 20, 90, 70)
+        };
+        using DpiTestTabControl nestedTabs = new() { Dock = DockStyle.Fill };
+        using TabPage nestedFirstPage = new();
+        using TabPage nestedSecondPage = new();
+        using ListView nestedFirstList = new()
+        {
+            Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
+            Bounds = new Rectangle(6, 8, 180, 82)
+        };
+        using ListView nestedSecondList = new()
+        {
+            Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
+            Bounds = new Rectangle(6, 8, 180, 82)
+        };
+
+        firstPage.Controls.Add(firstList);
+        groupPage.Controls.Add(leftGroup);
+        groupPage.Controls.Add(rightGroup);
+        nestedFirstPage.Controls.Add(nestedFirstList);
+        nestedSecondPage.Controls.Add(nestedSecondList);
+        nestedTabs.TabPages.Add(nestedFirstPage);
+        nestedTabs.TabPages.Add(nestedSecondPage);
+        nestedPage.Controls.Add(nestedTabs);
+        tabs.TabPages.Add(firstPage);
+        tabs.TabPages.Add(groupPage);
+        tabs.TabPages.Add(nestedPage);
+        form.Controls.Add(tabs);
+
+        _ = form.Handle;
+        _ = tabs.Handle;
+        _ = firstList.Handle;
+        _ = groupPage.Handle;
+        _ = leftGroup.Handle;
+        _ = rightGroup.Handle;
+        _ = nestedPage.Handle;
+        _ = nestedTabs.Handle;
+        _ = nestedFirstPage.Handle;
+        _ = nestedSecondPage.Handle;
+        _ = nestedFirstList.Handle;
+        _ = nestedSecondList.Handle;
+        nestedTabs.SelectWithoutFocus(nestedSelectedIndex);
+        tabs.SelectWithoutFocus(selectedIndex);
+
+        form.Visible.Should().BeFalse();
+        mdiParent.Visible.Should().BeFalse();
+        groupPage.IsHandleCreated.Should().BeTrue();
+        groupPage.Created.Should().BeFalse();
+        nestedPage.Created.Should().BeFalse();
+        if (isMdi)
+        {
+            form.IsMdiChild.Should().BeTrue();
+            form.WindowState.Should().Be(FormWindowState.Maximized);
+            ((bool)PInvoke.IsZoomed((HWND)form.Handle)).Should().BeTrue();
+        }
+
+        DpiTestForm root = isMdi ? mdiParent : form;
+        SetDeviceDpi(root, 96);
+        root.PerformAutoScale();
+        form.PerformAutoScale();
+        SizeF originalDimensions = form.CurrentAutoScaleDimensions;
+
+        int firstBottomGap = firstPage.ClientSize.Height - firstList.Bottom;
+        int leftBottomGap = groupPage.ClientSize.Height - leftGroup.Bottom;
+        int rightBottomGap = groupPage.ClientSize.Height - rightGroup.Bottom;
+        int rightEdgeGap = groupPage.ClientSize.Width - rightGroup.Right;
+
+        if (isMdi)
+        {
+            // Model the extra space the MDI client gives the maximized child before autoscaling.
+            // The resize is explicit so the test doesn't rely on native MDI sizing of hidden windows.
+            tabs.Size += new Size(140, 90);
+        }
+
+        if (selectedIndex == 0)
+        {
+            (firstPage.ClientSize.Height - firstList.Bottom).Should().Be(firstBottomGap);
+        }
+        else if (selectedIndex == 1)
+        {
+            (groupPage.ClientSize.Height - leftGroup.Bottom).Should().Be(leftBottomGap);
+            (groupPage.ClientSize.Height - rightGroup.Bottom).Should().Be(rightBottomGap);
+            (groupPage.ClientSize.Width - rightGroup.Right).Should().Be(rightEdgeGap);
+        }
+
+        int beforeParentCount = 0;
+        int afterParentCount = 0;
+        groupPage.DpiChangedBeforeParent += (_, _) => beforeParentCount++;
+        groupPage.DpiChangedAfterParent += (_, _) => afterParentCount++;
+        SendDpiChangedBeforeParent(root, 144);
+        beforeParentCount.Should().Be(1);
+        groupPage.DeviceDpi.Should().Be(144);
+        nestedFirstList.DeviceDpi.Should().Be(144);
+        Rectangle bounds = root.Bounds;
+        Rectangle suggested = new(bounds.Location, new Size(bounds.Width * 3 / 2, bounds.Height * 3 / 2));
+        int dpiChangedCount = 0;
+        root.DpiChanged += (_, e) =>
+        {
+            e.DeviceDpiOld.Should().Be(96);
+            e.DeviceDpiNew.Should().Be(144);
+            dpiChangedCount++;
+        };
+        SendDpiChange(root, panel: null, button: null, 144, suggested);
+        SendDpiChangedAfterParent(root);
+
+        dpiChangedCount.Should().Be(1);
+        afterParentCount.Should().Be(1);
+        SizeF factor = ContainerControl.GetCurrentAutoScaleFactor(form.CurrentAutoScaleDimensions, originalDimensions);
+        factor.Width.Should().BeGreaterThan(1);
+        factor.Height.Should().BeGreaterThan(1);
+
+        tabs.SelectWithoutFocus(0);
+        firstPage.Bounds.Should().Be(tabs.DisplayRectangle);
+        if (!checkNested)
+        {
+            AssertAnchoredNearBottom(firstPage, firstList);
+        }
+
+        tabs.SelectWithoutFocus(1);
+        groupPage.Bounds.Should().Be(tabs.DisplayRectangle);
+        if (!checkNested)
+        {
+            AssertAnchoredNearBottom(groupPage, leftGroup);
+            AssertAnchoredNearBottom(groupPage, rightGroup);
+        }
+
+        tabs.SelectWithoutFocus(2);
+        nestedPage.Bounds.Should().Be(tabs.DisplayRectangle);
+        nestedTabs.Bounds.Should().Be(nestedPage.DisplayRectangle);
+        nestedTabs.SelectWithoutFocus(0);
+        nestedFirstPage.Bounds.Should().Be(nestedTabs.DisplayRectangle);
+        if (checkNested)
+        {
+            AssertAnchoredNearBottom(nestedFirstPage, nestedFirstList);
+        }
+
+        nestedTabs.SelectWithoutFocus(1);
+        nestedSecondPage.Bounds.Should().Be(nestedTabs.DisplayRectangle);
+        if (checkNested)
+        {
+            AssertAnchoredNearBottom(nestedSecondPage, nestedSecondList);
+        }
+
+        return new(
+            firstPage.Bounds,
+            firstList.Bounds,
+            groupPage.Bounds,
+            leftGroup.Bounds,
+            rightGroup.Bounds,
+            nestedPage.Bounds,
+            nestedTabs.Bounds,
+            nestedFirstPage.Bounds,
+            nestedFirstList.Bounds,
+            nestedSecondPage.Bounds,
+            nestedSecondList.Bounds);
+    }
+
+    private static void SetDeviceDpi(Control control, int dpi)
+    {
+        control.DeviceDpiInternal = dpi;
+        foreach (Control child in control.Controls)
+        {
+            SetDeviceDpi(child, dpi);
+        }
+    }
+
+    private static void SendDpiChangedBeforeParent(Control control, int newDpi)
+    {
+        foreach (Control child in control.Controls)
+        {
+            SendDpiChangedBeforeParent(child, newDpi);
+            if (child.IsHandleCreated)
+            {
+                // The nonzero DPI is a test hook; the real message reads it from the HWND.
+                PInvokeCore.SendMessage(child, PInvokeCore.WM_DPICHANGED_BEFOREPARENT, (WPARAM)PARAM.FromLowHigh(newDpi, newDpi));
+            }
+        }
+    }
+
+    private static void SendDpiChangedAfterParent(Control control)
+    {
+        foreach (Control child in control.Controls)
+        {
+            if (child.IsHandleCreated)
+            {
+                PInvokeCore.SendMessage(child, PInvokeCore.WM_DPICHANGED_AFTERPARENT);
+            }
+
+            SendDpiChangedAfterParent(child);
+        }
+    }
+
+    private static void AssertAnchoredNearBottom(Control parent, Control child)
+    {
+        int bottomGap = parent.ClientSize.Height - child.Bottom;
+        bottomGap.Should().BeInRange(0, parent.ClientSize.Height / 4);
+        child.Left.Should().BeGreaterThanOrEqualTo(0);
+        child.Top.Should().BeGreaterThanOrEqualTo(0);
+        child.Right.Should().BeLessThanOrEqualTo(parent.ClientSize.Width);
+        child.Width.Should().BeGreaterThan(0);
+        child.Height.Should().BeGreaterThan(0);
+    }
+
+    /// <summary>
+    ///  Captures the layout after a simulated DPI change and focus-free page selection.
+    /// </summary>
+    private readonly record struct TabDpiLayout(
+        Rectangle FirstPage,
+        Rectangle FirstList,
+        Rectangle GroupPage,
+        Rectangle LeftGroup,
+        Rectangle RightGroup,
+        Rectangle NestedPage,
+        Rectangle NestedTabs,
+        Rectangle NestedFirstPage,
+        Rectangle NestedFirstList,
+        Rectangle NestedSecondPage,
+        Rectangle NestedSecondList);
+
     private static Rectangle Scale(Rectangle bounds, SizeF factor) => new(
         (int)Math.Round(bounds.X * factor.Width),
         (int)Math.Round(bounds.Y * factor.Height),
@@ -309,6 +602,18 @@ public partial class FormTests
     private sealed class DpiTestButton : Button
     {
         public new void WndProc(ref Message m) => base.WndProc(ref m);
+    }
+
+    /// <summary>
+    ///  Changes tab selection without moving focus to a child control.
+    /// </summary>
+    private sealed class DpiTestTabControl : TabControl
+    {
+        public void SelectWithoutFocus(int index)
+        {
+            PInvokeCore.SendMessage(this, PInvoke.TCM_SETCURSEL, (WPARAM)index);
+            UpdateTabSelection(false);
+        }
     }
 
     private sealed class DpiTestForm : Form
