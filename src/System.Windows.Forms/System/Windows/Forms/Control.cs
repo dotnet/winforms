@@ -166,6 +166,73 @@ public unsafe partial class Control :
     internal const string ComboBoxButtonThemeIdentifier = "CFD";
     internal const string BannerContainerThemeIdentifier = "FileExplorerBannerContainer";
     internal const string ComboboxClassIdentifier = "COMBOBOX";
+    internal const string ModernDarkThemeName = "DarkMode_DarkTheme";
+
+    private static bool? s_modernDarkThemeAvailable;
+
+    internal static bool ModernDarkThemeAvailable => s_modernDarkThemeAvailable ??= ProbeModernDarkTheme();
+
+    private protected virtual bool SupportsModernDarkTheme => false;
+
+    private protected virtual bool HasDarkClientEdge => false;
+
+    private void WmNcPaintDarkClientEdge(ref Message m)
+    {
+        int edge = DarkClientEdgeWidth;
+        WPARAM updateRegion = m.WParamInternal;
+        PInvokeCore.GetWindowRect(this, out RECT window);
+        using RegionScope inside = new(window.left + edge, window.top + edge, window.right - edge, window.bottom - edge);
+
+        if ((nint)updateRegion > 1)
+        {
+            PInvokeCore.CombineRgn(inside.Region, inside.Region, (HRGN)(nint)updateRegion, RGN_COMBINE_MODE.RGN_AND);
+        }
+
+        m.WParamInternal = (WPARAM)(nuint)(nint)inside.Region;
+        DefWndProc(ref m);
+        m.WParamInternal = updateRegion;
+
+        using GetDcScope hdc = new(
+            HWND,
+            HRGN.Null,
+            GET_DCX_FLAGS.DCX_WINDOW | GET_DCX_FLAGS.DCX_CACHE | GET_DCX_FLAGS.DCX_CLIPSIBLINGS);
+        PaintDarkClientEdge((HDC)hdc, edge);
+    }
+
+    private int DarkClientEdgeWidth => PInvoke.GetCurrentSystemMetrics(SYSTEM_METRICS_INDEX.SM_CXEDGE, (uint)DeviceDpi);
+
+    private void PaintDarkClientEdge(HDC hdc, int edge)
+    {
+        using Graphics graphics = Graphics.FromHdc(hdc);
+        using Pen border = new(Color.FromArgb(67, 67, 67));
+        using Pen inner = new(BackColor);
+        Rectangle bounds = new(0, 0, Width - 1, Height - 1);
+        graphics.DrawRectangle(border, bounds);
+
+        for (int i = 1; i < edge; i++)
+        {
+            bounds.Inflate(-1, -1);
+            graphics.DrawRectangle(inner, bounds);
+        }
+    }
+
+    private string DarkModeSubAppName => SupportsModernDarkTheme && ModernDarkThemeAvailable
+        ? ModernDarkThemeName
+        : $"{DarkModeIdentifier}_{ExplorerThemeIdentifier}";
+
+    private static bool ProbeModernDarkTheme()
+    {
+        using PInvoke.OpenThemeDataScope theme = new(HWND.Null, $"{ModernDarkThemeName}::Button");
+
+        return !theme.IsNull
+            && PInvoke.GetThemeColor(
+                theme,
+                VisualStyles.VisualStyleElement.Button.PushButton.Normal.Part,
+                VisualStyles.VisualStyleElement.Button.PushButton.Normal.State,
+                THEME_PROPERTY_SYMBOL_ID.TMT_TEXTCOLOR,
+                out COLORREF textColor).Succeeded
+            && ColorTranslator.FromWin32((int)textColor.Value).GetBrightness() > 0.5f;
+    }
 
     private const short PaintLayerBackground = 1;
     private const short PaintLayerForeground = 2;
@@ -8077,7 +8144,7 @@ public unsafe partial class Control :
             {
                 _ = PInvoke.SetWindowTheme(
                     hwnd: HWND,
-                    pszSubAppName: $"{DarkModeIdentifier}_{ExplorerThemeIdentifier}",
+                    pszSubAppName: DarkModeSubAppName,
                     pszSubIdList: null);
             }
 
@@ -10185,7 +10252,7 @@ public unsafe partial class Control :
             {
                 _ = PInvoke.SetWindowTheme(
                     hwnd: HWND,
-                    pszSubAppName: $"{DarkModeIdentifier}_{ExplorerThemeIdentifier}",
+                    pszSubAppName: DarkModeSubAppName,
                     pszSubIdList: null);
             }
 
@@ -13123,6 +13190,18 @@ public unsafe partial class Control :
         // messages which the Ocx would own before passing them onto Control.WndProc.
         switch (m.MsgInternal)
         {
+            case PInvokeCore.WM_NCPAINT:
+                if (HasDarkClientEdge)
+                {
+                    WmNcPaintDarkClientEdge(ref m);
+                }
+                else
+                {
+                    DefWndProc(ref m);
+                }
+
+                break;
+
             case PInvokeCore.WM_CAPTURECHANGED:
                 WmCaptureChanged(ref m);
                 break;
@@ -13171,6 +13250,15 @@ public unsafe partial class Control :
                 else
                 {
                     DefWndProc(ref m);
+                }
+
+                break;
+
+            case PInvokeCore.WM_PRINT:
+                DefWndProc(ref m);
+                if (HasDarkClientEdge && ((nint)m.LParamInternal & PInvoke.PRF_NONCLIENT) != 0)
+                {
+                    PaintDarkClientEdge((HDC)(nint)m.WParamInternal, DarkClientEdgeWidth);
                 }
 
                 break;

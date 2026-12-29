@@ -20,6 +20,8 @@ public abstract partial class UpDownBase
             _parent = parent;
         }
 
+        private protected override bool SupportsModernDarkTheme => false;
+
         public override VisualStylesMode VisualStylesMode
         {
             get => VisualStylesMode.Classic;

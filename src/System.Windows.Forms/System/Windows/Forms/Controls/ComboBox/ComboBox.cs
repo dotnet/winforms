@@ -2445,14 +2445,17 @@ public partial class ComboBox : ListControl
         if (Application.IsDarkModeEnabled)
         {
             // Style the ComboBox Open-Button:
-            PInvoke.SetWindowTheme(HWND, $"{DarkModeIdentifier}_{ComboBoxButtonThemeIdentifier}", null);
+            PInvoke.SetWindowTheme(
+                HWND,
+                ModernDarkThemeAvailable ? ModernDarkThemeName : $"{DarkModeIdentifier}_{ComboBoxButtonThemeIdentifier}",
+                null);
 
             // Style the ComboBox drop-down (including its ScrollBar(s)):
             if (hasComboBoxInfo)
             {
                 PInvoke.SetWindowTheme(
                     comboBoxInfo.hwndList,
-                    $"{DarkModeIdentifier}_{ExplorerThemeIdentifier}",
+                    ModernDarkThemeAvailable ? ModernDarkThemeName : $"{DarkModeIdentifier}_{ExplorerThemeIdentifier}",
                     null);
             }
         }

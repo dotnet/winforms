@@ -240,6 +240,10 @@ public partial class TreeView : Control
         remove => base.BackgroundImageLayoutChanged -= value;
     }
 
+    private protected override bool HasDarkClientEdge => Application.IsDarkModeEnabled
+        && DarkModeRequestState is true
+        && BorderStyle == BorderStyle.Fixed3D;
+
     /// <summary>
     ///  The border style of the window.
     /// </summary>
@@ -284,6 +288,7 @@ public partial class TreeView : Control
                     if (CheckBoxes)
                     {
                         UpdateStyles();
+                        UpdateDarkCheckBoxes();
                     }
                     else
                     {
@@ -1983,6 +1988,20 @@ public partial class TreeView : Control
         }
 
         SelectedNode = savedSelectedNode;
+
+        BeginInvoke(UpdateDarkCheckBoxes);
+    }
+
+    private void UpdateDarkCheckBoxes()
+    {
+        if (Application.IsDarkModeEnabled
+            && DarkModeRequestState is true
+            && CheckBoxes
+            && _stateImageList is null)
+        {
+            nint images = PInvokeCore.SendMessage(this, PInvoke.TVM_GETIMAGELIST, (WPARAM)PInvoke.TVSIL_STATE);
+            DarkCheckBoxImages.Apply(this, (HIMAGELIST)images, 1);
+        }
     }
 
     // Replace the native control's ImageList with our current stateImageList
@@ -3165,7 +3184,7 @@ public partial class TreeView : Control
         base.WndProc(ref m);
 
         if (((nint)m.LParamInternal & PInvoke.PRF_NONCLIENT) != 0
-            && Application.RenderWithVisualStyles && BorderStyle == BorderStyle.Fixed3D)
+            && Application.RenderWithVisualStyles && BorderStyle == BorderStyle.Fixed3D && !HasDarkClientEdge)
         {
             using Graphics g = Graphics.FromHdc((HDC)m.WParamInternal);
             Rectangle rect = new(0, 0, Size.Width - 1, Size.Height - 1);
