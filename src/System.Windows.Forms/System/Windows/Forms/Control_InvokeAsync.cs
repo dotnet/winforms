@@ -1,6 +1,9 @@
 ﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
+using System.Runtime.CompilerServices;
+using System.Windows.Forms.Primitives;
+
 namespace System.Windows.Forms;
 
 public partial class Control
@@ -15,8 +18,17 @@ public partial class Control
     ///  <para>
     ///   <b>Note:</b> If the <see cref="CancellationToken"/> is already cancelled when this method is called,
     ///   the method returns immediately without throwing an exception. The returned task will be completed
-    ///   (not cancelled) to avoid allocation overhead. If cancellation occurs after the method is called but
-    ///   before the callback executes, the callback will not be executed and the task will be cancelled.
+    ///   (not cancelled) to avoid allocation overhead. If the queued operation observes cancellation before
+    ///   invoking the callback, the callback is skipped and the task is cancelled. Cancellation can race with
+    ///   that check, so the task may be cancelled even if the callback runs or continues to run.
+    ///  </para>
+    ///  <para>
+    ///   If the task has not already completed, an <see cref="OperationCanceledException"/> from the callback
+    ///   cancels the task when its token matches <paramref name="cancellationToken"/>; other callback exceptions
+    ///   fault the task. For applications targeting .NET 11 or earlier, an exception with a different token also
+    ///   cancels the task by default. The <c>System.Windows.Forms.InvokeAsyncFaultOnMismatchedCancellation</c>
+    ///   AppContext switch can override this behavior. An exception with a default token is treated the same way
+    ///   when the invocation token is not default.
     ///  </para>
     ///  <para>
     ///   When the callback executes, it runs on the UI thread and blocks it for the duration of its execution.
@@ -47,7 +59,17 @@ public partial class Control
     ///   </item>
     ///  </list>
     /// </remarks>
-    public async Task InvokeAsync(Action callback, CancellationToken cancellationToken = default)
+    public Task InvokeAsync(Action callback, CancellationToken cancellationToken = default)
+    {
+        if (cancellationToken.IsCancellationRequested && callback is not null && IsHandleCreated)
+        {
+            return Task.CompletedTask;
+        }
+
+        return RetainUntilCompleted(InvokeAsyncCore(callback, cancellationToken).Unwrap());
+    }
+
+    private async Task<Task> InvokeAsyncCore(Action? callback, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(callback);
 
@@ -58,7 +80,7 @@ public partial class Control
 
         if (cancellationToken.IsCancellationRequested)
         {
-            return;
+            return Task.CompletedTask;
         }
 
         TaskCompletionSource completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -68,8 +90,10 @@ public partial class Control
             useSynchronizationContext: false))
         {
             BeginInvoke(WrappedAction);
-            await completion.Task.ConfigureAwait(false);
+            await new CompletionOnlyAwaiter(completion.Task);
         }
+
+        return completion.Task;
 
         void WrappedAction()
         {
@@ -134,8 +158,17 @@ public partial class Control
     ///  <para>
     ///   <b>Note:</b> If the <see cref="CancellationToken"/> is already cancelled when this method is called,
     ///   the method returns immediately with a default value without throwing an exception. The returned task
-    ///   will be completed (not cancelled) to avoid allocation overhead. If cancellation occurs after the method
-    ///   is called but before the callback executes, the callback will not be executed and the task will be cancelled.
+    ///   will be completed (not cancelled) to avoid allocation overhead. If the queued operation observes
+    ///   cancellation before invoking the callback, the callback is skipped and the task is cancelled.
+    ///   Cancellation can race with that check, so the task may be cancelled even if the callback runs or continues.
+    ///  </para>
+    ///  <para>
+    ///   If the task has not already completed, an <see cref="OperationCanceledException"/> from the callback
+    ///   cancels the task when its token matches <paramref name="cancellationToken"/>; other callback exceptions
+    ///   fault the task. For applications targeting .NET 11 or earlier, an exception with a different token also
+    ///   cancels the task by default. The <c>System.Windows.Forms.InvokeAsyncFaultOnMismatchedCancellation</c>
+    ///   AppContext switch can override this behavior. An exception with a default token is treated the same way
+    ///   when the invocation token is not default.
     ///  </para>
     ///  <para>
     ///   When the callback executes, it runs on the UI thread and blocks it for the duration of its execution.
@@ -172,7 +205,17 @@ public partial class Control
     ///   </item>
     ///  </list>
     /// </remarks>
-    public async Task<T> InvokeAsync<T>(Func<T> callback, CancellationToken cancellationToken = default)
+    public Task<T> InvokeAsync<T>(Func<T> callback, CancellationToken cancellationToken = default)
+    {
+        if (cancellationToken.IsCancellationRequested && callback is not null && IsHandleCreated)
+        {
+            return Task.FromResult<T>(default!);
+        }
+
+        return RetainUntilCompleted(InvokeAsyncCore(callback, cancellationToken).Unwrap());
+    }
+
+    private async Task<Task<T>> InvokeAsyncCore<T>(Func<T>? callback, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(callback);
 
@@ -183,7 +226,7 @@ public partial class Control
 
         if (cancellationToken.IsCancellationRequested)
         {
-            return default!;
+            return Task.FromResult<T>(default!);
         }
 
         TaskCompletionSource<T> completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -193,8 +236,10 @@ public partial class Control
             useSynchronizationContext: false))
         {
             BeginInvoke(WrappedCallback);
-            return await completion.Task.ConfigureAwait(false);
+            await new CompletionOnlyAwaiter(completion.Task);
         }
+
+        return completion.Task;
 
         void WrappedCallback()
         {
@@ -233,13 +278,23 @@ public partial class Control
     ///  <para>
     ///   <b>Note:</b> If the <see cref="CancellationToken"/> is already cancelled when this method is called,
     ///   the method returns immediately without throwing an exception. The returned task will be completed
-    ///   (not cancelled) to avoid allocation overhead. If cancellation occurs after the method is called,
-    ///   the callback may still execute but will receive the cancellation token to handle cancellation appropriately.
+    ///   (not cancelled) to avoid allocation overhead. If the queued operation observes cancellation before
+    ///   invoking the callback, the callback is skipped and the task is cancelled. Cancellation can race with
+    ///   that check, so the task may be cancelled even if the callback runs or continues to run.
+    ///  </para>
+    ///  <para>
+    ///   If the task has not already completed, an <see cref="OperationCanceledException"/> from the callback
+    ///   cancels the task when its token matches <paramref name="cancellationToken"/>; other callback exceptions
+    ///   fault the task. For applications targeting .NET 11 or earlier, an exception with a different token also
+    ///   cancels the task by default. The <c>System.Windows.Forms.InvokeAsyncFaultOnMismatchedCancellation</c>
+    ///   AppContext switch can override this behavior. An exception with a default token is treated the same way
+    ///   when the invocation token is not default.
     ///  </para>
     ///  <para>
     ///   The callback is marshalled to the thread that owns the control's handle and then awaited.
-    ///   Exceptions thrown by the callback are propagated back to the caller. The returned task represents
-    ///   the entire operation, including marshalling to the UI thread and executing the callback.
+    ///   The returned task reports callback exceptions unless it has already completed through cancellation.
+    ///   Unless cancelled, it represents the entire operation, including marshalling to the UI thread and
+    ///   executing the callback.
     ///  </para>
     ///  <para>
     ///   The <see cref="CancellationToken"/> is passed to the callback, allowing it to respond to cancellation
@@ -271,9 +326,21 @@ public partial class Control
     ///   </item>
     ///  </list>
     /// </remarks>
-    public async Task InvokeAsync(
+    public Task InvokeAsync(
         Func<CancellationToken, ValueTask> callback,
         CancellationToken cancellationToken = default)
+    {
+        if (cancellationToken.IsCancellationRequested && callback is not null && IsHandleCreated)
+        {
+            return Task.CompletedTask;
+        }
+
+        return RetainUntilCompleted(InvokeAsyncCore(callback, cancellationToken).Unwrap());
+    }
+
+    private async Task<Task> InvokeAsyncCore(
+        Func<CancellationToken, ValueTask>? callback,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(callback);
 
@@ -284,35 +351,33 @@ public partial class Control
 
         if (cancellationToken.IsCancellationRequested)
         {
-            return;
+            return Task.CompletedTask;
         }
 
         TaskCompletionSource completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        CancellationTokenRegistration registration = cancellationToken.Register(
+        using CancellationTokenRegistration registration = cancellationToken.Register(
             () => completion.TrySetCanceled(cancellationToken),
             useSynchronizationContext: false);
 
         BeginInvoke(async () => await WrappedCallbackAsync()
             .ConfigureAwait(false));
 
-        await completion.Task.ConfigureAwait(false);
+        await new CompletionOnlyAwaiter(completion.Task);
+        return completion.Task;
 
         async Task WrappedCallbackAsync()
         {
             try
             {
-                using (registration)
+                if (cancellationToken.IsCancellationRequested)
                 {
-                    if (cancellationToken.IsCancellationRequested)
-                    {
-                        completion.TrySetCanceled(cancellationToken);
-                        return;
-                    }
-
-                    await callback(cancellationToken).ConfigureAwait(false);
-                    completion.TrySetResult();
+                    completion.TrySetCanceled(cancellationToken);
+                    return;
                 }
+
+                await callback(cancellationToken).ConfigureAwait(false);
+                completion.TrySetResult();
             }
             catch (Exception ex)
             {
@@ -337,14 +402,23 @@ public partial class Control
     ///  <para>
     ///   <b>Note:</b> If the <see cref="CancellationToken"/> is already cancelled when this method is called,
     ///   the method returns immediately with a default value without throwing an exception. The returned task
-    ///   will be completed (not cancelled) to avoid allocation overhead. If cancellation occurs after the method
-    ///   is called, the callback may still execute but will receive the cancellation token to handle cancellation
-    ///   appropriately.
+    ///   will be completed (not cancelled) to avoid allocation overhead. If the queued operation observes
+    ///   cancellation before invoking the callback, the callback is skipped and the task is cancelled.
+    ///   Cancellation can race with that check, so the task may be cancelled even if the callback runs or continues.
+    ///  </para>
+    ///  <para>
+    ///   If the task has not already completed, an <see cref="OperationCanceledException"/> from the callback
+    ///   cancels the task when its token matches <paramref name="cancellationToken"/>; other callback exceptions
+    ///   fault the task. For applications targeting .NET 11 or earlier, an exception with a different token also
+    ///   cancels the task by default. The <c>System.Windows.Forms.InvokeAsyncFaultOnMismatchedCancellation</c>
+    ///   AppContext switch can override this behavior. An exception with a default token is treated the same way
+    ///   when the invocation token is not default.
     ///  </para>
     ///  <para>
     ///   The callback is marshalled to the thread that owns the control's handle and then awaited.
-    ///   Exceptions thrown by the callback are propagated back to the caller. The returned task represents
-    ///   the entire operation, including marshalling to the UI thread and executing the callback.
+    ///   The returned task reports callback exceptions unless it has already completed through cancellation.
+    ///   Unless cancelled, it represents the entire operation, including marshalling to the UI thread and
+    ///   executing the callback.
     ///  </para>
     ///  <para>
     ///   The <see cref="CancellationToken"/> is passed to the callback, allowing it to respond to cancellation
@@ -376,9 +450,21 @@ public partial class Control
     ///   </item>
     ///  </list>
     /// </remarks>
-    public async Task<T> InvokeAsync<T>(
+    public Task<T> InvokeAsync<T>(
         Func<CancellationToken, ValueTask<T>> callback,
         CancellationToken cancellationToken = default)
+    {
+        if (cancellationToken.IsCancellationRequested && callback is not null && IsHandleCreated)
+        {
+            return Task.FromResult<T>(default!);
+        }
+
+        return RetainUntilCompleted(InvokeAsyncCore(callback, cancellationToken).Unwrap());
+    }
+
+    private async Task<Task<T>> InvokeAsyncCore<T>(
+        Func<CancellationToken, ValueTask<T>>? callback,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(callback);
 
@@ -389,40 +475,80 @@ public partial class Control
 
         if (cancellationToken.IsCancellationRequested)
         {
-            return default!;
+            return Task.FromResult<T>(default!);
         }
 
         TaskCompletionSource<T> completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        CancellationTokenRegistration registration = cancellationToken.Register(
+        using CancellationTokenRegistration registration = cancellationToken.Register(
             () => completion.TrySetCanceled(cancellationToken),
             useSynchronizationContext: false);
 
         BeginInvoke(async () => await WrappedCallbackAsync()
             .ConfigureAwait(false));
 
-        return await completion.Task.ConfigureAwait(false);
+        await new CompletionOnlyAwaiter(completion.Task);
+        return completion.Task;
 
         async Task WrappedCallbackAsync()
         {
             try
             {
-                using (registration)
+                if (cancellationToken.IsCancellationRequested)
                 {
-                    if (cancellationToken.IsCancellationRequested)
-                    {
-                        completion.TrySetCanceled(cancellationToken);
-                        return;
-                    }
-
-                    T returnValue = await callback(cancellationToken).ConfigureAwait(false);
-                    completion.TrySetResult(returnValue);
+                    completion.TrySetCanceled(cancellationToken);
+                    return;
                 }
+
+                T returnValue = await callback(cancellationToken).ConfigureAwait(false);
+                completion.TrySetResult(returnValue);
             }
             catch (Exception ex)
             {
                 HandleInternalDelegateException(completion, ex, cancellationToken);
             }
         }
+    }
+
+    private TTask RetainUntilCompleted<TTask>(TTask task) where TTask : Task
+    {
+        if (!task.IsCompleted)
+        {
+            // The unwrapped task otherwise does not retain the control while dispatch is pending.
+            task.ConfigureAwait(false).GetAwaiter().UnsafeOnCompleted(KeepControlAlive);
+        }
+
+        return task;
+    }
+
+    private void KeepControlAlive() => GC.KeepAlive(this);
+
+    /// <summary>
+    ///  Waits for a task to complete, preserving its fault status when the compatibility switch is enabled.
+    /// </summary>
+    /// <remarks>
+    ///  <para>
+    ///   Awaiting the task normally would reclassify a faulted cancellation exception as cancellation.
+    ///  </para>
+    /// </remarks>
+    private readonly struct CompletionOnlyAwaiter(Task task) : ICriticalNotifyCompletion
+    {
+        private readonly ConfiguredTaskAwaitable.ConfiguredTaskAwaiter _awaiter = task.ConfigureAwait(false).GetAwaiter();
+
+        public bool IsCompleted => _awaiter.IsCompleted;
+
+        public CompletionOnlyAwaiter GetAwaiter() => this;
+
+        public void GetResult()
+        {
+            if (!LocalAppContextSwitches.InvokeAsyncFaultOnMismatchedCancellation)
+            {
+                _awaiter.GetResult();
+            }
+        }
+
+        public void OnCompleted(Action continuation) => _awaiter.OnCompleted(continuation);
+
+        public void UnsafeOnCompleted(Action continuation) => _awaiter.UnsafeOnCompleted(continuation);
     }
 }

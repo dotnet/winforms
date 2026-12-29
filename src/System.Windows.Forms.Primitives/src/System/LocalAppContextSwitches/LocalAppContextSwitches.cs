@@ -29,6 +29,7 @@ internal static partial class LocalAppContextSwitches
     internal const string DataGridViewDarkModeThemingSwitchName = "System.Windows.Forms.DataGridViewDarkModeTheming";
     internal const string ToolStripModernRenderingSwitchName = "System.Windows.Forms.ToolStripModernRendering";
     internal const string DataGridViewModernRenderingSwitchName = "System.Windows.Forms.DataGridViewModernRendering";
+    internal const string InvokeAsyncFaultOnMismatchedCancellationSwitchName = "System.Windows.Forms.InvokeAsyncFaultOnMismatchedCancellation";
 
     private static int s_scaleTopLevelFormMinMaxSizeForDpi;
     private static int s_anchorLayoutV2;
@@ -45,6 +46,7 @@ internal static partial class LocalAppContextSwitches
     private static int s_dataGridViewDarkModeTheming;
     private static int s_toolStripModernRendering;
     private static int s_dataGridViewModernRendering;
+    private static int s_invokeAsyncFaultOnMismatchedCancellation;
 
     private static FrameworkName? s_targetFrameworkName;
 
@@ -115,7 +117,12 @@ internal static partial class LocalAppContextSwitches
             return true;
         }
 
-        if (TargetFrameworkName is not { } framework)
+        return GetTargetFrameworkSwitchDefaultValue(switchName, TargetFrameworkName);
+    }
+
+    private static bool GetTargetFrameworkSwitchDefaultValue(string switchName, FrameworkName? framework)
+    {
+        if (framework is null)
         {
             return false;
         }
@@ -148,6 +155,11 @@ internal static partial class LocalAppContextSwitches
             {
                 return true;
             }
+        }
+
+        if (framework.Version.Major >= 12 && switchName == InvokeAsyncFaultOnMismatchedCancellationSwitchName)
+        {
+            return true;
         }
 
         return false;
@@ -277,5 +289,15 @@ internal static partial class LocalAppContextSwitches
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get => GetCachedSwitchValue(DataGridViewModernRenderingSwitchName, ref s_dataGridViewModernRendering);
+    }
+
+    /// <summary>
+    ///  Indicates whether an InvokeAsync callback's cancellation exception faults the task when its token differs
+    ///  from the invocation token. Defaults to <see langword="true"/> for .NET 12 and later targets.
+    /// </summary>
+    public static bool InvokeAsyncFaultOnMismatchedCancellation
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => GetCachedSwitchValue(InvokeAsyncFaultOnMismatchedCancellationSwitchName, ref s_invokeAsyncFaultOnMismatchedCancellation);
     }
 }
