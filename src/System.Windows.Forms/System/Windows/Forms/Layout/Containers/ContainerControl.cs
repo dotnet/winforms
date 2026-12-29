@@ -2053,7 +2053,6 @@ public class ContainerControl : ScrollableControl, IContainerControl
             && child.HasDpiLayoutScalingWork(autoSizeOnly: false)
             && child.ParentInternal == initialParent
             && AllowsChildScaling
-            && child.ParentInternal == initialParent
             && AllowsEarlyDpiScalingThroughAncestors(child)
             // Policy getters can move or scale the candidate without reparenting the resuming control.
             && child.HasDpiLayoutScalingWork(autoSizeOnly: true, checkScaleChildren: false, scalingParents: scalingParents);
