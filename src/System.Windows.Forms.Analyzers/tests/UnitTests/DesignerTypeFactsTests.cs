@@ -150,4 +150,142 @@ public class DesignerTypeFactsTests
 
         Assert.False(new DesignerTypeFacts(compilation).IsDesignerType(type));
     }
+
+    // Scenario: C# designer guardrails require a correctly named designer part and an instance initializer in that part.
+    [Theory]
+    [InlineData("TestControl.cs", "TestControl.dEsIgNeR.cS", "", "private void InitializeComponent() { }", true)]
+    [InlineData("TestControl.cs", "TestControl.generated.cs", "", "private void InitializeComponent() { }", false)]
+    [InlineData("TestControl.Designer.cs", "Other.Designer.cs", "", "private void InitializeComponent() { }", false)]
+    [InlineData("TestControl.cs", "TestControl.Designer.cs", "private void InitializeComponent() { }", "", false)]
+    [InlineData("TestControl.cs", "TestControl.Designer.cs", "", "private static void InitializeComponent() { }", false)]
+    [InlineData("TestControl.cs", "TestControl.Designer.cs", "", "private void InitializeComponent<T>() { }", false)]
+    [InlineData("TestControl.cs", "TestControl.Designer.cs", "", "private void InitializeComponent(int value) { }", false)]
+    [InlineData("TestControl.cs", "TestControl.Designer.cs", "", "private int InitializeComponent() => 0;", false)]
+    [InlineData("TestControl.cs", "TestControl.Designer.cs", "", "private void initializecomponent() { }", false)]
+    public void IsDesignerType_CSharpRequiresDesignerPair(
+        string mainPath,
+        string designerPath,
+        string mainMethod,
+        string designerMethod,
+        bool expected)
+    {
+        string mainSource =
+            $$"""
+            namespace System.Windows.Forms { public class Control { } }
+            namespace Test { partial class TestControl : System.Windows.Forms.Control { {{mainMethod}} } }
+            """;
+        string designerSource = $$"""namespace Test { partial class TestControl { {{designerMethod}} } }""";
+
+        SyntaxTree mainTree = CSharpSyntaxTree.ParseText(
+            mainSource, path: mainPath, cancellationToken: TestContext.Current.CancellationToken);
+        SyntaxTree designerTree = CSharpSyntaxTree.ParseText(
+            designerSource, path: designerPath, cancellationToken: TestContext.Current.CancellationToken);
+        CSharpCompilation compilation = CSharpCompilation.Create(
+            "DesignerFacts",
+            [mainTree, designerTree],
+            [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)]);
+
+        INamedTypeSymbol type = compilation.GetTypeByMetadataName("Test.TestControl")!;
+        DesignerTypeFacts facts = new(compilation);
+        Assert.Equal(expected, facts.IsDesignerType(type));
+        Assert.Equal(expected, facts.IsDesignerDeclaration(type, designerTree));
+        Assert.False(facts.IsDesignerDeclaration(type, mainTree));
+    }
+
+    // Scenario: VB designer guardrails recognize case-insensitive names but reject invalid or misplaced initializers.
+    [Theory]
+    [InlineData("TestControl.vb", "TestControl.dEsIgNeR.vB", "", "Private Sub initializecomponent()\nEnd Sub", true)]
+    [InlineData("TestControl.vb", "TestControl.generated.vb", "", "Private Sub InitializeComponent()\nEnd Sub", false)]
+    [InlineData("TestControl.Designer.vb", "Other.Designer.vb", "", "Private Sub InitializeComponent()\nEnd Sub", false)]
+    [InlineData("TestControl.vb", "TestControl.Designer.vb", "Private Sub InitializeComponent()\nEnd Sub", "", false)]
+    [InlineData("TestControl.vb", "TestControl.Designer.vb", "", "Private Shared Sub InitializeComponent()\nEnd Sub", false)]
+    [InlineData("TestControl.vb", "TestControl.Designer.vb", "", "Private Sub InitializeComponent(Of T)()\nEnd Sub", false)]
+    [InlineData("TestControl.vb", "TestControl.Designer.vb", "", "Private Sub InitializeComponent(value As Integer)\nEnd Sub", false)]
+    [InlineData("TestControl.vb", "TestControl.Designer.vb", "", "Private Function InitializeComponent() As Integer\nReturn 0\nEnd Function", false)]
+    public void IsDesignerType_VisualBasicRequiresDesignerPair(
+        string mainPath,
+        string designerPath,
+        string mainMethod,
+        string designerMethod,
+        bool expected)
+    {
+        string mainSource =
+            $$"""
+            Namespace System.Windows.Forms
+                Public Class Control
+                End Class
+            End Namespace
+            Namespace Test
+                Partial Class TestControl
+                    Inherits System.Windows.Forms.Control
+                    {{mainMethod}}
+                End Class
+            End Namespace
+            """;
+        string designerSource =
+            $$"""
+            Namespace Test
+                Partial Class TestControl
+                    {{designerMethod}}
+                End Class
+            End Namespace
+            """;
+
+        SyntaxTree mainTree = VisualBasicSyntaxTree.ParseText(
+            mainSource, path: mainPath, cancellationToken: TestContext.Current.CancellationToken);
+        SyntaxTree designerTree = VisualBasicSyntaxTree.ParseText(
+            designerSource, path: designerPath, cancellationToken: TestContext.Current.CancellationToken);
+        VisualBasicCompilation compilation = VisualBasicCompilation.Create(
+            "DesignerFacts",
+            [mainTree, designerTree],
+            [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)]);
+
+        INamedTypeSymbol type = compilation.GetTypeByMetadataName("Test.TestControl")!;
+        DesignerTypeFacts facts = new(compilation);
+        Assert.Equal(expected, facts.IsDesignerType(type));
+        Assert.Equal(expected, facts.IsDesignerDeclaration(type, designerTree));
+        Assert.False(facts.IsDesignerDeclaration(type, mainTree));
+    }
+
+    // Scenario: A component with only a designer declaration is not treated as a paired designer type.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void IsDesignerType_SingleDesignerDeclaration_ReturnsFalse(bool visualBasic)
+    {
+        string source = visualBasic
+            ? """
+              Namespace System.Windows.Forms
+                  Public Class Control
+                  End Class
+              End Namespace
+              Partial Class TestControl
+                  Inherits System.Windows.Forms.Control
+                  Private Sub InitializeComponent()
+                  End Sub
+              End Class
+              """
+            : """
+              namespace System.Windows.Forms { public class Control { } }
+              partial class TestControl : System.Windows.Forms.Control
+              {
+                  private void InitializeComponent() { }
+              }
+              """;
+
+        SyntaxTree tree = visualBasic
+            ? VisualBasicSyntaxTree.ParseText(
+                source, path: "TestControl.Designer.vb", cancellationToken: TestContext.Current.CancellationToken)
+            : CSharpSyntaxTree.ParseText(
+                source, path: "TestControl.Designer.cs", cancellationToken: TestContext.Current.CancellationToken);
+        MetadataReference reference = MetadataReference.CreateFromFile(typeof(object).Assembly.Location);
+        Compilation compilation = visualBasic
+            ? VisualBasicCompilation.Create("DesignerFacts", [tree], [reference])
+            : CSharpCompilation.Create("DesignerFacts", [tree], [reference]);
+
+        INamedTypeSymbol type = compilation.GetTypeByMetadataName("TestControl")!;
+        DesignerTypeFacts facts = new(compilation);
+        Assert.False(facts.IsDesignerType(type));
+        Assert.False(facts.IsDesignerDeclaration(type, tree));
+    }
 }
