@@ -178,23 +178,32 @@ public unsafe partial class Control :
 
     private void WmNcPaintDarkClientEdge(ref Message m)
     {
-        int edge = SystemInformation.Border3DSize.Width;
+        int edge = DarkClientEdgeWidth;
+        WPARAM updateRegion = m.WParamInternal;
         PInvokeCore.GetWindowRect(this, out RECT window);
         using RegionScope inside = new(window.left + edge, window.top + edge, window.right - edge, window.bottom - edge);
 
-        if ((nint)m.WParamInternal > 1)
+        if ((nint)updateRegion > 1)
         {
-            PInvokeCore.CombineRgn(inside.Region, inside.Region, (HRGN)(nint)m.WParamInternal, RGN_COMBINE_MODE.RGN_AND);
+            PInvokeCore.CombineRgn(inside.Region, inside.Region, (HRGN)(nint)updateRegion, RGN_COMBINE_MODE.RGN_AND);
         }
 
-        m.ResultInternal = PInvokeCore.DefWindowProc(HWND, m.MsgInternal, (WPARAM)(nuint)(nint)inside.Region, m.LParamInternal);
-        PaintDarkClientEdge(edge);
+        m.WParamInternal = (WPARAM)(nuint)(nint)inside.Region;
+        DefWndProc(ref m);
+        m.WParamInternal = updateRegion;
+
+        using GetDcScope hdc = new(
+            HWND,
+            HRGN.Null,
+            GET_DCX_FLAGS.DCX_WINDOW | GET_DCX_FLAGS.DCX_CACHE | GET_DCX_FLAGS.DCX_CLIPSIBLINGS);
+        PaintDarkClientEdge((HDC)hdc, edge);
     }
 
-    private void PaintDarkClientEdge(int edge)
+    private int DarkClientEdgeWidth => PInvoke.GetCurrentSystemMetrics(SYSTEM_METRICS_INDEX.SM_CXEDGE, (uint)DeviceDpi);
+
+    private void PaintDarkClientEdge(HDC hdc, int edge)
     {
-        using GetDcScope hdc = new(HWND, HRGN.Null, GET_DCX_FLAGS.DCX_WINDOW | GET_DCX_FLAGS.DCX_CACHE);
-        using Graphics graphics = Graphics.FromHdc((HDC)hdc);
+        using Graphics graphics = Graphics.FromHdc(hdc);
         using Pen border = new(Color.FromArgb(67, 67, 67));
         using Pen inner = new(BackColor);
         Rectangle bounds = new(0, 0, Width - 1, Height - 1);
@@ -13241,6 +13250,15 @@ public unsafe partial class Control :
                 else
                 {
                     DefWndProc(ref m);
+                }
+
+                break;
+
+            case PInvokeCore.WM_PRINT:
+                DefWndProc(ref m);
+                if (HasDarkClientEdge && ((nint)m.LParamInternal & PInvoke.PRF_NONCLIENT) != 0)
+                {
+                    PaintDarkClientEdge((HDC)(nint)m.WParamInternal, DarkClientEdgeWidth);
                 }
 
                 break;
