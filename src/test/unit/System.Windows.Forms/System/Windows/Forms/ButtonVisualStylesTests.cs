@@ -120,6 +120,45 @@ public class ButtonVisualStylesTests
     }
 
     [WinFormsFact]
+    public void Button_ClassicDarkMode_AutoEllipsis_ContentInset_PreservesText()
+    {
+        using Font font = new("Segoe UI", 9f);
+        int lineHeight;
+        float dpi;
+        using (var screen = GdiCache.GetScreenDCGraphics())
+        {
+            lineHeight = (int)Math.Ceiling(font.GetHeight(screen.Graphics));
+            dpi = screen.Graphics.DpiY;
+        }
+
+        using Button button = new()
+        {
+            VisualStylesMode = VisualStylesMode.Classic,
+            Font = font,
+            Size = new Size(100, lineHeight + 8),
+            AutoEllipsis = true,
+            UseCompatibleTextRendering = true,
+            ShowToolTip = true,
+            Text = "Button1Button1Button1"
+        };
+        ButtonInternal.ButtonDarkModeAdapter adapter = new(button);
+        using Bitmap withText = new(button.Width, button.Height);
+        using Bitmap withoutText = new(button.Width, button.Height);
+        withText.SetResolution(dpi, dpi);
+        withoutText.SetResolution(dpi, dpi);
+        using Graphics textGraphics = Graphics.FromImage(withText);
+        using Graphics emptyGraphics = Graphics.FromImage(withoutText);
+        using PaintEventArgs textArgs = new(textGraphics, button.ClientRectangle);
+        using PaintEventArgs emptyArgs = new(emptyGraphics, button.ClientRectangle);
+
+        adapter.PaintUp(textArgs, CheckState.Unchecked);
+        button.Text = string.Empty;
+        adapter.PaintUp(emptyArgs, CheckState.Unchecked);
+
+        Assert.False(FindDifferenceBounds(withText, withoutText).IsEmpty);
+    }
+
+    [WinFormsFact]
     public void Button_ClassicCompatibleTextRendering_PartialLineFallback_DoesNotChangePreferredSize()
     {
         using Button button = new()
