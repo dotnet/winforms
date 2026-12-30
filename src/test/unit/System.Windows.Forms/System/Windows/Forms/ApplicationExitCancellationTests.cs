@@ -11,6 +11,63 @@ public class ApplicationExitCancellationTests
 {
     private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(30);
 
+    [WinFormsTheory]
+    [BoolData]
+    public void Application_ExitWithShowAsync_ThrowingFormClosedHandler_CompletesExit(bool disposeBeforeThrowParam)
+    {
+        RemoteExecutor.Invoke(static disposeBeforeThrowString =>
+        {
+            bool disposeBeforeThrow = bool.Parse(disposeBeforeThrowString);
+            using Form control = new();
+            using Form form = new();
+            int controlClosedCount = 0;
+            bool cancel = true;
+            InvalidOperationException expected = new("FormClosed failed.");
+            control.FormClosed += (sender, e) => controlClosedCount++;
+            form.FormClosing += (sender, e) => e.Cancel = cancel;
+            form.FormClosed += (sender, e) =>
+            {
+                if (disposeBeforeThrow)
+                {
+                    form.Dispose();
+                }
+
+                throw expected;
+            };
+
+            control.Show();
+            Task showTask = form.ShowAsync();
+            Application.DoEvents();
+            form.Visible.Should().BeTrue();
+            showTask.IsCompleted.Should().BeFalse();
+
+            CancelEventArgs args = new();
+            Application.Exit(args);
+
+            args.Cancel.Should().BeTrue();
+            showTask.IsCompleted.Should().BeFalse();
+            form.Visible.Should().BeTrue();
+            controlClosedCount.Should().Be(0);
+
+            cancel = false;
+            Application.Exit(args);
+
+            args.Cancel.Should().BeFalse();
+            Application.OpenForms.Count.Should().Be(0);
+            controlClosedCount.Should().Be(1);
+            if (disposeBeforeThrow)
+            {
+                form.IsDisposed.Should().BeTrue();
+                showTask.IsCompletedSuccessfully.Should().BeTrue();
+            }
+            else
+            {
+                showTask.IsFaulted.Should().BeTrue();
+                showTask.Exception!.InnerException.Should().BeSameAs(expected);
+            }
+        }, disposeBeforeThrowParam.ToString()).Dispose();
+    }
+
     // Application.Exit notifies open forms from the most recently opened one backwards. When one of them
     // cancels, the cancellation is reported through the CancelEventArgs, earlier forms are not notified,
     // no form is closed, and the application does not exit. A later uncancelled call closes everything.
