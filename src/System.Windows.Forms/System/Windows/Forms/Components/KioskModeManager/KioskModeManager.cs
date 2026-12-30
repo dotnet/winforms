@@ -64,6 +64,7 @@ public class KioskModeManager : Component, ISupportInitialize
 
     private static readonly object s_containerControlChangedEvent = new();
     private static readonly object s_fullScreenChangedEvent = new();
+    private static readonly int s_fullScreenFormProperty = PropertyStore.CreateKey();
 
     private ContainerControl? _containerControl;
     private bool _containerControlExplicitlySet;
@@ -402,7 +403,8 @@ public class KioskModeManager : Component, ISupportInitialize
     ///  <para>
     ///   In fullscreen mode the form is borderless and sized to the complete bounds
     ///   of the screen that currently displays it, so the kiosk surface also covers
-    ///   the taskbar.
+    ///   the taskbar. Status strip sizing grips are hidden without changing
+    ///   <see cref="StatusStrip.SizingGrip"/>.
     ///  </para>
     /// </remarks>
     [SRCategory(nameof(SR.CatBehavior))]
@@ -460,9 +462,9 @@ public class KioskModeManager : Component, ISupportInitialize
     /// </summary>
     /// <remarks>
     ///  <para>
-///   The component saves the form's border style, window state, bounds, and
-///   topmost state before applying fullscreen mode. Call
-///   <see cref="ToggleFullScreen"/> again to restore the saved state.
+    ///   The component saves the form's border style, window state, bounds, and
+    ///   topmost state before applying fullscreen mode. Call
+    ///   <see cref="ToggleFullScreen"/> again to restore the saved state.
     ///  </para>
     /// </remarks>
     private bool EnterFullScreen()
@@ -486,7 +488,7 @@ public class KioskModeManager : Component, ISupportInitialize
         _savedTopMost = targetForm.TopMost;
 
         ApplyFullScreen(targetForm);
-        SetFullScreenState(true);
+        SetFullScreenState(targetForm, true);
         _pendingFullScreen = false;
         RestartMousePointerAutoHideTimer();
         return true;
@@ -498,7 +500,7 @@ public class KioskModeManager : Component, ISupportInitialize
     /// </summary>
     private void ExitFullScreen()
     {
-        if (!_isFullScreen || _targetForm is null)
+        if (!_isFullScreen || _targetForm is not { } targetForm)
         {
             return;
         }
@@ -506,21 +508,25 @@ public class KioskModeManager : Component, ISupportInitialize
         StopMousePointerAutoHideTimer();
         ShowMousePointerIfHidden();
 
-        _targetForm.FormBorderStyle = _savedBorderStyle;
-        _targetForm.TopMost = _savedTopMost;
-        _targetForm.WindowState = FormWindowState.Normal;
-        _targetForm.Bounds = _savedBounds;
-        _targetForm.WindowState = _savedWindowState;
+        targetForm.FormBorderStyle = _savedBorderStyle;
+        targetForm.TopMost = _savedTopMost;
+        targetForm.WindowState = FormWindowState.Normal;
+        targetForm.Bounds = _savedBounds;
+        targetForm.WindowState = _savedWindowState;
 
-        SetFullScreenState(false);
+        SetFullScreenState(targetForm, false);
     }
+
+    internal static bool IsFormInFullScreen(Form? form)
+        => form?.Properties.ContainsKey(s_fullScreenFormProperty) == true;
 
     /// <summary>
     ///  Updates the fullscreen state and raises <see cref="FullScreenChanged"/>
     ///  when the value changes.
     /// </summary>
+    /// <param name="form">The form whose fullscreen state changed.</param>
     /// <param name="value">The new fullscreen state.</param>
-    private void SetFullScreenState(bool value)
+    private void SetFullScreenState(Form form, bool value)
     {
         if (_isFullScreen == value)
         {
@@ -528,6 +534,16 @@ public class KioskModeManager : Component, ISupportInitialize
         }
 
         _isFullScreen = value;
+        if (value)
+        {
+            form.Properties.AddValue(s_fullScreenFormProperty, true);
+        }
+        else
+        {
+            form.Properties.RemoveValue(s_fullScreenFormProperty);
+        }
+
+        form.Invalidate(invalidateChildren: true);
         OnFullScreenChanged(EventArgs.Empty);
     }
 

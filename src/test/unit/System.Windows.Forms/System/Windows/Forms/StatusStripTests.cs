@@ -1246,6 +1246,56 @@ public partial class StatusStripTests
         Assert.Throws<ArgumentNullException>(() => control.OnPaintBackground(null));
     }
 
+#if NET11_0_OR_GREATER
+    [WinFormsTheory]
+    [InlineData(FormBorderStyle.Sizable, RightToLeft.No, PInvoke.HTBOTTOMRIGHT)]
+    [InlineData(FormBorderStyle.Sizable, RightToLeft.Yes, PInvoke.HTBOTTOMLEFT)]
+    [InlineData(FormBorderStyle.None, RightToLeft.No, PInvoke.HTBOTTOMRIGHT)]
+    [InlineData(FormBorderStyle.None, RightToLeft.Yes, PInvoke.HTBOTTOMLEFT)]
+    public void StatusStrip_SizingGrip_ToggleKioskMode_HidesAndRestoresGrip(FormBorderStyle borderStyle,
+        RightToLeft rightToLeft, uint resizeHit)
+    {
+        using Form form = new() { FormBorderStyle = borderStyle };
+        using SubStatusStrip control = new() { RightToLeft = rightToLeft };
+        form.Controls.Add(control);
+
+        using KioskModeManager manager = new() { ContainerControl = form };
+        using Bitmap bitmap = new(1, 1);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using PaintEventArgs eventArgs = new(graphics, new Rectangle(0, 0, 1, 1));
+        SubToolStripRenderer renderer = new();
+        int renderCount = 0;
+        renderer.RenderStatusStripSizingGrip += (_, _) => renderCount++;
+        control.Renderer = renderer;
+
+        _ = form.Handle;
+        VerifyGrip(expected: true);
+        manager.ToggleFullScreen();
+        VerifyGrip(expected: false);
+        manager.ToggleFullScreen();
+        VerifyGrip(expected: true);
+
+        void VerifyGrip(bool expected)
+        {
+            _ = control.Handle;
+            renderCount = 0;
+            control.OnPaintBackground(eventArgs);
+
+            Control hitTarget = rightToLeft == RightToLeft.Yes
+                ? Assert.IsAssignableFrom<Control>(Assert.Single(control.Controls))
+                : control;
+            Point hitLocation = rightToLeft == RightToLeft.Yes ? Point.Empty : control.SizeGripBounds.Location;
+            hitLocation.Offset(1, 1);
+            hitLocation = hitTarget.PointToScreen(hitLocation);
+            LRESULT hit = PInvokeCore.SendMessage(hitTarget, PInvokeCore.WM_NCHITTEST, 0, PARAM.FromPoint(hitLocation));
+
+            Assert.True(control.SizingGrip);
+            Assert.Equal(expected ? 1 : 0, renderCount);
+            Assert.Equal((nint)(expected ? resizeHit : PInvoke.HTCLIENT), (nint)hit);
+        }
+    }
+#endif
+
     private class SubToolStripRenderer : ToolStripRenderer
     {
     }
