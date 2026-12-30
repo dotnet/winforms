@@ -3507,6 +3507,175 @@ public class ComboBoxTests
         Assert.True(control.IsHandleCreated);
     }
 
+    [WinFormsTheory]
+    [InlineData(-1, "bl", 2, 0, false)]
+    [InlineData(0, "bl", 1, 1, false)]
+    [InlineData(-1, "bl", 1, 1, true)]
+    [InlineData(0, "blah321", 2, 0, false)]
+    [InlineData(-1, "", 0, 0, false)]
+    [InlineData(-1, "unmatched", 2, 2, false)]
+    public void ComboBox_Resize_DropDownStyleWithUncommittedTypedText_PreservesText(
+        int selectedIndex, string text, int start, int length, bool changeTextOnResize)
+    {
+        using ComboBox control = new()
+        {
+            DropDownStyle = ComboBoxStyle.DropDown
+        };
+        control.Items.AddRange(["blah321", "apple", "banana", "cherry"]);
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        control.SelectedIndex = selectedIndex;
+        control.Text = text;
+        control.Select(start, length);
+        Assert.Equal(selectedIndex, control.SelectedIndex);
+
+        if (changeTextOnResize)
+        {
+            control.Resize += (_, _) =>
+            {
+                control.Text = "custom";
+                control.Select(start, length);
+            };
+        }
+
+        string expectedText = changeTextOnResize ? "custom" : text;
+        int[] widthChanges = [100, -100];
+
+        foreach (int delta in widthChanges)
+        {
+            control.Width += delta;
+
+            Assert.Equal(expectedText, control.Text);
+            Assert.Equal(selectedIndex, control.SelectedIndex);
+            Assert.Equal(start, control.SelectionStart);
+            Assert.Equal(length, control.SelectionLength);
+        }
+    }
+
+    [WinFormsTheory]
+    [InlineData(ComboBoxStyle.DropDown, 65536)]
+    [InlineData(ComboBoxStyle.DropDown, 70000)]
+    [InlineData(ComboBoxStyle.Simple, 65536)]
+    [InlineData(ComboBoxStyle.Simple, 70000)]
+    public void ComboBox_Resize_WithLongSelectedText_PreservesSelection(ComboBoxStyle dropDownStyle, int textLength)
+    {
+        string text = new('x', textLength);
+        using ComboBox control = new()
+        {
+            DropDownStyle = dropDownStyle,
+            MaxLength = int.MaxValue
+        };
+        control.Items.AddRange(["blah321", "apple"]);
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        control.Text = text;
+        control.SelectAll();
+        Assert.Equal(0, control.SelectionStart);
+        Assert.Equal(textLength, control.SelectionLength);
+
+        int[] widthChanges = [100, -100];
+
+        foreach (int delta in widthChanges)
+        {
+            control.Width += delta;
+
+            Assert.Equal(text, control.Text);
+            Assert.Equal(-1, control.SelectedIndex);
+            Assert.Equal(0, control.SelectionStart);
+            Assert.Equal(textLength, control.SelectionLength);
+        }
+    }
+
+    [WinFormsFact]
+    public void ComboBox_Resize_PreservesTextSetByOnNotifyMessage()
+    {
+        using SubComboBox control = new()
+        {
+            Text = "before"
+        };
+        control.Items.Add("blah321");
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        control.MessageNotification = m =>
+        {
+            if (m.MsgInternal == PInvokeCore.WM_SIZE)
+            {
+                control.Text = "bl";
+                control.Select(1, 0);
+            }
+        };
+
+        control.Width += 100;
+
+        Assert.Equal("bl", control.Text);
+        Assert.Equal(-1, control.SelectedIndex);
+        Assert.Equal(1, control.SelectionStart);
+        Assert.Equal(0, control.SelectionLength);
+    }
+
+    [WinFormsFact]
+    public void ComboBox_Resize_PreservesTextSetAfterBaseDefWndProc()
+    {
+        using SubComboBox control = new()
+        {
+            Text = "before"
+        };
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        control.DefaultMessageProcessed = m =>
+        {
+            if (m.MsgInternal == PInvokeCore.WM_SIZE)
+            {
+                control.Text = "custom";
+                control.Select(2, 0);
+            }
+        };
+
+        control.Width += 100;
+
+        Assert.Equal("custom", control.Text);
+        Assert.Equal(-1, control.SelectedIndex);
+        Assert.Equal(2, control.SelectionStart);
+        Assert.Equal(0, control.SelectionLength);
+    }
+
+    [WinFormsFact]
+    public void ComboBox_Resize_DropDownStyleWithSelectedItem_PreservesSelection()
+    {
+        using ComboBox control = new()
+        {
+            DropDownStyle = ComboBoxStyle.DropDown
+        };
+        control.Items.AddRange(["blah321", "apple", "banana", "cherry"]);
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        control.SelectedIndex = 0;
+
+        control.Width += 100;
+
+        Assert.Equal("blah321", control.Text);
+        Assert.Equal(0, control.SelectedIndex);
+    }
+
+    [WinFormsFact]
+    public void ComboBox_Resize_DropDownListStyleWithUncommittedText_DoesNotThrow()
+    {
+        // Sanity check for https://github.com/dotnet/winforms/issues/9833: the fix is guarded
+        // to DropDownStyle != DropDownList, so DropDownList behavior must remain unaffected.
+        using ComboBox control = new()
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList
+        };
+        control.Items.AddRange(["blah321", "apple", "banana", "cherry"]);
+        control.SelectedIndex = 1;
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        control.Width += 100;
+
+        Assert.Equal("apple", control.Text);
+        Assert.Equal(1, control.SelectedIndex);
+    }
+
     [WinFormsFact]
     public void ComboBox_GetAutoSizeMode_Invoke_ReturnsExpected()
     {
@@ -5488,6 +5657,30 @@ public class ComboBoxTests
         public SubComboBox(string text)
         {
             Text = text;
+        }
+
+        public Action<Message> MessageNotification
+        {
+            get;
+            set
+            {
+                field = value;
+                SetStyle(ControlStyles.EnableNotifyMessage, value is not null);
+            }
+        }
+
+        protected override void OnNotifyMessage(Message m)
+        {
+            base.OnNotifyMessage(m);
+            MessageNotification?.Invoke(m);
+        }
+
+        public Action<Message> DefaultMessageProcessed { get; set; }
+
+        protected override void DefWndProc(ref Message m)
+        {
+            base.DefWndProc(ref m);
+            DefaultMessageProcessed?.Invoke(m);
         }
 
         public new bool AllowSelection => base.AllowSelection;
