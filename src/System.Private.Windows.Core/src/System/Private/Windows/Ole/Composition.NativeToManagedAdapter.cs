@@ -516,6 +516,12 @@ internal unsafe partial class Composition<TOleServices, TNrbfSerializer, TDataFo
                 Com.IStream* pStream = (Com.IStream*)medium.hGlobal;
                 pStream->Stat(out Com.STATSTG sstg, (uint)Com.STATFLAG.STATFLAG_DEFAULT);
 
+                HRESULT seekResult = pStream->Seek(0, SeekOrigin.Begin, null);
+                if (seekResult.Failed)
+                {
+                    return HandleFailedHResult(seekResult);
+                }
+
                 hglobal = PInvokeCore.GlobalAlloc(GLOBAL_ALLOC_FLAGS.GMEM_MOVEABLE | GLOBAL_ALLOC_FLAGS.GMEM_ZEROINIT, (uint)sstg.cbSize);
 
                 // Not throwing here because the other out of memory condition on GlobalAlloc
@@ -526,8 +532,19 @@ internal unsafe partial class Composition<TOleServices, TNrbfSerializer, TDataFo
                 }
 
                 void* ptr = PInvokeCore.GlobalLock(hglobal);
-                pStream->Read((byte*)ptr, (uint)sstg.cbSize, null);
+                uint bytesRead = 0;
+                HRESULT readResult = pStream->Read((byte*)ptr, (uint)sstg.cbSize, &bytesRead);
                 PInvokeCore.GlobalUnlock(hglobal);
+
+                if (readResult.Failed)
+                {
+                    return HandleFailedHResult(readResult);
+                }
+
+                if (bytesRead != (uint)sstg.cbSize)
+                {
+                    return false;
+                }
 
                 return TryGetDataFromHGLOBAL(hglobal, in request, out data);
             }

@@ -51,6 +51,18 @@ public unsafe class NativeToManagedAdapterTests
     }
 
     [Fact]
+    public void GetData_CustomType_RawData_StreamAtEnd()
+    {
+        MemoryStream stream = new([0xBE, 0xAD]);
+        using IStreamNativeDataObject dataObject = new(stream, (ushort)_format.Id, positionAtEnd: true);
+
+        var composition = Composition.Create(ComHelpers.GetComPointer<IDataObject>(dataObject));
+        object? data = composition.GetData(nameof(NativeToManagedAdapterTests));
+        MemoryStream result = data.Should().BeOfType<MemoryStream>().Subject;
+        result.ToArray().Should().Equal(0xBE, 0xAD);
+    }
+
+    [Fact]
     public void GetData_CustomType_RawData_WithPrefix()
     {
         // Write the serialized prefix to the stream.
