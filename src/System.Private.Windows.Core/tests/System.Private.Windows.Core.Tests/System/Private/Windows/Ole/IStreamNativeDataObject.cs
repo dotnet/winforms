@@ -15,12 +15,24 @@ internal unsafe class IStreamNativeDataObject : NativeDataObjectMock
     private readonly Stream _stream;
     private readonly ushort _format;
     private readonly bool _positionAtEnd;
+    private readonly bool _allowHGlobalQuery;
+    private readonly HRESULT? _readFailureHResult;
+    private readonly uint? _maxBytesPerRead;
 
-    public IStreamNativeDataObject(Stream stream, ushort format, bool positionAtEnd = false)
+    public IStreamNativeDataObject(
+        Stream stream,
+        ushort format,
+        bool positionAtEnd = false,
+        bool allowHGlobalQuery = false,
+        HRESULT? readFailureHResult = null,
+        uint? maxBytesPerRead = null)
     {
         _stream = stream;
         _format = format;
         _positionAtEnd = positionAtEnd;
+        _allowHGlobalQuery = allowHGlobalQuery;
+        _readFailureHResult = readFailureHResult;
+        _maxBytesPerRead = maxBytesPerRead;
     }
 
     public override HRESULT QueryGetData(FORMATETC* pformatetc)
@@ -45,7 +57,9 @@ internal unsafe class IStreamNativeDataObject : NativeDataObjectMock
             return HRESULT.DV_E_LINDEX;
         }
 
-        if (pformatetc->tymed != (uint)TYMED.TYMED_ISTREAM)
+        // Let the exception-switch test proceed past the HGLOBAL probe and exercise the IStream fallback.
+        if (pformatetc->tymed != (uint)TYMED.TYMED_ISTREAM
+            && !(_allowHGlobalQuery && pformatetc->tymed == (uint)TYMED.TYMED_HGLOBAL))
         {
             return HRESULT.DV_E_TYMED;
         }
@@ -70,7 +84,11 @@ internal unsafe class IStreamNativeDataObject : NativeDataObjectMock
         _stream.Position = _positionAtEnd ? _stream.Length : 0;
 
         // Create a ComManagedStream wrapper
-        ComManagedStream comStream = new(_stream);
+        IStream.Interface comStream = new ComManagedStream(_stream);
+        if (_readFailureHResult.HasValue || _maxBytesPerRead.HasValue)
+        {
+            comStream = new ReadBehaviorStream(comStream, _readFailureHResult, _maxBytesPerRead);
+        }
 
         // Return the IStream pointer in the STGMEDIUM
         // Note: hGlobal is a union with pstm in STGMEDIUM
@@ -79,6 +97,63 @@ internal unsafe class IStreamNativeDataObject : NativeDataObjectMock
         pmedium->pUnkForRelease = null;
 
         return HRESULT.S_OK;
+    }
+
+    /// <summary>
+    ///  An IStream test double that can return a failed read HRESULT or a short successful read.
+    /// </summary>
+    private sealed unsafe class ReadBehaviorStream : IStream.Interface
+    {
+        private readonly IStream.Interface _inner;
+        private readonly HRESULT? _readFailureHResult;
+        private readonly uint? _maxBytesPerRead;
+
+        public ReadBehaviorStream(IStream.Interface inner, HRESULT? readFailureHResult, uint? maxBytesPerRead)
+        {
+            _inner = inner;
+            _readFailureHResult = readFailureHResult;
+            _maxBytesPerRead = maxBytesPerRead;
+        }
+
+        HRESULT IStream.Interface.Clone(IStream** ppstm) => _inner.Clone(ppstm);
+        HRESULT IStream.Interface.Commit(uint grfCommitFlags) => _inner.Commit(grfCommitFlags);
+        HRESULT IStream.Interface.CopyTo(IStream* pstm, ulong cb, ulong* pcbRead, ulong* pcbWritten) => _inner.CopyTo(pstm, cb, pcbRead, pcbWritten);
+
+        HRESULT ISequentialStream.Interface.Read(void* pv, uint cb, uint* pcbRead)
+        {
+            if (_readFailureHResult is HRESULT failureHResult)
+            {
+                if (pcbRead is not null)
+                {
+                    *pcbRead = 0;
+                }
+
+                return failureHResult;
+            }
+
+            uint bytesToRead = _maxBytesPerRead is uint maxBytesPerRead
+                ? Math.Min(cb, maxBytesPerRead)
+                : cb;
+            return _inner.Read(pv, bytesToRead, pcbRead);
+        }
+
+        HRESULT IStream.Interface.Read(void* pv, uint cb, uint* pcbRead)
+            => ((ISequentialStream.Interface)this).Read(pv, cb, pcbRead);
+
+        HRESULT IStream.Interface.Seek(long dlibMove, SeekOrigin dwOrigin, ulong* plibNewPosition)
+            => _inner.Seek(dlibMove, dwOrigin, plibNewPosition);
+
+        HRESULT IStream.Interface.SetSize(ulong libNewSize) => _inner.SetSize(libNewSize);
+        HRESULT IStream.Interface.Stat(STATSTG* pstatstg, uint grfStatFlag) => _inner.Stat(pstatstg, grfStatFlag);
+        HRESULT IStream.Interface.LockRegion(ulong libOffset, ulong cb, uint dwLockType) => _inner.LockRegion(libOffset, cb, dwLockType);
+        HRESULT IStream.Interface.Revert() => _inner.Revert();
+        HRESULT IStream.Interface.UnlockRegion(ulong libOffset, ulong cb, uint dwLockType) => _inner.UnlockRegion(libOffset, cb, dwLockType);
+
+        HRESULT ISequentialStream.Interface.Write(void* pv, uint cb, uint* pcbWritten)
+            => _inner.Write(pv, cb, pcbWritten);
+
+        HRESULT IStream.Interface.Write(void* pv, uint cb, uint* pcbWritten)
+            => ((ISequentialStream.Interface)this).Write(pv, cb, pcbWritten);
     }
 
     protected override void Dispose(bool disposing) => _stream.Dispose();
