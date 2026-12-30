@@ -151,11 +151,11 @@ public partial class ToolStripPanelRow
                 if (deltaX < 0)
                 {
                     // moving to the left
-                    MoveLeft(index, deltaX * -1);
+                    MoveLeft(index, deltaX * -1, commitMove: true);
                 }
                 else
                 {
-                    MoveRight(index, deltaX);
+                    MoveRight(index, deltaX, commitMove: true);
                 }
             }
             else
@@ -164,7 +164,7 @@ public partial class ToolStripPanelRow
             }
         }
 
-        private int MoveLeft(int index, int spaceToFree)
+        private int MoveLeft(int index, int spaceToFree, bool commitMove = false)
         {
             int freedSpace = 0;
 
@@ -225,13 +225,18 @@ public partial class ToolStripPanelRow
             }
             finally
             {
+                if (commitMove && freedSpace > 0)
+                {
+                    Row.ClearUnconstrainedMargins();
+                }
+
                 Row.ResumeLayout(true);
             }
 
             return freedSpace;
         }
 
-        private int MoveRight(int index, int spaceToFree)
+        private int MoveRight(int index, int spaceToFree, bool commitMove = false)
         {
             int freedSpace = 0;
             Row.SuspendLayout();
@@ -292,8 +297,9 @@ public partial class ToolStripPanelRow
                 }
 
                 // set the margin of the control that's moving.
-                if (spaceToFree <= freedSpace)
+                if (!commitMove || spaceToFree <= freedSpace)
                 {
+                    int spaceToMove = Math.Clamp(freedSpace, 0, spaceToFree);
                     // add the space we freed to the first guy.
                     cell = GetNextVisibleCell(index, forward: true);
                     cell ??= Row.Cells[index] as ToolStripPanelCell;
@@ -303,11 +309,15 @@ public partial class ToolStripPanelRow
                     if (cell is not null)
                     {
                         cellMargin = cell.Margin;
-                        cellMargin.Left += spaceToFree;
+                        cellMargin.Left += spaceToMove;
                         cell.Margin = cellMargin;
+                        if (commitMove)
+                        {
+                            Row.ClearUnconstrainedMargins();
+                        }
                     }
 
-                    return spaceToFree;
+                    return spaceToMove;
                 }
 
                 // Now start shrinking.
@@ -323,7 +333,6 @@ public partial class ToolStripPanelRow
 
                     if (spaceToFree >= freedSpace)
                     {
-                        Row.ResumeLayout(true);
                         return spaceToFree;
                     }
                 }
@@ -336,6 +345,10 @@ public partial class ToolStripPanelRow
                         cellMargin = cell.Margin;
                         cellMargin.Left += freedSpace;
                         cell.Margin = cellMargin;
+                        if (commitMove && freedSpace > 0)
+                        {
+                            Row.ClearUnconstrainedMargins();
+                        }
                     }
                 }
             }
@@ -435,7 +448,9 @@ public partial class ToolStripPanelRow
                         }
 
                         // since layout is suspended the control may not be set to its preferred size yet
-                        int controlToDragWidth = (toolStripToDrag.AutoSize) ? toolStripToDrag.PreferredSize.Width : toolStripToDrag.Width;
+                        int controlToDragWidth = toolStripToDrag.AutoSize
+                            ? toolStripToDrag.PreferredSize.Width
+                            : ToolStripPanelCell.GetConstrainedSpecifiedSize(toolStripToDrag).Width;
 
                         //
                         // now make it look like it belongs in the row.
@@ -456,32 +471,16 @@ public partial class ToolStripPanelRow
                             ToolStripPanelCell nextCell = (ToolStripPanelCell)Row.Cells[index + 1];
                             Padding nextCellMargin = nextCell.Margin;
 
-                            // if we've already got the empty space
-                            // (available to us via the margin) use that.
-                            if (nextCellMargin.Left > requiredSpace)
+                            // Use the existing gap before asking the following strip to move.
+                            freedSpace = Math.Min(nextCellMargin.Left, requiredSpace);
+                            if (freedSpace < requiredSpace)
                             {
-                                nextCellMargin.Left -= requiredSpace;
-                                nextCell.Margin = nextCellMargin;
-                                freedSpace = requiredSpace;
+                                freedSpace += MoveRight(index + 1, requiredSpace - freedSpace);
+                                nextCellMargin = nextCell.Margin;
                             }
-                            else
-                            {
-                                // otherwise we've got to
-                                // push all controls after this point to the right
-                                // this dumps the extra stuff into the margin of index+1
-                                freedSpace = MoveRight(index + 1, requiredSpace - freedSpace);
 
-                                // refetch the margin for "index+1" and remove the freed space
-                                // from it - we want to actually put this to use on the control
-                                // before this one - we're making room for the control at
-                                // position "index"
-                                if (freedSpace > 0)
-                                {
-                                    nextCellMargin = nextCell.Margin;
-                                    nextCellMargin.Left = Math.Max(0, nextCellMargin.Left - freedSpace);
-                                    nextCell.Margin = nextCellMargin;
-                                }
-                            }
+                            nextCellMargin.Left -= freedSpace;
+                            nextCell.Margin = nextCellMargin;
                         }
                         else
                         {
