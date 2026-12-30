@@ -2515,6 +2515,100 @@ public class DataGridViewHeaderCellTests
         Assert.False(control.IsHandleCreated);
     }
 
+    [WinFormsTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DataGridViewHeaderCell_GetInheritedStyle_InvokeTopLeftHeaderCell_ReturnsColumnHeadersStyle(bool useExistingStyle)
+    {
+        using DataGridViewHeaderCell cell = new();
+        using DataGridView control = new()
+        {
+            TopLeftHeaderCell = cell
+        };
+        control.ColumnHeadersDefaultCellStyle.BackColor = Color.Orange;
+        control.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.BottomRight;
+        cell.Style.ForeColor = Color.Blue;
+
+        DataGridViewCellStyle existingStyle = useExistingStyle ? new() : null;
+        DataGridViewCellStyle style = cell.GetInheritedStyle(existingStyle, -1, includeColors: true);
+        if (useExistingStyle)
+        {
+            Assert.Same(existingStyle, style);
+        }
+
+        Assert.Equal(Color.Orange, style.BackColor);
+        Assert.Equal(Color.Blue, style.ForeColor);
+        Assert.Equal(DataGridViewContentAlignment.BottomRight, style.Alignment);
+        Assert.Equal(control.ColumnHeadersDefaultCellStyle.Font, style.Font);
+        Assert.False(control.IsHandleCreated);
+    }
+
+    [WinFormsTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DataGridViewHeaderCell_GetInheritedStyle_InvokeTopLeftHeaderCellWithoutColors_KeepsColors(bool useExistingStyle)
+    {
+        using DataGridViewHeaderCell cell = new();
+        using DataGridView control = new()
+        {
+            TopLeftHeaderCell = cell
+        };
+        control.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.BottomRight;
+        cell.Style.ForeColor = Color.Blue;
+
+        Color color = useExistingStyle ? Color.Red : Color.Empty;
+        DataGridViewCellStyle existingStyle = useExistingStyle
+            ? new()
+            {
+                BackColor = color,
+                ForeColor = color,
+                SelectionBackColor = color,
+                SelectionForeColor = color,
+                SortGlyphColor = color
+            }
+            : null;
+        DataGridViewCellStyle style = cell.GetInheritedStyle(existingStyle, -1, includeColors: false);
+
+        Assert.Equal(color, style.BackColor);
+        Assert.Equal(color, style.ForeColor);
+        Assert.Equal(color, style.SelectionBackColor);
+        Assert.Equal(color, style.SelectionForeColor);
+        Assert.Equal(color, style.SortGlyphColor);
+        Assert.Equal(DataGridViewContentAlignment.BottomRight, style.Alignment);
+        Assert.Equal(control.ColumnHeadersDefaultCellStyle.Font, style.Font);
+    }
+
+    [WinFormsFact]
+    public void DataGridViewHeaderCell_GetInheritedStyle_InvokeNotTopLeftHeaderCell_ThrowsArgumentOutOfRangeException()
+    {
+        using DataGridViewHeaderCell cell = new();
+        using DataGridView control = new();
+        using DataGridViewColumn column = new() { CellTemplate = new DataGridViewTextBoxCell() };
+        control.Columns.Add(column);
+        control.TopLeftHeaderCell = cell;
+
+        Assert.Throws<ArgumentOutOfRangeException>("rowIndex", () => cell.GetInheritedStyle(null, -2, includeColors: true));
+        Assert.Throws<ArgumentOutOfRangeException>("rowIndex", () => control.Rows[0].Cells[0].GetInheritedStyle(null, -1, includeColors: true));
+    }
+
+    [WinFormsFact]
+    public void DataGridViewHeaderCell_TopLeftHeaderCell_AutoResizeHeadersWithHandle_Success()
+    {
+        using DataGridViewHeaderCell cell = new();
+        using DataGridView control = new()
+        {
+            TopLeftHeaderCell = cell
+        };
+        using DataGridViewTextBoxColumn column = new();
+        control.Columns.Add(column);
+        Assert.NotEqual(IntPtr.Zero, control.Handle);
+
+        // These measure the top left header cell, as creating the handle does if the headers are sized automatically.
+        control.AutoResizeColumnHeadersHeight();
+        control.AutoResizeRowHeadersWidth(DataGridViewRowHeadersWidthSizeMode.AutoSizeToAllHeaders);
+        Assert.Same(cell, control.TopLeftHeaderCell);
+    }
+
     public static IEnumerable<TheoryDataRow<DataGridViewTriState, bool, bool, DataGridViewTriState, bool, bool, DataGridViewElementStates>> GetInheritedState_DataGridViewCustomState_TestData()
     {
         // Frozen.
