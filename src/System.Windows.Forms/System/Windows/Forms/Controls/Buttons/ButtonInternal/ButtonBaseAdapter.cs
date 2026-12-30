@@ -529,6 +529,8 @@ internal abstract partial class ButtonBaseAdapter
             }
 
             r.Width += 1;
+            Control.ShowToolTip = Control.AutoEllipsis && Control.IsTextTruncated(g, r, stringFormat);
+
             if (disabledText3D && !Control.Enabled && !colors.Options.HighContrast)
             {
                 using var highlightBrush = colors.Highlight.GetCachedSolidBrushScope();
@@ -550,6 +552,8 @@ internal abstract partial class ButtonBaseAdapter
         {
             // Draw text using GDI (.NET Framework 2.0+ feature).
             TextFormatFlags formatFlags = CreateTextFormatFlags();
+            Control.ShowToolTip = Control.AutoEllipsis && Control.IsTextTruncated(e, r, formatFlags);
+
             if (disabledText3D && !Control.Enabled && !colors.Options.HighContrast)
             {
                 if (Application.RenderWithVisualStyles)

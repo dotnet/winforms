@@ -378,6 +378,31 @@ public static class TextRenderer
         return flags;
     }
 
+    internal static bool IsTextTruncated(
+        IDeviceContext deviceContext,
+        ReadOnlySpan<char> text,
+        Font? font,
+        Rectangle bounds,
+        TextFormatFlags flags)
+    {
+        if (text.IsEmpty)
+        {
+            return false;
+        }
+
+        if (bounds.Width <= 0 || bounds.Height <= 0)
+        {
+            return true;
+        }
+
+        FONT_QUALITY quality = deviceContext is PaintEventArgs e
+            ? e.HDC.IsNull ? FontQualityFromTextRenderingHint(e.GraphicsInternal) : DefaultQuality
+            : FontQualityFromTextRenderingHint(deviceContext);
+        using DeviceContextHdcScope hdc = deviceContext.ToHdcScope(GetApplyStateFlags(deviceContext, flags));
+        using var hfont = GetFontOrHdcHFONT(font, quality, hdc);
+        return hdc.HDC.IsTextTruncated(text, hfont, bounds, flags);
+    }
+
     public static Size MeasureText(string? text, Font? font)
         => MeasureTextInternal(text, font, MaxSize);
 

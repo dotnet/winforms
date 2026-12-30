@@ -1074,6 +1074,29 @@ public abstract partial class ButtonBase : Control, ICommandBindingTargetProvide
         return Adapter.CreateTextFormatFlags();
     }
 
+    internal bool IsTextTruncated(IDeviceContext deviceContext, Rectangle textBounds, TextFormatFlags flags)
+        => TextRenderer.IsTextTruncated(deviceContext, Text, Font, textBounds, flags);
+
+    internal bool IsTextTruncated(Graphics graphics, Rectangle textBounds, StringFormat format)
+    {
+        if (string.IsNullOrEmpty(Text))
+        {
+            return false;
+        }
+
+        if (textBounds.Width <= 0 || textBounds.Height <= 0)
+        {
+            return true;
+        }
+
+        StringTrimming trimming = format.Trimming;
+        format.Trimming = StringTrimming.None;
+        graphics.MeasureString(Text, Font, textBounds.Size, format, out int charactersFitted, out _);
+        format.Trimming = trimming;
+
+        return charactersFitted < Text.Length;
+    }
+
     /// <summary>
     ///  Raises the <see cref="CommandChanged"/> event.
     /// </summary>
@@ -1220,15 +1243,8 @@ public abstract partial class ButtonBase : Control, ICommandBindingTargetProvide
     /// </summary>
     protected override void OnPaint(PaintEventArgs pevent)
     {
-        if (AutoEllipsis)
-        {
-            Size preferredSize = PreferredSize;
-            ShowToolTip = (ClientRectangle.Width < preferredSize.Width || ClientRectangle.Height < preferredSize.Height);
-        }
-        else
-        {
-            ShowToolTip = false;
-        }
+        // Enable ellipsis during layout. The text renderer determines whether a tooltip is needed.
+        ShowToolTip = AutoEllipsis && !string.IsNullOrEmpty(Text);
 
         if (GetStyle(ControlStyles.UserPaint))
         {
