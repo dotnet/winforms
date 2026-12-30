@@ -84,7 +84,7 @@ internal sealed class RadioButtonModernAdapter : RadioButtonBaseAdapter
 
         LayoutData layout = Layout(e).Layout();
         AdjustFocusRectangle(layout);
-        PaintBackgroundImage(e);
+        PaintBackgroundImage(e, Control.ClientRectangle);
 
         Color? customBorderColor = Control.FlatAppearance.BorderColor.IsEmpty
             ? null

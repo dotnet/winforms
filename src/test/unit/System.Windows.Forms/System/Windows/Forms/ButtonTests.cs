@@ -6,11 +6,15 @@
 using System.ComponentModel;
 using System.Drawing;
 using System.Reflection;
+using System.Windows.Forms.ButtonInternal;
 using System.Windows.Forms.Layout;
 using System.Windows.Forms.TestUtilities;
+
 using Moq;
+
 using Windows.Win32.System.Variant;
 using Windows.Win32.UI.Accessibility;
+
 using Point = System.Drawing.Point;
 using Size = System.Drawing.Size;
 
@@ -4021,7 +4025,7 @@ public class ButtonTests : AbstractButtonBaseTests
             Size = new Size(120, 40),
             VisualStylesMode = VisualStylesMode.Net11
         };
-        var adapter = (ButtonInternal.ButtonDarkModeAdapter)button.CreateStandardAdapter();
+        var adapter = button.CreateStandardAdapter() as ButtonDarkModeAdapter;
         object renderer = adapter.TestAccessor.Dynamic._buttonDarkModeRenderer;
         PropertyInfo rendererDpiProperty = renderer.GetType()
             .GetProperty("DeviceDpi", BindingFlags.Instance | BindingFlags.NonPublic)!;
@@ -4034,6 +4038,77 @@ public class ButtonTests : AbstractButtonBaseTests
 
         int rendererDpi = (int)rendererDpiProperty.GetValue(renderer)!;
         Assert.Equal(button.DeviceDpi, rendererDpi);
+    }
+
+    [WinFormsTheory]
+    [MemberData(nameof(BackgroundImageCases))]
+    public void ModernCheckableControl_BackgroundImage_CoversClientEdges(
+        bool isCheckBox,
+        bool autoSize,
+        FlatStyle flatStyle,
+        ImageLayout imageLayout)
+    {
+        using Bitmap backgroundImage = new(1, 1);
+        backgroundImage.SetPixel(0, 0, Color.Blue);
+
+        using Panel parent = new();
+        using ButtonBase control = isCheckBox ? new CheckBox() : new RadioButton();
+        control.VisualStylesMode = VisualStylesMode.Net11;
+        control.FlatStyle = flatStyle;
+        control.BackColor = Color.White;
+        control.BackgroundImage = backgroundImage;
+        control.BackgroundImageLayout = imageLayout;
+        control.Text = "Background image";
+        control.AutoSize = autoSize;
+        if (!autoSize)
+        {
+            control.Size = new Size(160, 32);
+        }
+
+        parent.Controls.Add(control);
+        if (autoSize)
+        {
+            Assert.Equal(control.GetPreferredSize(Size.Empty), control.Size);
+        }
+
+        ButtonBaseAdapter adapter = control.Adapter;
+        using Bitmap bitmap = new(control.Width, control.Height);
+        using Graphics graphics = Graphics.FromImage(bitmap);
+        using PaintEventArgs e = new(graphics, control.ClientRectangle);
+        Color expected = DisplayInformation.HighContrast ? control.BackColor : Color.Blue;
+
+        foreach (Action<PaintEventArgs, CheckState> paint in new Action<PaintEventArgs, CheckState>[]
+        {
+            adapter.PaintUp,
+            adapter.PaintOver,
+            adapter.PaintDown
+        })
+        {
+            graphics.Clear(Color.Magenta);
+            paint(e, CheckState.Unchecked);
+
+            Assert.Equal(expected.ToArgb(), bitmap.GetPixel(0, 0).ToArgb());
+            Assert.Equal(expected.ToArgb(), bitmap.GetPixel(control.Width - 1, 0).ToArgb());
+            Assert.Equal(expected.ToArgb(), bitmap.GetPixel(0, control.Height - 1).ToArgb());
+            Assert.Equal(expected.ToArgb(), bitmap.GetPixel(control.Width - 1, control.Height - 1).ToArgb());
+        }
+    }
+
+    public static IEnumerable<TheoryDataRow<bool, bool, FlatStyle, ImageLayout>> BackgroundImageCases()
+    {
+        foreach (bool isCheckBox in new[] { true, false })
+        {
+            foreach (bool autoSize in new[] { true, false })
+            {
+                foreach (FlatStyle flatStyle in new[] { FlatStyle.Standard, FlatStyle.Flat, FlatStyle.Popup })
+                {
+                    foreach (ImageLayout imageLayout in new[] { ImageLayout.Tile, ImageLayout.Stretch })
+                    {
+                        yield return (isCheckBox, autoSize, flatStyle, imageLayout);
+                    }
+                }
+            }
+        }
     }
 
     protected override ButtonBase CreateButton() => new SubButton();
