@@ -179,8 +179,206 @@ public partial class ApplicationTests
             Assert.Equal(SystemColorMode.System, Application.ColorMode);
             Assert.False(SystemColors.UseAlternativeColorSet ^ systemColorMode == SystemColorMode.Dark);
         });
+    }
 
-        Assert.Equal(RemoteExecutor.SuccessExitCode, handle.ExitCode);
+    [Fact]
+    public void Application_SetColorMode_RebuildsSystemBrushAndPenCaches()
+    {
+        using RemoteInvokeHandle handle = RemoteExecutor.Invoke(() =>
+        {
+            if (SystemInformation.HighContrast)
+            {
+                return;
+            }
+
+            Application.SetColorMode(SystemColorMode.Classic);
+            Brush classicBrush = SystemBrushes.Control;
+            Pen classicPen = SystemPens.Control;
+
+            Application.SetColorMode(SystemColorMode.Dark);
+            Brush darkBrush = SystemBrushes.Control;
+            Pen darkPen = SystemPens.Control;
+
+            AssertRenderedColor(darkBrush, darkPen);
+            Assert.NotSame(classicBrush, darkBrush);
+            Assert.NotSame(classicPen, darkPen);
+
+            Application.SetColorMode(SystemColorMode.Dark);
+            Assert.Same(darkBrush, SystemBrushes.Control);
+            Assert.Same(darkPen, SystemPens.Control);
+
+            Application.SetColorMode(SystemColorMode.Classic);
+            Brush restoredBrush = SystemBrushes.Control;
+            Pen restoredPen = SystemPens.Control;
+            AssertRenderedColor(restoredBrush, restoredPen);
+            Assert.NotSame(darkBrush, restoredBrush);
+            Assert.NotSame(darkPen, restoredPen);
+
+            static void AssertRenderedColor(Brush brush, Pen pen)
+            {
+                using Bitmap bitmap = new(5, 5);
+                using (Graphics graphics = Graphics.FromImage(bitmap))
+                {
+                    graphics.FillRectangle(brush, 0, 0, 1, 1);
+                    graphics.DrawLine(pen, 0, 2, 4, 2);
+                }
+
+                int expected = SystemColors.Control.ToArgb();
+                Assert.Equal(expected, bitmap.GetPixel(0, 0).ToArgb());
+                Assert.Equal(expected, bitmap.GetPixel(2, 2).ToArgb());
+            }
+        });
+    }
+
+    [WinFormsFact]
+    public void Application_SetColorMode_FromUserPreferenceChanged_ReopenedToolStripMatchesFreshDarkRendering()
+    {
+        using RemoteInvokeHandle handle = RemoteExecutor.Invoke(() =>
+        {
+            if (SystemInformation.HighContrast)
+            {
+                return;
+            }
+
+            Application.SetColorMode(SystemColorMode.Classic);
+            _ = CaptureToolStrip();
+
+            UserPreferenceChangedEventHandler onUserPreferenceChanged = (_, e) =>
+            {
+                if (e.Category == UserPreferenceCategory.Color)
+                {
+                    Application.SetColorMode(SystemColorMode.Dark);
+                }
+            };
+
+            SystemEvents.UserPreferenceChanged += onUserPreferenceChanged;
+            try
+            {
+                using ManualResetEventSlim preferenceChangeCompleted = new();
+                Exception preferenceChangeException = null;
+                Thread preferenceChangeThread = new(() =>
+                {
+                    try
+                    {
+                        SystemEventsHelper.SendMessageOnUserPreferenceChanged(UserPreferenceCategory.Color);
+                    }
+                    catch (Exception exception)
+                    {
+                        preferenceChangeException = exception;
+                    }
+                    finally
+                    {
+                        preferenceChangeCompleted.Set();
+                    }
+                });
+
+                preferenceChangeThread.Start();
+                // SetColorMode sends a synchronous color-change notification back to this UI thread.
+                while (!preferenceChangeCompleted.IsSet)
+                {
+                    Application.DoEvents();
+                    Thread.Yield();
+                }
+
+                preferenceChangeThread.Join();
+                Assert.Null(preferenceChangeException);
+            }
+            finally
+            {
+                SystemEvents.UserPreferenceChanged -= onUserPreferenceChanged;
+            }
+
+            Assert.Equal(SystemColorMode.Dark, Application.ColorMode);
+            (Size Size, Rectangle SeparatorBounds, Rectangle ArrowBounds, int[] Pixels) reopened = CaptureToolStrip();
+
+            (Size Size, Rectangle SeparatorBounds, Rectangle ArrowBounds, int[] Pixels) freshDark = default;
+            Exception renderException = null;
+            // A new STA thread starts with cold per-thread caches, like a fresh dark-mode launch.
+            Thread freshDarkThread = new(() =>
+            {
+                try
+                {
+                    freshDark = CaptureToolStrip();
+                }
+                catch (Exception exception)
+                {
+                    renderException = exception;
+                }
+            });
+            freshDarkThread.SetApartmentState(ApartmentState.STA);
+            freshDarkThread.Start();
+            freshDarkThread.Join();
+
+            Assert.Null(renderException);
+            Assert.Equal(freshDark.Size, reopened.Size);
+            Assert.False(reopened.SeparatorBounds.IsEmpty);
+            Assert.False(reopened.ArrowBounds.IsEmpty);
+            Assert.Equal(freshDark.SeparatorBounds, reopened.SeparatorBounds);
+            Assert.Equal(freshDark.ArrowBounds, reopened.ArrowBounds);
+            AssertPixelsMatch(freshDark, reopened, reopened.SeparatorBounds, "ToolStripSeparator");
+            AssertPixelsMatch(freshDark, reopened, reopened.ArrowBounds, "ToolStripSplitButton arrow");
+
+            static (Size Size, Rectangle SeparatorBounds, Rectangle ArrowBounds, int[] Pixels) CaptureToolStrip()
+            {
+                using Form form = new()
+                {
+                    ClientSize = new Size(320, 70),
+                    ShowInTaskbar = false,
+                    StartPosition = FormStartPosition.Manual
+                };
+
+                ToolStrip toolStrip = new()
+                {
+                    AutoSize = false,
+                    GripStyle = ToolStripGripStyle.Hidden,
+                    Size = new Size(320, 35)
+                };
+                ToolStripSplitButton splitButton = new("A");
+                ToolStripSeparator separator = new();
+                toolStrip.Items.AddRange([splitButton, separator, new ToolStripSplitButton("B")]);
+                form.Controls.Add(toolStrip);
+                form.Show();
+                Application.DoEvents();
+
+                Rectangle arrowBounds = splitButton.DropDownButtonBounds;
+                arrowBounds.Offset(splitButton.Bounds.Location);
+
+                using Bitmap bitmap = new(toolStrip.Size.Width, toolStrip.Size.Height);
+                toolStrip.DrawToBitmap(bitmap, new Rectangle(Point.Empty, toolStrip.Size));
+
+                int[] pixels = new int[bitmap.Width * bitmap.Height];
+                for (int y = 0; y < bitmap.Height; y++)
+                {
+                    for (int x = 0; x < bitmap.Width; x++)
+                    {
+                        pixels[y * bitmap.Width + x] = bitmap.GetPixel(x, y).ToArgb();
+                    }
+                }
+
+                (Size Size, Rectangle SeparatorBounds, Rectangle ArrowBounds, int[] Pixels) snapshot =
+                    (bitmap.Size, separator.Bounds, arrowBounds, pixels);
+                form.Close();
+                return snapshot;
+            }
+
+            static void AssertPixelsMatch(
+                (Size Size, Rectangle SeparatorBounds, Rectangle ArrowBounds, int[] Pixels) expected,
+                (Size Size, Rectangle SeparatorBounds, Rectangle ArrowBounds, int[] Pixels) actual,
+                Rectangle bounds,
+                string itemName)
+            {
+                for (int y = bounds.Top; y < bounds.Bottom; y++)
+                {
+                    for (int x = bounds.Left; x < bounds.Right; x++)
+                    {
+                        int index = y * expected.Size.Width + x;
+                        Assert.True(
+                            expected.Pixels[index] == actual.Pixels[index],
+                            $"{itemName} differs at ({x}, {y}): expected 0x{expected.Pixels[index]:X8}, got 0x{actual.Pixels[index]:X8}.");
+                    }
+                }
+            }
+        });
     }
 
     [Theory]

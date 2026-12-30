@@ -1,8 +1,9 @@
-// Licensed to the .NET Foundation under one or more agreements.
+﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Drawing.Drawing2D;
 using System.Drawing.Internal;
+using Microsoft.DotNet.RemoteExecutor;
 using Microsoft.Win32;
 using Windows.Win32;
 using PixelFormat = System.Drawing.Imaging.PixelFormat;
@@ -264,6 +265,92 @@ public class SystemPensTests
                 Assert.Equal(expected[i], elements[i], 0.0001f);
             }
         }
+    }
+
+    [Fact]
+    public void FromSystemColor_AlternativeColorSetChange_RebuildsPerThreadCache()
+    {
+        using RemoteInvokeHandle handle = RemoteExecutor.Invoke(() =>
+        {
+#pragma warning disable SYSLIB5002 // SystemColors.UseAlternativeColorSet is experimental.
+            bool original = SystemColors.UseAlternativeColorSet;
+            using ManualResetEventSlim workerCacheInitialized = new();
+            using ManualResetEventSlim resumeWorker = new();
+            Pen? workerPenBefore = null;
+            Pen? workerPenAfter = null;
+            Pen? workerPenRepeated = null;
+            int workerPixel = 0;
+            Exception? workerException = null;
+            Thread? worker = null;
+            bool workerStarted = false;
+
+            try
+            {
+                SystemColors.UseAlternativeColorSet = false;
+                Pen currentThreadPenBefore = SystemPens.Control;
+
+                worker = new Thread(() =>
+                {
+                    try
+                    {
+                        workerPenBefore = SystemPens.Control;
+                    }
+                    catch (Exception exception)
+                    {
+                        workerException = exception;
+                    }
+                    finally
+                    {
+                        workerCacheInitialized.Set();
+                    }
+
+                    if (workerException is null)
+                    {
+                        resumeWorker.Wait();
+
+                        try
+                        {
+                            workerPenAfter = SystemPens.Control;
+                            workerPenRepeated = SystemPens.Control;
+                            workerPixel = DrawPixel(workerPenAfter);
+                        }
+                        catch (Exception exception)
+                        {
+                            workerException = exception;
+                        }
+                    }
+                });
+                worker.Start();
+                workerStarted = true;
+                workerCacheInitialized.Wait();
+
+                SystemColors.UseAlternativeColorSet = true;
+                Pen currentThreadPenAfter = SystemPens.Control;
+                resumeWorker.Set();
+                worker.Join();
+
+                Assert.Null(workerException);
+                Assert.NotNull(workerPenBefore);
+                Assert.NotNull(workerPenAfter);
+                Assert.Equal(SystemColors.Control.ToArgb(), DrawPixel(currentThreadPenAfter));
+                Assert.Equal(SystemColors.Control.ToArgb(), workerPixel);
+                Assert.NotSame(currentThreadPenBefore, currentThreadPenAfter);
+                Assert.NotSame(workerPenBefore, workerPenAfter);
+                Assert.Same(currentThreadPenAfter, SystemPens.Control);
+                Assert.Same(workerPenAfter, workerPenRepeated);
+            }
+            finally
+            {
+                resumeWorker.Set();
+                if (workerStarted)
+                {
+                    worker!.Join();
+                }
+
+                SystemColors.UseAlternativeColorSet = original;
+            }
+#pragma warning restore SYSLIB5002
+        });
     }
 
     // The shared pens are cached per thread so that threads never use the same GDI+ pen at once.
