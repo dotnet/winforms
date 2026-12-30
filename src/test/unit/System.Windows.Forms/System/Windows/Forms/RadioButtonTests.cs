@@ -5,8 +5,10 @@
 
 using System.ComponentModel;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Runtime.CompilerServices;
 using System.Windows.Forms.TestUtilities;
+using Microsoft.DotNet.RemoteExecutor;
 using Windows.Win32.System.Variant;
 using Windows.Win32.UI.Accessibility;
 using Point = System.Drawing.Point;
@@ -790,6 +792,172 @@ public class RadioButtonTests : AbstractButtonBaseTests
         }
     }
 
+    [WinFormsTheory]
+    [InlineData(96, false, false, true)]
+    [InlineData(96, true, false, true)]
+    [InlineData(96, false, true, true)]
+    [InlineData(96, true, true, true)]
+    [InlineData(96, false, false, false)]
+    [InlineData(96, true, true, false)]
+    [InlineData(144, false, false, true)]
+    [InlineData(192, true, false, true)]
+    public void RadioButton_InheritedNet11_OnPaint_GlyphIsConsistentAcrossFlatStyles(
+        int deviceDpi,
+        bool hovered,
+        bool isChecked,
+        bool enabled)
+    {
+        RemoteExecutor.Invoke(static (dpiValue, hoveredValue, checkedValue, enabledValue) =>
+        {
+            Assert.True(Application.SetHighDpiMode(HighDpiMode.PerMonitorV2));
+            Assert.True(ScaleHelper.IsThreadPerMonitorV2Aware);
+            int dpi = int.Parse(dpiValue);
+            bool isHovered = bool.Parse(hoveredValue);
+            using SystemVisualSettingsTestScope settingsScope = new(clientAreaAnimationEnabled: false);
+            using Form form = new()
+            {
+                AutoScaleMode = AutoScaleMode.None,
+                VisualStylesMode = VisualStylesMode.Net11,
+                BackColor = Color.Magenta
+            };
+
+            Size bitmapSize = new(80 * dpi / 96, 40 * dpi / 96);
+            using Bitmap standard = new(bitmapSize.Width, bitmapSize.Height);
+            using Bitmap flat = new(bitmapSize.Width, bitmapSize.Height);
+            using Bitmap popup = new(bitmapSize.Width, bitmapSize.Height);
+            PaintGlyph(standard, FlatStyle.Standard);
+            PaintGlyph(flat, FlatStyle.Flat);
+            PaintGlyph(popup, FlatStyle.Popup);
+
+            Assert.True(CountPixels(standard, form.BackColor) < standard.Width * standard.Height);
+            for (int y = 0; y < standard.Height; y++)
+            {
+                for (int x = 0; x < standard.Width; x++)
+                {
+                    Assert.Equal(standard.GetPixel(x, y), flat.GetPixel(x, y));
+                    Assert.Equal(standard.GetPixel(x, y), popup.GetPixel(x, y));
+                }
+            }
+
+            void PaintGlyph(Bitmap bitmap, FlatStyle style)
+            {
+                using RadioButton control = new()
+                {
+                    AutoSize = false,
+                    AutoCheck = false,
+                    FlatStyle = style,
+                    VisualStylesMode = VisualStylesMode.Inherit,
+                    Checked = bool.Parse(checkedValue),
+                    Enabled = bool.Parse(enabledValue),
+                    Text = string.Empty,
+                    Size = bitmapSize,
+                    BackColor = form.BackColor
+                };
+                form.Controls.Add(control);
+                control.DeviceDpiInternal = dpi;
+                control.FlatAppearance.BorderColor = Color.Lime;
+                Assert.Equal(dpi, control.DeviceDpi);
+                Assert.IsType<ButtonInternal.RadioButtonModernAdapter>(control.Adapter);
+                Assert.False(control.Focused);
+                if (isHovered)
+                {
+                    control.TestAccessor.Dynamic.OnMouseEnter(EventArgs.Empty);
+                }
+
+                control.RadioGlyphRenderer.SetInteractionState(isHovered, focused: false);
+                control.RadioGlyphRenderer.EndAnimation();
+                using Graphics graphics = Graphics.FromImage(bitmap);
+                graphics.Clear(form.BackColor);
+                graphics.PixelOffsetMode = PixelOffsetMode.HighSpeed;
+                using PaintEventArgs e = new(graphics, control.ClientRectangle);
+
+                control.TestAccessor.Dynamic.OnPaint(e);
+
+                Assert.Equal(PixelOffsetMode.HighSpeed, graphics.PixelOffsetMode);
+            }
+        }, deviceDpi.ToString(), hovered.ToString(), isChecked.ToString(), enabled.ToString()).Dispose();
+    }
+
+    [WinFormsTheory]
+    [InlineData(96, 16, 1)]
+    [InlineData(120, 20, 1)]
+    [InlineData(144, 24, 2)]
+    [InlineData(192, 32, 2)]
+    public void RadioButton_ModernGlyph_HoveredBorderStaysInsideBounds(
+        int deviceDpi,
+        int glyphSize,
+        int borderThickness)
+    {
+        RemoteExecutor.Invoke(static (dpiValue, sizeValue, thicknessValue) =>
+        {
+            Assert.True(Application.SetHighDpiMode(HighDpiMode.PerMonitorV2));
+            Assert.True(ScaleHelper.IsThreadPerMonitorV2Aware);
+            int size = int.Parse(sizeValue);
+            int thickness = int.Parse(thicknessValue);
+            using RadioButton control = new() { DeviceDpiInternal = int.Parse(dpiValue) };
+            Assert.Equal(int.Parse(dpiValue), control.DeviceDpi);
+            Rectangle bounds = new(4, 4, size, size);
+            using Bitmap bitmap = new(size + 8, size + 8);
+            using Graphics graphics = Graphics.FromImage(bitmap);
+            graphics.Clear(Color.Magenta);
+            graphics.PixelOffsetMode = PixelOffsetMode.Default;
+            graphics.SmoothingMode = SmoothingMode.None;
+
+            control.RadioGlyphRenderer.DrawGlyph(
+                graphics,
+                bounds,
+                enabled: true,
+                hovered: true,
+                focused: false,
+                customOnColor: null,
+                customBorderColor: Color.Lime);
+
+            Color borderColor = SystemInformation.HighContrast ? SystemColors.WindowText : Color.Lime;
+            Color fillColor = SystemInformation.HighContrast
+                ? SystemColors.Window
+                : Application.IsDarkModeEnabled
+                    ? Color.FromArgb(0x2D, 0x2D, 0x2D)
+                    : Color.White;
+            int center = 4 + (size / 2);
+            for (int offset = 0; offset <= thickness; offset++)
+            {
+                Color expected = offset < thickness ? borderColor : fillColor;
+                Color other = offset < thickness ? fillColor : borderColor;
+                AssertEdgeColor(expected, other, bitmap.GetPixel(center, bounds.Top + offset));
+                AssertEdgeColor(expected, other, bitmap.GetPixel(center, bounds.Bottom - 1 - offset));
+                AssertEdgeColor(expected, other, bitmap.GetPixel(bounds.Left + offset, center));
+                AssertEdgeColor(expected, other, bitmap.GetPixel(bounds.Right - 1 - offset, center));
+            }
+
+            for (int y = 0; y < bitmap.Height; y++)
+            {
+                for (int x = 0; x < bitmap.Width; x++)
+                {
+                    if (!bounds.Contains(x, y))
+                    {
+                        Assert.Equal(Color.Magenta.ToArgb(), bitmap.GetPixel(x, y).ToArgb());
+                    }
+                }
+            }
+
+            Assert.Equal(PixelOffsetMode.Default, graphics.PixelOffsetMode);
+            Assert.Equal(SmoothingMode.None, graphics.SmoothingMode);
+
+            static void AssertEdgeColor(Color expected, Color other, Color actual)
+            {
+                // Curved edges are antialiased; the intended color must cover most of each sampled pixel.
+                int expectedDistance = ColorDistance(expected, actual);
+                int otherDistance = ColorDistance(other, actual);
+                Assert.True(
+                    expectedDistance < otherDistance,
+                    $"Expected {actual} to be closer to {expected} than {other}.");
+            }
+
+            static int ColorDistance(Color first, Color second)
+                => Math.Abs(first.R - second.R) + Math.Abs(first.G - second.G) + Math.Abs(first.B - second.B);
+        }, deviceDpi.ToString(), glyphSize.ToString(), borderThickness.ToString()).Dispose();
+    }
+
     [WinFormsFact]
     public void RadioButton_ModernGlyph_DefaultCheckedColorUsesWindowsAccent()
     {
@@ -807,7 +975,6 @@ public class RadioButtonTests : AbstractButtonBaseTests
         renderer.DrawGlyph(
             graphics,
             new Rectangle(4, 4, 16, 16),
-            FlatStyle.Standard,
             enabled: true,
             hovered: false,
             focused: false,
@@ -875,7 +1042,6 @@ public class RadioButtonTests : AbstractButtonBaseTests
         renderer.DrawGlyph(
             graphics,
             new Rectangle(4, 4, 16, 16),
-            FlatStyle.Standard,
             enabled: true,
             hovered: false,
             focused: false,

@@ -76,7 +76,6 @@ internal sealed class AnimatedRadioGlyphRenderer : AnimatedControlRenderer
     internal void DrawGlyph(
         Graphics graphics,
         Rectangle bounds,
-        FlatStyle flatStyle,
         bool enabled,
         bool hovered,
         bool focused,
@@ -141,19 +140,21 @@ internal sealed class AnimatedRadioGlyphRenderer : AnimatedControlRenderer
         try
         {
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
 
             using (var brush = activeBackColor.GetCachedSolidBrushScope())
             {
                 graphics.FillEllipse(brush, outerBounds);
             }
 
-            int borderThickness = Math.Max(
-                1,
-                Control.LogicalToDeviceUnits(flatStyle == FlatStyle.Popup ? 2 : 1));
+            int borderThickness = Math.Max(1, Control.LogicalToDeviceUnits(1));
+            using GraphicsPath borderPath = new();
+            borderPath.AddEllipse(outerBounds);
+            borderPath.AddEllipse(RectangleF.Inflate(outerBounds, -borderThickness, -borderThickness));
 
-            using (var pen = new Pen(activeBorderColor, borderThickness))
+            using (var borderBrush = activeBorderColor.GetCachedSolidBrushScope())
             {
-                graphics.DrawEllipse(pen, outerBounds);
+                graphics.FillPath(borderBrush, borderPath);
             }
 
             if (_dotScaleCurrent > 0.001f)

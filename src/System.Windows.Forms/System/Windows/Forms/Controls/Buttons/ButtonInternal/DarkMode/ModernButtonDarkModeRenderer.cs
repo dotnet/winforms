@@ -91,6 +91,7 @@ internal sealed class ModernButtonDarkModeRenderer : ButtonDarkModeRendererBase
         try
         {
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
 
             RectangleF pathBounds = GetPathBounds(bounds);
             float radius = GetCornerRadius(focused, isDefault);
@@ -136,6 +137,7 @@ internal sealed class ModernButtonDarkModeRenderer : ButtonDarkModeRendererBase
         try
         {
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
 
             if (FocusRingThickness == 0)
             {
@@ -212,8 +214,8 @@ internal sealed class ModernButtonDarkModeRenderer : ButtonDarkModeRendererBase
         => new(
             bounds.X,
             bounds.Y,
-            Math.Max(1, bounds.Width - 1),
-            Math.Max(1, bounds.Height - 1));
+            Math.Max(1, bounds.Width),
+            Math.Max(1, bounds.Height));
 
     private static RectangleF Inset(RectangleF bounds, float inset)
         => new(

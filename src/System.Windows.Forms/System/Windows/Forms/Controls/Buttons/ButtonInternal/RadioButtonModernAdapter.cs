@@ -94,7 +94,6 @@ internal sealed class RadioButtonModernAdapter : RadioButtonBaseAdapter
         Control.RadioGlyphRenderer.DrawGlyph(
             graphics,
             layout.CheckBounds,
-            _flatStyle,
             Control.Enabled,
             Control.MouseIsOver,
             Control.Focused && Control.ShowFocusCues,
