@@ -162,6 +162,7 @@ public unsafe partial class Control :
 
     internal const string DarkModeIdentifier = "DarkMode";
     internal const string ExplorerThemeIdentifier = "Explorer";
+    internal const string DarkThemeIdentifier = "DarkTheme";
     internal const string ItemsViewThemeIdentifier = "ItemsView";
     internal const string ComboBoxButtonThemeIdentifier = "CFD";
     internal const string BannerContainerThemeIdentifier = "FileExplorerBannerContainer";
@@ -521,6 +522,55 @@ public unsafe partial class Control :
     ///  </para>
     /// </remarks>
     internal bool? DarkModeRequestState { get; set; }
+
+    /// <summary>
+    ///  The name of the visual style theme that gets applied to the control's window in dark mode.
+    /// </summary>
+    private protected virtual string DarkModeThemeName => $"{DarkModeIdentifier}_{ExplorerThemeIdentifier}";
+
+    /// <summary>
+    ///  The name of the dark mode theme for the native radio button and group box.
+    /// </summary>
+    /// <remarks>
+    ///  <para>
+    ///   The native button control takes its text color from the theme and ignores the one set in response to
+    ///   <c>WM_CTLCOLORSTATIC</c>. The dark Explorer theme has no light text color for radio buttons and group boxes,
+    ///   so their text is black on a dark background. The "DarkTheme" theme does have one, but older Windows versions
+    ///   don't include it. Those would fall back to the light theme, so they keep using the Explorer theme.
+    ///  </para>
+    /// </remarks>
+    private protected static string DarkModeButtonTextThemeName
+    {
+        get
+        {
+            const string DarkThemeName = $"{DarkModeIdentifier}_{DarkThemeIdentifier}";
+            VisualStyles.VisualStyleElement radioButton = VisualStyles.VisualStyleElement.Button.RadioButton.UncheckedNormal;
+
+            using PInvoke.OpenThemeDataScope theme = new(HWND.Null, $"{DarkThemeName}::{radioButton.ClassName}");
+
+            return !theme.IsNull
+                && PInvoke.GetThemeColor(
+                    theme,
+                    radioButton.Part,
+                    radioButton.State,
+                    (THEME_PROPERTY_SYMBOL_ID)VisualStyles.ColorProperty.TextColor,
+                    out _).Succeeded
+                        ? DarkThemeName
+                        : $"{DarkModeIdentifier}_{ExplorerThemeIdentifier}";
+        }
+    }
+
+    /// <summary>
+    ///  Applies <see cref="DarkModeThemeName"/> to the control's window, if dark mode is enabled and
+    ///  the control takes part in it.
+    /// </summary>
+    private protected void ApplyDarkModeTheme()
+    {
+        if (IsHandleCreated && Application.IsDarkModeEnabled && DarkModeRequestState is true)
+        {
+            _ = PInvoke.SetWindowTheme(HWND, DarkModeThemeName, pszSubIdList: null);
+        }
+    }
 
     /// <summary>
     ///  The Accessibility Object for this Control
@@ -8071,14 +8121,9 @@ public unsafe partial class Control :
                 SetExtendedState(ExtendedStates.SetScrollPosition, false);
             }
 
-            if (Application.IsDarkModeEnabled
-                && DarkModeRequestState is true
-                && !RecreatingHandle)
+            if (!RecreatingHandle)
             {
-                _ = PInvoke.SetWindowTheme(
-                    hwnd: HWND,
-                    pszSubAppName: $"{DarkModeIdentifier}_{ExplorerThemeIdentifier}",
-                    pszSubIdList: null);
+                ApplyDarkModeTheme();
             }
 
             if (IsUpdating())
@@ -10180,14 +10225,7 @@ public unsafe partial class Control :
             // often also recreates the handles of any child controls, and we want to
             // ensure that the theming is applied to all child controls as well.
 
-            if (Application.IsDarkModeEnabled
-                && DarkModeRequestState is true)
-            {
-                _ = PInvoke.SetWindowTheme(
-                    hwnd: HWND,
-                    pszSubAppName: $"{DarkModeIdentifier}_{ExplorerThemeIdentifier}",
-                    pszSubIdList: null);
-            }
+            ApplyDarkModeTheme();
 
             // Restore control focus
             if (focused)

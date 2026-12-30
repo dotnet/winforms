@@ -112,6 +112,8 @@ public partial class GroupBox : Control
     {
         get
         {
+            SetStyle(ControlStyles.ApplyThemingImplicitly, true);
+
             CreateParams cp = base.CreateParams;
             if (!OwnerDraw)
             {
@@ -235,6 +237,9 @@ public partial class GroupBox : Control
     }
 
     private bool OwnerDraw => FlatStyle != FlatStyle.System;
+
+    private protected override string DarkModeThemeName =>
+        OwnerDraw ? base.DarkModeThemeName : DarkModeButtonTextThemeName;
 
     /// <summary>
     ///  Gets or sets a value indicating whether the user may press the TAB key to give the focus to the
