@@ -31,7 +31,7 @@ public partial class ComboBox
     {
         get
         {
-            if (DrawMode != DrawMode.Normal)
+            if (DrawMode != DrawMode.Normal && ItemHeight != FontHeight + 2)
             {
                 return ItemHeight
                     + (2 * SystemInformation.FixedFrameBorderSize.Height);
@@ -148,7 +148,8 @@ public partial class ComboBox
         int selectionFieldItemHeight = 0;
 
         if (DropDownStyle != ComboBoxStyle.Simple
-            && DrawMode == DrawMode.Normal)
+            && (DrawMode == DrawMode.Normal
+                || (usesModernMetrics && ItemHeight == FontHeight + 2)))
         {
             int desiredHeight = usesModernMetrics
                 ? ModernPreferredHeight
