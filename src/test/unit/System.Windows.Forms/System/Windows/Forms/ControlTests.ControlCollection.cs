@@ -1201,6 +1201,61 @@ public class ControlControlCollectionTests
         Assert.Throws<ArgumentException>(() => collection.Add(grandparent));
     }
 
+    [WinFormsTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ControlCollection_Add_ControlRefusesParent_DoesNotKeepControl(bool createOwnerHandle)
+    {
+        using Control owner = new();
+        using Control child = new();
+        using TabPage page = new();
+        owner.Controls.Add(child);
+        if (createOwnerHandle)
+        {
+            owner.CreateControl();
+        }
+
+        Assert.Throws<ArgumentException>(() => owner.Controls.Add(page));
+        Assert.Same(child, Assert.Single(owner.Controls));
+        Assert.Null(page.Parent);
+
+        // The control can still be added to a parent that it accepts.
+        using TabControl tabControl = new();
+        tabControl.Controls.Add(page);
+        Assert.Same(tabControl, page.Parent);
+    }
+
+    [WinFormsFact]
+    public void ControlCollection_Clear_AfterControlRefusedParent_Success()
+    {
+        using Control owner = new();
+        using Control child = new();
+        using TabPage page = new();
+        owner.Controls.Add(child);
+        Assert.Throws<ArgumentException>(() => owner.Controls.Add(page));
+
+        // Clear never ends if the refused control is still in the collection, so check that first.
+        Assert.False(owner.Controls.Contains(page));
+        owner.Controls.Clear();
+        Assert.Empty(owner.Controls);
+        Assert.Null(child.Parent);
+    }
+
+    [WinFormsFact]
+    public void ControlCollection_Add_ParentChangedThrows_KeepsControl()
+    {
+        using Control owner = new();
+        using Control child = new();
+        EventHandler handler = (sender, e) => throw new InvalidOperationException();
+        child.ParentChanged += handler;
+
+        // The parent is already set when the event is raised, so the control stays added.
+        Assert.Throws<InvalidOperationException>(() => owner.Controls.Add(child));
+        child.ParentChanged -= handler;
+        Assert.Same(child, Assert.Single(owner.Controls));
+        Assert.Same(owner, child.Parent);
+    }
+
     [WinFormsFact]
     public void ControlCollection_AddRange_Invoke_Success()
     {

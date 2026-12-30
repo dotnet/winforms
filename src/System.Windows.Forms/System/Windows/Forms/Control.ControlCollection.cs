@@ -101,6 +101,13 @@ public partial class Control
                     // you could end up with a control half reparented.
                     value.AssignParent(Owner);
                 }
+                catch when (value._parent != Owner)
+                {
+                    // The control refused the parent, such as a TabPage outside a TabControl. Don't keep it in the
+                    // collection without a parent: Remove would ignore it and Clear would never end.
+                    InnerList.Remove(value);
+                    throw;
+                }
                 finally
                 {
                     if (oldParent != value._parent && (Owner._state & States.Created) != 0)
