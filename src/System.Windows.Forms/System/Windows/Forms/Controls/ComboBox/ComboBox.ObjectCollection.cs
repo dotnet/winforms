@@ -348,6 +348,11 @@ public partial class ComboBox
                         }
                     }
                 }
+                else if (index <= _owner._selectedIndex)
+                {
+                    // Keep the same item selected, as the native control does once the handle is created.
+                    _owner._selectedIndex++;
+                }
             }
         }
 
