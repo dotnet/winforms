@@ -328,6 +328,7 @@ public partial class FormTests
             _ = form.Handle;
         }
 
+        ThreadExceptionEventHandler previousHandler = Application.ThreadContext.FromCurrent()._threadExceptionHandler;
         Exception callbackException = null;
         Application.ThreadException += OnThreadException;
         try
@@ -354,6 +355,10 @@ public partial class FormTests
         finally
         {
             Application.ThreadException -= OnThreadException;
+            if (previousHandler is not null)
+            {
+                Application.ThreadException += previousHandler;
+            }
         }
 
         void OnThreadException(object sender, ThreadExceptionEventArgs e) => callbackException = e.Exception;
@@ -810,6 +815,7 @@ public partial class FormTests
         }
 
         await DrainShowAsyncCallbacksAsync();
+        ThreadExceptionEventHandler previousHandler = Application.ThreadContext.FromCurrent()._threadExceptionHandler;
         Exception callbackException = null;
         Application.ThreadException += OnThreadException;
         try
@@ -843,6 +849,10 @@ public partial class FormTests
         finally
         {
             Application.ThreadException -= OnThreadException;
+            if (previousHandler is not null)
+            {
+                Application.ThreadException += previousHandler;
+            }
         }
 
         void OnThreadException(object sender, ThreadExceptionEventArgs e) => callbackException = e.Exception;
