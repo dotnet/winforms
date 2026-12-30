@@ -6,6 +6,7 @@
 using System.ComponentModel;
 using System.Drawing;
 using System.Reflection;
+using System.Runtime.ExceptionServices;
 using System.Windows.Forms.TestUtilities;
 using Microsoft.DotNet.RemoteExecutor;
 using Point = System.Drawing.Point;
@@ -545,6 +546,219 @@ public class ContainerControlTests
         child.Bounds.Should().Be(expected);
         child.ResetFont();
         child.Bounds.Should().Be(expected);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ContainerControl_Font_Set_ScalesHandlelessInheritedContainerOnce(bool createHandleOnResize)
+    {
+        using Font font = new(Control.DefaultFont.FontFamily, Control.DefaultFont.Size * 2);
+        using ContainerControl parent = new()
+        {
+            AutoScaleMode = AutoScaleMode.Font
+        };
+        using ContainerControl container = new()
+        {
+            Bounds = new Rectangle(40, 50, 100, 80),
+            Visible = false
+        };
+        using ContainerControl child = new()
+        {
+            Bounds = new Rectangle(20, 30, 40, 50),
+            Visible = false
+        };
+        parent.Controls.Add(container);
+        container.Controls.Add(child);
+        Assert.NotEqual(IntPtr.Zero, parent.Handle);
+        parent.PerformAutoScale();
+        Assert.False(container.IsHandleCreated);
+        Assert.False(child.IsHandleCreated);
+
+        SizeF dimensions = parent.CurrentAutoScaleDimensions;
+        Rectangle containerBounds = container.Bounds;
+        Rectangle childBounds = child.Bounds;
+        int fontChanged = 0;
+        container.Resize += (_, _) =>
+        {
+            if (createHandleOnResize)
+            {
+                _ = container.Handle;
+            }
+        };
+        container.FontChanged += (_, _) => fontChanged++;
+
+        parent.Font = font;
+
+        SizeF factor = ContainerControl.GetCurrentAutoScaleFactor(parent.CurrentAutoScaleDimensions, dimensions);
+        container.Bounds.Should().Be(new Rectangle(
+            (int)Math.Round(containerBounds.X * factor.Width),
+            (int)Math.Round(containerBounds.Y * factor.Height),
+            (int)Math.Round(containerBounds.Width * factor.Width),
+            (int)Math.Round(containerBounds.Height * factor.Height)));
+        child.Bounds.Should().Be(new Rectangle(
+            (int)Math.Round(childBounds.X * factor.Width),
+            (int)Math.Round(childBounds.Y * factor.Height),
+            (int)Math.Round(childBounds.Width * factor.Width),
+            (int)Math.Round(childBounds.Height * factor.Height)));
+        container.IsHandleCreated.Should().Be(createHandleOnResize);
+        fontChanged.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ContainerControl_Font_Set_NonUserPaintContainerPreservesHandleAndNativeFont(bool createHandleBeforeFontChange)
+    {
+        using RemoteInvokeHandle handle = RemoteExecutor.Invoke(handleCreated =>
+        {
+            Application.SetHighDpiMode(HighDpiMode.PerMonitorV2).Should().BeTrue();
+            Exception exception = null;
+            Thread thread = new(() =>
+            {
+                try
+                {
+                    ScaleHelper.IsThreadPerMonitorV2Aware.Should().BeTrue();
+                    ScaleHelper.IsScalingRequirementMet.Should().BeTrue();
+                    bool createHandle = bool.Parse(handleCreated);
+                    using Font font = new(Control.DefaultFont.FontFamily, Control.DefaultFont.Size * 2);
+                    using ContainerControl parent = new() { AutoScaleMode = AutoScaleMode.Font };
+                    using NativeFontContainer container = new()
+                    {
+                        Bounds = new Rectangle(40, 50, 100, 80),
+                        Visible = false
+                    };
+                    using Button child = new() { Bounds = new Rectangle(20, 30, 40, 50) };
+                    parent.Controls.Add(container);
+                    container.Controls.Add(child);
+                    Assert.NotEqual(IntPtr.Zero, parent.Handle);
+                    parent.PerformAutoScale();
+                    Assert.False(container.IsHandleCreated);
+                    Assert.False(child.IsHandleCreated);
+                    int handleCreatedCount = 0;
+                    container.HandleCreated += (_, _) => handleCreatedCount++;
+                    if (createHandle)
+                    {
+                        Assert.NotEqual(IntPtr.Zero, container.Handle);
+                    }
+
+                    int fontMessageCount = container.FontMessageCount;
+                    SizeF dimensions = parent.CurrentAutoScaleDimensions;
+                    Rectangle containerBounds = container.Bounds;
+                    Rectangle childBounds = child.Bounds;
+
+                    parent.Font = font;
+
+                    SizeF factor = ContainerControl.GetCurrentAutoScaleFactor(parent.CurrentAutoScaleDimensions, dimensions);
+                    factor.Width.Should().BeGreaterThan(1);
+                    factor.Height.Should().BeGreaterThan(1);
+                    container.Bounds.Should().Be(new Rectangle(
+                        (int)Math.Round(containerBounds.X * factor.Width),
+                        (int)Math.Round(containerBounds.Y * factor.Height),
+                        (int)Math.Round(containerBounds.Width * factor.Width),
+                        (int)Math.Round(containerBounds.Height * factor.Height)));
+                    child.Bounds.Should().Be(new Rectangle(
+                        (int)Math.Round(childBounds.X * factor.Width),
+                        (int)Math.Round(childBounds.Y * factor.Height),
+                        (int)Math.Round(childBounds.Width * factor.Width),
+                        (int)Math.Round(childBounds.Height * factor.Height)));
+                    container.Font.Should().BeSameAs(font);
+                    container.IsHandleCreated.Should().Be(createHandle);
+                    handleCreatedCount.Should().Be(createHandle ? 1 : 0);
+
+                    if (!createHandle)
+                    {
+                        container.FontMessageCount.Should().Be(fontMessageCount);
+                        Assert.NotEqual(IntPtr.Zero, container.Handle);
+                    }
+
+                    handleCreatedCount.Should().Be(1);
+                    container.FontMessageCount.Should().BeGreaterThan(fontMessageCount);
+                    container.LastFontHandle.Should().Be((nint)(WPARAM)container.FontHandle);
+                }
+                catch (Exception ex)
+                {
+                    exception = ex;
+                }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+            if (exception is not null)
+            {
+                ExceptionDispatchInfo.Capture(exception).Throw();
+            }
+        }, createHandleBeforeFontChange.ToString());
+
+        handle.ExitCode.Should().Be(RemoteExecutor.SuccessExitCode);
+    }
+
+    [WinFormsTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ContainerControl_Font_Set_ScalesSplitContainerOnHiddenTabOnce(bool createHandleOnResize)
+    {
+        using Font font = new(Control.DefaultFont.FontFamily, Control.DefaultFont.Size * 2);
+        using Form form = new()
+        {
+            AutoScaleMode = AutoScaleMode.Font,
+            ClientSize = new Size(348, 211)
+        };
+        using TabControl tabControl = new() { Dock = DockStyle.Fill };
+        using TabPage firstPage = new("First");
+        using TabPage secondPage = new("Second");
+        using SplitContainer splitContainer = new()
+        {
+            Location = new Point(13, 11),
+            Size = new Size(221, 58),
+            SplitterDistance = 73
+        };
+        using Button child = new()
+        {
+            Location = new Point(23, 12),
+            Size = new Size(99, 34)
+        };
+        form.Controls.Add(tabControl);
+        tabControl.TabPages.Add(firstPage);
+        tabControl.TabPages.Add(secondPage);
+        secondPage.Controls.Add(splitContainer);
+        splitContainer.Panel2.Controls.Add(child);
+        _ = form.Handle;
+        form.PerformAutoScale();
+        Assert.False(splitContainer.IsHandleCreated);
+
+        SizeF dimensions = form.CurrentAutoScaleDimensions;
+        Rectangle splitBounds = splitContainer.Bounds;
+        Rectangle childBounds = child.Bounds;
+        splitContainer.Resize += (_, _) =>
+        {
+            if (createHandleOnResize)
+            {
+                _ = splitContainer.Handle;
+            }
+        };
+
+        form.Font = font;
+
+        SizeF factor = ContainerControl.GetCurrentAutoScaleFactor(form.CurrentAutoScaleDimensions, dimensions);
+        Rectangle expectedSplitBounds = new(
+            (int)Math.Round(splitBounds.X * factor.Width),
+            (int)Math.Round(splitBounds.Y * factor.Height),
+            (int)Math.Round(splitBounds.Width * factor.Width),
+            (int)Math.Round(splitBounds.Height * factor.Height));
+        Rectangle expectedChildBounds = new(
+            (int)Math.Round(childBounds.X * factor.Width),
+            (int)Math.Round(childBounds.Y * factor.Height),
+            (int)Math.Round(childBounds.Width * factor.Width),
+            (int)Math.Round(childBounds.Height * factor.Height));
+        splitContainer.Bounds.Should().Be(expectedSplitBounds);
+        child.Bounds.Should().Be(expectedChildBounds);
+        splitContainer.IsHandleCreated.Should().Be(createHandleOnResize);
+
+        tabControl.SelectedTab = secondPage;
+
+        splitContainer.Bounds.Should().Be(expectedSplitBounds);
+        child.Bounds.Should().Be(expectedChildBounds);
     }
 
     [Theory]
@@ -1649,6 +1863,29 @@ public class ContainerControlTests
     private class SubControl : Control
     {
         public new void SetStyle(ControlStyles flag, bool value) => base.SetStyle(flag, value);
+    }
+
+    /// <summary>
+    ///  Records native font updates for a control without user painting.
+    /// </summary>
+    private sealed class NativeFontContainer : ContainerControl
+    {
+        public NativeFontContainer() => SetStyle(ControlStyles.UserPaint, false);
+
+        public int FontMessageCount { get; private set; }
+
+        public nint LastFontHandle { get; private set; }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == (int)PInvokeCore.WM_SETFONT)
+            {
+                FontMessageCount++;
+                LastFontHandle = m.WParam;
+            }
+
+            base.WndProc(ref m);
+        }
     }
 
     public class SubContainerControl : ContainerControl
