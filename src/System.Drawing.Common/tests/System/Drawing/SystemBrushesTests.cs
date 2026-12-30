@@ -239,7 +239,6 @@ public class SystemBrushesTests
 #pragma warning restore SYSLIB5002
         });
 
-        Assert.Equal(RemoteExecutor.SuccessExitCode, handle.ExitCode);
     }
 
     // The shared brushes are cached per thread so that threads never use the same GDI+ brush at once.

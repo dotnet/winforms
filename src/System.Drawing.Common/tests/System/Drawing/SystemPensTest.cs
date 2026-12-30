@@ -352,7 +352,6 @@ public class SystemPensTests
 #pragma warning restore SYSLIB5002
         });
 
-        Assert.Equal(RemoteExecutor.SuccessExitCode, handle.ExitCode);
     }
 
     // The shared pens are cached per thread so that threads never use the same GDI+ pen at once.

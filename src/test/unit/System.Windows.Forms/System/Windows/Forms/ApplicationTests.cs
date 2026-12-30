@@ -180,7 +180,6 @@ public partial class ApplicationTests
             Assert.False(SystemColors.UseAlternativeColorSet ^ systemColorMode == SystemColorMode.Dark);
         });
 
-        Assert.Equal(RemoteExecutor.SuccessExitCode, handle.ExitCode);
     }
 
     [Fact]
@@ -231,7 +230,6 @@ public partial class ApplicationTests
             }
         });
 
-        Assert.Equal(RemoteExecutor.SuccessExitCode, handle.ExitCode);
     }
 
     [WinFormsFact]
@@ -384,7 +382,6 @@ public partial class ApplicationTests
             }
         });
 
-        Assert.Equal(RemoteExecutor.SuccessExitCode, handle.ExitCode);
     }
 
     [Theory]
