@@ -179,7 +179,6 @@ public partial class ApplicationTests
             Assert.Equal(SystemColorMode.System, Application.ColorMode);
             Assert.False(SystemColors.UseAlternativeColorSet ^ systemColorMode == SystemColorMode.Dark);
         });
-
     }
 
     [Fact]
@@ -229,7 +228,6 @@ public partial class ApplicationTests
                 Assert.Equal(expected, bitmap.GetPixel(2, 2).ToArgb());
             }
         });
-
     }
 
     [WinFormsFact]
@@ -381,7 +379,6 @@ public partial class ApplicationTests
                 }
             }
         });
-
     }
 
     [Theory]
