@@ -2646,8 +2646,9 @@ public abstract partial class TextBoxBase : Control
     ///   scrollbars still paint while the client area is left untouched.
     ///  </para>
     ///  <para>
-    ///   The custom chrome blit also excludes native scrollbars that are currently visible. This keeps
-    ///   the native scrollbar pixels painted by the default handler from being covered by the frame.
+    ///   The custom chrome blit also excludes native scrollbars that are currently visible, using the
+    ///   current DPI and client bounds. This preserves the native scrollbar pixels painted by the default
+    ///   handler while allowing stale scrollbar pixels outside that area to be covered by the frame.
     ///  </para>
     /// </remarks>
     private void WmNcPaint(ref Message m)
@@ -3096,12 +3097,12 @@ public abstract partial class TextBoxBase : Control
 
     private unsafe Rectangle[] GetVisibleScrollBarRectangles(Rectangle bounds)
     {
-        if (!IsHandleCreated
-            || !PInvokeCore.GetWindowRect(this, out RECT windowRect))
+        if (!IsHandleCreated)
         {
             return [];
         }
 
+        Rectangle clientBounds = GetNativeClientRectangle();
         List<Rectangle> scrollBarBounds = [];
         AddVisibleScrollBar(HorizontalScrollBarObjectId);
         AddVisibleScrollBar(VerticalScrollBarObjectId);
@@ -3121,11 +3122,26 @@ public abstract partial class TextBoxBase : Control
                 return;
             }
 
-            Rectangle scrollBarRectangle = Rectangle.FromLTRB(
-                scrollBarInfo.rcScrollBar.left - windowRect.left,
-                scrollBarInfo.rcScrollBar.top - windowRect.top,
-                scrollBarInfo.rcScrollBar.right - windowRect.left,
-                scrollBarInfo.rcScrollBar.bottom - windowRect.top);
+            // Native scrollbar geometry can still reflect the previous DPI. Protect only the strip
+            // adjoining the live client area at the current DPI, so stale pixels are repainted.
+            Rectangle scrollBarRectangle;
+            if (objectId == VerticalScrollBarObjectId)
+            {
+                int width = SystemInformation.GetVerticalScrollBarWidthForDpi(DeviceDpiInternal);
+                WINDOW_EX_STYLE exStyle = (WINDOW_EX_STYLE)PInvokeCore.GetWindowLong(
+                    this,
+                    WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE);
+                int left = (exStyle & WINDOW_EX_STYLE.WS_EX_LEFTSCROLLBAR) != 0
+                    ? clientBounds.Left - width
+                    : clientBounds.Right;
+                scrollBarRectangle = new Rectangle(left, clientBounds.Top, width, clientBounds.Height);
+            }
+            else
+            {
+                int height = SystemInformation.GetHorizontalScrollBarHeightForDpi(DeviceDpiInternal);
+                scrollBarRectangle = new Rectangle(clientBounds.Left, clientBounds.Bottom, clientBounds.Width, height);
+            }
+
             scrollBarRectangle.Intersect(bounds);
 
             if (scrollBarRectangle.Width > 0 && scrollBarRectangle.Height > 0)
