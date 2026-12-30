@@ -33,6 +33,8 @@ public sealed partial class HtmlWindow
             _htmlWindow = window;
         }
 
+        internal HtmlWindow Window => _htmlWindow;
+
         public override IHTMLWindow2.Interface AssociatedWindow => NativeHtmlWindow;
 
         public IHTMLWindow2.Interface NativeHtmlWindow => (IHTMLWindow2.Interface)_htmlWindow.NativeHtmlWindow.GetManagedObject();

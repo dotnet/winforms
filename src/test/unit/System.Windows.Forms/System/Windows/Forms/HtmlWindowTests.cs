@@ -209,8 +209,7 @@ public partial class HtmlWindowTests
         AxHost.ConnectionPointCookie oldDocumentCookie = oldDocumentShim.TestAccessor.Dynamic._cookie;
         AxHost.ConnectionPointCookie oldElementCookie = oldElementShim.TestAccessor.Dynamic._cookie;
         HtmlShimManager shimManager = oldDocument.TestAccessor.Dynamic._shimManager;
-        Dictionary<HtmlWindow, HtmlWindow.HtmlWindowShim> windowShims =
-            shimManager.TestAccessor.Dynamic._htmlWindowShims;
+        List<HtmlWindow.HtmlWindowShim> windowShims = shimManager.TestAccessor.Dynamic._htmlWindowShims;
         Dictionary<HtmlDocument, HtmlDocument.HtmlDocumentShim> documentShims =
             shimManager.TestAccessor.Dynamic._htmlDocumentShims;
         Dictionary<HtmlElement, HtmlElement.HtmlElementShim> elementShims =
@@ -221,7 +220,7 @@ public partial class HtmlWindowTests
         Assert.True(oldWindowCookie.Connected);
         Assert.True(oldDocumentCookie.Connected);
         Assert.True(oldElementCookie.Connected);
-        Assert.True(windowShims.ContainsValue(oldWindowShim));
+        Assert.Contains(oldWindowShim, windowShims);
         Assert.True(documentShims.ContainsValue(oldDocumentShim));
         Assert.True(elementShims.ContainsValue(oldElementShim));
 
@@ -293,7 +292,7 @@ public partial class HtmlWindowTests
         Assert.Null(newDocumentClickSender);
         Assert.Null(newDocumentClickEventArgs);
 
-        bool oldWindowRetained = windowShims.ContainsValue(oldWindowShim);
+        bool oldWindowRetained = windowShims.Contains(oldWindowShim);
         bool oldDocumentRetained = documentShims.ContainsValue(oldDocumentShim);
         bool oldElementRetained = elementShims.ContainsValue(oldElementShim);
         bool oldWindowCookieConnected = oldWindowCookie.Connected;
