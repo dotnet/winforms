@@ -1,4 +1,4 @@
-// Licensed to the .NET Foundation under one or more agreements.
+﻿// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System.Drawing;
@@ -231,6 +231,65 @@ public partial class FormTests
             form.DeviceDpi.Should().Be(dpi);
         });
 
+        handle.ExitCode.Should().Be(RemoteExecutor.SuccessExitCode);
+    }
+
+    [WinFormsTheory]
+    [InlineData("Standard", "Light")]
+    [InlineData("Flat", "Light")]
+    [InlineData("Popup", "Light")]
+    [InlineData("Standard", "Dark")]
+    [InlineData("Flat", "Dark")]
+    [InlineData("Popup", "Dark")]
+    public void Form_ClassicButton_AutoEllipsis_RendersAfterDpiTransition(string flatStyle, string colorMode)
+    {
+        using RemoteInvokeHandle handle = RemoteExecutor.Invoke(static (string style, string mode) =>
+        {
+            Application.SetHighDpiMode(HighDpiMode.PerMonitorV2).Should().BeTrue();
+            Application.EnableVisualStyles();
+            Application.SetColorMode(mode == "Dark" ? SystemColorMode.Dark : SystemColorMode.Classic);
+            using DpiTestForm form = new()
+            {
+                AutoScaleMode = AutoScaleMode.Font,
+                VisualStylesMode = VisualStylesMode.Classic
+            };
+            using DpiTestButton button = new()
+            {
+                FlatStyle = Enum.Parse<FlatStyle>(style),
+                AutoEllipsis = true,
+                UseCompatibleTextRendering = true,
+                Text = "Button1Button1Button1",
+                Size = new Size(110, 31)
+            };
+            form.Controls.Add(button);
+            _ = form.Handle;
+            _ = button.Handle;
+            form.PerformAutoScale();
+            SendDpiChange(form, panel: null, button, 120, form.Bounds);
+            button.Size = new Size(110, 31);
+            SendDpiChange(form, panel: null, button, 96, form.Bounds);
+            button.DeviceDpi.Should().Be(96);
+            using Bitmap withText = new(button.Width, button.Height);
+            using Bitmap withoutText = new(button.Width, button.Height);
+            withText.SetResolution(96, 96);
+            withoutText.SetResolution(96, 96);
+
+            button.DrawToBitmap(withText, button.ClientRectangle);
+            button.ShowToolTip.Should().BeTrue();
+            button.Text = string.Empty;
+            button.DrawToBitmap(withoutText, button.ClientRectangle);
+
+            bool textVisible = false;
+            for (int y = 0; y < button.Height; y++)
+            {
+                for (int x = 0; x < button.Width; x++)
+                {
+                    textVisible |= withText.GetPixel(x, y) != withoutText.GetPixel(x, y);
+                }
+            }
+
+            textVisible.Should().BeTrue();
+        }, flatStyle, colorMode);
         handle.ExitCode.Should().Be(RemoteExecutor.SuccessExitCode);
     }
 

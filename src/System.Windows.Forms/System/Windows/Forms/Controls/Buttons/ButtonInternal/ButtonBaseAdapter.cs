@@ -107,6 +107,8 @@ internal abstract partial class ButtonBaseAdapter
         options.BorderSize = 0;
         options.PaddingSize = 0;
         options.MaxFocus = false;
+        options.AllowPartialTextLine |= Control.EffectiveVisualStylesModeInternal >= VisualStylesMode.Net11
+            && Control.ShowToolTip;
 
         return options.Layout();
     }
@@ -521,6 +523,10 @@ internal abstract partial class ButtonBaseAdapter
 
             // Draw text using GDI+
             using StringFormat stringFormat = CreateStringFormat();
+            if (layout.Options.AllowPartialTextLine && r.Height > 0 && r.Height < Control.Font.GetHeight(g))
+            {
+                stringFormat.FormatFlags &= ~StringFormatFlags.LineLimit;
+            }
 
             // DrawString doesn't seem to draw where it says it does
             if ((Control.TextAlign & LayoutUtils.AnyCenter) == 0)
@@ -725,7 +731,8 @@ internal abstract partial class ButtonBaseAdapter
             ShadowedText = !Control.Enabled,
             LayoutRTL = Control.RightToLeft == RightToLeft.Yes,
             TextImageRelation = Control.TextImageRelation,
-            UseCompatibleTextRendering = Control.UseCompatibleTextRendering
+            UseCompatibleTextRendering = Control.UseCompatibleTextRendering,
+            AllowPartialTextLine = Control is Button && Control.ShowToolTip
         };
 
         if (Control.FlatStyle != FlatStyle.System)
