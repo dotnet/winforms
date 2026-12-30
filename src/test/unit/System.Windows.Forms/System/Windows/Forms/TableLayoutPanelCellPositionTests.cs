@@ -182,6 +182,20 @@ public class TableLayoutPanelCellPositionTests
     }
 
     [Fact]
+    public void TableLayoutPanelCellPosition_ConverterRoundTrip_UsesSpecifiedListSeparator()
+    {
+        TypeConverter converter = TypeDescriptor.GetConverter(typeof(TableLayoutPanelCellPosition));
+        TableLayoutPanelCellPosition position = new(2, -1);
+        CultureInfo culture = CultureInfo.GetCultureInfo("fr-FR");
+
+        string text = converter.ConvertToString(null, culture, position);
+
+        Assert.Equal("2;-1", text);
+        Assert.Equal(position, Assert.IsType<TableLayoutPanelCellPosition>(converter.ConvertFromString(null, culture, text)));
+        Assert.Equal("2,-1", converter.ConvertToInvariantString(position));
+    }
+
+    [Fact]
     public void TableLayoutPanelCellPosition_ConverterConvertTo_InstanceDescriptor_ReturnsExpected()
     {
         TypeConverter converter = TypeDescriptor.GetConverter(typeof(TableLayoutPanelCellPosition));
