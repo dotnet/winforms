@@ -51,6 +51,61 @@ public unsafe class NativeToManagedAdapterTests
     }
 
     [Fact]
+    public void GetData_CustomType_RawData_StreamAtEnd()
+    {
+        MemoryStream stream = new([0xBE, 0xAD]);
+        using IStreamNativeDataObject dataObject = new(stream, (ushort)_format.Id, positionAtEnd: true);
+
+        var composition = Composition.Create(ComHelpers.GetComPointer<IDataObject>(dataObject));
+        object? data = composition.GetData(nameof(NativeToManagedAdapterTests));
+        MemoryStream result = data.Should().BeOfType<MemoryStream>().Subject;
+        result.ToArray().Should().Equal(0xBE, 0xAD);
+    }
+
+    [Fact]
+    public void GetData_CustomType_RawData_StreamReadReturnsFewerBytes()
+    {
+        using IStreamNativeDataObject dataObject = new(
+            new MemoryStream([0xBE, 0xAD, 0xCA, 0xFE]),
+            (ushort)_format.Id,
+            maxBytesPerRead: 1);
+
+        var composition = Composition.Create(ComHelpers.GetComPointer<IDataObject>(dataObject));
+        composition.GetData(nameof(NativeToManagedAdapterTests)).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GetData_CustomType_RawData_WhenStreamReadFails_ReturnsExpected(bool enableSwitch)
+    {
+        using AppContextSwitchScope scope = new(
+            CoreAppContextSwitches.ClipboardThrowExceptionsForGetAPIsSwitchName,
+            getDefaultValue: () => false,
+            enable: enableSwitch);
+        using IStreamNativeDataObject dataObject = new(
+            new MemoryStream([0xBE, 0xAD]),
+            (ushort)_format.Id,
+            allowHGlobalQuery: enableSwitch,
+            readFailureHResult: HRESULT.E_FAIL);
+
+        var composition = Composition.Create(ComHelpers.GetComPointer<IDataObject>(dataObject));
+
+        if (enableSwitch)
+        {
+            Action action = () => composition.GetData(nameof(NativeToManagedAdapterTests));
+            action.Should()
+                .Throw<COMException>()
+                .And.HResult.Should()
+                .Be((int)HRESULT.E_FAIL);
+        }
+        else
+        {
+            composition.GetData(nameof(NativeToManagedAdapterTests)).Should().BeNull();
+        }
+    }
+
+    [Fact]
     public void GetData_CustomType_RawData_WithPrefix()
     {
         // Write the serialized prefix to the stream.
