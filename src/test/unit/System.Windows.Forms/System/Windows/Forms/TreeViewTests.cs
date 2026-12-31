@@ -246,8 +246,7 @@ public class TreeViewTests
         parent.Nodes.Add("Child");
 
         var treeHandle = (HWND)control.Handle;
-        var toolTipHandle = (HWND)PInvokeCore.SendMessage(control, PInvoke.TVM_GETTOOLTIPS);
-        Assert.False(toolTipHandle.IsNull);
+        HWND toolTipHandle = GetToolTipHandle(control);
         VisualStyleElement tooltip = VisualStyleElement.ToolTip.Standard.Normal;
         using (var theme = new PInvoke.OpenThemeDataScope(toolTipHandle, tooltip.ClassName))
         {
@@ -275,6 +274,18 @@ public class TreeViewTests
         COLORREF darkColor = GetToolTipTextColor(toolTipHandle);
         Assert.NotEqual(defaultColor, darkColor);
         Assert.Equal(darkColor, actual);
+
+        using DarkModeOptOutTreeView optOut = new() { ShowNodeToolTips = true };
+        optOut.Nodes.Add(new TreeNode("Parent") { ToolTipText = "Parent tooltip" });
+        Assert.False(optOut.DarkModeRequestState);
+        _ = optOut.Handle;
+        Assert.Equal(defaultColor, GetToolTipTextColor(GetToolTipHandle(optOut)));
+
+        int handleCreatedCount = 0;
+        optOut.HandleCreated += (_, _) => handleCreatedCount++;
+        optOut.RecreateTreeHandle();
+        Assert.Equal(1, handleCreatedCount);
+        Assert.Equal(defaultColor, GetToolTipTextColor(GetToolTipHandle(optOut)));
 
         return true;
 
@@ -306,6 +317,13 @@ public class TreeViewTests
             return pixels;
         }
 
+        static HWND GetToolTipHandle(TreeView tree)
+        {
+            var handle = (HWND)PInvokeCore.SendMessage(tree, PInvoke.TVM_GETTOOLTIPS);
+            Assert.False(handle.IsNull);
+            return handle;
+        }
+
         static COLORREF GetToolTipTextColor(HWND handle)
         {
             VisualStyleElement element = VisualStyleElement.ToolTip.Standard.Normal;
@@ -313,6 +331,21 @@ public class TreeViewTests
             Assert.False(theme.IsNull);
             Assert.True(PInvoke.GetThemeColor(theme, element.Part, element.State, THEME_PROPERTY_SYMBOL_ID.TMT_TEXTCOLOR, out COLORREF color).Succeeded);
             return color;
+        }
+    }
+
+    /// <summary>A TreeView that explicitly opts out of automatic dark theming.</summary>
+    private sealed class DarkModeOptOutTreeView : TreeView
+    {
+        public void RecreateTreeHandle() => RecreateHandle();
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                SetStyle(ControlStyles.ApplyThemingImplicitly, false);
+                return base.CreateParams;
+            }
         }
     }
 
