@@ -102,7 +102,11 @@ internal unsafe class IStreamNativeDataObject : NativeDataObjectMock
     /// <summary>
     ///  An IStream test double that can return a failed read HRESULT or a short successful read.
     /// </summary>
-    private sealed unsafe class ReadBehaviorStream : IStream.Interface
+#if NET
+     private sealed partial class ReadBehaviorStream : IManagedWrapper<IStream, ISequentialStream> { }
+#endif
+
+    private sealed unsafe partial class ReadBehaviorStream : IStream.Interface
     {
         private readonly IStream.Interface _inner;
         private readonly HRESULT? _readFailureHResult;
