@@ -304,8 +304,8 @@ public partial class TreeView : Control
     {
         get
         {
-            SetStyle(ControlStyles.ApplyThemingImplicitly, true);
-
+            // DarkMode_Explorer changes the native expand/collapse glyphs to chevrons. Keep the default
+            // theme on the tree window; OnHandleCreated applies dark colors and themes its tooltip separately.
             CreateParams cp = base.CreateParams;
             cp.ClassName = PInvoke.WC_TREEVIEW;
 
@@ -1884,7 +1884,9 @@ public partial class TreeView : Control
             PInvokeCore.SetWindowLong(this, WINDOW_LONG_PTR_INDEX.GWL_STYLE, style);
         }
 
-        if (Application.IsDarkModeEnabled && DarkModeRequestState is true)
+        // The tooltip is a separate native window. Theme it even when the tree leaves implicit theming unset,
+        // but honor an explicit opt-out from a derived control.
+        if (Application.IsDarkModeEnabled && DarkModeRequestState is not false)
         {
             HWND toolTipHandle = (HWND)PInvokeCore.SendMessage(
                 this,

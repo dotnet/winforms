@@ -7,6 +7,8 @@ using System.Collections;
 using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms.TestUtilities;
+using System.Windows.Forms.VisualStyles;
+using Microsoft.DotNet.RemoteExecutor;
 using Moq;
 
 namespace System.Windows.Forms.Tests;
@@ -181,6 +183,170 @@ public class TreeViewTests
         Assert.Equal(0, invalidatedCallCount);
         Assert.Equal(0, styleChangedCallCount);
         Assert.Equal(0, createdCallCount);
+    }
+
+    [WinFormsFact]
+    public void TreeView_CreateParams_DoesNotOptIntoImplicitDarkModeTheming()
+    {
+        using SubTreeView control = new();
+
+        _ = control.CreateParams;
+
+        Assert.False(control.GetStyle(ControlStyles.ApplyThemingImplicitly));
+        Assert.Null(control.DarkModeRequestState);
+    }
+
+    [Fact]
+    public void TreeView_DarkMode_PreservesDefaultGlyphsAndThemesNodeToolTips()
+    {
+        const int UnsupportedEnvironmentExitCode = RemoteExecutor.SuccessExitCode + 1;
+        using RemoteInvokeHandle child = RemoteExecutor.Invoke(static () =>
+        {
+            TaskCompletionSource<bool> completion = new();
+            Thread thread = new(() =>
+            {
+                try
+                {
+                    completion.SetResult(VerifyDarkModeGlyphsAndToolTips());
+                }
+                catch (Exception ex)
+                {
+                    completion.SetException(ex);
+                }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            return completion.Task.GetAwaiter().GetResult()
+                ? RemoteExecutor.SuccessExitCode
+                : UnsupportedEnvironmentExitCode;
+        }, new RemoteInvokeOptions { CheckExitCode = false });
+
+        Assert.True(child.Process.WaitForExit(child.Options.TimeOut), "Timed out waiting for the native TreeView test.");
+        if (child.ExitCode == UnsupportedEnvironmentExitCode)
+        {
+            Assert.Skip("The native TreeView test requires effective Dark Mode and visual styles.");
+        }
+
+        Assert.Equal(RemoteExecutor.SuccessExitCode, child.ExitCode);
+    }
+
+    private static bool VerifyDarkModeGlyphsAndToolTips()
+    {
+        Application.EnableVisualStyles();
+        using ThemingScope theming = new(Application.UseVisualStyles);
+        Application.SetColorMode(SystemColorMode.Dark);
+        if (!Application.IsDarkModeEnabled || !Application.UseVisualStyles)
+        {
+            return false;
+        }
+
+        using TreeView control = new() { BorderStyle = BorderStyle.None, ShowNodeToolTips = true };
+        TreeNode parent = control.Nodes.Add("Parent");
+        parent.ToolTipText = "Parent tooltip";
+        parent.Nodes.Add("Child");
+
+        var treeHandle = (HWND)control.Handle;
+        HWND toolTipHandle = GetToolTipHandle(control);
+        VisualStyleElement tooltip = VisualStyleElement.ToolTip.Standard.Normal;
+        using (var theme = new PInvoke.OpenThemeDataScope(toolTipHandle, tooltip.ClassName))
+        {
+            if (theme.IsNull)
+            {
+                return false;
+            }
+        }
+
+        int[] collapsed = CaptureGlyph(expanded: false);
+        int[] expanded = CaptureGlyph(expanded: true);
+        COLORREF actual = GetToolTipTextColor(toolTipHandle);
+
+        // Use the same window and colors as the reference to avoid depending on Windows theme assets or DPI.
+        Assert.True(PInvoke.SetWindowTheme(treeHandle, null, null).Succeeded);
+        int[] defaultCollapsed = CaptureGlyph(expanded: false);
+        int[] defaultExpanded = CaptureGlyph(expanded: true);
+        Assert.False(defaultCollapsed.SequenceEqual(defaultExpanded));
+        Assert.Equal(defaultCollapsed, collapsed);
+        Assert.Equal(defaultExpanded, expanded);
+
+        Assert.True(PInvoke.SetWindowTheme(toolTipHandle, null, null).Succeeded);
+        COLORREF defaultColor = GetToolTipTextColor(toolTipHandle);
+        Assert.True(PInvoke.SetWindowTheme(toolTipHandle, $"{Control.DarkModeIdentifier}_{Control.ExplorerThemeIdentifier}", null).Succeeded);
+        COLORREF darkColor = GetToolTipTextColor(toolTipHandle);
+        Assert.NotEqual(defaultColor, darkColor);
+        Assert.Equal(darkColor, actual);
+
+        using DarkModeOptOutTreeView optOut = new() { ShowNodeToolTips = true };
+        optOut.Nodes.Add(new TreeNode("Parent") { ToolTipText = "Parent tooltip" });
+        Assert.False(optOut.DarkModeRequestState);
+        _ = optOut.Handle;
+        Assert.Equal(defaultColor, GetToolTipTextColor(GetToolTipHandle(optOut)));
+
+        int handleCreatedCount = 0;
+        optOut.HandleCreated += (_, _) => handleCreatedCount++;
+        optOut.RecreateTreeHandle();
+        Assert.Equal(1, handleCreatedCount);
+        Assert.Equal(defaultColor, GetToolTipTextColor(GetToolTipHandle(optOut)));
+
+        return true;
+
+        int[] CaptureGlyph(bool expanded)
+        {
+            if (expanded)
+            {
+                parent.Expand();
+            }
+            else
+            {
+                parent.Collapse();
+            }
+
+            Assert.Equal(expanded, parent.IsExpanded);
+            Rectangle bounds = parent.Bounds;
+            Assert.True(bounds.Left > 0 && bounds.Height > 0);
+            using Bitmap bitmap = new(control.Width, control.Height);
+            control.DrawToBitmap(bitmap, control.ClientRectangle);
+            int[] pixels = new int[bounds.Left * bounds.Height];
+            for (int y = 0; y < bounds.Height; y++)
+            {
+                for (int x = 0; x < bounds.Left; x++)
+                {
+                    pixels[y * bounds.Left + x] = bitmap.GetPixel(x, bounds.Top + y).ToArgb();
+                }
+            }
+
+            return pixels;
+        }
+
+        static HWND GetToolTipHandle(TreeView tree)
+        {
+            var handle = (HWND)PInvokeCore.SendMessage(tree, PInvoke.TVM_GETTOOLTIPS);
+            Assert.False(handle.IsNull);
+            return handle;
+        }
+
+        static COLORREF GetToolTipTextColor(HWND handle)
+        {
+            VisualStyleElement element = VisualStyleElement.ToolTip.Standard.Normal;
+            using var theme = new PInvoke.OpenThemeDataScope(handle, element.ClassName);
+            Assert.False(theme.IsNull);
+            Assert.True(PInvoke.GetThemeColor(theme, element.Part, element.State, THEME_PROPERTY_SYMBOL_ID.TMT_TEXTCOLOR, out COLORREF color).Succeeded);
+            return color;
+        }
+    }
+
+    /// <summary>A TreeView that explicitly opts out of automatic dark theming.</summary>
+    private sealed class DarkModeOptOutTreeView : TreeView
+    {
+        public void RecreateTreeHandle() => RecreateHandle();
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                SetStyle(ControlStyles.ApplyThemingImplicitly, false);
+                return base.CreateParams;
+            }
+        }
     }
 
     [WinFormsTheory]
